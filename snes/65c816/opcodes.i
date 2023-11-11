@@ -101,10 +101,10 @@ typedef enum
 #define wOpX(name, addressing, wrap, function) \
 	wOpC(name, Index, addressing, wrap, function)
 
-#define bOps(Name, Check, Cond) \
-	static void NAMED(Op##Name##E1)()   { NAMED(bOpBody)(NAMED(Relative)    (JUMP), Check, Cond, true); }  \
-	static void NAMED(Op##Name##E0)()   { NAMED(bOpBody)(NAMED(Relative)    (JUMP), Check, Cond, false); } \
-	static void NAMED(Op##Name##Slow)() { NAMED(bOpBody)(NAMED(RelativeSlow)(JUMP), Check, Cond, NAMED(CheckEmulation)()); }
+#define bOps(name, check, cond) \
+	static void NAMED(Op##name##E1)()   { NAMED(bOpBody)(NAMED(Relative)    (JUMP), check, cond, true); }  \
+	static void NAMED(Op##name##E0)()   { NAMED(bOpBody)(NAMED(Relative)    (JUMP), check, cond, false); } \
+	static void NAMED(Op##name##Slow)() { NAMED(bOpBody)(NAMED(RelativeSlow)(JUMP), check, cond, NAMED(CheckEmulation)()); }
 
 static inline bool NAMED(NoCheck)(uint16_t opAddress)
 {
@@ -321,7 +321,7 @@ rOpM (33Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, AND)
 static void NAMED(Op0AM1)()
 {
 	NAMED(AddCycles)(Timings.OneCycle);
-	NAME.Carry = (bool) (NAME.Registers.AL & 0x80);
+	NAME.Carry = !!(NAME.Registers.AL & 0x80);
 	NAME.Registers.AL <<= 1;
 	NAMED(SetZN8)(NAME.Registers.AL);
 }
@@ -329,7 +329,7 @@ static void NAMED(Op0AM1)()
 static void NAMED(Op0AM0)()
 {
 	NAMED(AddCycles)(Timings.OneCycle);
-	NAME.Carry = (bool) (NAME.Registers.AH & 0x80);
+	NAME.Carry = !!(NAME.Registers.AH & 0x80);
 	NAME.Registers.A.W <<= 1;
 	NAMED(SetZN16)(NAME.Registers.A.W);
 }
@@ -340,13 +340,13 @@ static void NAMED(Op0ASlow)()
 
 	if (NAMED(CheckMemory)())
 	{
-		NAME.Carry = (bool) (NAME.Registers.AL & 0x80);
+		NAME.Carry = !!(NAME.Registers.AL & 0x80);
 		NAME.Registers.AL <<= 1;
 		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
-		NAME.Carry = (bool) (NAME.Registers.AH & 0x80);
+		NAME.Carry = !!(NAME.Registers.AH & 0x80);
 		NAME.Registers.A.W <<= 1;
 		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
@@ -374,20 +374,20 @@ mOpM (1ESlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, ASL)
 /* BIT */
 static void NAMED(Op89M1)()
 {
-	NAME.Zero = (bool) (NAME.Registers.AL & NAMED(Immediate8)(READ));
+	NAME.Zero = !!(NAME.Registers.AL & NAMED(Immediate8)(READ));
 }
 
 static void NAMED(Op89M0)()
 {
-	NAME.Zero = (bool) (NAME.Registers.A.W & NAMED(Immediate16)(READ));
+	NAME.Zero = !!(NAME.Registers.A.W & NAMED(Immediate16)(READ));
 }
 
 static void NAMED(Op89Slow)()
 {
 	if (NAMED(CheckMemory)())
-		NAME.Zero = (bool) (NAME.Registers.AL & NAMED(Immediate8Slow)(READ));
+		NAME.Zero = !!(NAME.Registers.AL & NAMED(Immediate8Slow)(READ));
 	else
-		NAME.Zero = (bool) (NAME.Registers.A.W & NAMED(Immediate16Slow)(READ));
+		NAME.Zero = !!(NAME.Registers.A.W & NAMED(Immediate16Slow)(READ));
 }
 
 rOp8 (24M1,     NAMED(Direct),                           WRAP_BANK, BIT)
@@ -968,7 +968,7 @@ rOpX (BCSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_BANK, LDY)
 static void NAMED(Op4AM1)()
 {
 	NAMED(AddCycles)(Timings.OneCycle);
-	NAME.Carry = NAME.Registers.AL & 1;
+	NAME.Carry = !!(NAME.Registers.AL & 1);
 	NAME.Registers.AL >>= 1;
 	NAMED(SetZN8)(NAME.Registers.AL);
 }
@@ -976,7 +976,7 @@ static void NAMED(Op4AM1)()
 static void NAMED(Op4AM0)()
 {
 	NAMED(AddCycles)(Timings.OneCycle);
-	NAME.Carry = NAME.Registers.A.W & 1;
+	NAME.Carry = !!(NAME.Registers.A.W & 1);
 	NAME.Registers.A.W >>= 1;
 	NAMED(SetZN16)(NAME.Registers.A.W);
 }
@@ -987,13 +987,13 @@ static void NAMED(Op4ASlow)()
 
 	if (NAMED(CheckMemory)())
 	{
-		NAME.Carry = NAME.Registers.AL & 1;
+		NAME.Carry = !!(NAME.Registers.AL & 1);
 		NAME.Registers.AL >>= 1;
 		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
-		NAME.Carry = NAME.Registers.A.W & 1;
+		NAME.Carry = !!(NAME.Registers.A.W & 1);
 		NAME.Registers.A.W >>= 1;
 		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
@@ -1117,7 +1117,7 @@ static void NAMED(Op2AM1)()
 	uint16_t w;
 	NAMED(AddCycles)(Timings.OneCycle);
 	w = (((uint16_t) NAME.Registers.AL) << 1) | NAMED(CheckCarry)();
-	NAME.Carry = (w > 0xff);
+	NAME.Carry = (w >= 0x100);
 	NAME.Registers.AL = (uint8_t) w;
 	NAMED(SetZN8)(NAME.Registers.AL);
 }
@@ -1127,7 +1127,7 @@ static void NAMED(Op2AM0)()
 	uint32_t w;
 	NAMED(AddCycles)(Timings.OneCycle);
 	w = (((uint32_t) NAME.Registers.A.W) << 1) | NAMED(CheckCarry)();
-	NAME.Carry = (w > 0xffff);
+	NAME.Carry = (w >= 0x10000);
 	NAME.Registers.A.W = (uint16_t) w;
 	NAMED(SetZN16)(NAME.Registers.A.W);
 }
@@ -1139,14 +1139,14 @@ static void NAMED(Op2ASlow)()
 	if (NAMED(CheckMemory)())
 	{
 		uint16_t w = (((uint16_t) NAME.Registers.AL) << 1) | NAMED(CheckCarry)();
-		NAME.Carry = (w > 0xff);
+		NAME.Carry = (w > 0x100);
 		NAME.Registers.AL = (uint8_t) w;
 		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
 		uint32_t w = (((uint32_t) NAME.Registers.A.W) << 1) | NAMED(CheckCarry)();
-		NAME.Carry = (w > 0xffff);
+		NAME.Carry = (w > 0x10000);
 		NAME.Registers.A.W = (uint16_t) w;
 		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
@@ -1177,7 +1177,7 @@ static void NAMED(Op6AM1)()
 	uint16_t w;
 	NAMED(AddCycles)(Timings.OneCycle);
 	w = ((uint16_t) NAME.Registers.AL) | (((uint16_t) NAMED(CheckCarry)()) << 8);
-	NAME.Carry = (bool) (w & 1);
+	NAME.Carry = !!(w & 1);
 	NAME.Registers.AL = (uint8_t) (w >> 1);
 	NAMED(SetZN8)(NAME.Registers.AL);
 }
@@ -1187,7 +1187,7 @@ static void NAMED(Op6AM0)()
 	uint32_t w;
 	NAMED(AddCycles)(Timings.OneCycle);
 	w = ((uint32_t) NAME.Registers.A.W) | (((uint32_t) NAMED(CheckCarry)()) << 16);
-	NAME.Carry = (bool) (w & 1);
+	NAME.Carry = !!(w & 1);
 	NAME.Registers.A.W = (uint16_t) (w >> 1);
 	NAMED(SetZN16)(NAME.Registers.A.W);
 }
@@ -1199,14 +1199,14 @@ static void NAMED(Op6ASlow)()
 	if (NAMED(CheckMemory)())
 	{
 		uint16_t w = ((uint16_t) NAME.Registers.AL) | (((uint16_t) NAMED(CheckCarry)()) << 8);
-		NAME.Carry = (bool) (w & 1);
+		NAME.Carry = !!(w & 1);
 		NAME.Registers.AL = (uint8_t) (w >> 1);
 		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
 		uint32_t w = ((uint32_t) NAME.Registers.A.W) | (((uint32_t) NAMED(CheckCarry)()) << 16);
-		NAME.Carry = (bool) (w & 1);
+		NAME.Carry = !!(w & 1);
 		NAME.Registers.A.W = (uint16_t) (w >> 1);
 		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
@@ -2482,7 +2482,7 @@ static void NAMED(OpFB)() /* XCE */
 	NAMED(AddCycles)(Timings.OneCycle);
 	A1 = NAME.Carry;
 	A2 = NAME.Registers.PH;
-	NAME.Carry = (bool) (A2 & 1);
+	NAME.Carry = !!(A2 & 1);
 	NAME.Registers.PH = A1;
 
 	if (NAMED(CheckEmulation)())
@@ -2955,10 +2955,10 @@ static void NAMED(OpC2)()
 {
 	uint8_t Work8 = ~NAMED(Immediate8)(READ);
 	NAME.Registers.PL &= Work8;
-	NAME.Carry &= Work8;
-	NAME.Overflow &= (Work8 >> 6);
+	NAME.Carry = !!(NAME.Carry & Work8);
+	NAME.Overflow = !!(NAME.Overflow & (Work8 >> 6));
 	NAME.Negative &= Work8;
-	NAME.Zero |= ~Work8 & ZERO;
+	NAME.Zero = (NAME.Zero | (~Work8 & ZERO));
 	NAMED(AddCycles)(Timings.OneCycle);
 
 	if (NAMED(CheckEmulation)())
@@ -2977,10 +2977,10 @@ static void NAMED(OpC2Slow)()
 {
 	uint8_t Work8 = ~NAMED(Immediate8Slow)(READ);
 	NAME.Registers.PL &= Work8;
-	NAME.Carry &= Work8;
-	NAME.Overflow &= (Work8 >> 6);
+	NAME.Carry = !!(NAME.Carry & Work8);
+	NAME.Overflow = !!(NAME.Overflow & (Work8 >> 6));
 	NAME.Negative &= Work8;
-	NAME.Zero |= ~Work8 & ZERO;
+	NAME.Zero = (NAME.Zero | (~Work8 & ZERO));
 	NAMED(AddCycles)(Timings.OneCycle);
 
 	if (NAMED(CheckEmulation)())
@@ -2999,8 +2999,8 @@ static void NAMED(OpE2)()
 {
 	uint8_t Work8 = NAMED(Immediate8)(READ);
 	NAME.Registers.PL |= Work8;
-	NAME.Carry |= (bool) (Work8 & 1);
-	NAME.Overflow |= (Work8 >> 6) & 1;
+	NAME.Carry = !!(NAME.Carry | (Work8 & 1));
+	NAME.Overflow = !!(NAME.Overflow | ((Work8 >> 6) & 1));
 	NAME.Negative |= Work8;
 
 	if (Work8 & ZERO)
@@ -3024,8 +3024,8 @@ static void NAMED(OpE2Slow)()
 {
 	uint8_t Work8 = NAMED(Immediate8Slow)(READ);
 	NAME.Registers.PL |= Work8;
-	NAME.Carry |= Work8 & 1;
-	NAME.Overflow |= (Work8 >> 6) & 1;
+	NAME.Carry = !!(NAME.Carry | (Work8 & 1));
+	NAME.Overflow = !!(NAME.Overflow | ((Work8 >> 6) & 1));
 	NAME.Negative |= Work8;
 
 	if (Work8 & ZERO)

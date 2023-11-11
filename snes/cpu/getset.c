@@ -1,35 +1,54 @@
-#include "controls.h"
-#include "cpuexec.h"
-#include "dma.h"
-#include "ppu.h"
-#include "sdd1.h"
-#include "spc7110.h"
 #include "new_cpu.h"
+#include "cpuexec.h"
 
-uint8_t CPUGet(uint16_t Address)
+#include "bsx.h"
+#include "config.h"
+#include "controls.h"
+#include "cx4.h"
+#include "dma.h"
+#include "dsp.h"
+#include "memory.h"
+#include "memmap.h"
+#include "obc1.h"
+#include "ppu.h"
+#include "sa1.h"
+#include "sdd1.h"
+#include "seta.h"
+#include "spc7110.h"
+#include "xband/getset.h"
+
+/* TODO: make this shared */
+static inline void CPUResetWait()
+{
+	CPU.WaitAddress = 0xffffffff;
+	CPU.WaitCounter = 1;
+}
+
+uint8_t CPUGet(uint16_t address)
 {
 	uint8_t byte;
-	int32_t d;
 
-	if (Address < 0x4200)
+	if (address < 0x4200)
 	{
 		if (!CPUExtra.InDMAorHDMA)
 			CPUAddCycles(Timings.OneCycle); /* XSlow */
 
-		if ((Address & ~0x1) == 0x4016) /* JOYSER{0,1} */
-			return ReadJOYSERn(Address);
+		if ((address & ~0x1) == 0x4016) /* JOYSER{0,1} */
+			return ReadJOYSERn(address);
 
 		return CPU.OpenBus;
 	}
 
-	if ((Address & 0xff80) == 0x4300)
+	if ((address & 0xff80) == 0x4300)
 	{
+		int8_t d;
+
 		if (CPUExtra.InDMAorHDMA)
 			return CPU.OpenBus;
 
-		d = (Address >> 4) & 0x7;
+		d = (address >> 4) & 0x7;
 
-		switch (Address & 0xf)
+		switch (address & 0xf)
 		{
 			case 0x0: /* 0x43x0: DMAPx */
 				return (DMA[d].ReverseTransfer        ? 0x80 : 0) |
@@ -66,10 +85,10 @@ uint8_t CPUGet(uint16_t Address)
 		}
 	}
 
-	if (Address >= 0x4213 && Address <= 0x421f)
-		return Memory->FillRAM[Address];
+	if (address >= 0x4213 && address <= 0x421f) /* RDIO, RDDIV{L,H}, RDMPY{L,H}, JOY{1,2,3,4}{L,H} */
+		return Memory->FillRAM[address];
 
-	switch (Address)
+	switch (address)
 	{
 		case 0x4210: /* RDNMI */
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
@@ -84,239 +103,713 @@ uint8_t CPUGet(uint16_t Address)
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
 			return Register4212() | (CPU.OpenBus & 0x3e);
 		default:
-			if ((Settings.Chip & SPC7110) == SPC7110 && Address >= 0x4800)
-				return GetSPC7110(Address);
-			else if (Settings.Chip == S_DD1 && Address >= 0x4800 && Address <= 0x4807)
-				return Memory->FillRAM[Address];
+			if ((Settings.Chip & SPC7110) == SPC7110)
+			{
+				if (address >= 0x4800)
+					return GetSPC7110(address);
+			}
+			else if (Settings.Chip == S_DD1)
+			{
+				if (address >= 0x4800 && address <= 0x4807)
+					return Memory->FillRAM[address];
+			}
 
 			return CPU.OpenBus;
 	}
 }
 
-void CPUSet(uint8_t Byte, uint16_t Address)
+void CPUSet(uint8_t byte, uint16_t address)
 {
-	int32_t  d;
+	uint8_t  i, shift;
 	uint16_t pos, a, div, rem;
 	uint32_t res;
 
-	if (Address < 0x4200)
+	if (address < 0x4200)
 	{
 		if (!CPUExtra.InDMAorHDMA)
 			CPUAddCycles(Timings.OneCycle); /* XSlow */
 
-		if (Address == 0x4017) /* JOYSER1 */
-			return;
+		if (address == 0x4016) /* JOYSER0 */
+			SetJoypadLatch(byte & 1);
 
-		if (Address == 0x4016) /* JOYSER0 */
-			SetJoypadLatch(Byte & 1);
+		if (address != 0x4017) /* not JOYSER1 */
+			Memory->FillRAM[address] = byte;
 
-		Memory->FillRAM[Address] = Byte;
 		return;
 	}
 
-	if ((Address & 0xff80) == 0x4300)
+	if ((address & 0xff80) == 0x4300)
 	{
+		int8_t d = (address >> 4) & 0x7;
+
 		if (CPUExtra.InDMAorHDMA)
 			return;
 
-		d = (Address >> 4) & 0x7;
-
-		switch (Address & 0xf)
+		switch (address & 0xf)
 		{
 			case 0x0: /* 0x43x0: DMAPx */
-				DMA[d].ReverseTransfer        = (bool) (Byte & 0x80);
-				DMA[d].HDMAIndirectAddressing = (bool) (Byte & 0x40);
-				DMA[d].UnusedBit43x0          = (bool) (Byte & 0x20);
-				DMA[d].AAddressDecrement      = (bool) (Byte & 0x10);
-				DMA[d].AAddressFixed          = (bool) (Byte & 0x08);
-				DMA[d].TransferMode           =         Byte & 7;
+				DMA[d].ReverseTransfer        = (bool) (byte & 0x80);
+				DMA[d].HDMAIndirectAddressing = (bool) (byte & 0x40);
+				DMA[d].UnusedBit43x0          = (bool) (byte & 0x20);
+				DMA[d].AAddressDecrement      = (bool) (byte & 0x10);
+				DMA[d].AAddressFixed          = (bool) (byte & 0x08);
+				DMA[d].TransferMode           =         byte & 7;
 				return;
 			case 0x1: /* 0x43x1: BBADx */
-				DMA[d].BAddress = Byte;
+				DMA[d].BAddress = byte;
 				return;
 			case 0x2: /* 0x43x2: A1TxL */
 				DMA[d].AAddress &= 0xff00;
-				DMA[d].AAddress |= Byte;
+				DMA[d].AAddress |= byte;
 				return;
 			case 0x3: /* 0x43x3: A1TxH */
 				DMA[d].AAddress &= 0xff;
-				DMA[d].AAddress |= Byte << 8;
+				DMA[d].AAddress |= byte << 8;
 				return;
 			case 0x4: /* 0x43x4: A1Bx */
-				DMA[d].ABank = Byte;
+				DMA[d].ABank = byte;
 				HDMAMemPointers[d] = NULL;
 				return;
 			case 0x5: /* 0x43x5: DASxL */
 				DMA[d].DMACountOrHDMAIndirectAddress &= 0xff00;
-				DMA[d].DMACountOrHDMAIndirectAddress |= Byte;
+				DMA[d].DMACountOrHDMAIndirectAddress |= byte;
 				HDMAMemPointers[d] = NULL;
 				return;
 			case 0x6: /* 0x43x6: DASxH */
 				DMA[d].DMACountOrHDMAIndirectAddress &= 0xff;
-				DMA[d].DMACountOrHDMAIndirectAddress |= Byte << 8;
+				DMA[d].DMACountOrHDMAIndirectAddress |= byte << 8;
 				HDMAMemPointers[d] = NULL;
 				return;
 			case 0x7: /* 0x43x7: DASBx */
-				DMA[d].IndirectBank = Byte;
+				DMA[d].IndirectBank = byte;
 				HDMAMemPointers[d] = NULL;
 				return;
 			case 0x8: /* 0x43x8: A2AxL */
 				DMA[d].Address &= 0xff00;
-				DMA[d].Address |= Byte;
+				DMA[d].Address |= byte;
 				HDMAMemPointers[d] = NULL;
 				return;
 			case 0x9: /* 0x43x9: A2AxH */
 				DMA[d].Address &= 0xff;
-				DMA[d].Address |= Byte << 8;
+				DMA[d].Address |= byte << 8;
 				HDMAMemPointers[d] = NULL;
 				return;
 			case 0xa: /* 0x43xa: NLTRx */
-				if (Byte & 0x7f)
+				if (byte & 0x7f)
 				{
-					DMA[d].LineCount = Byte & 0x7f;
-					DMA[d].Repeat = !(Byte & 0x80);
+					DMA[d].LineCount = byte & 0x7f;
+					DMA[d].Repeat = !(byte & 0x80);
 				}
 				else
 				{
 					DMA[d].LineCount = 128;
-					DMA[d].Repeat = (bool) (Byte & 0x80);
+					DMA[d].Repeat = (bool) (byte & 0x80);
 				}
 
 				return;
 			case 0xb: /* 0x43xb: ????x */
 			case 0xf: /* 0x43xf: mirror of 0x43xb */
-				DMA[d].UnknownByte = Byte;
+				DMA[d].UnknownByte = byte;
 				return;
 			default:
-				Memory->FillRAM[Address] = Byte;
+				Memory->FillRAM[address] = byte;
 				return;
 		}
 	}
 
-	if (Address >= 0x4213 && Address <= 0x421f)
+	if (address >= 0x4210 && address <= 0x421f)
 		return;
 
-	switch (Address)
+	switch (address)
 	{
 		case 0x4200: /* NMITIMEN */
-			PPU.VTimerEnabled = (bool) (Byte & 0x20);
-			PPU.HTimerEnabled = (bool) (Byte & 0x10);
+			PPU.VTimerEnabled = (bool) (byte & 0x20);
+			PPU.HTimerEnabled = (bool) (byte & 0x10);
 
-			if ((Memory->FillRAM[Address] ^ Byte) & 0x30)
+			if ((Memory->FillRAM[address] ^ byte) & 0x30)
 				UpdateHVTimerPosition();
 
 			/* The case that IRQ will trigger in an instruction such as STA $4200.
-			 * FIXME: not true but good enough for Snes9x, I think. */
+			 * FIXME: not true but good enough for this emulator, I think. */
 			CheckMissingHTimerRange(CPUExtra.PrevCycles, CPUExtra.Cycles - CPUExtra.PrevCycles);
 
-			if (!(Byte & 0x30))
+			if (!(byte & 0x30))
 				ClearIRQSource(PPU_IRQ_SOURCE);
 
-			/* NMI can trigger immediately during VBlank as long as NMI_read ($4210) wasn't cleared. */
-			if ((Byte & 0x80) && !(Memory->FillRAM[Address] & 0x80) && (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory->FillRAM[0x4210] & 0x80))
+			/* NMI can trigger immediately during VBlank as long as NMIRead ($4210) wasn't cleared. */
+			if ((byte & 0x80) && !(Memory->FillRAM[address] & 0x80) && (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory->FillRAM[0x4210] & 0x80))
 			{
 				/* FIXME: triggered at HC+=6, checked just before the final CPU cycle, then, when to call CPUOpcodeNMI()? */
 				CPU.Flags |= NMI_FLAG;
 				Timings.NMITriggerPos = CPUExtra.Cycles + 6 + 6;
 			}
 
-			Memory->FillRAM[Address] = Byte;
+			Memory->FillRAM[address] = byte;
 			return;
 		case 0x4201: /* WRIO */
-			if (!(Byte & 0x80) && (Memory->FillRAM[0x4213] & 0x80) == 0x80)
+			if (!(byte & 0x80) && (Memory->FillRAM[0x4213] & 0x80) == 0x80)
 				LatchCounters(1);
 			else
-				TryGunLatch((bool) (Byte & 0x80));
+				TryGunLatch((bool) (byte & 0x80));
 
-			Memory->FillRAM[Address] = Memory->FillRAM[0x4213] = Byte;
+			Memory->FillRAM[address] = Memory->FillRAM[0x4213] = byte;
 			return;
 		case 0x4202: /* WRMPYA */
 		case 0x4204: /* WRDIVL */
 		case 0x4205: /* WRDIVH */
-			Memory->FillRAM[Address] = Byte;
+			Memory->FillRAM[address] = byte;
 			return;
 		case 0x4203: /* WRMPYB */
 			/* FIXME: The update occurs 8 machine cycles after $4203 is set. */
-			res = Memory->FillRAM[0x4202] * Byte;
+			res = Memory->FillRAM[0x4202] * byte;
 			Memory->FillRAM[0x4216] = (uint8_t) res;
 			Memory->FillRAM[0x4217] = (uint8_t) (res >> 8);
-			Memory->FillRAM[Address] = Byte;
+			Memory->FillRAM[address] = byte;
 			return;
 		case 0x4206: /* WRDIVB */
 			/* FIXME: The update occurs 16 machine cycles after $4206 is set. */
 			a = Memory->FillRAM[0x4204] + (Memory->FillRAM[0x4205] << 8);
-			div = Byte ? a / Byte : 0xffff;
-			rem = Byte ? a % Byte : a;
+			div = byte ? a / byte : 0xffff;
+			rem = byte ? a % byte : a;
 			Memory->FillRAM[0x4214] = (uint8_t) div;
 			Memory->FillRAM[0x4215] = div >> 8;
 			Memory->FillRAM[0x4216] = (uint8_t) rem;
 			Memory->FillRAM[0x4217] = rem >> 8;
-			Memory->FillRAM[Address] = Byte;
+			Memory->FillRAM[address] = byte;
 			return;
 		case 0x4207: /* HTIMEL */
 		case 0x4208: /* HTIMEH */
 			pos = PPU.IRQHBeamPos;
 
-			if (Address == 0x4207)
-				PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff00) | Byte;
+			if (address == 0x4207)
+				PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff00) | byte;
 			else
-				PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff) | ((Byte & 1) << 8);
+				PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff) | ((byte & 1) << 8);
 
 			if (PPU.IRQHBeamPos != pos && PPU.HTimerEnabled)
 				UpdateHVTimerPosition();
 
-			Memory->FillRAM[Address] = Byte;
+			Memory->FillRAM[address] = byte;
 			return;
 		case 0x4209: /* VTIMEL */
 		case 0x420a: /* VTIMEH */
 			pos = PPU.IRQVBeamPos;
 
-			if (Address == 0x4209)
-				PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff00) | Byte;
+			if (address == 0x4209)
+				PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff00) | byte;
 			else
-				PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff) | ((Byte & 1) << 8);
+				PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff) | ((byte & 1) << 8);
 
 			if (PPU.IRQVBeamPos != pos && PPU.VTimerEnabled)
 				UpdateHVTimerPosition();
 
-			Memory->FillRAM[Address] = Byte;
+			Memory->FillRAM[address] = byte;
 			return;
 		case 0x420b: /* MDMAEN */
 			if (CPUExtra.InDMAorHDMA)
 				return;
 
-			if (Byte) /* XXX: Not quite right... */
+			if (byte) /* XXX: Not quite right... */
 				CPUAddCycles(Timings.DMACPUSync);
 
-			for (pos = 0, a = 0x01 ; pos < 8 ; pos++, a <<= 1)
-				if (Byte & a)
-					DoDMA(pos);
+			for (i = 0, shift = 1 ; i <= 7; i++, shift <<= 1)
+				if (byte & shift)
+					DoDMA(i);
 
-			Memory->FillRAM[Address] = Byte;
+			Memory->FillRAM[address] = byte;
 			return;
 		case 0x420c: /* HDMAEN */
 			if (CPUExtra.InDMAorHDMA)
 				return;
 
-			Memory->FillRAM[Address] = Byte;
-			PPU.HDMA = Byte & ~PPU.HDMAEnded;
+			Memory->FillRAM[address] = byte;
+			PPU.HDMA = byte & ~PPU.HDMAEnded;
 			return;
-		case 0x420d: // MEMSEL
-			if ((Byte & 1) != (Memory->FillRAM[Address] & 1))
+		case 0x420d: /* MEMSEL */
+			if ((byte & 1) ^ (Memory->FillRAM[address] & 1))
 			{
-				CPUExtra.FastROMSpeed = (Byte & 1) ? Timings.OneCycle : Timings.SlowOneCycle;
+				CPUExtra.FastROMSpeed = (byte & 1) ? Timings.OneCycle : Timings.SlowOneCycle;
 				FixROMSpeed();
 			}
 
-			Memory->FillRAM[Address] = Byte;
+			Memory->FillRAM[address] = byte;
 			return;
 		default:
-			if ((Settings.Chip & SPC7110) == SPC7110 && Address >= 0x4800)
-				SetSPC7110(Byte, Address);
-			else if (Settings.Chip == S_DD1 && Address >= 0x4804 && Address <= 0x4807)
-				SetSDD1MemoryMap(Address - 0x4804, Byte & 7);
+			if ((Settings.Chip & SPC7110) == SPC7110)
+			{
+				if (address >= 0x4800)
+					SetSPC7110(byte, address);
+			}
+			else if (Settings.Chip == S_DD1)
+			{
+				if (address >= 0x4804 && address <= 0x4807)
+					SetSDD1MemoryMap(address & ~0x4804, byte & 7);
+			}
 
-			Memory->FillRAM[Address] = Byte;
+			Memory->FillRAM[address] = byte;
 			return;
 	}
+}
+
+uint8_t CPUGetByte(uint32_t address)
+{
+	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	uint8_t* getAddress = Memory->Map[block];
+
+	if (!CPUExtra.InDMAorHDMA)
+		CPUAddCycles(Memory->MemorySpeed[block]);
+
+	if (getAddress >= (uint8_t*) MAP_LAST)
+	{
+		if (Memory->BlockIsRAM[block])
+			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
+
+		return getAddress[address & 0xffff];
+	}
+
+	switch ((intptr_t) getAddress)
+	{
+		case MAP_CPU:
+			if (CPUExtra.InDMAorHDMA && ((address & 0xfe00) == 0x4000 || (address & 0xffe0) == 0x4200 || (address & 0xff80) == 0x4300))
+				return 0x00;
+
+			return CPUGet(address & 0xffff);
+		case MAP_PPU:
+			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
+				return CPU.OpenBus;
+
+			return GetPPU(address & 0xffff);
+		case MAP_LOROM_SRAM:
+		case MAP_SA1RAM:
+			return Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask];
+		case MAP_HIROM_SRAM:
+		case MAP_RONLY_SRAM:
+			return Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask];
+		case MAP_BWRAM:
+			return Memory->BWRAM[(address & 0x7fff) - 0x6000];
+		case MAP_DSP:
+			return GetDSP(address & 0xffff);
+		case MAP_SPC7110_ROM:
+			return GetSPC7110Byte(address);
+		case MAP_SPC7110_DRAM:
+			return GetSPC7110(0x4800);
+		case MAP_CX4:
+			return GetCX4(address & 0xffff);
+		case MAP_OBC_RAM:
+			return GetOBC1(address & 0xffff);
+		case MAP_SETA_DSP:
+			return GetSETA(address);
+		case MAP_BSX:
+			return GetBSX(address);
+		case MAP_XBAND:
+			return XBandGet(address);
+		default:
+			return CPU.OpenBus;
+	}
+}
+
+uint16_t CPUGetWord(uint32_t address, wrap_t w)
+{
+	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
+	int32_t  block;
+	uint8_t* getAddress;
+
+	if ((address & mask) == mask)
+	{
+		PC_t a;
+		CPU.OpenBus = CPUGetByte(address);
+
+		switch (w)
+		{
+			case WRAP_PAGE:
+				a.xPBPC = address;
+				a.B.xPCl++;
+				return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
+			case WRAP_BANK:
+				a.xPBPC = address;
+				a.W.xPC++;
+				return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
+			case WRAP_NONE:
+			default:
+				return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
+		}
+	}
+
+	block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	getAddress = Memory->Map[block];
+
+	if (!CPUExtra.InDMAorHDMA)
+		CPUAddCycles(Memory->MemorySpeed[block] << 1);
+
+	if (getAddress >= (uint8_t*) MAP_LAST)
+	{
+		if (Memory->BlockIsRAM[block])
+			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
+
+		return Read16u(getAddress + (address & 0xffff));
+	}
+
+	switch ((intptr_t) getAddress)
+	{
+		case MAP_CPU:
+			if (CPUExtra.InDMAorHDMA)
+			{
+				CPU.OpenBus = CPUGetByte(address);
+				return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
+			}
+
+			return CPUGet(address & 0xffff) | (CPUGet((address + 1) & 0xffff) << 8);
+		case MAP_PPU:
+			if (CPUExtra.InDMAorHDMA)
+			{
+				CPU.OpenBus = CPUGetByte(address);
+				return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
+			}
+
+			return GetPPU(address & 0xffff) | (GetPPU((address + 1) & 0xffff) << 8);
+		case MAP_LOROM_SRAM:
+		case MAP_SA1RAM:
+			if (Memory->SRAMMask >= MEMMAP_MASK)
+				return Read16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask));
+			else
+				return Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] | (Memory->SRAM[(((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask)] << 8);
+		case MAP_HIROM_SRAM:
+		case MAP_RONLY_SRAM:
+			if (Memory->SRAMMask >= MEMMAP_MASK)
+				return Read16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask));
+			else
+				return Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask] | (Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0xf0000) >> 3)) & Memory->SRAMMask] << 8);
+		case MAP_BWRAM:
+			return Read16u(Memory->BWRAM + ((address & 0x7fff) - 0x6000));
+		case MAP_DSP:
+			return GetDSP(address & 0xffff) | (GetDSP((address + 1) & 0xffff) << 8);
+		case MAP_SPC7110_ROM:
+			return GetSPC7110Byte(address) | (GetSPC7110Byte(address + 1) << 8);
+		case MAP_SPC7110_DRAM:
+			return GetSPC7110(0x4800) | (GetSPC7110(0x4800) << 8);
+		case MAP_CX4:
+			return GetCX4(address & 0xffff) | (GetCX4((address + 1) & 0xffff) << 8);
+		case MAP_OBC_RAM:
+			return GetOBC1(address & 0xffff) | (GetOBC1((address + 1) & 0xffff) << 8);
+		case MAP_SETA_DSP:
+			return GetSETA(address) | (GetSETA(address + 1) << 8);
+		case MAP_BSX:
+			return GetBSX(address) | (GetBSX(address + 1) << 8);
+		case MAP_XBAND:
+			return XBandGet(address) | (XBandGet(address + 1) << 8);
+		default:
+			return CPU.OpenBus | (CPU.OpenBus << 8);
+	}
+}
+
+void CPUSetByte(uint8_t byte, uint32_t address)
+{
+	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	uint8_t* setAddress = Memory->WriteMap[block];
+	CPUResetWait();
+
+	if (!CPUExtra.InDMAorHDMA)
+		CPUAddCycles(Memory->MemorySpeed[block]);
+
+	if (setAddress >= (uint8_t*) MAP_LAST)
+	{
+		setAddress += (address & 0xffff);
+		*setAddress = byte;
+
+		if (Settings.Chip != SA_1)
+			return;
+
+		if (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2)
+		{
+			SA1.Executing   = SA1.Opcodes != NULL;
+			SA1.WaitCounter = 0;
+		}
+
+		return;
+	}
+
+	switch ((intptr_t) setAddress)
+	{
+		case MAP_CPU:
+			CPUSet(byte, address & 0xffff);
+			return;
+		case MAP_PPU:
+			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
+				return;
+
+			SetPPU(byte, address & 0xffff);
+			return;
+		case MAP_LOROM_SRAM:
+			if (!Memory->SRAMMask)
+				return;
+
+			Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = byte;
+			CPUExtra.SRAMModified = true;
+			return;
+		case MAP_HIROM_SRAM:
+			if (!Memory->SRAMMask)
+				return;
+
+			Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask] = byte;
+			CPUExtra.SRAMModified = true;
+			return;
+		case MAP_BWRAM:
+			Memory->BWRAM[(address & 0x7fff) - 0x6000] = byte;
+			CPUExtra.SRAMModified = true;
+			return;
+		case MAP_SA1RAM:
+			Memory->SRAM[address & 0xffff] = byte;
+			SA1.Executing = !SA1Extra.Waiting;
+			return;
+		case MAP_DSP:
+			SetDSP(byte, address & 0xffff);
+			return;
+		case MAP_CX4:
+			SetCX4(byte, address & 0xffff);
+			return;
+		case MAP_OBC_RAM:
+			SetOBC1(byte, address & 0xffff);
+			return;
+		case MAP_SETA_DSP:
+			SetSETA(byte, address);
+			return;
+		case MAP_BSX:
+			SetBSX(byte, address);
+			return;
+		case MAP_XBAND:
+			XBandSet(byte, address);
+			return;
+		default:
+			return;
+	}
+}
+
+void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
+{
+	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
+	int32_t  block;
+	uint8_t* setAddress;
+
+	if ((address & mask) == mask)
+	{
+		PC_t a;
+
+		if (!o)
+			CPUSetByte((uint8_t) word, address);
+
+		switch (w)
+		{
+			case WRAP_PAGE:
+				a.xPBPC = address;
+				a.B.xPCl++;
+				CPUSetByte(word >> 8, a.xPBPC);
+				break;
+			case WRAP_BANK:
+				a.xPBPC = address;
+				a.W.xPC++;
+				CPUSetByte(word >> 8, a.xPBPC);
+				break;
+			case WRAP_NONE:
+			default:
+				CPUSetByte(word >> 8, address + 1);
+				break;
+		}
+
+		if (o)
+			CPUSetByte((uint8_t) word, address);
+
+		return;
+	}
+
+	block           = (address & 0xffffff) >> MEMMAP_SHIFT;
+	setAddress      = Memory->WriteMap[block];
+	CPUResetWait();
+
+	if (!CPUExtra.InDMAorHDMA)
+		CPUAddCycles(Memory->MemorySpeed[block] << 1);
+
+	if (setAddress >= (uint8_t*) MAP_LAST)
+	{
+		setAddress += (address & 0xffff);
+		Write16u(setAddress, word);
+
+		if (Settings.Chip != SA_1)
+			return;
+
+		if (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2)
+		{
+			SA1.Executing   = (SA1.Opcodes != NULL);
+			SA1.WaitCounter = 0;
+		}
+
+		return;
+	}
+
+	switch ((intptr_t) setAddress)
+	{
+		case MAP_CPU:
+			if (o)
+			{
+				CPUSet(word >> 8, (address + 1) & 0xffff);
+				CPUSet((uint8_t) word, address & 0xffff);
+			}
+			else
+			{
+				CPUSet((uint8_t) word, address & 0xffff);
+				CPUSet(word >> 8, (address + 1) & 0xffff);
+			}
+
+			return;
+		case MAP_PPU:
+			if (CPUExtra.InDMAorHDMA)
+			{
+				if ((address & 0xff00) != 0x2100)
+					SetPPU((uint8_t) word, address & 0xffff);
+
+				if (((address + 1) & 0xff00) != 0x2100)
+					SetPPU(word >> 8, (address + 1) & 0xffff);
+
+				return;
+			}
+
+			if (o)
+			{
+				SetPPU(word >> 8, (address + 1) & 0xffff);
+				SetPPU((uint8_t) word, address & 0xffff);
+			}
+			else
+			{
+				SetPPU((uint8_t) word, address & 0xffff);
+				SetPPU(word >> 8, (address + 1) & 0xffff);
+			}
+
+			return;
+		case MAP_LOROM_SRAM:
+			if (Memory->SRAMMask)
+			{
+				if (Memory->SRAMMask < MEMMAP_MASK)
+				{
+					Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask]             = (uint8_t) word;
+					Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] = word >> 8;
+				}
+				else
+					Write16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask), word);
+
+				CPUExtra.SRAMModified = true;
+			}
+
+			return;
+		case MAP_HIROM_SRAM:
+			if (Memory->SRAMMask)
+			{
+				if (Memory->SRAMMask < MEMMAP_MASK)
+				{
+					Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask]             = (uint8_t) word;
+					Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0xf0000) >> 3)) & Memory->SRAMMask] = word >> 8;
+				}
+				else
+					Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask), word);
+
+				CPUExtra.SRAMModified = true;
+			}
+
+			return;
+		case MAP_BWRAM:
+			Write16u(Memory->BWRAM + ((address & 0x7fff) - 0x6000), word);
+			CPUExtra.SRAMModified = true;
+			return;
+		case MAP_SA1RAM:
+			Write16u(Memory->SRAM + (address & 0xffff), word);
+			SA1.Executing = !SA1Extra.Waiting;
+			return;
+		case MAP_DSP:
+			if (o)
+			{
+				SetDSP(word >> 8, (address + 1) & 0xffff);
+				SetDSP((uint8_t) word, address & 0xffff);
+			}
+			else
+			{
+				SetDSP((uint8_t) word, address & 0xffff);
+				SetDSP(word >> 8, (address + 1) & 0xffff);
+			}
+
+			return;
+		case MAP_CX4:
+			if (o)
+			{
+				SetCX4(word >> 8, (address + 1) & 0xffff);
+				SetCX4((uint8_t) word, address & 0xffff);
+			}
+			else
+			{
+				SetCX4((uint8_t) word, address & 0xffff);
+				SetCX4(word >> 8, (address + 1) & 0xffff);
+			}
+
+			return;
+		case MAP_OBC_RAM:
+			if (o)
+			{
+				SetOBC1(word >> 8, (address + 1) & 0xffff);
+				SetOBC1((uint8_t) word, address & 0xffff);
+			}
+			else
+			{
+				SetOBC1((uint8_t) word, address & 0xffff);
+				SetOBC1(word >> 8, (address + 1) & 0xffff);
+			}
+
+			return;
+		case MAP_SETA_DSP:
+			if (o)
+			{
+				SetSETA(word >> 8, address + 1);
+				SetSETA((uint8_t) word, address);
+			}
+			else
+			{
+				SetSETA((uint8_t) word, address);
+				SetSETA(word >> 8, address + 1);
+			}
+
+			return;
+		case MAP_BSX:
+			if (o)
+			{
+				SetBSX(word >> 8, address + 1);
+				SetBSX((uint8_t) word, address);
+			}
+			else
+			{
+				SetBSX((uint8_t) word, address);
+				SetBSX(word >> 8, address + 1);
+			}
+
+			return;
+		case MAP_XBAND:
+			if (o)
+			{
+				XBandSet((uint8_t) (word >> 8), (address + 1));
+				XBandSet((uint8_t) word, address);
+			}
+			else
+			{
+				XBandSet((uint8_t) word, address);
+				XBandSet((uint8_t) (word >> 8), (address + 1));
+			}
+
+			return;
+		default:
+			return;
+	}
+}
+
+void CPUSetPCBase(uint32_t address)
+{
+	CPU.Registers.PBPC = address & 0xffffff; /* new */
+	CPU.ShiftedPB = address & 0xff0000; /* new */
+	CPUExtra.MemSpeed = Memory->MemorySpeed[CPU.Registers.PBPC >> MEMMAP_SHIFT];
+	CPUExtra.MemSpeedX2 = CPUExtra.MemSpeed << 1;
+	CPU.PCBase = GetBasePointer(address);
 }
