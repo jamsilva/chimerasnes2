@@ -1,7 +1,3 @@
-/*
-  Copyright (C) 2004 sanmaiwashi
-*/
-
 #ifndef _UOSNES_H_
 #define _UOSNES_H_
 

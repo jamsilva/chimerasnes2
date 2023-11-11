@@ -25,12 +25,6 @@ static bool8 DMA_WRAMRefreshPos_evf;
 
 #endif
 
-#define DMA_DEBUG
-#ifdef DMA_DEBUG
-static const char dma_log_name[] = "dma.log";
-static FILE *dma_fs = NULL;
-#endif
-
 extern uint8	*HDMAMemPointers[8];
 extern int		HDMA_ModeByteCounts[8];
 extern SPC7110	s7emu;
@@ -58,9 +52,6 @@ static inline bool8 addCyclesInDMA (uint8 dma_channel)
 	if (CPU.HDMARanInDMA & (1 << dma_channel))
 	{
 		CPU.HDMARanInDMA = 0;
-	#ifdef DEBUGGER
-		printf("HDMA and DMA use the same channel %d!\n", dma_channel);
-	#endif
 		// If HDMA triggers in the middle of DMA transfer and it uses the same channel,
 		// it kills the DMA transfer immediately. $43x2 and $43x5 stop updating.
 		return (FALSE);

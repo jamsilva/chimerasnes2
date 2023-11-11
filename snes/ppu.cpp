@@ -49,14 +49,9 @@ static inline void S9xTryGunLatch (bool force)
 	{
 		if (force || (Memory.FillRAM[0x4213] & 0x80))
 		{
-		#if 0 // #ifdef CPU_SHUTDOWN
-			CPU.WaitAddress = CPU.PCAtOpcodeStart;
-		#endif
-
 			PPU.HVBeamCounterLatched = 1;
 			PPU.VBeamPosLatched = (uint16) PPU.GunVLatch;
 			PPU.HBeamPosLatched = (uint16) PPU.GunHLatch;
-
 			Memory.FillRAM[0x213f] |= 0x40;
 		}
 
@@ -979,11 +974,7 @@ uint8 S9xGetPPU (uint16 Address)
 	  {
 		if (Settings.APUEnabled)
 		  {
-#ifdef CPU_SHUTDOWN
-		    //CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
-#endif
 		    return sport_r((Address & 3));
-
 		  }
 		switch (Settings.SoundSkipMethod)
 		  {
@@ -1665,9 +1656,7 @@ uint8 S9xGetCPU (uint16 Address)
 		switch (Address)
 		{
 			case 0x4210: // RDNMI
-			#ifdef CPU_SHUTDOWN
 				CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
-			#endif
 				byte = Memory.FillRAM[0x4210];
 				Memory.FillRAM[0x4210] = Model->_5A22;
 				return ((byte & 0x80) | (OpenBus & 0x70) | Model->_5A22);
@@ -1678,9 +1667,7 @@ uint8 S9xGetCPU (uint16 Address)
 				return (byte | (OpenBus & 0x7f));
 
 			case 0x4212: // HVBJOY
-			#ifdef CPU_SHUTDOWN
 				CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
-			#endif
 				return (REGISTER_4212() | (OpenBus & 0x3e));
 
 			case 0x4213: // RDIO

@@ -134,10 +134,7 @@ S9xReschedule (void)
 void
 S9xDoHEventProcessing ()
 {
-#ifdef CPU_SHUTDOWN
-  // CPU.WaitCounter is and there is a case of 0.
   CPU.WaitCounter = 1;
-#endif
 
   switch (CPU.WhichEvent)
     {

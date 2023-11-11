@@ -23,10 +23,8 @@ inline uint8 S9xGetByte (uint32 Address)
 
 	if (GetAddress >= (uint8 *) CMemory::MAP_LAST)
 	{
-	#ifdef CPU_SHUTDOWN
 		if (Memory.BlockIsRAM[block])
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
-	#endif
 		return (*(GetAddress + (Address & 0xffff)));
 	}
 
@@ -136,10 +134,8 @@ inline uint16 S9xGetWord (uint32 Address, enum s9xwrap_t w = WRAP_NONE)
 
 	if (GetAddress >= (uint8 *) CMemory::MAP_LAST)
 	{
-	#ifdef CPU_SHUTDOWN
 		if (Memory.BlockIsRAM[block])
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
-	#endif
 		return (READ_WORD(GetAddress + (Address & 0xffff)));
 	}
 
@@ -280,20 +276,16 @@ inline uint16 S9xGetWord (uint32 Address, enum s9xwrap_t w = WRAP_NONE)
 
 inline void S9xSetByte (uint8 Byte, uint32 Address)
 {
-#ifdef CPU_SHUTDOWN
-	CPU.WaitAddress = 0xffffffff;
-	CPU.WaitCounter = 1;//uosnes
-#endif
-
 	int		block;
 	uint8	*SetAddress = Memory.WriteMap[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
+	CPU.WaitAddress = 0xffffffff;
+	CPU.WaitCounter = 1;
 
 	if (!CPU.InDMAorHDMA)
 		CPU.Cycles += Memory.MemorySpeed[block];
 
 	if (SetAddress >= (uint8 *) CMemory::MAP_LAST)
 	{
-	#ifdef CPU_SHUTDOWN
 		SetAddress += (Address & 0xffff);
 		*SetAddress = Byte;
 
@@ -305,9 +297,7 @@ inline void S9xSetByte (uint8 Byte, uint32 Address)
 				SA1.WaitCounter = 0;
 			}
 		}
-	#else
-		*(SetAddress + (Address & 0xffff)) = Byte;
-	#endif
+
 		return;
 	}
 
@@ -430,20 +420,16 @@ inline void S9xSetWord (uint16 Word, uint32 Address, enum s9xwrap_t w = WRAP_NON
 		return;
 	}
 
-#ifdef CPU_SHUTDOWN
-	CPU.WaitAddress = 0xffffffff;
-	CPU.WaitCounter = 1;//uosnes
-#endif
-
 	int		block;
 	uint8	*SetAddress = Memory.WriteMap[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
+	CPU.WaitAddress = 0xffffffff;
+	CPU.WaitCounter = 1;
 
 	if (!CPU.InDMAorHDMA)
 		CPU.Cycles += (Memory.MemorySpeed[block] << 1);
 
 	if (SetAddress >= (uint8 *) CMemory::MAP_LAST)
 	{
-	#ifdef CPU_SHUTDOWN
 		SetAddress += (Address & 0xffff);
 		WRITE_WORD(SetAddress, Word);
 
@@ -455,9 +441,6 @@ inline void S9xSetWord (uint16 Word, uint32 Address, enum s9xwrap_t w = WRAP_NON
 				SA1.WaitCounter = 0;
 			}
 		}
-	#else
-		WRITE_WORD(SetAddress + (Address & 0xffff), Word);
-	#endif
 		return;
 	}
 

@@ -1,7 +1,3 @@
-/*
-  Copyright (C) 2010 sanmaiwashi
-*/
-
 #include "snes9x.h"
 #include "memmap.h"
 #include "soundux.h"

@@ -144,51 +144,7 @@ static void DSP2_Op09 (void)
 // scale bitmap
 static void DSP2_Op0D (void)
 {
-	// Bit accurate hardware algorithm - uses fixed point math
-	// This should match the DSP2 Op0D output exactly
-	// I wouldn't recommend using this unless you're doing hardware debug.
-	// In some situations it has small visual artifacts that
-	// are not readily apparent on a TV screen but show up clearly
-	// on a monitor.  Use Overload's scaling instead.
-	// This is for hardware verification testing.
-	//
-	// One note:  the HW can do odd byte scaling but since we divide
-	// by two to get the count of bytes this won't work well for
-	// odd byte scaling (in any of the current algorithm implementations).
-	// So far I haven't seen Dungeon Master use it.
-	// If it does we can adjust the parameters and code to work with it
-
-	uint32	multiplier; // Any size int >= 32-bits
-	uint32	pixloc;	    // match size of multiplier
-	uint8	pixelarray[512];
-
-	if (DSP2.Op0DInLen <= DSP2.Op0DOutLen)
-		multiplier = 0x10000; // In our self defined fixed point 0x10000 == 1
-	else
-		multiplier = (DSP2.Op0DInLen << 17) / ((DSP2.Op0DOutLen << 1) + 1);
-
-	pixloc = 0;
-
-	for (int32 i = 0; i < DSP2.Op0DOutLen * 2; i++)
-	{
-		int32	j = pixloc >> 16;
-
-		if (j & 1)
-			pixelarray[i] =  DSP2.parameters[j >> 1] & 0x0f;
-		else
-			pixelarray[i] = (DSP2.parameters[j >> 1] & 0xf0) >> 4;
-
-		pixloc += multiplier;
-	}
-
-	for (int32 i = 0; i < DSP2.Op0DOutLen; i++)
-		DSP2.output[i] = (pixelarray[i << 1] << 4) | pixelarray[(i << 1) + 1];
-}
-
-/*
-static void DSP2_Op0D (void)
-{
-	// Overload's algorithm - use this unless doing hardware testing
+	// Overload's algorithm
 
 	// One note:  the HW can do odd byte scaling but since we divide
 	// by two to get the count of bytes this won't work well for
@@ -212,7 +168,6 @@ static void DSP2_Op0D (void)
 	for (int32 i = 0; i < DSP2.Op0DOutLen; i++)
 		DSP2.output[i] = (pixelarray[i << 1] << 4) | pixelarray[(i << 1) + 1];
 }
-*/
 
 void DSP2SetByte (uint8 byte, uint16 address)
 {
@@ -233,9 +188,6 @@ void DSP2SetByte (uint8 byte, uint16 address)
 				case 0x09: DSP2.in_count =  4; break;
 				case 0x0D: DSP2.in_count =  2; break;
 				default:
-				#ifdef DEBUGGER
-					//printf("Op%02X\n", byte);
-				#endif
 				case 0x0f: DSP2.in_count =  0; break;
 			}
 		}

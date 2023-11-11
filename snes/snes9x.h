@@ -146,10 +146,6 @@ enum
 	SNES_MAX_CONTROLLER_OPTIONS
 };
 
-#define DEBUG_MODE_FLAG		(1 <<  0)	// debugger
-#define TRACE_FLAG			(1 <<  1)	// debugger
-#define SINGLE_STEP_FLAG	(1 <<  2)	// debugger
-#define BREAK_FLAG			(1 <<  3)	// debugger
 #define SAVE_SNAPSHOT_FLAG  (1 << 5)//old
 #define DELAYED_NMI_FLAG    (1 << 6)//old
 #define NMI_FLAG			(1 <<  7)	// CPU
@@ -157,7 +153,6 @@ enum
 #define IRQ_FLAG			(1 << 11)	// CPU
 #define SCAN_KEYS_FLAG		(1 <<  4)	// CPU
 #define HALTED_FLAG			(1 << 12)	// APU
-#define FRAME_ADVANCE_FLAG	(1 <<  9)
 #define DELAYED_NMI_FLAG2   (1 << 10)//old
 
 #define ROM_NAME_LEN	23
@@ -351,11 +346,6 @@ struct SSettings
 	uint32	HighSpeedSeek;
 	bool8	FrameAdvance;
 
-	bool8	NetPlay;
-	bool8	NetPlayServer;
-	char	ServerName[128];
-	int		Port;
-
 	bool8	MovieTruncate;
 	bool8	MovieNotifyIgnored;
 	bool8	WrongMovieStateProtection;
@@ -494,7 +484,6 @@ struct SSNESGameFixes
 
 enum
 {
-	PAUSE_NETPLAY_CONNECT		= (1 << 0),
 	PAUSE_TOGGLE_FULL_SCREEN	= (1 << 1),
 	PAUSE_EXIT					= (1 << 2),
 	PAUSE_MENU					= (1 << 3),

@@ -1406,8 +1406,6 @@ int S9xUnfreezeFromStream (STREAM stream)
 			UnfreezeStructFromCopy(&BSX, SnapBSX, COUNT(SnapBSX), local_bsx_data);
 
 		Memory.FixROMSpeed ();
-		CPU.Flags |= old_flags & (DEBUG_MODE_FLAG | TRACE_FLAG |
-			SINGLE_STEP_FLAG | FRAME_ADVANCE_FLAG);
 
 	    IPPU.ColorsChanged = TRUE;
 		IPPU.OBJChanged = TRUE;
@@ -1445,10 +1443,7 @@ int S9xUnfreezeFromStream (STREAM stream)
 		}
 
 		if (local_sa1)
-		{
 			S9xSA1PostLoadState ();
-			SA1.Flags |= sa1_old_flags & (TRACE_FLAG);
-		}
 
 		if(local_bsram)
 			memcpy (Memory.BSRAM, local_bsram, 0x80000);

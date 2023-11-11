@@ -34,7 +34,7 @@ void S9xResetCPU ()
 
     S9xUnpackStatus();
 
-    CPU.Flags = CPU.Flags & (DEBUG_MODE_FLAG | TRACE_FLAG);
+    CPU.Flags = 0;
     CPU.BranchSkip = FALSE;
     CPU.NMIActive = FALSE;
     CPU.IRQActive = FALSE;
@@ -84,9 +84,7 @@ void S9xResetCPU ()
 
     CPU.AutoSaveTimer = 0;
     CPU.SRAMModified = FALSE;
-    // CPU.NMITriggerPoint = 4; // Set when ROM image loaded
     CPU.BRKTriggered = FALSE;
-    //CPU.TriedInterleavedMode2 = FALSE; // Reset when ROM image loaded
 
 
 	Timings.InterlaceField = FALSE;
@@ -140,8 +138,6 @@ void S9xReset (void)
       S9xResetSRTC();
 
     S9xInitCheatData ();
-
-//    Settings.Paused = FALSE;
 }
 
 
@@ -159,7 +155,6 @@ void S9xSoftReset (void)
 
     if(full)
       memset (Memory.RAM, Settings.RAMInitialValue, 0x20000);
-    //memset (Memory.RAM, 0x55, 0x20000);
 
 
 	if (Settings.SPC7110)

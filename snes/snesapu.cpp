@@ -42,13 +42,6 @@ const static struct
 
 #define	SA_SNESINT
 
-//#define APUDSP_DEBUG
-#ifdef APUDSP_DEBUG
-static const char apudsp_log_name[] = "apudsp.log";
-static FILE *apudsp_fs = NULL;
-extern FILE *trace;
-#endif
-
 /***********************************************************************
   Defines
 ***********************************************************************/

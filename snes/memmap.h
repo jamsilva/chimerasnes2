@@ -81,9 +81,6 @@ struct CMemory {
     int  ScoreHiROM (bool8 skip_header, int32 offset=0);
     int  ScoreLoROM (bool8 skip_header, int32 offset=0);
     uint32 CalculateROM (uint32 data_size);
-#if 0
-    void SufamiTurboAltROMMap();
-#endif
 	bool8	match_na (const char *);
 	bool8	match_id (const char *);
     void ApplyROMFixes ();

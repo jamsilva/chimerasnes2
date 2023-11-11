@@ -123,16 +123,6 @@ void S9xSA1PostLoadState (void)
 
 void S9xSA1ExecuteDuringSleep (void)
 {
-#if 0
-	if (SA1.Executing)
-	{
-		while (CPU.Cycles < CPU.NextEvent)
-		{
-			S9xSA1MainLoop();
-			CPU.Cycles += TWO_CYCLES * 2;
-		}
-	}
-#endif
 }
 
 static void S9xSetSA1MemMap (uint32 which1, uint8 map)
@@ -240,13 +230,6 @@ void S9xSetSA1 (uint8 byte, uint32 address)
 			if (byte & 0x10)
 			{
 				Memory.FillRAM[0x2301] |= 0x10;
-			#ifdef DEBUGGER
-				printf("###SA1 NMI\n");
-			#endif
-				if (Memory.FillRAM[0x220a] & 0x10)
-				{
-					//
-				}
 			}
 
 			break;
@@ -309,28 +292,18 @@ void S9xSetSA1 (uint8 byte, uint32 address)
 			{
 				SA1.Flags |= IRQ_FLAG;
 				SA1.IRQActive |= SNES_IRQ_SOURCE;
-				//SA1.Executing = !SA1.Waiting;
 			}
 
 			if (((byte ^ Memory.FillRAM[0x220a]) & 0x40) && (Memory.FillRAM[0x2301] & byte & 0x40))
 			{
 				SA1.Flags |= IRQ_FLAG;
 				SA1.IRQActive |= TIMER_IRQ_SOURCE;
-				//SA1.Executing = !SA1.Waiting;
 			}
 
 			if (((byte ^ Memory.FillRAM[0x220a]) & 0x20) && (Memory.FillRAM[0x2301] & byte & 0x20))
 			{
 				SA1.Flags |= IRQ_FLAG;
 				SA1.IRQActive |= DMA_IRQ_SOURCE;
-				//SA1.Executing = !SA1.Waiting;
-			}
-
-			if (((byte ^ Memory.FillRAM[0x220a]) & 0x10) && (Memory.FillRAM[0x2301] & byte & 0x10))
-			{
-			#ifdef DEBUGGER
-				printf("###SA1 NMI\n");
-			#endif
 			}
 
 			break;
@@ -789,11 +762,9 @@ uint16 S9xSA1GetWord (uint32 address, s9xwrap_t w)
 
 void S9xSA1SetByte (uint8 byte, uint32 address)
 {
-#if defined(CPU_SHUTDOWN)
+	uint8	*SetAddress = SA1.WriteMap[(address & 0xffffff) >> MEMMAP_SHIFT];
     CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
-	uint8	*SetAddress = SA1.WriteMap[(address & 0xffffff) >> MEMMAP_SHIFT];
 
 	if (SetAddress >= (uint8 *) CMemory::MAP_LAST)
 	{

@@ -74,26 +74,15 @@ void S9xMainLoop (void)
 	      }
 	    else if(--CPU.IRQPending == 0 && CheckFlag (IRQ))
 	      {
-#if 0
-		// "Mystic Quest"
-		if (CPU.WaitingForInterrupt)
-		  {
-		    CPU.WaitingForInterrupt = FALSE;
-		    Registers.PCw++;
-		  }
-#endif
 		CPU.IRQPending = 1;
 	      }
 	  }
 
-      } // if (CPU.Flags)
+      }
 
     if(!exec_int && CPU.Cycles <= APU.Cycles)
       {
-#ifdef CPU_SHUTDOWN
 	CPU.PBPCAtOpcodeStart = Registers.PBPC;
-#endif
-
 	uint8				Op;
 	struct	SOpcodes	*Opcodes;
 

@@ -89,28 +89,12 @@ static void Op##OP (void) \
 #define mOPM(OP, ADDR, WRAP, FUNC) \
 mOPC(OP, Memory, ADDR, WRAP, FUNC)
 
-#if defined(CPU_SHUTDOWN) && !defined(SA1_OPCODES)
-#define bOP(OP, REL, COND, CHK, E, BC)		\
-static void Op##OP (void) \
-{ \
-	pair	newPC; \
-	newPC.W = REL(JUMP); \
-	BC();\
-	if (COND) \
-	{ \
-		AddCycles(ONE_CYCLE); \
-		if (E && Registers.PCh != newPC.B.h) \
-			AddCycles(ONE_CYCLE); \
-		if ((Registers.PCw & ~MEMMAP_MASK) != (newPC.W & ~MEMMAP_MASK)) \
-			S9xSetPCBase(ICPU.ShiftedPB + newPC.W); \
-		else \
-			Registers.PCw = newPC.W; \
-		CPUShutdown(); \
-	} \
-	else\
-	  CPU.WaitCounter = 1;\
-}
+#ifdef SA1_OPCODES
+	#define bOPElse
 #else
+	#define bOPElse else CPU.WaitCounter = 1;
+#endif
+
 #define bOP(OP, REL, COND, CHK, E, BC)		\
 static void Op##OP (void) \
 { \
@@ -128,8 +112,8 @@ static void Op##OP (void) \
 			Registers.PCw = newPC.W; \
 		CPUShutdown(); \
 	} \
+	bOPElse \
 }
-#endif
 
 
 static inline void SetZN (uint16 Work16)
@@ -362,11 +346,9 @@ static inline void CPY (uint8 val)
 
 static inline void DEC16 (uint32 OpAddress, s9xwrap_t w)
 {
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	uint16	Work16 = S9xGetWord(OpAddress, w) - 1;
 	AddCycles(ONE_CYCLE);
@@ -377,11 +359,9 @@ static inline void DEC16 (uint32 OpAddress, s9xwrap_t w)
 
 static inline void DEC8 (uint32 OpAddress)
 {
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	uint8	Work8 = S9xGetByte(OpAddress) - 1;
 	AddCycles(ONE_CYCLE);
@@ -404,11 +384,9 @@ static inline void EOR (uint8 val)
 
 static inline void INC16 (uint32 OpAddress, s9xwrap_t w)
 {
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	uint16	Work16 = S9xGetWord(OpAddress, w) + 1;
 	AddCycles(ONE_CYCLE);
@@ -419,11 +397,9 @@ static inline void INC16 (uint32 OpAddress, s9xwrap_t w)
 
 static inline void INC8 (uint32 OpAddress)
 {
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	uint8	Work8 = S9xGetByte(OpAddress) + 1;
 	AddCycles(ONE_CYCLE);

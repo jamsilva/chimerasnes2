@@ -543,8 +543,6 @@ void S9xLoadDefaultSettings ()
   DefaultSettings.DisplayFrameRate = FALSE;
 
   /* Others */
-  DefaultSettings.NetPlay = FALSE;
-  DefaultSettings.ServerName [0] = 0;
   DefaultSettings.AutoSaveDelay = 0;
   DefaultSettings.ApplyCheats = FALSE;
   DefaultSettings.TurboMode = FALSE;

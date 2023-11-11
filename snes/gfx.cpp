@@ -219,11 +219,6 @@ void S9xStartScreenRefresh (void)
 		PPU.MosaicStart = 0;
 		PPU.RecomputeClipWindows = TRUE;
 		IPPU.PreviousLine = IPPU.CurrentLine = 0;
-
-#if 0
-		ZeroMemory(GFX.ZBuffer, GFX.ScreenSize);
-		ZeroMemory(GFX.SubZBuffer, GFX.ScreenSize);
-#endif
 	}
 
 	if (++IPPU.FrameCount % Memory.ROMFramesPerSecond == 0)

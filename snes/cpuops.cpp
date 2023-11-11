@@ -472,11 +472,9 @@ rOPX (CCSlow,   AbsoluteSlow,                     WRAP_NONE, CPY)
 static void Op3AM1 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.AL--;
 	SetZN(Registers.AL);
@@ -485,11 +483,9 @@ static void Op3AM1 (void)
 static void Op3AM0 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.A.W--;
 	SetZN(Registers.A.W);
@@ -498,11 +494,9 @@ static void Op3AM0 (void)
 static void Op3ASlow (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 
 	if (CheckMemory())
@@ -635,11 +629,9 @@ rOPM (53Slow,   StackRelativeIndirectIndexedSlow, WRAP_NONE, EOR)
 static void Op1AM1 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.AL++;
 	SetZN(Registers.AL);
@@ -648,11 +640,9 @@ static void Op1AM1 (void)
 static void Op1AM0 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.A.W++;
 	SetZN(Registers.A.W);
@@ -661,11 +651,9 @@ static void Op1AM0 (void)
 static void Op1ASlow (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 
 	if (CheckMemory())
@@ -1447,8 +1435,21 @@ mOPM (0CSlow,   AbsoluteSlow,                     WRAP_BANK, TSB)
 #define BranchCheck3()
 #endif
 
-#ifdef CPU_SHUTDOWN
-#ifndef SA1_OPCODES
+#ifdef SA1_OPCODES
+static inline void CPUShutdown()
+{
+  if (Settings.Shutdown && SA1Registers.PBPC == SA1.WaitAddress)
+    {
+	if (SA1.WaitCounter >= 1)
+	{
+	    SA1.Executing = FALSE;
+	    SA1.CPUExecuting = FALSE;//old
+	}
+	else
+	    SA1.WaitCounter++;
+    }
+}
+#else
 inline void CPUShutdown()
 {
   if (Settings.Shutdown && Registers.PBPC == CPU.WaitAddress)
@@ -1482,23 +1483,6 @@ inline void CPUShutdown()
 	}
     }
 }
-#else
-static inline void CPUShutdown()
-{
-  if (Settings.Shutdown && SA1Registers.PBPC == SA1.WaitAddress)
-    {
-	if (SA1.WaitCounter >= 1)
-	{
-	    SA1.Executing = FALSE;
-	    SA1.CPUExecuting = FALSE;//old
-	}
-	else
-	    SA1.WaitCounter++;
-    }
-}
-#endif
-#else
-#define CPUShutdown()
 #endif
 
 // BCC
@@ -1585,9 +1569,6 @@ static void OpF8 (void)
 {
 	SetDecimal();
 	AddCycles(ONE_CYCLE);
-#ifdef DEBUGGER
-	missing.decimal_mode = 1;
-#endif
 }
 
 // CLI
@@ -1617,11 +1598,9 @@ static void OpB8 (void)
 static void OpCAX1 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.XL--;
 	SetZN(Registers.XL);
@@ -1630,11 +1609,9 @@ static void OpCAX1 (void)
 static void OpCAX0 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.X.W--;
 	SetZN(Registers.X.W);
@@ -1643,11 +1620,9 @@ static void OpCAX0 (void)
 static void OpCASlow (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 
 	if (CheckIndex())
@@ -1665,11 +1640,9 @@ static void OpCASlow (void)
 static void Op88X1 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.YL--;
 	SetZN(Registers.YL);
@@ -1678,11 +1651,9 @@ static void Op88X1 (void)
 static void Op88X0 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.Y.W--;
 	SetZN(Registers.Y.W);
@@ -1691,11 +1662,9 @@ static void Op88X0 (void)
 static void Op88Slow (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 
 	if (CheckIndex())
@@ -1715,11 +1684,9 @@ static void Op88Slow (void)
 static void OpE8X1 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.XL++;
 	SetZN(Registers.XL);
@@ -1728,11 +1695,9 @@ static void OpE8X1 (void)
 static void OpE8X0 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.X.W++;
 	SetZN(Registers.X.W);
@@ -1741,11 +1706,9 @@ static void OpE8X0 (void)
 static void OpE8Slow (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 
 	if (CheckIndex())
@@ -1763,11 +1726,9 @@ static void OpE8Slow (void)
 static void OpC8X1 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.YL++;
 	SetZN(Registers.YL);
@@ -1776,11 +1737,9 @@ static void OpC8X1 (void)
 static void OpC8X0 (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 	Registers.Y.W++;
 	SetZN(Registers.Y.W);
@@ -1789,11 +1748,9 @@ static void OpC8X0 (void)
 static void OpC8Slow (void)
 {
 	AddCycles(ONE_CYCLE);
-#ifdef CPU_SHUTDOWN
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-#endif
 #endif
 
 	if (CheckIndex())
@@ -2815,9 +2772,6 @@ static void OpFB (void)
 	{
 		SetFlags(MemoryFlag | IndexFlag);
 		Registers.SH = 1;
-	#ifdef DEBUGGER
-		missing.emulate6502 = 1;
-	#endif
 	}
 
 	if (CheckIndex())
@@ -2833,11 +2787,6 @@ static void OpFB (void)
 
 static void Op00 (void)
 {
-#ifdef DEBUGGER
-	if (CPU.Flags & TRACE_FLAG)
-		S9xTraceMessage("*** BRK");
-#endif
-
 	AddCycles(CPU.MemSpeed);
 
 	uint16	addr;
@@ -2874,11 +2823,6 @@ static void Op00 (void)
 
 void S9xOpcode_IRQ (void)
 {
-#ifdef DEBUGGER
-	if (CPU.Flags & TRACE_FLAG)
-		S9xTraceMessage("*** IRQ");
-#endif
-
 	// IRQ and NMI do an opcode fetch as their first "IO" cycle.
 	AddCycles(CPU.MemSpeed + ONE_CYCLE);
 
@@ -2945,11 +2889,6 @@ void S9xOpcode_IRQ (void)
 
 void S9xOpcode_NMI (void)
 {
-#ifdef DEBUGGER
-	if (CPU.Flags & TRACE_FLAG)
-		S9xTraceMessage("*** NMI");
-#endif
-
 	// IRQ and NMI do an opcode fetch as their first "IO" cycle.
 	AddCycles(CPU.MemSpeed + ONE_CYCLE);
 
@@ -3016,11 +2955,6 @@ void S9xOpcode_NMI (void)
 
 static void Op02 (void)
 {
-#ifdef DEBUGGER
-	if (CPU.Flags & TRACE_FLAG)
-		S9xTraceMessage("*** COP");
-#endif
-
 	AddCycles(CPU.MemSpeed);
 
 	uint16	addr;
@@ -3080,7 +3014,7 @@ static void Op5CSlow (void)
 static void Op4C (void)
 {
 	S9xSetPCBase(ICPU.ShiftedPB + ((uint16) Absolute(JUMP)));
-#if defined(CPU_SHUTDOWN) && defined(SA1_OPCODES)
+#ifdef SA1_OPCODES
 	CPUShutdown();
 #endif
 }
@@ -3088,7 +3022,7 @@ static void Op4C (void)
 static void Op4CSlow (void)
 {
 	S9xSetPCBase(ICPU.ShiftedPB + ((uint16) AbsoluteSlow(JUMP)));
-#if defined(CPU_SHUTDOWN) && defined(SA1_OPCODES)
+#ifdef SA1_OPCODES
 	CPUShutdown();
 #endif
 }
@@ -3424,9 +3358,6 @@ static void OpC2 (void)
 	if (CheckEmulation())
 	{
 		SetFlags(MemoryFlag | IndexFlag);
-	#ifdef DEBUGGER
-		missing.emulate6502 = 1;
-	#endif
 	}
 
 	if (CheckIndex())
@@ -3453,9 +3384,6 @@ static void OpC2Slow (void)
 	if (CheckEmulation())
 	{
 		SetFlags(MemoryFlag | IndexFlag);
-	#ifdef DEBUGGER
-		missing.emulate6502 = 1;
-	#endif
 	}
 
 	if (CheckIndex())
@@ -3465,7 +3393,6 @@ static void OpC2Slow (void)
 	}
 
 	S9xFixCycles();
-	//CHECK_FOR_IRQ();
 }
 
 static void OpE2 (void)
@@ -3483,9 +3410,6 @@ static void OpE2 (void)
 	if (CheckEmulation())
 	{
 		SetFlags(MemoryFlag | IndexFlag);
-	#ifdef DEBUGGER
-		missing.emulate6502 = 1;
-	#endif
 	}
 
 	if (CheckIndex())
@@ -3512,9 +3436,6 @@ static void OpE2Slow (void)
 	if (CheckEmulation())
 	{
 		SetFlags(MemoryFlag | IndexFlag);
-	#ifdef DEBUGGER
-		missing.emulate6502 = 1;
-	#endif
 	}
 
 	if (CheckIndex())
@@ -3559,9 +3480,6 @@ static void Op40Slow (void)
 		PullWE(Registers.PCw);
 		OpenBus = Registers.PCh;
 		SetFlags(MemoryFlag | IndexFlag);
-	#ifdef DEBUGGER
-		missing.emulate6502 = 1;
-	#endif
 	}
 
 	S9xSetPCBase(Registers.PBPC);
@@ -3573,7 +3491,6 @@ static void Op40Slow (void)
 	}
 
 	S9xFixCycles();
-	//CHECK_FOR_IRQ();
 }
 
 /* STP/WAI ***************************************************************** */
@@ -3584,11 +3501,8 @@ static void OpCB (void)
   CPU.WaitingForInterrupt = TRUE;
   Registers.PCw--;
 #ifndef SA1_OPCODES
-#ifdef CPU_SHUTDOWN
   if (Settings.Shutdown &&
       !(CPU.Flags & (IRQ_FLAG | NMI_FLAG))) {
-    //if (Settings.SA1)
-    //S9xSA1ExecuteDuringSleep ();
     if(CPU.Cycles < CPU.NextEvent) {
       CPU.Cycles = CPU.NextEvent - ((CPU.NextEvent - CPU.Cycles) % CPU.MemSpeed);
       ICPU.CPUExecuting = FALSE;
@@ -3598,9 +3512,6 @@ static void OpCB (void)
   }
   else
     AddCycles(TWO_CYCLES);
-#else
-    AddCycles(TWO_CYCLES);
-#endif
 #endif
 }
 
@@ -3608,24 +3519,13 @@ static void OpCB (void)
 static void OpDB (void)
 {
 	Registers.PCw--;
-	CPU.Flags |= DEBUG_MODE_FLAG | HALTED_FLAG;
+	CPU.Flags |= HALTED_FLAG;
 }
 
 /* WDM (Reserved S9xOpcode) ************************************************ */
-
-#if 0
-#ifdef DEBUGGER
-extern FILE	*trace, *trace2;
-#endif
-#endif
-
 static void Op42 (void)
 {
-#ifdef DEBUGGER
-	uint8	byte = (uint8) S9xGetWord(Registers.PBPC);
-#else
 	S9xGetWord(Registers.PBPC);
-#endif
 	//"Sengoku denshou" pause WDM is 2byte
 	Registers.PCw++;
 }

@@ -1,7 +1,3 @@
-/*
-  Copyright (C) 2010 sanmaiwashi
-*/
-
 #include "uosnes.h"
 #include "snes9x.h"
 #ifdef __WIN32__
@@ -69,27 +65,6 @@ int SoundRates[6] = {
 #ifndef __WIN32__
 int __argc;
 char **__argv;
-#endif
-
-#if 0
-#ifndef __WIN32__
-int
-main (int argc, char **argv)
-{
-  __argc = argc;
-  __argv = argv;
-#else
-int WINAPI
-WinMain (HINSTANCE hInstance,
-	 HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
-{
-#endif
-#ifndef __WIN32__
-  return 0;
-#else
-  return msg.wParam;
-#endif
-}
 #endif
 
 void

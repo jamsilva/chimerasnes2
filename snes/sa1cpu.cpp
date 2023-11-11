@@ -44,9 +44,6 @@
 #define StackRelative					SA1StackRelative
 #define StackRelativeIndirectIndexed	SA1StackRelativeIndirectIndexed
 
-////////////////////
-//old definition
-//
 #define Immediate8_old						SA1Immediate8_old
 #define Immediate16_old						SA1Immediate16_old
 #define Relative_old						SA1Relative_old
@@ -69,12 +66,7 @@
 #define DirectIndirectLong_old				SA1DirectIndirectLong_old
 #define StackRelative_old					SA1StackRelative_old
 #define StackRelativeIndirectIndexed_old	SA1StackRelativeIndirectIndexed_old
-//
-//old definition End
-///////////////////////
 
-
-//#undef CPU_SHUTDOWN
 #define SA1_OPCODES
 
 #include "cpuops.cpp"
@@ -101,9 +93,7 @@ void S9xSA1MainLoop (void)
 		SA1.Flags &= ~IRQ_FLAG;
 	    }
 
-	#ifdef CPU_SHUTDOWN
 		SA1.PBPCAtOpcodeStart = SA1Registers.PBPC;
-	#endif
 
 		uint8				Op;
 		struct SOpcodes	*Opcodes;
