@@ -1,8 +1,0 @@
-SUBDIRS = @configdirs@
-AM_LDFLAGS = @PORT_LDFLAGS@
-
-bin_PROGRAMS = uosnes
-uosnes_LDADD = @UOSNES_LDADD@
-uosnes_DEPENDENCIES = @UOSNES_LDADD@
-uosnes_SOURCES =
-

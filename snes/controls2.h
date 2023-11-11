@@ -24,9 +24,9 @@ enum
 	k_C8 = 0x00008000
 };
 
-void     SetupDefaultKeymap(void);
-void     ChangeInputDevice(void);
-void     ProcessInput(void);
+void     SetupDefaultKeymap();
+void     ChangeInputDevice();
+void     ProcessInput();
 uint32_t ReadJoypad(int which1_0_to_7);
 uint32_t ReadPseudoPointer();
 

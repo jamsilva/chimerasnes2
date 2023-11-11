@@ -141,7 +141,7 @@ enum
 
 #define KeyIsPressed(km, k) (1 & (((unsigned char*) km)[(k) >> 3] >> ((k) &7)))
 
-void SetupDefaultKeymap(void)
+void SetupDefaultKeymap()
 {
 	command_t cmd;
 
@@ -302,6 +302,7 @@ static void ControlPadFlagsToPseudoPointer(uint32_t p)
 	// prevent screwiness caused by trying to move the pointer left+right or up+down
 	if ((p & 0x0c00) == 0x0c00)
 		p &= ~0x0c00;
+
 	if ((p & 0x0300) == 0x0300)
 		p &= ~0x0300;
 
@@ -316,7 +317,7 @@ static void ControlPadFlagsToPseudoPointer(uint32_t p)
 		ReportButton(kWinCMapPseudoPtrBase + 3, (p & 0x0100) != 0);
 }
 
-void ProcessInput(void)
+void ProcessInput()
 {
 	for (int i = 0; i < 8; i++)
 		ControlPadFlagsToReportButtons(i, ReadJoypad(i));
@@ -325,7 +326,7 @@ void ProcessInput(void)
 		ControlPadFlagsToPseudoPointer(ReadPseudoPointer());
 }
 
-void ChangeInputDevice(void)
+void ChangeInputDevice()
 {
 	switch (Settings.ControllerOption)
 	{

@@ -22,7 +22,7 @@ bool8         DoubleWidth          = false;
 bool8         DoubleHeight         = false;
 bool8         ExtendHeight         = false;
 bool8         ExtendHeight_previos = false;
-extern uint8_t  S9xPalette[];
+extern uint8_t  Palette[];
 
 static uint8_t* depthconv_buf = NULL;
 static int    buffer_pitch;
@@ -54,29 +54,29 @@ static uint8_t color_table[0x10000 * 4];
 
 #define Interp05(c1, c2) (((c1) == (c2)) ? (c1) : ((((((c1) &SECOND_COLOR_MASK) + ((c2) &SECOND_COLOR_MASK)) >> 1) & SECOND_COLOR_MASK) + (((((c1) &FIRST_THIRD_COLOR_MASK) + ((c2) &FIRST_THIRD_COLOR_MASK)) >> 1) & FIRST_THIRD_COLOR_MASK)))
 
-#define PUT_PIXEL_W11_16to8() *(pDst + dst_index) = S9xPalette[READ_PIXEL_16(pSrc + src_index)];
+#define PUT_PIXEL_W11_16to8() *(pDst + dst_index) = Palette[READ_PIXEL_16(pSrc + src_index)];
 
-#define PUT_PIXEL_W12_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = S9xPalette[READ_PIXEL_16(pSrc + src_index)];
+#define PUT_PIXEL_W12_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = Palette[READ_PIXEL_16(pSrc + src_index)];
 
-#define PUT_PIXEL_W13_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = *(pDst + dst_index + 2) = S9xPalette[READ_PIXEL_16(pSrc + src_index)];
+#define PUT_PIXEL_W13_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = *(pDst + dst_index + 2) = Palette[READ_PIXEL_16(pSrc + src_index)];
 
-#define PUT_PIXEL_W14_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = *(pDst + dst_index + 2) = *(pDst + dst_index + 3) = S9xPalette[READ_PIXEL_16(pSrc + src_index)];
+#define PUT_PIXEL_W14_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = *(pDst + dst_index + 2) = *(pDst + dst_index + 3) = Palette[READ_PIXEL_16(pSrc + src_index)];
 
 #define PUT_PIXEL_W23_16to8()                                                                                             \
-	*(pDst + dst_index)     = S9xPalette[READ_PIXEL_16(pSrc + src_index)];                                                \
-	*(pDst + dst_index + 1) = S9xPalette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + src_index + 2))]; \
-	*(pDst + dst_index + 2) = S9xPalette[READ_PIXEL_16(pSrc + src_index + 2)];
+	*(pDst + dst_index)     = Palette[READ_PIXEL_16(pSrc + src_index)];                                                \
+	*(pDst + dst_index + 1) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + src_index + 2))]; \
+	*(pDst + dst_index + 2) = Palette[READ_PIXEL_16(pSrc + src_index + 2)];
 
-#define PUT_PIXEL_W11H23_16to8() *(pDst + dst_index) = S9xPalette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];
+#define PUT_PIXEL_W11H23_16to8() *(pDst + dst_index) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];
 
-#define PUT_PIXEL_W12H23_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = S9xPalette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];
+#define PUT_PIXEL_W12H23_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];
 
-#define PUT_PIXEL_W13H23_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = *(pDst + dst_index + 2) = S9xPalette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];
+#define PUT_PIXEL_W13H23_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = *(pDst + dst_index + 2) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];
 
 #define PUT_PIXEL_W23H23_16to8()                                                                                                       \
-	*(pDst + dst_index)     = S9xPalette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];     \
-	*(pDst + dst_index + 1) = S9xPalette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2))]; \
-	*(pDst + dst_index + 2) = S9xPalette[Interp05(READ_PIXEL_16(pSrc + src_index + 2), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2))];
+	*(pDst + dst_index)     = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];     \
+	*(pDst + dst_index + 1) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2))]; \
+	*(pDst + dst_index + 2) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index + 2), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2))];
 
 #define PUT_PIXEL_W11_16to16() *(uint16_t*) (pDst + dst_index) = *(uint16_t*) (pSrc + src_index);
 

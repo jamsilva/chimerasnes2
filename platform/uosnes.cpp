@@ -1,8 +1,8 @@
 #include "uosnes.h"
 #include "chisnes.h"
 
-const char version_string[] = PACKAGE_VERSION;
-const char bug_report_url[] = PACKAGE_BUGREPORT;
+const char version_string[] = "20100825";
+const char bug_report_url[] = "";
 
 OOptions Options;
 OOptions DefaultOptions;

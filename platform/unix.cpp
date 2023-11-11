@@ -20,30 +20,20 @@
 
 #include <stdlib.h>
 #include <string.h>
-#ifdef HAVE_IO_H
-	#include <io.h>
-#elif HAVE_SYS_IO_H
-	#include <sys/io.h>
-#endif
+#include <sys/io.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <sys/time.h>
 
-#ifdef HAVE_ICONV_H
-	#include <iconv.h>
-#endif
-#ifdef HAVE_LANGINFO_H
-	#include <langinfo.h>
-#endif
+#include <iconv.h>
+#include <langinfo.h>
 
 #include <sys/types.h>
 #include <ctype.h>
 #include <dirent.h>
 
-#ifdef HAVE_SYS_IOCTL_H
-	#include <sys/ioctl.h>
-#endif
+#include <sys/ioctl.h>
 
 #include <sys/soundcard.h>
 #include <sys/mman.h>
