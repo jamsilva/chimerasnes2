@@ -1,4 +1,6 @@
 #include "basedefs.h"
+#include "config.h"
+#include "memmap.h"
 #include "sa1.h"
 
 static inline void SA1AddCycles(int32_t cycles)

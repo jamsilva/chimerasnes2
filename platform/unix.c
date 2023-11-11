@@ -548,7 +548,7 @@ int main(int argc, char** argv)
 
 		if (!Settings.Paused)
 		{
-			MainLoop();
+			CPUMainLoop();
 		}
 	}
 	return (0);

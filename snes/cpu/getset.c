@@ -4,12 +4,7 @@
 #include "ppu.h"
 #include "sdd1.h"
 #include "spc7110.h"
-
-/* TODO - make this a common function */
-static inline void CPUAddCycles(int32_t cycles)
-{
-	CPU.Cycles += cycles;
-}
+#include "new_cpu.h"
 
 uint8_t CPUGet(uint16_t Address)
 {
@@ -18,7 +13,7 @@ uint8_t CPUGet(uint16_t Address)
 
 	if (Address < 0x4200)
 	{
-		if (!CPU.InDMAorHDMA)
+		if (!CPUExtra.InDMAorHDMA)
 			CPUAddCycles(Timings.OneCycle); /* XSlow */
 
 		if ((Address & ~0x1) == 0x4016) /* JOYSER{0,1} */
@@ -29,7 +24,7 @@ uint8_t CPUGet(uint16_t Address)
 
 	if ((Address & 0xff80) == 0x4300)
 	{
-		if (CPU.InDMAorHDMA)
+		if (CPUExtra.InDMAorHDMA)
 			return CPU.OpenBus;
 
 		d = (Address >> 4) & 0x7;
@@ -79,8 +74,8 @@ uint8_t CPUGet(uint16_t Address)
 		case 0x4210: /* RDNMI */
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
 			byte = Memory->FillRAM[0x4210];
-			Memory->FillRAM[0x4210] = Model->_5A22;
-			return (byte & 0x80) | (CPU.OpenBus & 0x70) | Model->_5A22;
+			Memory->FillRAM[0x4210] = CPU_VER;
+			return (byte & 0x80) | (CPU.OpenBus & 0x70) | CPU_VER;
 		case 0x4211: /* TIMEUP */
 			byte = (CPU.IRQActive & PPU_IRQ_SOURCE) ? 0x80 : 0;
 			ClearIRQSource(PPU_IRQ_SOURCE);
@@ -106,7 +101,7 @@ void CPUSet(uint8_t Byte, uint16_t Address)
 
 	if (Address < 0x4200)
 	{
-		if (!CPU.InDMAorHDMA)
+		if (!CPUExtra.InDMAorHDMA)
 			CPUAddCycles(Timings.OneCycle); /* XSlow */
 
 		if (Address == 0x4017) /* JOYSER1 */
@@ -121,7 +116,7 @@ void CPUSet(uint8_t Byte, uint16_t Address)
 
 	if ((Address & 0xff80) == 0x4300)
 	{
-		if (CPU.InDMAorHDMA)
+		if (CPUExtra.InDMAorHDMA)
 			return;
 
 		d = (Address >> 4) & 0x7;
@@ -212,17 +207,17 @@ void CPUSet(uint8_t Byte, uint16_t Address)
 
 			/* The case that IRQ will trigger in an instruction such as STA $4200.
 			 * FIXME: not true but good enough for Snes9x, I think. */
-			CheckMissingHTimerRange(CPU.PrevCycles, CPU.Cycles - CPU.PrevCycles);
+			CheckMissingHTimerRange(CPUExtra.PrevCycles, CPUExtra.Cycles - CPUExtra.PrevCycles);
 
 			if (!(Byte & 0x30))
 				ClearIRQSource(PPU_IRQ_SOURCE);
 
 			/* NMI can trigger immediately during VBlank as long as NMI_read ($4210) wasn't cleared. */
-			if ((Byte & 0x80) && !(Memory->FillRAM[Address] & 0x80) && (CPU.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory->FillRAM[0x4210] & 0x80))
+			if ((Byte & 0x80) && !(Memory->FillRAM[Address] & 0x80) && (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory->FillRAM[0x4210] & 0x80))
 			{
 				/* FIXME: triggered at HC+=6, checked just before the final CPU cycle, then, when to call CPUOpcodeNMI()? */
 				CPU.Flags |= NMI_FLAG;
-				Timings.NMITriggerPos = CPU.Cycles + 6 + 6;
+				Timings.NMITriggerPos = CPUExtra.Cycles + 6 + 6;
 			}
 
 			Memory->FillRAM[Address] = Byte;
@@ -287,7 +282,7 @@ void CPUSet(uint8_t Byte, uint16_t Address)
 			Memory->FillRAM[Address] = Byte;
 			return;
 		case 0x420b: /* MDMAEN */
-			if (CPU.InDMAorHDMA)
+			if (CPUExtra.InDMAorHDMA)
 				return;
 
 			if (Byte) /* XXX: Not quite right... */
@@ -300,7 +295,7 @@ void CPUSet(uint8_t Byte, uint16_t Address)
 			Memory->FillRAM[Address] = Byte;
 			return;
 		case 0x420c: /* HDMAEN */
-			if (CPU.InDMAorHDMA)
+			if (CPUExtra.InDMAorHDMA)
 				return;
 
 			Memory->FillRAM[Address] = Byte;
@@ -309,7 +304,7 @@ void CPUSet(uint8_t Byte, uint16_t Address)
 		case 0x420d: // MEMSEL
 			if ((Byte & 1) != (Memory->FillRAM[Address] & 1))
 			{
-				CPU.FastROMSpeed = (Byte & 1) ? Timings.OneCycle : Timings.SlowOneCycle;
+				CPUExtra.FastROMSpeed = (Byte & 1) ? Timings.OneCycle : Timings.SlowOneCycle;
 				FixROMSpeed();
 			}
 

@@ -4,11 +4,7 @@
 #include "memmap.h"
 #include "cpuexec.h"
 #include "sa1.h"
-
-static inline void CPUAddCycles(int32_t cycles)
-{
-	CPU.Cycles += cycles;
-}
+#include "new_cpu.h"
 
 static inline void CPUShutdown()
 {
@@ -23,7 +19,7 @@ static inline void CPUShutdown()
 
 	if (CPU.WaitCounter == 1)
 	{
-		CPU.PrevCycles = CPU.Cycles;
+		CPUExtra.PrevCycles = CPUExtra.Cycles;
 		CPU.WaitCounter = 0;
 		return;
 	}
@@ -38,9 +34,9 @@ static inline void CPUShutdown()
 
 	CPU.WaitAddress = 0xffffffff;
 
-	if (CPU.Cycles < CPU.NextEvent)
+	if (CPUExtra.Cycles < CPUExtra.NextEvent)
 	{
-		CPU.Cycles = CPU.NextEvent;
+		CPUExtra.Cycles = CPUExtra.NextEvent;
 		CPU.Executing = false;
 		APUMainLoop();
 		CPU.Executing = true;
@@ -50,10 +46,10 @@ static inline void CPUShutdown()
 
 static inline bool CPUBranchCheck(uint16_t opAddress)
 {
-	if (!CPU.BranchSkip)
+	if (!CPUExtra.BranchSkip)
 		return false;
 
-	CPU.BranchSkip = false;
+	CPUExtra.BranchSkip = false;
 	return (CPU.Registers.PCw > opAddress);
 }
 
@@ -112,10 +108,10 @@ static inline void CPUOpCBExtra()
 		return;
 	}
 
-	if (CPU.Cycles >= CPU.NextEvent)
+	if (CPUExtra.Cycles >= CPUExtra.NextEvent)
 		return;
 
-	CPU.Cycles = CPU.NextEvent - ((CPU.NextEvent - CPU.Cycles) % CPU.MemSpeed);
+	CPUExtra.Cycles = CPUExtra.NextEvent - ((CPUExtra.NextEvent - CPUExtra.Cycles) % CPUExtra.MemSpeed);
 	CPU.Executing = false;
 	APUMainLoop();
 	CPU.Executing = true;

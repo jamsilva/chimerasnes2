@@ -201,19 +201,6 @@ extern SMulti  Multi;
 void  AutoSaveSRAM();
 bool8 LoadZip(const char*, int32_t*, int32_t*, uint8_t*);
 
-typedef enum
-{
-	WRAP_NONE,
-	WRAP_BANK,
-	WRAP_PAGE
-} wrap_t;
-
-typedef enum
-{
-	WRITE_01,
-	WRITE_10
-} writeorder_t;
-
 #include "getset.h"
 
 #endif // _memmap_h_

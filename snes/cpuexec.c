@@ -1,3 +1,4 @@
+#include "cpuexec.h"
 #include "chisnes.h"
 #include "memmap.h"
 #include "dma.h"
@@ -5,6 +6,7 @@
 #include "snesapu.h"
 #include "fxemu.h"
 #include "sa1.h"
+#include "config.h"
 
 static bool8 exit_loop;
 
@@ -14,15 +16,15 @@ void CPUOpcodeIRQ();
 //"HIOUDEN" "ZAN3 SFC"
 void CPUSync()
 {
-	if (APU.Cycles - CPU.Cycles <= Timings.OneCycle)
+	if (APU.Cycles - CPUExtra.Cycles <= Timings.OneCycle)
 		return;
 
 	APU.CPUSync = true;
-	MainLoop();
+	CPUMainLoop();
 	APU.CPUSync = false;
 }
 
-void MainLoop()
+void CPUMainLoop()
 {
 	for (;;)
 	{
@@ -42,7 +44,7 @@ void MainLoop()
 
 			if (CPU.Flags & NMI_FLAG)
 			{
-				if (Timings.NMITriggerPos <= CPU.Cycles)
+				if (Timings.NMITriggerPos <= CPUExtra.Cycles)
 				{
 					CPU.Flags &= ~NMI_FLAG;
 					Timings.NMITriggerPos = 0xffff;
@@ -60,7 +62,7 @@ void MainLoop()
 
 			if (CPU.Flags & IRQ_FLAG)
 			{
-				if (CPU.IRQPending == 0)
+				if (CPUExtra.IRQPending == 0)
 				{
 					if (CPU.WaitingForInterrupt)
 					{
@@ -79,25 +81,25 @@ void MainLoop()
 					else
 						CPU.Flags &= ~IRQ_FLAG;
 				}
-				else if (--CPU.IRQPending == 0 && CPUCheckIRQ())
+				else if (--CPUExtra.IRQPending == 0 && CPUCheckIRQ())
 				{
-					CPU.IRQPending = 1;
+					CPUExtra.IRQPending = 1;
 				}
 			}
 		}
 
-		if (!exec_int && CPU.Cycles <= APU.Cycles)
+		if (!exec_int && CPUExtra.Cycles <= APU.Cycles)
 		{
 			CPU.PBPCAtOpcodeStart = CPU.Registers.PBPC;
 			uint8_t Op;
 			SOpcode* Opcodes;
 
-			CPU.PrevCycles = CPU.Cycles;
+			CPUExtra.PrevCycles = CPUExtra.Cycles;
 
 			if (CPU.PCBase)
 			{
 				Op = CPU.PCBase[CPU.Registers.PCw];
-				CPU.Cycles += CPU.MemSpeed;
+				CPUExtra.Cycles += CPUExtra.MemSpeed;
 				Opcodes = CPU.Opcodes;
 			}
 			else
@@ -123,7 +125,7 @@ void MainLoop()
 		if (SA1.Executing)
 			SA1MainLoop();
 
-		if (CPU.Cycles >= CPU.NextEvent)
+		if (CPUExtra.Cycles >= CPUExtra.NextEvent)
 			DoHEventProcessing();
 
 		if (APU.CPUSync)

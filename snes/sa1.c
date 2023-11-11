@@ -1,6 +1,7 @@
 #include "chisnes.h"
 #include "memmap.h"
 #include "sa1.h"
+#include "cpuexec.h"
 
 static void SA1Reset();
 static void SA1SetBWRAMMemMap(uint8_t);
@@ -20,17 +21,17 @@ void SA1Init()
 	Memory->FillRAM[0x2228] = 0x0f;
 	SA1.IRQActive = false;
 	SA1.WaitingForInterrupt = false;
-	SA1.Waiting = false;
+	SA1Extra.Waiting = false;
 	SA1.Flags = 0;
 	SA1.Executing = false;
 	SA1.WaitCounter = 0; /* old */
-	SA1.Op1 = 0;
-	SA1.Op2 = 0;
-	SA1.ArithmeticOp = 0;
-	SA1.Sum = 0;
-	SA1.CumulativeOverflow = false;
+	SA1Extra.Op1 = 0;
+	SA1Extra.Op2 = 0;
+	SA1Extra.ArithmeticOp = 0;
+	SA1Extra.CumulativeSum = 0;
+	SA1Extra.CumulativeOverflow = false;
 	SA1.Opcodes = NULL;
-	SA1.InCharDMA = false; /* uosnes added */
+	SA1Extra.InCharDMA = false; /* uosnes added */
 }
 
 static void SA1Reset()
@@ -41,7 +42,7 @@ static void SA1Reset()
 	SA1.Registers.D.W = SA1.Registers.P.W = 0;
 	SA1.Registers.XH = SA1.Registers.YH = 0;
 	SA1.ShiftedPB = SA1.ShiftedDB = SA1.Registers.DB = 0;
-	SA1SetFlags(MEMORY_FLAG | INDEX_FLAG | IRQ | EMULATION);
+	SA1SetFlags(MEMORY | INDEX | IRQ | EMULATION);
 	SA1ClearFlags(DECIMAL);
 	SA1.WaitingForInterrupt = false;
 	SA1.PCBase = NULL;
@@ -52,7 +53,7 @@ static void SA1Reset()
 	SA1FixCycles();
 	SA1.Executing = true;
 	SA1.WaitCounter = 0; /* old */
-	SA1.BWRAM = Memory->SRAM;
+	SA1Extra.BWRAM = Memory->SRAM;
 	Memory->FillRAM[0x2225] = 0;
 }
 
@@ -62,25 +63,25 @@ static void SA1SetBWRAMMemMap(uint8_t val)
 	{
 		for (int c = 0; c < 0x400; c += 16)
 		{
-			SA1.Map     [c + 6] = SA1.Map     [c + 0x806] = (uint8_t*) MAP_BWRAM_BITMAP2;
-			SA1.Map     [c + 7] = SA1.Map     [c + 0x807] = (uint8_t*) MAP_BWRAM_BITMAP2;
-			SA1.WriteMap[c + 6] = SA1.WriteMap[c + 0x806] = (uint8_t*) MAP_BWRAM_BITMAP2;
-			SA1.WriteMap[c + 7] = SA1.WriteMap[c + 0x807] = (uint8_t*) MAP_BWRAM_BITMAP2;
+			SA1Extra.Map     [c + 6] = SA1Extra.Map     [c + 0x806] = (uint8_t*) MAP_BWRAM_BITMAP2;
+			SA1Extra.Map     [c + 7] = SA1Extra.Map     [c + 0x807] = (uint8_t*) MAP_BWRAM_BITMAP2;
+			SA1Extra.WriteMap[c + 6] = SA1Extra.WriteMap[c + 0x806] = (uint8_t*) MAP_BWRAM_BITMAP2;
+			SA1Extra.WriteMap[c + 7] = SA1Extra.WriteMap[c + 0x807] = (uint8_t*) MAP_BWRAM_BITMAP2;
 		}
 
-		SA1.BWRAM = Memory->SRAM + (val & 0x7f) * 0x2000 / 4;
+		SA1Extra.BWRAM = Memory->SRAM + (val & 0x7f) * 0x2000 / 4;
 		return;
 	}
 
 	for (int c = 0; c < 0x400; c += 16)
 	{
-		SA1.Map     [c + 6] = SA1.Map     [c + 0x806] = (uint8_t*) MAP_BWRAM;
-		SA1.Map     [c + 7] = SA1.Map     [c + 0x807] = (uint8_t*) MAP_BWRAM;
-		SA1.WriteMap[c + 6] = SA1.WriteMap[c + 0x806] = (uint8_t*) MAP_BWRAM;
-		SA1.WriteMap[c + 7] = SA1.WriteMap[c + 0x807] = (uint8_t*) MAP_BWRAM;
+		SA1Extra.Map     [c + 6] = SA1Extra.Map     [c + 0x806] = (uint8_t*) MAP_BWRAM;
+		SA1Extra.Map     [c + 7] = SA1Extra.Map     [c + 0x807] = (uint8_t*) MAP_BWRAM;
+		SA1Extra.WriteMap[c + 6] = SA1Extra.WriteMap[c + 0x806] = (uint8_t*) MAP_BWRAM;
+		SA1Extra.WriteMap[c + 7] = SA1Extra.WriteMap[c + 0x807] = (uint8_t*) MAP_BWRAM;
 	}
 
-	SA1.BWRAM = Memory->SRAM + (val & 0x1f) * 0x2000;
+	SA1Extra.BWRAM = Memory->SRAM + (val & 0x1f) * 0x2000;
 }
 
 static void SA1SetMemMap(int32_t which1, uint8_t map)
@@ -97,7 +98,7 @@ static void SA1SetMemMap(int32_t which1, uint8_t map)
 		uint8_t* block = Memory->ROM + (map & 7) * 0x100000 + (c << 12);
 
 		for (i = c; i < c + 16; i++)
-			Memory->Map[start + i] = SA1.Map[start + i] = block;
+			Memory->Map[start + i] = SA1Extra.Map[start + i] = block;
 	}
 
 	if (map & 0x80)
@@ -110,7 +111,7 @@ static void SA1SetMemMap(int32_t which1, uint8_t map)
 		uint8_t* block = Memory->ROM + which1 * 0x100000 + (c << 11) - 0x8000;
 
 		for (i = c + 8 ; i < c + 16 ; i++)
-			Memory->Map[start2 + i] = SA1.Map[start2 + i] = block;
+			Memory->Map[start2 + i] = SA1Extra.Map[start2 + i] = block;
 	}
 }
 
@@ -118,7 +119,7 @@ static void SA1CharConv2()
 {
 	int32_t  l, b;
 	uint32_t dest = Memory->FillRAM[0x2235] | (Memory->FillRAM[0x2236] << 8);
-	uint32_t offset = (SA1.InCharDMA & 7) ? 0 : 1;
+	uint32_t offset = (SA1Extra.InCharDMA & 7) ? 0 : 1;
 	uint8_t* from = Memory->ROM + MAX_ROM_SIZE - 0x10000 + offset * 64;
 	uint8_t* to;
 
@@ -194,7 +195,7 @@ static void SA1DMA()
 	switch (Memory->FillRAM[0x2230] & 3)
 	{
 		case 0: /* ROM */
-			s = SA1.Map[(src & 0xffffff) >> MEMMAP_SHIFT];
+			s = SA1Extra.Map[(src & 0xffffff) >> MEMMAP_SHIFT];
 
 			if (s >= (uint8_t*) MAP_LAST)
 				s += (src & 0xffff);
@@ -234,7 +235,7 @@ static void SA1DMA()
 	if (Memory->FillRAM[0x220a] & 0x20)
 	{
 		SA1.Flags |= IRQ_FLAG;
-		SA1.IRQActive |= DMA_IRQ_SOURCE;
+		SA1.IRQActive |= SA1_DMA_IRQ_SOURCE;
 	}
 }
 
@@ -256,7 +257,7 @@ static void SA1ReadVariableLengthData(bool inc, bool no_shift)
 			shift = 16;
 	}
 
-	s = shift + SA1.variable_bit_pos;
+	s = shift + SA1Extra.VariableBitPos;
 
 	if (s >= 16)
 	{
@@ -271,7 +272,7 @@ static void SA1ReadVariableLengthData(bool inc, bool no_shift)
 	if (!inc)
 		return;
 
-	SA1.variable_bit_pos = (shift + SA1.variable_bit_pos) & 15;
+	SA1Extra.VariableBitPos = (shift + SA1Extra.VariableBitPos) & 15;
 	Memory->FillRAM[0x2259] = (uint8_t)  addr;
 	Memory->FillRAM[0x225a] = (uint8_t) (addr >> 8);
 	Memory->FillRAM[0x225b] = (uint8_t) (addr >> 16);
@@ -288,17 +289,17 @@ uint8_t SA1Get(uint16_t address)
 		case 0x2301:
 			return (Memory->FillRAM[0x2200] & 0xf) | (Memory->FillRAM[0x2301] & 0xf0);
 		case 0x2306:
-			return (uint8_t)  SA1.Sum;
+			return (uint8_t)  SA1Extra.CumulativeSum;
 		case 0x2307:
-			return (uint8_t) (SA1.Sum >> 8);
+			return (uint8_t) (SA1Extra.CumulativeSum >> 8);
 		case 0x2308:
-			return (uint8_t) (SA1.Sum >> 16);
+			return (uint8_t) (SA1Extra.CumulativeSum >> 16);
 		case 0x2309:
-			return (uint8_t) (SA1.Sum >> 24);
+			return (uint8_t) (SA1Extra.CumulativeSum >> 24);
 		case 0x230a:
-			return (uint8_t) (SA1.Sum >> 32);
+			return (uint8_t) (SA1Extra.CumulativeSum >> 32);
 		case 0x230b:
-			return SA1.CumulativeOverflow ? 0x80 : 0;
+			return SA1Extra.CumulativeOverflow ? 0x80 : 0;
 		case 0x230c:
 			return Memory->FillRAM[0x230c];
 		case 0x230d:
@@ -309,7 +310,7 @@ uint8_t SA1Get(uint16_t address)
 
 			return byte;
 		case 0x230e: /* version code register */
-			return 0x23;
+			return SA1_VER;
 		default:
 			return Memory->FillRAM[address];
 	}
@@ -323,7 +324,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 	switch (address)
 	{
 		case 0x2200:
-			SA1.Waiting = (bool) (byte & 0x60);
+			SA1Extra.Waiting = (bool) (byte & 0x60);
 
 			if (!(byte & 0x20) && (Memory->FillRAM[0x2200] & 0x20))
 				SA1Reset();
@@ -337,7 +338,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 					Memory->FillRAM[0x220b] &= ~0x80;
 					SA1.Flags |= IRQ_FLAG;
 					SA1.IRQActive |= SNES_IRQ_SOURCE;
-					SA1.Executing = !SA1.Waiting && SA1.Opcodes;
+					SA1.Executing = !SA1Extra.Waiting && SA1.Opcodes;
 				}
 			}
 
@@ -408,7 +409,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			{
 				Memory->FillRAM[0x220b] &= ~0x40;
 				SA1.Flags |= IRQ_FLAG;
-				SA1.IRQActive |= TIMER_IRQ_SOURCE;
+				SA1.IRQActive |= SA1_TIMER_IRQ_SOURCE;
 			}
 
 			if (((byte ^ Memory->FillRAM[0x220a]) & 0x20) && (Memory->FillRAM[0x2301] & byte & 0x20)) /* DMA IRQ */
@@ -432,7 +433,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 
 			if (byte & 0x40) /* Timer IRQ */
 			{
-				SA1.IRQActive &= ~TIMER_IRQ_SOURCE;
+				SA1.IRQActive &= ~SA1_TIMER_IRQ_SOURCE;
 				Memory->FillRAM[0x2301] &= ~0x40;
 			}
 
@@ -469,7 +470,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			return;
 		case 0x2231:
 			if (byte & 0x80)
-				SA1.InCharDMA = false;
+				SA1Extra.InCharDMA = false;
 
 			Memory->FillRAM[address] = byte;
 			return;
@@ -485,7 +486,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if ((Memory->FillRAM[0x2230] & 0xb0) != 0xb0)
 				return;
 
-			SA1.InCharDMA = true;
+			SA1Extra.InCharDMA = true;
 			Memory->FillRAM[0x2300] |= 0x20;
 
 			if (Memory->FillRAM[0x2201] & 0x20)
@@ -503,7 +504,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 
 			return;
 		case 0x223f:
-			SA1.VirtualBitmapFormat = (byte & 0x80) ? 2 : 4;
+			SA1Extra.VirtualBitmapFormat = (byte & 0x80) ? 2 : 4;
 			Memory->FillRAM[address] = byte;
 			return;
 		case 0x224f:
@@ -512,63 +513,63 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if ((Memory->FillRAM[0x2230] & 0xb0) != 0xa0) /* Char conversion 2 DMA disabled */
 				return;
 
-			memmove(Memory->ROM + MAX_ROM_SIZE - 0x10000 + SA1.InCharDMA * 16, Memory->FillRAM + 0x2240, 16);
-			SA1.InCharDMA = (SA1.InCharDMA + 1) & 7;
+			memmove(Memory->ROM + MAX_ROM_SIZE - 0x10000 + SA1Extra.InCharDMA * 16, Memory->FillRAM + 0x2240, 16);
+			SA1Extra.InCharDMA = (SA1Extra.InCharDMA + 1) & 7;
 
-			if ((SA1.InCharDMA & 3) == 0)
+			if ((SA1Extra.InCharDMA & 3) == 0)
 				SA1CharConv2();
 
 			return;
 		case 0x2250:
 			if (byte & 2)
-				SA1.Sum = 0;
+				SA1Extra.CumulativeSum = 0;
 
-			SA1.ArithmeticOp = byte & 3;
+			SA1Extra.ArithmeticOp = byte & 3;
 			Memory->FillRAM[address] = byte;
 			return;
 		case 0x2251:
-			SA1.Op1 = (SA1.Op1 & 0xff00) | byte;
+			SA1Extra.Op1 = (SA1Extra.Op1 & 0xff00) | byte;
 			Memory->FillRAM[address] = byte;
 			return;
 		case 0x2252:
-			SA1.Op1 = (SA1.Op1 & 0xff) | (byte << 8);
+			SA1Extra.Op1 = (SA1Extra.Op1 & 0xff) | (byte << 8);
 			Memory->FillRAM[address] = byte;
 			return;
 		case 0x2253:
-			SA1.Op2 = (SA1.Op2 & 0xff00) | byte;
+			SA1Extra.Op2 = (SA1Extra.Op2 & 0xff00) | byte;
 			Memory->FillRAM[address] = byte;
 			return;
 		case 0x2254:
-			SA1.Op2 = (SA1.Op2 & 0xff) | (byte << 8);
+			SA1Extra.Op2 = (SA1Extra.Op2 & 0xff) | (byte << 8);
 
-			switch (SA1.ArithmeticOp)
+			switch (SA1Extra.ArithmeticOp)
 			{
 				case 0: /* multiply */
-					SA1.Sum = (int16_t) SA1.Op1 * (int16_t) SA1.Op2;
-					SA1.Op2 = 0;
+					SA1Extra.CumulativeSum = (int16_t) SA1Extra.Op1 * (int16_t) SA1Extra.Op2;
+					SA1Extra.Op2 = 0;
 					break;
 				case 1: /* divide */
-					if (SA1.Op2 != 0)
+					if (SA1Extra.Op2 != 0)
 					{
-						int16_t  dividend = (int16_t) SA1.Op1;
-						uint16_t divisor = (uint16_t) SA1.Op2;
+						int16_t  dividend = (int16_t) SA1Extra.Op1;
+						uint16_t divisor = (uint16_t) SA1Extra.Op2;
 						uint32_t dividend_ext = dividend + (uint32_t) divisor * 65536;
 						uint16_t remainder = dividend_ext % divisor;
 						uint16_t quotient = dividend_ext / divisor;
-						SA1.Sum = (remainder << 16) | quotient;
+						SA1Extra.CumulativeSum = (remainder << 16) | quotient;
 					}
 					else
-						SA1.Sum = 0;
+						SA1Extra.CumulativeSum = 0;
 
-					SA1.Op1 = 0;
-					SA1.Op2 = 0;
+					SA1Extra.Op1 = 0;
+					SA1Extra.Op2 = 0;
 					break;
 				case 2: /* cumulative sum */
 				default:
-					SA1.Sum += (int16_t) SA1.Op1 * (int16_t) SA1.Op2;
-					SA1.CumulativeOverflow = (SA1.Sum >= (((int64_t) 1) << 40));
-					SA1.Sum &= (((uint64_t) 1) << 40) - 1;
-					SA1.Op2 = 0;
+					SA1Extra.CumulativeSum += (int16_t) SA1Extra.Op1 * (int16_t) SA1Extra.Op2;
+					SA1Extra.CumulativeOverflow = (SA1Extra.CumulativeSum >= (((int64_t) 1) << 40));
+					SA1Extra.CumulativeSum &= (((uint64_t) 1) << 40) - 1;
+					SA1Extra.Op2 = 0;
 					break;
 			}
 
@@ -582,7 +583,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 		case 0x225a:
 		case 0x225b:
 			Memory->FillRAM[address] = byte;
-			SA1.variable_bit_pos = 0;
+			SA1Extra.VariableBitPos = 0;
 			SA1ReadVariableLengthData(false, true);
 			return;
 		default:
@@ -594,7 +595,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 uint8_t SA1GetByte(uint32_t address)
 {
 	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* getAddress = SA1.Map[block];
+	uint8_t* getAddress = SA1Extra.Map[block];
 
 	if (getAddress >= (uint8_t*) MAP_LAST)
 		return getAddress[address & 0xffff];
@@ -608,11 +609,11 @@ uint8_t SA1GetByte(uint32_t address)
 		case MAP_SA1RAM:
 			return Memory->SRAM[address & 0x3ffff];
 		case MAP_BWRAM:
-			return SA1.BWRAM[address & 0x1fff];
+			return SA1Extra.BWRAM[address & 0x1fff];
 		case MAP_BWRAM_BITMAP:
 			address -= 0x600000;
 
-			if (SA1.VirtualBitmapFormat == 2)
+			if (SA1Extra.VirtualBitmapFormat == 2)
 				return (Memory->SRAM[(address >> 2) & 0x3ffff] >> ((address & 3) << 1)) & 3;
 			else
 				return (Memory->SRAM[(address >> 1) & 0x3ffff] >> ((address & 1) << 2)) & 15;
@@ -620,10 +621,10 @@ uint8_t SA1GetByte(uint32_t address)
 		case MAP_BWRAM_BITMAP2:
 			address = (address & 0xffff) - 0x6000;
 
-			if (SA1.VirtualBitmapFormat == 2)
-				return (SA1.BWRAM[(address >> 2) & 0x3ffff] >> ((address & 3) << 1)) & 3;
+			if (SA1Extra.VirtualBitmapFormat == 2)
+				return (SA1Extra.BWRAM[(address >> 2) & 0x3ffff] >> ((address & 3) << 1)) & 3;
 			else
-				return (SA1.BWRAM[(address >> 1) & 0x3ffff] >> ((address & 1) << 2)) & 15;
+				return (SA1Extra.BWRAM[(address >> 1) & 0x3ffff] >> ((address & 1) << 2)) & 15;
 		case MAP_NONE:
 		default:
 			return SA1.OpenBus;
@@ -654,7 +655,7 @@ uint16_t SA1GetWord(uint32_t address, wrap_t w)
 void SA1SetByte(uint8_t byte, uint32_t address)
 {
 	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* setAddress = SA1.WriteMap[block];
+	uint8_t* setAddress = SA1Extra.WriteMap[block];
 
 	if (setAddress >= (uint8_t*) MAP_LAST)
 	{
@@ -673,12 +674,12 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 			Memory->SRAM[address & 0xffff] = byte;
 			return;
 		case MAP_BWRAM:
-			SA1.BWRAM[address & 0x1fff] = byte;
+			SA1Extra.BWRAM[address & 0x1fff] = byte;
 			return;
 		case MAP_BWRAM_BITMAP:
 			address -= 0x600000;
 
-			if (SA1.VirtualBitmapFormat == 2)
+			if (SA1Extra.VirtualBitmapFormat == 2)
 			{
 				uint8_t* ptr = Memory->SRAM + ((address >> 2) & 0x3ffff);
 				*ptr &= ~(3 << ((address & 3) << 1));
@@ -695,15 +696,15 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 		case MAP_BWRAM_BITMAP2:
 			address = (address & 0xffff) - 0x6000;
 
-			if (SA1.VirtualBitmapFormat == 2)
+			if (SA1Extra.VirtualBitmapFormat == 2)
 			{
-				uint8_t* ptr = SA1.BWRAM + ((address >> 2) & 0x3ffff);
+				uint8_t* ptr = SA1Extra.BWRAM + ((address >> 2) & 0x3ffff);
 				*ptr &= ~(3 << ((address & 3) << 1));
 				*ptr |= (byte & 3) << ((address & 3) << 1);
 			}
 			else
 			{
-				uint8_t* ptr = SA1.BWRAM + ((address >> 1) & 0x3ffff);
+				uint8_t* ptr = SA1Extra.BWRAM + ((address >> 1) & 0x3ffff);
 				*ptr &= ~(15 << ((address & 1) << 2));
 				*ptr |= (byte & 15) << ((address & 1) << 2);
 			}
@@ -747,7 +748,7 @@ void SA1SetWord(uint16_t Word, uint32_t address, wrap_t w, writeorder_t o)
 void SA1SetPCBase(uint32_t address)
 {
 	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* getAddress = SA1.Map[block];
+	uint8_t* getAddress = SA1Extra.Map[block];
 	SA1.Registers.PBPC = address & 0xffffff;
 	SA1.ShiftedPB = address & 0xff0000;
 
@@ -774,7 +775,7 @@ void SA1SetPCBase(uint32_t address)
 
 			return;
 		case MAP_BWRAM:
-			SA1.PCBase = SA1.BWRAM - 0x6000 - (address & 0x8000);
+			SA1.PCBase = SA1Extra.BWRAM - 0x6000 - (address & 0x8000);
 			return;
 		case MAP_SA1RAM:
 			SA1.PCBase = Memory->SRAM;
@@ -792,9 +793,9 @@ void SA1PostLoadState()
 	SA1SetPCBase(SA1.Registers.PBPC);
 	SA1UnpackStatus();
 	SA1FixCycles();
-	SA1.VirtualBitmapFormat = (Memory->FillRAM[0x223f] & 0x80) ? 2 : 4;
+	SA1Extra.VirtualBitmapFormat = (Memory->FillRAM[0x223f] & 0x80) ? 2 : 4;
 	Memory->BWRAM = Memory->SRAM + (Memory->FillRAM[0x2224] & 7) * 0x2000;
 	SA1SetBWRAMMemMap(Memory->FillRAM[0x2225]);
-	SA1.Waiting = (bool) (Memory->FillRAM[0x2200] & 0x60);
-	SA1.Executing = !SA1.Waiting;
+	SA1Extra.Waiting = (bool) (Memory->FillRAM[0x2200] & 0x60);
+	SA1.Executing = !SA1Extra.Waiting;
 }

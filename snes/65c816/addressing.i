@@ -16,7 +16,7 @@ static inline uint8_t NAMED(Immediate8)(AccessMode a)
 	if (a & READ)
 		NAME.OpenBus = val;
 
-	NAMED(AddCycles)(CPU.MemSpeed);
+	NAMED(AddCycles)(CPUExtra.MemSpeed);
 	NAME.Registers.PCw++;
 	return val;
 }
@@ -39,7 +39,7 @@ static inline uint16_t NAMED(Immediate16)(AccessMode a)
 	if (a & READ)
 		NAME.OpenBus = (uint8_t) (val >> 8);
 
-	NAMED(AddCycles)(CPU.MemSpeedx2);
+	NAMED(AddCycles)(CPUExtra.MemSpeedX2);
 	NAME.Registers.PCw += 2;
 	return val;
 }
@@ -161,7 +161,7 @@ static inline uint32_t NAMED(AbsoluteLongSlow)(AccessMode a) /* l */
 static inline uint32_t NAMED(AbsoluteLong)(AccessMode a) /* l */
 {
 	uint32_t addr = Read24u(NAME.PCBase + NAME.Registers.PCw);
-	NAMED(AddCycles)(CPU.MemSpeedx2 + CPU.MemSpeed);
+	NAMED(AddCycles)(CPUExtra.MemSpeedX2 + CPUExtra.MemSpeed);
 
 	if (a & READ)
 		NAME.OpenBus = addr >> 16;

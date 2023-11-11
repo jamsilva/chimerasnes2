@@ -22,15 +22,15 @@ static inline void APUExecute()
 
 	if (!IAPU.Executing)
 	{
-		APU.Cycles = CPU.Cycles;
+		APU.Cycles = CPUExtra.Cycles;
 		return;
 	}
 
-	while (APU.Cycles < CPU.Cycles)
+	while (APU.Cycles < CPUExtra.Cycles)
 	{
 		if ((IAPU.RAM[0xf0] & 0xC0) == 0x80) /* 0% speed -- locks S-SMP */
 		{
-			APU.Cycles = CPU.Cycles;
+			APU.Cycles = CPUExtra.Cycles;
 			return;
 		}
 

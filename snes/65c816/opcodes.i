@@ -8,7 +8,7 @@ typedef enum
 	JSR    = 8
 } AccessMode;
 
-#define NAMED(x) CONCAT(NAME, x)
+#include "65c816/shared.i"
 #include "addressing.i"
 #include "operations.i"
 
@@ -2073,7 +2073,7 @@ static void NAMED(Op28E1)()
 	NAMED(AddCycles)(Timings.TwoCycles);
 	NAME.Registers.PL = NAMED(PullBE)();
 	NAME.OpenBus = NAME.Registers.PL;
-	NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+	NAMED(SetFlags)(MEMORY | INDEX);
 	NAMED(UnpackStatus)();
 	NAMED(FixCycles)();
 }
@@ -2102,7 +2102,7 @@ static void NAMED(Op28Slow)()
 	{
 		NAME.Registers.PL = NAMED(PullBE)();
 		NAME.OpenBus = NAME.Registers.PL;
-		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY | INDEX);
 	}
 	else
 	{
@@ -2487,7 +2487,7 @@ static void NAMED(OpFB)() /* XCE */
 
 	if (NAMED(CheckEmulation)())
 	{
-		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY | INDEX);
 		NAME.Registers.SH = 1;
 	}
 
@@ -2504,7 +2504,7 @@ static void NAMED(Op00)() /* BRK */
 {
 	bool emulation;
 	uint16_t addr;
-	NAMED(AddCycles)(CPU.MemSpeed);
+	NAMED(AddCycles)(CPUExtra.MemSpeed);
 	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
@@ -2532,7 +2532,7 @@ static void NAMED(Op00)() /* BRK */
 void NAMED(OpcodeIRQ)() /* IRQ */
 {
 	bool emulation;
-	NAMED(AddCycles)(CPU.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
+	NAMED(AddCycles)(CPUExtra.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
 	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
@@ -2558,7 +2558,7 @@ void NAMED(OpcodeIRQ)() /* IRQ */
 void NAMED(OpcodeNMI)() /* NMI */
 {
 	bool emulation;
-	NAMED(AddCycles)(CPU.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
+	NAMED(AddCycles)(CPUExtra.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
 	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
@@ -2585,7 +2585,7 @@ static void NAMED(Op02)() /* COP */
 {
 	bool emulation;
 	uint16_t addr;
-	NAMED(AddCycles)(CPU.MemSpeed);
+	NAMED(AddCycles)(CPUExtra.MemSpeed);
 	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
@@ -2962,7 +2962,7 @@ static void NAMED(OpC2)()
 	NAMED(AddCycles)(Timings.OneCycle);
 
 	if (NAMED(CheckEmulation)())
-		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY | INDEX);
 
 	if (NAMED(CheckIndex)())
 	{
@@ -2984,7 +2984,7 @@ static void NAMED(OpC2Slow)()
 	NAMED(AddCycles)(Timings.OneCycle);
 
 	if (NAMED(CheckEmulation)())
-		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY | INDEX);
 
 	if (NAMED(CheckIndex)())
 	{
@@ -3009,7 +3009,7 @@ static void NAMED(OpE2)()
 	NAMED(AddCycles)(Timings.OneCycle);
 
 	if (NAMED(CheckEmulation)())
-		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY | INDEX);
 
 	if (NAMED(CheckIndex)())
 	{
@@ -3034,7 +3034,7 @@ static void NAMED(OpE2Slow)()
 	NAMED(AddCycles)(Timings.OneCycle);
 
 	if (NAMED(CheckEmulation)())
-		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY | INDEX);
 
 	if (NAMED(CheckIndex)())
 	{
@@ -3073,7 +3073,7 @@ static void NAMED(Op40Slow)() /* RTI */
 		NAMED(UnpackStatus)();
 		NAME.Registers.PCw = NAMED(PullWE)();
 		NAME.OpenBus = NAME.Registers.PCh;
-		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY | INDEX);
 	}
 
 	NAMED(SetPCBase)(NAME.Registers.PBPC);
@@ -3107,7 +3107,10 @@ static void NAMED(Op42)() /* WDM (Reserved NAMED(Opcode)) */
 	NAME.Registers.PCw++;
 }
 
-/* CPU NAMED(Opcode) Table Definitions */
+SCPU                    NAME;
+CONCAT(S, NAMED(Extra)) NAMED(Extra);
+
+/* CPU Opcode Table Definitions */
 SOpcode NAMED(OpcodesE1)[256] =
 {
 	NAMED(Op00),     NAMED(Op01E1),   NAMED(Op02),   NAMED(Op03M1), NAMED(Op04M1),   NAMED(Op05M1),   NAMED(Op06M1),   NAMED(Op07M1),

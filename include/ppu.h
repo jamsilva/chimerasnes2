@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "config.h"
 #include "port.h"
 #include "gfx.h"
 #include "memmap.h"
@@ -37,11 +38,6 @@ enum
 	CLIP_XOR  = 2,
 	CLIP_XNOR = 3
 };
-
-#define PPU_IRQ_SOURCE     (1 << 1)
-#define GSU_IRQ_SOURCE     (1 << 2)
-#define SA1_IRQ_SOURCE     (1 << 7)
-#define SA1_DMA_IRQ_SOURCE (1 << 5)
 
 typedef struct
 {
@@ -198,31 +194,8 @@ void  DoAutoJoypad();
 void  LatchCounters(bool8 force);
 void  TryGunLatch(bool8 force);
 
-typedef struct
-{
-	uint8_t _5C77;
-	uint8_t _5C78;
-	uint8_t _5A22;
-} SnesModel;
-
-extern SnesModel* Model;
-extern SnesModel  M1SNES;
-extern SnesModel  M2SNES;
-
-enum
-{
-	CPU_VERSION  = 0x02,
-	PPU1_VERSION = 0x01,
-	PPU2_VERSION = 0x03,
-	SA1_VERSION  = 0x21,
-
-	MAX_5C77_VERSION = 0x01,
-	MAX_5A22_VERSION = 0x02,
-	MAX_5C78_VERSION = 0x03
-};
-
-#define V_COUNTER (CPU.VCounter)
-#define CYCLES    (CPU.Cycles)
+#define V_COUNTER (CPUExtra.VCounter)
+#define CYCLES    (CPUExtra.Cycles)
 
 #define BlankCheck() (PPU.ForcedBlanking || (V_COUNTER >= PPU.ScreenHeight + FIRST_VISIBLE_LINE))
 
@@ -597,13 +570,13 @@ static inline uint8_t Register4212()
 {
 	uint8_t byte = 0;
 
-	if (CPU.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE && CPU.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE + 3)
+	if (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE && CPUExtra.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE + 3)
 		byte = 1;
 
-	if (CPU.Cycles < Timings.HBlankEnd || CPU.Cycles >= Timings.HBlankStart)
+	if (CPUExtra.Cycles < Timings.HBlankEnd || CPUExtra.Cycles >= Timings.HBlankStart)
 		byte |= 0x40;
 
-	if (CPU.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE)
+	if (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE)
 		byte |= 0x80;
 
 	return byte;

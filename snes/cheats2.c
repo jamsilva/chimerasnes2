@@ -6,31 +6,26 @@
 #include "config.h"
 
 static uint8_t CPUGetByteFree(uint32_t);
-static void  CPUSetByteFree(uint8_t, uint32_t);
+static void CPUSetByteFree(uint8_t, uint32_t);
 
 static uint8_t CPUGetByteFree(uint32_t address)
 {
-	uint32_t Cycles      = CPU.Cycles;
+	uint32_t Cycles = CPUExtra.Cycles;
 	uint32_t WaitAddress = CPU.WaitAddress;
 	uint8_t  byte;
-
 	byte = CPUGetByte(address);
-
 	CPU.WaitAddress = WaitAddress;
-	CPU.Cycles      = Cycles;
-
-	return (byte);
+	CPUExtra.Cycles = Cycles;
+	return byte;
 }
 
 static void CPUSetByteFree(uint8_t byte, uint32_t address)
 {
-	uint32_t Cycles      = CPU.Cycles;
+	uint32_t Cycles = CPUExtra.Cycles;
 	uint32_t WaitAddress = CPU.WaitAddress;
-
 	CPUSetByte(byte, address);
-
 	CPU.WaitAddress = WaitAddress;
-	CPU.Cycles      = Cycles;
+	CPUExtra.Cycles = Cycles;
 }
 
 void InitWatchedAddress()

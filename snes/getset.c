@@ -15,8 +15,8 @@ uint8_t CPUGetByte(uint32_t Address)
 	int    block = (Address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8_t* GetAddress = Memory->Map[block];
 
-	if (!CPU.InDMAorHDMA)
-		CPU.Cycles += Memory->MemorySpeed[block];
+	if (!CPUExtra.InDMAorHDMA)
+		CPUExtra.Cycles += Memory->MemorySpeed[block];
 
 	if (GetAddress >= (uint8_t*) MAP_LAST)
 	{
@@ -32,13 +32,13 @@ uint8_t CPUGetByte(uint32_t Address)
 		//$[00-3f|80-bf]:[4000-41ff]
 		//$[00-3f|80-bf]:[4200-421f]
 		//$[00-3f|80-bf]:[4300-437f]
-		if (CPU.InDMAorHDMA && ((Address & 0xfe00) == 0x4000 || (Address & 0xffe0) == 0x4200 || (Address & 0xff80) == 0x4300))
+		if (CPUExtra.InDMAorHDMA && ((Address & 0xfe00) == 0x4000 || (Address & 0xffe0) == 0x4200 || (Address & 0xff80) == 0x4300))
 			return 0x00;
 
 		return CPUGet(Address & 0xffff);
 	case MAP_PPU:
 		//$[00-3f|80-bf]:[2100-21ff]
-		if (CPU.InDMAorHDMA && (Address & 0xff00) == 0x2100) // new code
+		if (CPUExtra.InDMAorHDMA && (Address & 0xff00) == 0x2100) // new code
 			// return CPU.OpenBus;
 			return 0x00; // Funaki Masakatsu Hybrid Wrestler - Tougi Denshou (J)
 
@@ -108,8 +108,8 @@ uint16_t CPUGetWord(uint32_t Address, wrap_t w)
 	int    block = (Address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8_t* GetAddress = Memory->Map[block];
 
-	if (!CPU.InDMAorHDMA)
-		CPU.Cycles += Memory->MemorySpeed[block] << 1;
+	if (!CPUExtra.InDMAorHDMA)
+		CPUExtra.Cycles += Memory->MemorySpeed[block] << 1;
 
 	if (GetAddress >= (uint8_t*) MAP_LAST)
 	{
@@ -122,7 +122,7 @@ uint16_t CPUGetWord(uint32_t Address, wrap_t w)
 	switch ((intptr_t) GetAddress)
 	{
 	case MAP_CPU:
-		if (CPU.InDMAorHDMA)
+		if (CPUExtra.InDMAorHDMA)
 		{
 			CPU.OpenBus = CPUGetByte(Address);
 			return CPU.OpenBus | (CPUGetByte(Address + 1) << 8);
@@ -131,7 +131,7 @@ uint16_t CPUGetWord(uint32_t Address, wrap_t w)
 		ret = CPUGet(Address & 0xffff);
 		return ret | (CPUGet((Address + 1) & 0xffff) << 8);
 	case MAP_PPU:
-		if (CPU.InDMAorHDMA)
+		if (CPUExtra.InDMAorHDMA)
 		{
 			CPU.OpenBus = CPUGetByte(Address);
 			return CPU.OpenBus | (CPUGetByte(Address + 1) << 8);
@@ -194,8 +194,8 @@ void CPUSetByte(uint8_t Byte, uint32_t Address)
 	CPU.WaitAddress   = 0xffffffff;
 	CPU.WaitCounter   = 1;
 
-	if (!CPU.InDMAorHDMA)
-		CPU.Cycles += Memory->MemorySpeed[block];
+	if (!CPUExtra.InDMAorHDMA)
+		CPUExtra.Cycles += Memory->MemorySpeed[block];
 
 	if (SetAddress >= (uint8_t*) MAP_LAST)
 	{
@@ -204,7 +204,7 @@ void CPUSetByte(uint8_t Byte, uint32_t Address)
 
 		if (Settings.Chip == SA_1)
 		{
-			if (SetAddress == SA1.WaitByteAddress1 || SetAddress == SA1.WaitByteAddress2)
+			if (SetAddress == SA1Extra.WaitByteAddress1 || SetAddress == SA1Extra.WaitByteAddress2)
 			{
 				SA1.Executing   = SA1.Opcodes != NULL;
 				SA1.WaitCounter = 0;
@@ -220,7 +220,7 @@ void CPUSetByte(uint8_t Byte, uint32_t Address)
 		CPUSet(Byte, Address & 0xffff);
 		return;
 	case MAP_PPU:
-		if (CPU.InDMAorHDMA && (Address & 0xff00) == 0x2100)
+		if (CPUExtra.InDMAorHDMA && (Address & 0xff00) == 0x2100)
 			return;
 
 		SetPPU(Byte, Address & 0xffff);
@@ -229,7 +229,7 @@ void CPUSetByte(uint8_t Byte, uint32_t Address)
 		if (Memory->SRAMMask)
 		{
 			*(Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask)) = Byte;
-			CPU.SRAMModified                                                                        = true;
+			CPUExtra.SRAMModified                                                                        = true;
 		}
 
 		return;
@@ -237,7 +237,7 @@ void CPUSetByte(uint8_t Byte, uint32_t Address)
 		if (Multi.sramMaskB)
 		{
 			*(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB)) = Byte;
-			CPU.SRAMModified                                                                        = true;
+			CPUExtra.SRAMModified                                                                        = true;
 		}
 
 		return;
@@ -245,17 +245,17 @@ void CPUSetByte(uint8_t Byte, uint32_t Address)
 		if (Memory->SRAMMask)
 		{
 			*(Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask)) = Byte;
-			CPU.SRAMModified                                                                                = true;
+			CPUExtra.SRAMModified                                                                                = true;
 		}
 
 		return;
 	case MAP_BWRAM:
 		*(Memory->BWRAM + ((Address & 0x7fff) - 0x6000)) = Byte;
-		CPU.SRAMModified                                = true;
+		CPUExtra.SRAMModified                                = true;
 		return;
 	case MAP_SA1RAM:
 		*(Memory->SRAM + (Address & 0xffff)) = Byte;
-		SA1.Executing                       = !SA1.Waiting;
+		SA1.Executing                       = !SA1Extra.Waiting;
 		return;
 	case MAP_DSP:
 		SetDSP(Byte, Address & 0xffff);
@@ -321,8 +321,8 @@ void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 	CPU.WaitAddress   = 0xffffffff;
 	CPU.WaitCounter   = 1;
 
-	if (!CPU.InDMAorHDMA)
-		CPU.Cycles += (Memory->MemorySpeed[block] << 1);
+	if (!CPUExtra.InDMAorHDMA)
+		CPUExtra.Cycles += (Memory->MemorySpeed[block] << 1);
 
 	if (SetAddress >= (uint8_t*) MAP_LAST)
 	{
@@ -331,7 +331,7 @@ void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 
 		if (Settings.Chip == SA_1)
 		{
-			if (SetAddress == SA1.WaitByteAddress1 || SetAddress == SA1.WaitByteAddress2)
+			if (SetAddress == SA1Extra.WaitByteAddress1 || SetAddress == SA1Extra.WaitByteAddress2)
 			{
 				SA1.Executing   = (SA1.Opcodes != NULL);
 				SA1.WaitCounter = 0;
@@ -357,7 +357,7 @@ void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 
 		return;
 	case MAP_PPU:
-		if (CPU.InDMAorHDMA)
+		if (CPUExtra.InDMAorHDMA)
 		{
 			if ((Address & 0xff00) != 0x2100)
 				SetPPU((uint8_t) Word, Address & 0xffff);
@@ -391,7 +391,7 @@ void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 			else
 				Write16u(Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask), Word);
 
-			CPU.SRAMModified = true;
+			CPUExtra.SRAMModified = true;
 		}
 
 		return;
@@ -406,7 +406,7 @@ void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 			else
 				Write16u(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB), Word);
 
-			CPU.SRAMModified = true;
+			CPUExtra.SRAMModified = true;
 		}
 
 		return;
@@ -421,17 +421,17 @@ void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 			else
 				Write16u(Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask), Word);
 
-			CPU.SRAMModified = true;
+			CPUExtra.SRAMModified = true;
 		}
 
 		return;
 	case MAP_BWRAM:
 		Write16u(Memory->BWRAM + ((Address & 0x7fff) - 0x6000), Word);
-		CPU.SRAMModified = true;
+		CPUExtra.SRAMModified = true;
 		return;
 	case MAP_SA1RAM:
 		Write16u(Memory->SRAM + (Address & 0xffff), Word);
-		SA1.Executing = !SA1.Waiting;
+		SA1.Executing = !SA1Extra.Waiting;
 		return;
 	case MAP_DSP:
 		if (o)
@@ -621,8 +621,8 @@ void CPUSetPCBase(uint32_t Address)
 	int    block;
 	uint8_t* GetAddress = Memory->Map[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
 
-	CPU.MemSpeed   = Memory->MemorySpeed[block];
-	CPU.MemSpeedx2 = CPU.MemSpeed << 1;
+	CPUExtra.MemSpeed   = Memory->MemorySpeed[block];
+	CPUExtra.MemSpeedX2 = CPUExtra.MemSpeed << 1;
 
 	if (GetAddress >= (uint8_t*) MAP_LAST)
 	{

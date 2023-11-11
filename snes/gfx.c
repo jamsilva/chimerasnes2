@@ -254,8 +254,8 @@ void EndScreenRefresh()
 
 	ApplyCheats();
 
-	if (CPU.SRAMModified)
-		CPU.SRAMModified = false;
+	if (CPUExtra.SRAMModified)
+		CPUExtra.SRAMModified = false;
 }
 
 void RenderLine(uint8_t C)
@@ -429,7 +429,7 @@ static inline void RenderScreen(bool8 sub)
 
 void UpdateClearScreen()
 {
-	IPPU.PreviousLine = IPPU.CurrentLine = (int) CPU.VCounter;
+	IPPU.PreviousLine = IPPU.CurrentLine = (int) CPUExtra.VCounter;
 }
 
 void UpdateScreen()

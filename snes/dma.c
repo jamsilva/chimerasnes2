@@ -20,23 +20,23 @@ static inline bool8 addCyclesInDMA(uint8_t dma_channel)
 {
 	// Add 8 cycles per byte, sync APU, and do HC related events.
 	// If HDMA was done in DoHEventProcessing(), check if it used the same channel as DMA.
-	CPU.Cycles += Timings.SlowOneCycle;
+	CPUExtra.Cycles += Timings.SlowOneCycle;
 
-	while (CPU.Cycles >= CPU.NextEvent)
+	while (CPUExtra.Cycles >= CPUExtra.NextEvent)
 		DoHEventProcessing();
 
 	APUMainLoop();
 
 	// Isn't it sad when stopping on the way?
-	if (CPU.HDMARanInDMA & (1 << dma_channel))
+	if (CPUExtra.HDMARanInDMA & (1 << dma_channel))
 	{
-		CPU.HDMARanInDMA = 0;
+		CPUExtra.HDMARanInDMA = 0;
 		// If HDMA triggers in the middle of DMA transfer and it uses the same channel,
 		// it kills the DMA transfer immediately. $43x2 and $43x5 stop updating.
 		return (false);
 	}
 
-	CPU.HDMARanInDMA = 0;
+	CPUExtra.HDMARanInDMA = 0;
 	return (true);
 }
 
@@ -44,7 +44,7 @@ static inline void CHECK_DMA_NMI()
 {
 	if ((CPU.Flags & NMI_FLAG) && (Timings.NMITriggerPos != 0xffff))
 	{
-		Timings.NMITriggerPos = CPU.Cycles + Timings.NMIDMADelay;
+		Timings.NMITriggerPos = CPUExtra.Cycles + Timings.NMIDMADelay;
 		if (Timings.NMITriggerPos >= Timings.HMax)
 			Timings.NMITriggerPos -= Timings.HMax;
 	}
@@ -52,9 +52,9 @@ static inline void CHECK_DMA_NMI()
 
 bool8 DoDMA(uint8_t Channel)
 {
-	CPU.InDMA                   = true;
-	CPU.InDMAorHDMA             = true;
-	CPU.CurrentDMAorHDMAChannel = Channel;
+	CPUExtra.InDMA                   = true;
+	CPUExtra.InDMAorHDMA             = true;
+	CPUExtra.CurrentDMAorHDMAChannel = Channel;
 
 	SDMA* d = &DMA[Channel];
 
@@ -77,7 +77,7 @@ bool8 DoDMA(uint8_t Channel)
 			c = 0x10000;
 
 		// 8 cycles per channel
-		CPU.Cycles += Timings.SlowOneCycle;
+		CPUExtra.Cycles += Timings.SlowOneCycle;
 
 		// 8 cycles per byte
 		while (c)
@@ -88,18 +88,18 @@ bool8 DoDMA(uint8_t Channel)
 			if (!addCyclesInDMA(Channel))
 			{
 				CHECK_DMA_NMI();
-				CPU.InDMA                   = false;
-				CPU.InDMAorHDMA             = false;
-				CPU.CurrentDMAorHDMAChannel = -1;
+				CPUExtra.InDMA                   = false;
+				CPUExtra.InDMAorHDMA             = false;
+				CPUExtra.CurrentDMAorHDMAChannel = -1;
 				return (false);
 			}
 		}
 
 		CHECK_DMA_NMI();
 
-		CPU.InDMA                   = false;
-		CPU.InDMAorHDMA             = false;
-		CPU.CurrentDMAorHDMAChannel = -1;
+		CPUExtra.InDMA                   = false;
+		CPUExtra.InDMAorHDMA             = false;
+		CPUExtra.CurrentDMAorHDMAChannel = -1;
 		return (true);
 	}
 
@@ -176,7 +176,7 @@ bool8 DoDMA(uint8_t Channel)
 
 	if (Settings.Chip == SA_1)
 	{
-		if (SA1.InCharDMA && d->BAddress == 0x18 && (d->ABank & 0xf0) == 0x40)
+		if (SA1Extra.InCharDMA && d->BAddress == 0x18 && (d->ABank & 0xf0) == 0x40)
 		{
 			// Perform packed bitmap to PPU character format conversion on the data
 			// before transmitting it to V-RAM via-DMA.
@@ -300,7 +300,7 @@ bool8 DoDMA(uint8_t Channel)
 	// Do Transfer
 
 	// 8 cycles per channel
-	CPU.Cycles += Timings.SlowOneCycle;
+	CPUExtra.Cycles += Timings.SlowOneCycle;
 
 	if (!d->ReverseTransfer)
 	{
@@ -349,10 +349,10 @@ bool8 DoDMA(uint8_t Channel)
 			if (spc7110_dma)                      \
 				free(spc7110_dma);                \
 		}                                         \
-		CPU.InDMA                   = false;      \
-		CPU.InDMAorHDMA             = false;      \
-		CPU.InWRAMDMAorHDMA         = false;      \
-		CPU.CurrentDMAorHDMAChannel = -1;         \
+		CPUExtra.InDMA                   = false;      \
+		CPUExtra.InDMAorHDMA             = false;      \
+		CPUExtra.InWRAMDMAorHDMA         = false;      \
+		CPUExtra.CurrentDMAorHDMAChannel = -1;         \
 		return (false);                           \
 	}
 
@@ -362,7 +362,7 @@ bool8 DoDMA(uint8_t Channel)
 				count = rem;
 			rem -= count;
 
-			CPU.InWRAMDMAorHDMA = inWRAM_DMA;
+			CPUExtra.InWRAMDMAorHDMA = inWRAM_DMA;
 
 			if (!base)
 			{
@@ -576,7 +576,7 @@ bool8 DoDMA(uint8_t Channel)
 						break;
 
 					case 0x80: // WMDATA
-						if (!CPU.InWRAMDMAorHDMA)
+						if (!CPUExtra.InWRAMDMAorHDMA)
 						{
 							do
 							{
@@ -828,10 +828,10 @@ bool8 DoDMA(uint8_t Channel)
 			if (spc7110_dma)                      \
 				free(spc7110_dma);                \
 		}                                         \
-		CPU.InDMA                   = false;      \
-		CPU.InDMAorHDMA             = false;      \
-		CPU.InWRAMDMAorHDMA         = false;      \
-		CPU.CurrentDMAorHDMAChannel = -1;         \
+		CPUExtra.InDMA                   = false;      \
+		CPUExtra.InDMAorHDMA             = false;      \
+		CPUExtra.InWRAMDMAorHDMA         = false;      \
+		CPUExtra.CurrentDMAorHDMAChannel = -1;         \
 		return (false);                           \
 	}
 
@@ -845,7 +845,7 @@ bool8 DoDMA(uint8_t Channel)
 				case 0:
 				case 2:
 				case 6:
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
@@ -855,14 +855,14 @@ bool8 DoDMA(uint8_t Channel)
 
 				case 1:
 				case 5:
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
@@ -872,28 +872,28 @@ bool8 DoDMA(uint8_t Channel)
 
 				case 3:
 				case 7:
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
@@ -902,28 +902,28 @@ bool8 DoDMA(uint8_t Channel)
 					break;
 
 				case 4:
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2102 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2103 + d->BAddress);
 					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
@@ -945,7 +945,7 @@ bool8 DoDMA(uint8_t Channel)
 		else
 		{
 			// REVERSE-DMA FASTER PATH
-			CPU.InWRAMDMAorHDMA = (d->ABank == 0x7e || d->ABank == 0x7f);
+			CPUExtra.InWRAMDMAorHDMA = (d->ABank == 0x7e || d->ABank == 0x7f);
 			do
 			{
 				switch (d->TransferMode)
@@ -1050,22 +1050,22 @@ bool8 DoDMA(uint8_t Channel)
 			free(spc7110_dma);
 	}
 
-	CPU.InDMA                   = false;
-	CPU.InDMAorHDMA             = false;
-	CPU.InWRAMDMAorHDMA         = false;
-	CPU.CurrentDMAorHDMAChannel = -1;
+	CPUExtra.InDMA                   = false;
+	CPUExtra.InDMAorHDMA             = false;
+	CPUExtra.InWRAMDMAorHDMA         = false;
+	CPUExtra.CurrentDMAorHDMAChannel = -1;
 
 	return (true);
 }
 
 static inline bool8 HDMAReadLineCount(int d)
 {
-	// CPU.InDMA is set, so GetXXX() / SetXXX() incur no charges.
+	// CPUExtra.InDMA is set, so GetXXX() / SetXXX() incur no charges.
 
 	uint8_t line;
 
 	line = CPUGetByte((DMA[d].ABank << 16) + DMA[d].Address);
-	CPU.Cycles += Timings.SlowOneCycle;
+	CPUExtra.Cycles += Timings.SlowOneCycle;
 
 	if (!line)
 	{
@@ -1077,10 +1077,10 @@ static inline bool8 HDMAReadLineCount(int d)
 			if (PPU.HDMA & (0xfe << d))
 			{
 				DMA[d].Address++;
-				CPU.Cycles += Timings.SlowOneCycle * 2;
+				CPUExtra.Cycles += Timings.SlowOneCycle * 2;
 			}
 			else
-				CPU.Cycles += Timings.SlowOneCycle;
+				CPUExtra.Cycles += Timings.SlowOneCycle;
 
 			DMA[d].DMACountOrHDMAIndirectAddress = CPUGetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
 			DMA[d].Address++;
@@ -1107,7 +1107,7 @@ static inline bool8 HDMAReadLineCount(int d)
 
 	if (DMA[d].HDMAIndirectAddressing)
 	{
-		CPU.Cycles += Timings.SlowOneCycle << 1;
+		CPUExtra.Cycles += Timings.SlowOneCycle << 1;
 		DMA[d].DMACountOrHDMAIndirectAddress = CPUGetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
 		DMA[d].Address += 2;
 		HDMAMemPointers[d] = GetMemPointer((DMA[d].IndirectBank << 16) + DMA[d].DMACountOrHDMAIndirectAddress);
@@ -1124,19 +1124,19 @@ void StartHDMA()
 	PPU.HDMA = Memory->FillRAM[0x420c];
 	PPU.HDMAEnded = 0;
 
-	CPU.InHDMA      = true;
-	CPU.InDMAorHDMA = true;
-	tmpch           = CPU.CurrentDMAorHDMAChannel;
+	CPUExtra.InHDMA      = true;
+	CPUExtra.InDMAorHDMA = true;
+	tmpch           = CPUExtra.CurrentDMAorHDMAChannel;
 
 	// XXX: Not quite right...
 	if (PPU.HDMA != 0)
-		CPU.Cycles += Timings.DMACPUSync;
+		CPUExtra.Cycles += Timings.DMACPUSync;
 
 	for (uint8_t i = 0; i < 8; i++)
 	{
 		if (PPU.HDMA & (1 << i))
 		{
-			CPU.CurrentDMAorHDMAChannel = i;
+			CPUExtra.CurrentDMAorHDMAChannel = i;
 
 			DMA[i].Address = DMA[i].AAddress;
 
@@ -1150,10 +1150,10 @@ void StartHDMA()
 			DMA[i].DoTransfer = false;
 	}
 
-	CPU.InHDMA                  = false;
-	CPU.InDMAorHDMA             = CPU.InDMA;
-	CPU.HDMARanInDMA            = CPU.InDMA ? PPU.HDMA : 0;
-	CPU.CurrentDMAorHDMAChannel = tmpch;
+	CPUExtra.InHDMA                  = false;
+	CPUExtra.InDMAorHDMA             = CPUExtra.InDMA;
+	CPUExtra.HDMARanInDMA            = CPUExtra.InDMA ? PPU.HDMA : 0;
+	CPUExtra.CurrentDMAorHDMAChannel = tmpch;
 }
 
 uint8_t DoHDMA(uint8_t byte)
@@ -1164,21 +1164,21 @@ uint8_t DoHDMA(uint8_t byte)
 	bool8  temp;
 	int32_t  tmpch;
 	int    d = 0;
-	CPU.InHDMA       = true;
-	CPU.InDMAorHDMA  = true;
-	CPU.HDMARanInDMA = CPU.InDMA ? byte : 0;
-	temp             = CPU.InWRAMDMAorHDMA;
-	tmpch            = CPU.CurrentDMAorHDMAChannel;
+	CPUExtra.InHDMA       = true;
+	CPUExtra.InDMAorHDMA  = true;
+	CPUExtra.HDMARanInDMA = CPUExtra.InDMA ? byte : 0;
+	temp             = CPUExtra.InWRAMDMAorHDMA;
+	tmpch            = CPUExtra.CurrentDMAorHDMAChannel;
 
 	// XXX: Not quite right...
-	CPU.Cycles += Timings.DMACPUSync;
+	CPUExtra.Cycles += Timings.DMACPUSync;
 
 	for (uint8_t mask = 1; mask; mask <<= 1, p++, d++)
 	{
 		if (byte & mask)
 		{
-			CPU.InWRAMDMAorHDMA         = false;
-			CPU.CurrentDMAorHDMAChannel = d;
+			CPUExtra.InWRAMDMAorHDMA         = false;
+			CPUExtra.CurrentDMAorHDMAChannel = d;
 
 			if (p->HDMAIndirectAddressing)
 			{
@@ -1204,18 +1204,18 @@ uint8_t DoHDMA(uint8_t byte)
 						HDMAMemPointers[d] = NULL;
 
 #define DOBYTE(Addr, RegOff)                                                                                                                    \
-	CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && ((uint16_t) (Addr)) < 0x2000)); \
+	CPUExtra.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && ((uint16_t) (Addr)) < 0x2000)); \
 	SetPPU(CPUGetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (RegOff));
 
 						switch (p->TransferMode)
 						{
 						case 0:
-							CPU.Cycles += Timings.SlowOneCycle;
+							CPUExtra.Cycles += Timings.SlowOneCycle;
 							DOBYTE(IAddr, 0);
 							break;
 
 						case 5:
-							CPU.Cycles += 4 * Timings.SlowOneCycle;
+							CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 							DOBYTE(IAddr + 0, 0);
 							DOBYTE(IAddr + 1, 1);
 							DOBYTE(IAddr + 2, 0);
@@ -1223,21 +1223,21 @@ uint8_t DoHDMA(uint8_t byte)
 							break;
 
 						case 1:
-							CPU.Cycles += 2 * Timings.SlowOneCycle;
+							CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 							DOBYTE(IAddr + 0, 0);
 							DOBYTE(IAddr + 1, 1);
 							break;
 
 						case 2:
 						case 6:
-							CPU.Cycles += 2 * Timings.SlowOneCycle;
+							CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 							DOBYTE(IAddr + 0, 0);
 							DOBYTE(IAddr + 1, 0);
 							break;
 
 						case 3:
 						case 7:
-							CPU.Cycles += 4 * Timings.SlowOneCycle;
+							CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 							DOBYTE(IAddr + 0, 0);
 							DOBYTE(IAddr + 1, 0);
 							DOBYTE(IAddr + 2, 1);
@@ -1245,7 +1245,7 @@ uint8_t DoHDMA(uint8_t byte)
 							break;
 
 						case 4:
-							CPU.Cycles += 4 * Timings.SlowOneCycle;
+							CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 							DOBYTE(IAddr + 0, 0);
 							DOBYTE(IAddr + 1, 1);
 							DOBYTE(IAddr + 2, 2);
@@ -1257,7 +1257,7 @@ uint8_t DoHDMA(uint8_t byte)
 					}
 					else
 					{
-						CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && IAddr < 0x2000));
+						CPUExtra.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && IAddr < 0x2000));
 
 						if (!HDMAMemPointers[d])
 						{
@@ -1267,32 +1267,32 @@ uint8_t DoHDMA(uint8_t byte)
 							switch (p->TransferMode)
 							{
 							case 0:
-								CPU.Cycles += Timings.SlowOneCycle;
+								CPUExtra.Cycles += Timings.SlowOneCycle;
 								SetPPU(CPUGetByte(Addr), 0x2100 + p->BAddress);
 								break;
 
 							case 5:
-								CPU.Cycles += 2 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
 								SetPPU(CPUGetByte(Addr + 1), 0x2101 + p->BAddress);
 								Addr += 2;
 								/* fall through */
 							case 1:
-								CPU.Cycles += 2 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
 								SetPPU(CPUGetByte(Addr + 1), 0x2101 + p->BAddress);
 								break;
 
 							case 2:
 							case 6:
-								CPU.Cycles += 2 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
 								SetPPU(CPUGetByte(Addr + 1), 0x2100 + p->BAddress);
 								break;
 
 							case 3:
 							case 7:
-								CPU.Cycles += 4 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
 								SetPPU(CPUGetByte(Addr + 1), 0x2100 + p->BAddress);
 								SetPPU(CPUGetByte(Addr + 2), 0x2101 + p->BAddress);
@@ -1300,7 +1300,7 @@ uint8_t DoHDMA(uint8_t byte)
 								break;
 
 							case 4:
-								CPU.Cycles += 4 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
 								SetPPU(CPUGetByte(Addr + 1), 0x2101 + p->BAddress);
 								SetPPU(CPUGetByte(Addr + 2), 0x2102 + p->BAddress);
@@ -1314,18 +1314,18 @@ uint8_t DoHDMA(uint8_t byte)
 							switch (p->TransferMode)
 							{
 							case 0:
-								CPU.Cycles += Timings.SlowOneCycle;
+								CPUExtra.Cycles += Timings.SlowOneCycle;
 								SetPPU(*HDMAMemPointers[d]++, 0x2100 + p->BAddress);
 								break;
 
 							case 5:
-								CPU.Cycles += 2 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
 								SetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
 								HDMAMemPointers[d] += 2;
 								/* fall through */
 							case 1:
-								CPU.Cycles += 2 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
 								SetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
 								HDMAMemPointers[d] += 2;
@@ -1333,7 +1333,7 @@ uint8_t DoHDMA(uint8_t byte)
 
 							case 2:
 							case 6:
-								CPU.Cycles += 2 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
 								SetPPU(*(HDMAMemPointers[d] + 1), 0x2100 + p->BAddress);
 								HDMAMemPointers[d] += 2;
@@ -1341,7 +1341,7 @@ uint8_t DoHDMA(uint8_t byte)
 
 							case 3:
 							case 7:
-								CPU.Cycles += 4 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
 								SetPPU(*(HDMAMemPointers[d] + 1), 0x2100 + p->BAddress);
 								SetPPU(*(HDMAMemPointers[d] + 2), 0x2101 + p->BAddress);
@@ -1350,7 +1350,7 @@ uint8_t DoHDMA(uint8_t byte)
 								break;
 
 							case 4:
-								CPU.Cycles += 4 * Timings.SlowOneCycle;
+								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
 								SetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
 								SetPPU(*(HDMAMemPointers[d] + 2), 0x2102 + p->BAddress);
@@ -1369,18 +1369,18 @@ uint8_t DoHDMA(uint8_t byte)
 					HDMAMemPointers[d] = NULL;
 
 #define DOBYTE(Addr, RegOff)                                                                                                                    \
-	CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && ((uint16_t) (Addr)) < 0x2000)); \
+	CPUExtra.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && ((uint16_t) (Addr)) < 0x2000)); \
 	CPUSetByte(GetPPU(0x2100 + p->BAddress + (RegOff)), ShiftedIBank + ((uint16_t) (Addr)));
 
 					switch (p->TransferMode)
 					{
 					case 0:
-						CPU.Cycles += Timings.SlowOneCycle;
+						CPUExtra.Cycles += Timings.SlowOneCycle;
 						DOBYTE(IAddr, 0);
 						break;
 
 					case 5:
-						CPU.Cycles += 4 * Timings.SlowOneCycle;
+						CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 						DOBYTE(IAddr + 0, 0);
 						DOBYTE(IAddr + 1, 1);
 						DOBYTE(IAddr + 2, 0);
@@ -1388,21 +1388,21 @@ uint8_t DoHDMA(uint8_t byte)
 						break;
 
 					case 1:
-						CPU.Cycles += 2 * Timings.SlowOneCycle;
+						CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 						DOBYTE(IAddr + 0, 0);
 						DOBYTE(IAddr + 1, 1);
 						break;
 
 					case 2:
 					case 6:
-						CPU.Cycles += 2 * Timings.SlowOneCycle;
+						CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
 						DOBYTE(IAddr + 0, 0);
 						DOBYTE(IAddr + 1, 0);
 						break;
 
 					case 3:
 					case 7:
-						CPU.Cycles += 4 * Timings.SlowOneCycle;
+						CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 						DOBYTE(IAddr + 0, 0);
 						DOBYTE(IAddr + 1, 0);
 						DOBYTE(IAddr + 2, 1);
@@ -1410,7 +1410,7 @@ uint8_t DoHDMA(uint8_t byte)
 						break;
 
 					case 4:
-						CPU.Cycles += 4 * Timings.SlowOneCycle;
+						CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
 						DOBYTE(IAddr + 0, 0);
 						DOBYTE(IAddr + 1, 1);
 						DOBYTE(IAddr + 2, 2);
@@ -1440,14 +1440,14 @@ uint8_t DoHDMA(uint8_t byte)
 				}
 			}
 			else
-				CPU.Cycles += Timings.SlowOneCycle;
+				CPUExtra.Cycles += Timings.SlowOneCycle;
 		}
 	}
 
-	CPU.InHDMA                  = false;
-	CPU.InDMAorHDMA             = CPU.InDMA;
-	CPU.InWRAMDMAorHDMA         = temp;
-	CPU.CurrentDMAorHDMAChannel = tmpch;
+	CPUExtra.InHDMA                  = false;
+	CPUExtra.InDMAorHDMA             = CPUExtra.InDMA;
+	CPUExtra.InWRAMDMAorHDMA         = temp;
+	CPUExtra.CurrentDMAorHDMAChannel = tmpch;
 
 	return (byte);
 }

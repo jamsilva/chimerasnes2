@@ -20,6 +20,9 @@
 #include "bsx.h"
 #include "cheats.h"
 #include "display.h"
+#include "config.h"
+#include "ppu.h"
+#include "cpuexec.h"
 
 static int   retry_count = 0;
 static uint8_t bytes0x2000[0x2000];
@@ -1063,8 +1066,8 @@ void InitROM(bool8 Interleaved)
 
 	// SA-1 Speedup settings
 	SA1.WaitAddress      = 0xffffffff;
-	SA1.WaitByteAddress1 = NULL;
-	SA1.WaitByteAddress2 = NULL;
+	SA1Extra.WaitByteAddress1 = NULL;
+	SA1Extra.WaitByteAddress2 = NULL;
 	ApplyROMFixes();
 	sprintf(Memory->ROMName, "%s", Safe(Memory->ROMName));
 	sprintf(Memory->ROMId, "%s", Safe(Memory->ROMId));
@@ -1441,12 +1444,12 @@ void FixROMSpeed()
 {
 	int c;
 
-	if (CPU.FastROMSpeed == 0)
-		CPU.FastROMSpeed = Timings.SlowOneCycle;
+	if (CPUExtra.FastROMSpeed == 0)
+		CPUExtra.FastROMSpeed = Timings.SlowOneCycle;
 
 	for (c = 0x800; c < 0x1000; c++)
 		if (c & 0x8 || c & 0x400)
-			Memory->MemorySpeed[c] = (uint8_t) CPU.FastROMSpeed;
+			Memory->MemorySpeed[c] = (uint8_t) CPUExtra.FastROMSpeed;
 }
 
 void ResetSpeedMap()
@@ -2149,21 +2152,21 @@ void SA1ROMMap()
 	WriteProtectROM();
 
 	// Now copy the map and correct it for the SA1 CPU.
-	memmove((void*) SA1.WriteMap, (void*) Memory->WriteMap, sizeof(Memory->WriteMap));
-	memmove((void*) SA1.Map, (void*) Memory->Map, sizeof(Memory->Map));
+	memmove((void*) SA1Extra.WriteMap, (void*) Memory->WriteMap, sizeof(Memory->WriteMap));
+	memmove((void*) SA1Extra.Map, (void*) Memory->Map, sizeof(Memory->Map));
 
 	// Banks 00->3f and 80->bf
 	for (c = 0; c < 0x400; c += 16)
 	{
-		SA1.Map[c + 0] = SA1.Map[c + 0x800] = &Memory->FillRAM[0x3000];
-		SA1.Map[c + 1] = SA1.Map[c + 0x801] = (uint8_t*) MAP_NONE;
-		SA1.WriteMap[c + 0] = SA1.WriteMap[c + 0x800] = &Memory->FillRAM[0x3000];
-		SA1.WriteMap[c + 1] = SA1.WriteMap[c + 0x801] = (uint8_t*) MAP_NONE;
+		SA1Extra.Map[c + 0] = SA1Extra.Map[c + 0x800] = &Memory->FillRAM[0x3000];
+		SA1Extra.Map[c + 1] = SA1Extra.Map[c + 0x801] = (uint8_t*) MAP_NONE;
+		SA1Extra.WriteMap[c + 0] = SA1Extra.WriteMap[c + 0x800] = &Memory->FillRAM[0x3000];
+		SA1Extra.WriteMap[c + 1] = SA1Extra.WriteMap[c + 0x801] = (uint8_t*) MAP_NONE;
 	}
 
 	// Banks 60->6f
 	for (c = 0; c < 0x100; c++)
-		SA1.Map[c + 0x600] = SA1.WriteMap[c + 0x600] = (uint8_t*) MAP_BWRAM_BITMAP;
+		SA1Extra.Map[c + 0x600] = SA1Extra.WriteMap[c + 0x600] = (uint8_t*) MAP_BWRAM_BITMAP;
 
 	Memory->BWRAM = Memory->SRAM;
 }
@@ -2772,7 +2775,7 @@ void ApplyROMFixes()
 		Memory->BlockIsROM[0x005] = false;
 	}
 
-	// The HC counter (CPU.Cycles for snes9x) passes over the WRAM refresh point (HC~536)
+	// The HC counter (CPUExtra.Cycles for snes9x) passes over the WRAM refresh point (HC~536)
 	// while preparing to jump to the IRQ vector address.
 	// That is to say, the WRAM refresh point is passed over in CPUOpcodeIRQ().
 	// Then, HDMA starts just after $210e is half updated, and it causes the flicker of the ground.
@@ -2826,14 +2829,14 @@ void ApplyROMFixes()
 		if (match_id("ZBPJ"))
 		{
 			SA1.WaitAddress      = 0x0093f1;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x304a;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x304a;
 		}
 
 		// Daisenryaku Expert WWII (J)
 		if (match_id("AEVJ"))
 		{
 			SA1.WaitAddress      = 0x0ed18d;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x3000;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
 		}
 
 		// Derby Jockey 2 (J)
@@ -2846,38 +2849,38 @@ void ApplyROMFixes()
 		if (match_id("AZIJ"))
 		{
 			SA1.WaitAddress      = 0x008083;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x3020;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3020;
 		}
 
 		// SD Gundam G NEXT (J)
 		if (match_id("ZX3J"))
 		{
 			SA1.WaitAddress      = 0x0087f2;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x30c4;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x30c4;
 		}
 
 		// Shougi no Hanamichi (J)
 		if (match_id("AARJ"))
 		{
 			SA1.WaitAddress      = 0xc1f85a;
-			SA1.WaitByteAddress1 = Memory->SRAM + 0x0c64;
-			SA1.WaitByteAddress2 = Memory->SRAM + 0x0c66;
+			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0c64;
+			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0c66;
 		}
 
 		// Asahi Shinbun Rensai Katou Hifumi Kudan Shougi Shingiryu (J)
 		if (match_id("A23J"))
 		{
 			SA1.WaitAddress      = 0xc25037;
-			SA1.WaitByteAddress1 = Memory->SRAM + 0x0c06;
-			SA1.WaitByteAddress2 = Memory->SRAM + 0x0c08;
+			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0c06;
+			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0c08;
 		}
 
 		// Taikyoku Igo - Idaten (J)
 		if (match_id("AIIJ"))
 		{
 			SA1.WaitAddress      = 0xc100be;
-			SA1.WaitByteAddress1 = Memory->SRAM + 0x1002;
-			SA1.WaitByteAddress2 = Memory->SRAM + 0x1004;
+			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x1002;
+			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x1004;
 		}
 
 		// Takemiya Masaki Kudan no Igo Taishou (J)
@@ -2908,44 +2911,44 @@ void ApplyROMFixes()
 		if (match_id("AFJJ") || match_id("AFJE"))
 		{
 			SA1.WaitAddress      = 0x0082d4;
-			SA1.WaitByteAddress1 = Memory->SRAM + 0x72a4;
+			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x72a4;
 		}
 
 		// Hoshi no Kirby - Super Deluxe (J)
 		if (match_id("AKFJ"))
 		{
 			SA1.WaitAddress      = 0x008c93;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x300a;
-			SA1.WaitByteAddress2 = Memory->FillRAM + 0x300e;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x300a;
+			SA1Extra.WaitByteAddress2 = Memory->FillRAM + 0x300e;
 		}
 
 		// Kirby Super Star (U)
 		if (match_id("AKFE"))
 		{
 			SA1.WaitAddress      = 0x008cb8;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x300a;
-			SA1.WaitByteAddress2 = Memory->FillRAM + 0x300e;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x300a;
+			SA1Extra.WaitByteAddress2 = Memory->FillRAM + 0x300e;
 		}
 
 		// Super Mario RPG (J), (U)
 		if (match_id("ARWJ") || match_id("ARWE"))
 		{
 			SA1.WaitAddress      = 0xc0816f;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x3000;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
 		}
 
 		// Marvelous (J)
 		if (match_id("AVRJ"))
 		{
 			SA1.WaitAddress      = 0x0085f2;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x3024;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3024;
 		}
 
 		// Harukanaru Augusta 3 - Masters New (J)
 		if (match_id("AO3J"))
 		{
 			SA1.WaitAddress      = 0x00dddb;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
 		}
 
 		// Jikkyou Oshaberi Parodius (J)
@@ -2964,28 +2967,28 @@ void ApplyROMFixes()
 		if (match_id("AONJ"))
 		{
 			SA1.WaitAddress      = 0x00df33;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
 		}
 
 		// PGA European Tour (U)
 		if (match_id("AEPE"))
 		{
 			SA1.WaitAddress      = 0x003700;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x3102;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3102;
 		}
 
 		// PGA Tour 96 (U)
 		if (match_id("A3GE"))
 		{
 			SA1.WaitAddress      = 0x003700;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x3102;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3102;
 		}
 
 		// Power Rangers Zeo - Battle Racers (U)
 		if (match_id("A4RE"))
 		{
 			SA1.WaitAddress      = 0x009899;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x3000;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
 		}
 
 		// SD F-1 Grand Prix (J)
@@ -2998,8 +3001,8 @@ void ApplyROMFixes()
 		if (match_id("ASYJ"))
 		{
 			SA1.WaitAddress      = 0x00f2cc;
-			SA1.WaitByteAddress1 = Memory->SRAM + 0x7ffe;
-			SA1.WaitByteAddress2 = Memory->SRAM + 0x7ffc;
+			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x7ffe;
+			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x7ffc;
 		}
 
 		// Shougi Saikyou II (J)
@@ -3018,8 +3021,8 @@ void ApplyROMFixes()
 		if (match_id("AHJJ"))
 		{
 			SA1.WaitAddress      = 0xc1002a;
-			SA1.WaitByteAddress1 = Memory->SRAM + 0x0806;
-			SA1.WaitByteAddress2 = Memory->SRAM + 0x0808;
+			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0806;
+			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0808;
 		}
 
 		// sanmaiwashi added
@@ -3041,7 +3044,7 @@ void ApplyROMFixes()
 		if (match_id("ALXJ"))
 		{
 			SA1.WaitAddress      = 0x00EC9C;
-			SA1.WaitByteAddress1 = Memory->FillRAM + 0x3072;
+			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3072;
 		}
 
 		// sanmaiwashi added

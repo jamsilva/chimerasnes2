@@ -17,7 +17,6 @@
 #include "srtc.h"
 #include "bsx.h"
 
-SCPUState        CPU;
 SPPU             PPU;
 InternalPPU      IPPU;
 SDMA             DMA[8];
@@ -31,7 +30,6 @@ SDSP1            DSP1;
 SDSP2            DSP2;
 SDSP3            DSP3;
 SDSP4            DSP4;
-SSA1             SA1;
 SST010           ST010;
 SOBC1            OBC1;
 SSRTCSnap        srtcsnap;
@@ -58,10 +56,6 @@ SSoundData    SoundData;    // uosnes
 uint8_t* HDMAMemPointers[8];
 uint16_t BlackColourMap[256];
 uint16_t DirectColourMaps[8][256];
-
-SnesModel  M1SNES = { 1, 3, 2 };
-SnesModel  M2SNES = { 2, 4, 3 };
-SnesModel* Model  = &M1SNES;
 
 uint32_t RED_LOW_BIT_MASK           = RED_LOW_BIT_MASK_RGB565;
 uint32_t GREEN_LOW_BIT_MASK         = GREEN_LOW_BIT_MASK_RGB565;

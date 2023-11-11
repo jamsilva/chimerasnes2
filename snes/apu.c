@@ -51,7 +51,7 @@ void ResetAPU()
 	memset(IAPU.RAM, 0, 0x10000);
 	memset(APU.OutPorts, 0, 4);
 
-	APU.Cycles      = CPU.Cycles;
+	APU.Cycles      = CPUExtra.Cycles;
 	APU.Cycles_err  = 0;
 	APU.t_ticks_err = 0;
 

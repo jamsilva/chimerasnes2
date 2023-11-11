@@ -1,0 +1,25 @@
+#pragma once
+
+#include "basedefs.h"
+
+typedef struct
+{
+	BITS(3,  InCharDMA);
+	BITS(3,  VirtualBitmapFormat);
+	BIT(     Waiting);
+	BIT(     CumulativeOverflow);
+	uint8_t  VariableBitPos;
+	int16_t  Op1;
+	int16_t  Op2;
+	int32_t  ArithmeticOp;
+	int64_t  CumulativeSum;
+	uint8_t* WaitByteAddress1;
+	uint8_t* WaitByteAddress2;
+	uint8_t* BWRAM;
+	uint8_t* Map[MEMMAP_NUM_BLOCKS];
+	uint8_t* WriteMap[MEMMAP_NUM_BLOCKS];
+} SSA1Extra;
+
+#define NAME SA1
+#include "65c816/defs.i"
+#undef NAME

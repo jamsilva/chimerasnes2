@@ -23,7 +23,7 @@ void LatchCounters(bool8 force)
 	{
 		PPU.HVBeamCounterLatched = 1;
 
-		PPU.VBeamPosLatched = (uint16_t) CPU.VCounter;
+		PPU.VBeamPosLatched = (uint16_t) CPUExtra.VCounter;
 
 		// From byuu:
 		// All dots are 4 cycles long, except dots 322 and 326. dots 322 and 326 are 6 cycles long.
@@ -31,7 +31,7 @@ void LatchCounters(bool8 force)
 		// The reason for this is because this scanline is only 1360 cycles long,
 		// instead of 1364 like all other scanlines.
 		// This makes the effective range of hscan_pos 0-339 at all times.
-		int32_t hc = CPU.Cycles;
+		int32_t hc = CPUExtra.Cycles;
 
 		if (Timings.HMax == Timings.HMaxMaster) // 1364
 		{
@@ -47,13 +47,13 @@ void LatchCounters(bool8 force)
 		Memory->FillRAM[0x213f] |= 0x40;
 	}
 
-	if (CPU.VCounter > PPU.GunVLatch || (CPU.VCounter == PPU.GunVLatch && CPU.Cycles >= PPU.GunHLatch * ONE_DOT_CYCLE))
+	if (CPUExtra.VCounter > PPU.GunVLatch || (CPUExtra.VCounter == PPU.GunVLatch && CPUExtra.Cycles >= PPU.GunHLatch * ONE_DOT_CYCLE))
 		PPU.GunVLatch = 1000;
 }
 
 void TryGunLatch(bool8 force)
 {
-	if (CPU.VCounter > PPU.GunVLatch || (CPU.VCounter == PPU.GunVLatch && CPU.Cycles >= PPU.GunHLatch * ONE_DOT_CYCLE))
+	if (CPUExtra.VCounter > PPU.GunVLatch || (CPUExtra.VCounter == PPU.GunVLatch && CPUExtra.Cycles >= PPU.GunHLatch * ONE_DOT_CYCLE))
 	{
 		if (force || (Memory->FillRAM[0x4213] & 0x80))
 		{
@@ -73,7 +73,7 @@ void CheckMissingHTimerPosition(int32_t hc)
 	{
 		if (!PPU.VTimerEnabled)
 			SetIRQSource(PPU_IRQ_SOURCE);
-		else if (PPU.VTimerEnabled && CPU.VCounter == PPU.VTimerPosition)
+		else if (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition)
 			SetIRQSource(PPU_IRQ_SOURCE);
 	}
 }
@@ -83,9 +83,9 @@ void CheckMissingHTimerHalt(int32_t hc_from, int32_t range)
 	if (PPU.HTimerEnabled && (PPU.HTimerPosition >= hc_from) && (PPU.HTimerPosition < (hc_from + range)))
 	{
 		if (!PPU.VTimerEnabled)
-			CPU.IRQPending = 1;
-		else if (PPU.VTimerEnabled && CPU.VCounter == PPU.VTimerPosition)
-			CPU.IRQPending = 1;
+			CPUExtra.IRQPending = 1;
+		else if (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition)
+			CPUExtra.IRQPending = 1;
 	}
 }
 
@@ -95,43 +95,43 @@ void CheckMissingHTimerRange(int32_t hc_from, int32_t range)
 	{
 		if (!PPU.VTimerEnabled)
 			SetIRQSource(PPU_IRQ_SOURCE);
-		else if (PPU.VTimerEnabled && CPU.VCounter == PPU.VTimerPosition)
+		else if (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition)
 			SetIRQSource(PPU_IRQ_SOURCE);
 	}
 }
 
 static inline void DeleteHTimerEvent()
 {
-	switch (CPU.WhichEvent)
+	switch (CPUExtra.WhichEvent)
 	{
 	case HC_IRQ_1_3_EVENT:
-		CPU.WhichEvent = HC_HDMA_START_EVENT;
-		CPU.NextEvent  = Timings.HDMAStart;
+		CPUExtra.WhichEvent = HC_HDMA_START_EVENT;
+		CPUExtra.NextEvent  = Timings.HDMAStart;
 		break;
 
 	case HC_IRQ_3_5_EVENT:
-		CPU.WhichEvent = HC_HCOUNTER_MAX_EVENT;
-		CPU.NextEvent  = Timings.HMax;
+		CPUExtra.WhichEvent = HC_HCOUNTER_MAX_EVENT;
+		CPUExtra.NextEvent  = Timings.HMax;
 		break;
 
 	case HC_IRQ_5_7_EVENT:
-		CPU.WhichEvent = HC_HDMA_INIT_EVENT;
-		CPU.NextEvent  = Timings.HDMAInit;
+		CPUExtra.WhichEvent = HC_HDMA_INIT_EVENT;
+		CPUExtra.NextEvent  = Timings.HDMAInit;
 		break;
 
 	case HC_IRQ_7_9_EVENT:
-		CPU.WhichEvent = HC_RENDER_EVENT;
-		CPU.NextEvent  = Timings.RenderPos;
+		CPUExtra.WhichEvent = HC_RENDER_EVENT;
+		CPUExtra.NextEvent  = Timings.RenderPos;
 		break;
 
 	case HC_IRQ_9_A_EVENT:
-		CPU.WhichEvent = HC_WRAM_REFRESH_EVENT;
-		CPU.NextEvent  = Timings.WRAMRefreshPos;
+		CPUExtra.WhichEvent = HC_WRAM_REFRESH_EVENT;
+		CPUExtra.NextEvent  = Timings.WRAMRefreshPos;
 		break;
 
 	case HC_IRQ_A_1_EVENT:
-		CPU.WhichEvent = HC_HBLANK_START_EVENT;
-		CPU.NextEvent  = Timings.HBlankStart;
+		CPUExtra.WhichEvent = HC_HBLANK_START_EVENT;
+		CPUExtra.NextEvent  = Timings.HBlankStart;
 		break;
 	}
 }
@@ -153,36 +153,36 @@ void UpdateHVTimerPosition()
 
 	if (PPU.HTimerEnabled)
 	{
-		if (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPU.VCounter == PPU.VTimerPosition))
+		if (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition))
 		{
-			if (PPU.HTimerPosition >= CPU.Cycles && PPU.HTimerPosition < CPU.NextEvent && PPU.HTimerPosition < Timings.HMax)
+			if (PPU.HTimerPosition >= CPUExtra.Cycles && PPU.HTimerPosition < CPUExtra.NextEvent && PPU.HTimerPosition < Timings.HMax)
 			{
-				CPU.NextEvent = PPU.HTimerPosition;
+				CPUExtra.NextEvent = PPU.HTimerPosition;
 
-				switch (CPU.WhichEvent)
+				switch (CPUExtra.WhichEvent)
 				{
 				case HC_HDMA_START_EVENT:
-					CPU.WhichEvent = HC_IRQ_1_3_EVENT;
+					CPUExtra.WhichEvent = HC_IRQ_1_3_EVENT;
 					break;
 
 				case HC_HCOUNTER_MAX_EVENT:
-					CPU.WhichEvent = HC_IRQ_3_5_EVENT;
+					CPUExtra.WhichEvent = HC_IRQ_3_5_EVENT;
 					break;
 
 				case HC_HDMA_INIT_EVENT:
-					CPU.WhichEvent = HC_IRQ_5_7_EVENT;
+					CPUExtra.WhichEvent = HC_IRQ_5_7_EVENT;
 					break;
 
 				case HC_RENDER_EVENT:
-					CPU.WhichEvent = HC_IRQ_7_9_EVENT;
+					CPUExtra.WhichEvent = HC_IRQ_7_9_EVENT;
 					break;
 
 				case HC_WRAM_REFRESH_EVENT:
-					CPU.WhichEvent = HC_IRQ_9_A_EVENT;
+					CPUExtra.WhichEvent = HC_IRQ_9_A_EVENT;
 					break;
 
 				case HC_HBLANK_START_EVENT:
-					CPU.WhichEvent = HC_IRQ_A_1_EVENT;
+					CPUExtra.WhichEvent = HC_IRQ_A_1_EVENT;
 					break;
 				}
 			}
@@ -194,7 +194,7 @@ void UpdateHVTimerPosition()
 	}
 	//"F-1 GRAND PRIX PART III"
 	//"Mortal Kombat II - Kyuukyoku Shinken (J)"
-	else if (!PPU.HTimerEnabled && PPU.VTimerEnabled && CPU.VCounter == PPU.VTimerPosition && CPU.Cycles < (Timings.HMax - ONE_DOT_CYCLE * 3))
+	else if (!PPU.HTimerEnabled && PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition && CPUExtra.Cycles < (Timings.HMax - ONE_DOT_CYCLE * 3))
 	{
 		DeleteHTimerEvent();
 		SetIRQSource(PPU_IRQ_SOURCE);
@@ -221,9 +221,9 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 {
 	// MAP_PPU: $2000-$3FFF
 
-	if (CPU.InDMAorHDMA)
+	if (CPUExtra.InDMAorHDMA)
 	{
-		if (CPU.CurrentDMAorHDMAChannel >= 0 && DMA[CPU.CurrentDMAorHDMAChannel].ReverseTransfer)
+		if (CPUExtra.CurrentDMAorHDMAChannel >= 0 && DMA[CPUExtra.CurrentDMAorHDMAChannel].ReverseTransfer)
 		{
 			// SetPPU() is called to write to DMA[].AAddress
 			if ((Address & 0xff00) == 0x2100)
@@ -251,9 +251,9 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 	if ((Address & 0xffc0) == 0x2140) // APUIO0, APUIO1, APUIO2, APUIO3
 	{
 		// write_port will run the APU until given clock before writing value
-		CPU.SSMPSync = true;
+		CPUExtra.SSMPSync = true;
 		APUMainLoop();
-		CPU.SSMPSync = false;
+		CPUExtra.SSMPSync = false;
 		IAPU.RAM[0xf4 + (Address & 3)] = Byte;
 	}
 	else if (Address <= 0x2183)
@@ -283,7 +283,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				}
 			}
 
-			if ((Memory->FillRAM[0x2100] & 0x80) && CPU.VCounter == PPU.ScreenHeight + FIRST_VISIBLE_LINE)
+			if ((Memory->FillRAM[0x2100] & 0x80) && CPUExtra.VCounter == PPU.ScreenHeight + FIRST_VISIBLE_LINE)
 			{
 				uint8_t tmp = 0;
 				PPU.OAMAddr = PPU.SavedOAMAddr;
@@ -381,7 +381,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				break;
 
 			FlushRedraw();
-			PPU.MosaicStart = CPU.VCounter;
+			PPU.MosaicStart = CPUExtra.VCounter;
 
 			if (PPU.MosaicStart > PPU.ScreenHeight)
 				PPU.MosaicStart = 0;
@@ -772,7 +772,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				uint16_t ScreenHeight = PPU.ScreenHeight;
 
 				// Resolution changed?
-				if (ScreenHeight == SNES_HEIGHT && CPU.VCounter >= SNES_HEIGHT)
+				if (ScreenHeight == SNES_HEIGHT && CPUExtra.VCounter >= SNES_HEIGHT)
 				{
 					FlushRedraw();
 					ClearRedraw();
@@ -785,7 +785,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				uint16_t ScreenHeight = PPU.ScreenHeight;
 
 				// Resolution changed?
-				if (ScreenHeight == SNES_HEIGHT_EXTENDED && CPU.VCounter > SNES_HEIGHT)
+				if (ScreenHeight == SNES_HEIGHT_EXTENDED && CPUExtra.VCounter > SNES_HEIGHT)
 					FlushRedraw();
 
 				PPU.ScreenHeight = SNES_HEIGHT;
@@ -821,12 +821,12 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			return;
 
 		case 0x2180: // WMDATA
-			if (!CPU.InWRAMDMAorHDMA)
+			if (!CPUExtra.InWRAMDMAorHDMA)
 				Register2180(Byte);
 			break;
 
 		case 0x2181: // WMADDL
-			if (!CPU.InWRAMDMAorHDMA)
+			if (!CPUExtra.InWRAMDMAorHDMA)
 			{
 				PPU.WRAM &= 0x1ff00;
 				PPU.WRAM |= Byte;
@@ -835,7 +835,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			break;
 
 		case 0x2182: // WMADDM
-			if (!CPU.InWRAMDMAorHDMA)
+			if (!CPUExtra.InWRAMDMAorHDMA)
 			{
 				PPU.WRAM &= 0x100ff;
 				PPU.WRAM |= Byte << 8;
@@ -844,7 +844,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			break;
 
 		case 0x2183: // WMADDH
-			if (!CPU.InWRAMDMAorHDMA)
+			if (!CPUExtra.InWRAMDMAorHDMA)
 			{
 				PPU.WRAM &= 0x0ffff;
 				PPU.WRAM |= Byte << 16;
@@ -885,9 +885,9 @@ uint8_t GetPPU(uint16_t Address)
 	if (Address < 0x2100)
 		return (CPU.OpenBus);
 
-	if (CPU.InDMAorHDMA)
+	if (CPUExtra.InDMAorHDMA)
 	{
-		if (CPU.CurrentDMAorHDMAChannel >= 0 && !DMA[CPU.CurrentDMAorHDMAChannel].ReverseTransfer)
+		if (CPUExtra.CurrentDMAorHDMAChannel >= 0 && !DMA[CPUExtra.CurrentDMAorHDMAChannel].ReverseTransfer)
 		{
 			// GetPPU() is called to read from DMA[].AAddress
 			if ((Address & 0xff00) == 0x2100)
@@ -920,12 +920,12 @@ uint8_t GetPPU(uint16_t Address)
 		{
 		case 0:
 		case 1:
-			CPU.BranchSkip = true;
+			CPUExtra.BranchSkip = true;
 			break;
 		case 2:
 			break;
 		case 3:
-			CPU.BranchSkip = true;
+			CPUExtra.BranchSkip = true;
 			break;
 		}
 		if ((Address & 3) < 2)
@@ -1113,7 +1113,7 @@ uint8_t GetPPU(uint16_t Address)
 			return (PPU.OpenBus2 = byte);
 
 		case 0x2180: // WMDATA
-			if (!CPU.InWRAMDMAorHDMA)
+			if (!CPUExtra.InWRAMDMAorHDMA)
 			{
 				byte = Memory->RAM[PPU.WRAM++];
 				PPU.WRAM &= 0x1ffff;

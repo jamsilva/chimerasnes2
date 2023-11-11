@@ -1,9 +1,8 @@
 #ifndef CHISNES_CHISNES_H_
 #define CHISNES_CHISNES_H_
 
-#include "basedefs.h"
 #include "port.h"
-#include "65c816.h"
+#include "new_cpu.h"
 
 #define STREAM                 FILE*
 #define READ_STREAM(p, l, s)   fread(p, 1, l, s)
@@ -135,59 +134,7 @@ enum
 	SNES_MAX_CONTROLLER_OPTIONS
 };
 
-enum
-{
-	SCAN_KEYS_FLAG = BIT_AT(4),  // CPU
-	NMI_FLAG       = BIT_AT(7),  // CPU
-	IRQ_FLAG       = BIT_AT(11), // CPU
-	HALTED_FLAG    = BIT_AT(12)  // APU
-};
-
 #define ROM_NAME_LEN 23
-
-typedef void (*SOpcode)();
-
-typedef struct
-{
-	int32_t  Cycles;
-	int32_t  PrevCycles;
-	int32_t  VCounter;
-	uint32_t Flags;
-	uint8_t* PCBase;
-	bool8  BranchSkip; // old
-	bool8  IRQActive;
-	int32_t  IRQPending;
-	int32_t  MemSpeed;
-	int32_t  MemSpeedx2;
-	int32_t  FastROMSpeed;
-	bool8  InDMA;
-	bool8  InHDMA;
-	bool8  InDMAorHDMA;
-	bool8  InWRAMDMAorHDMA;
-	uint8_t  HDMARanInDMA;
-	int32_t  CurrentDMAorHDMAChannel;
-	uint8_t  WhichEvent;
-	int32_t  NextEvent;
-	bool8  WaitingForInterrupt;
-	uint32_t WaitAddress;
-	uint32_t WaitCounter;
-	uint32_t PBPCAtOpcodeStart;
-	bool8  SRAMModified;
-	bool8  SSMPSync;
-	uint8_t    OpenBus;
-	uint8_t    Carry;
-	uint8_t    Zero;
-	uint8_t    Negative;
-	uint8_t    Overflow;
-	bool8      Executing;
-	uint32_t   ShiftedDB;
-	uint32_t   ShiftedPB;
-	uint32_t   Frame;
-	uint32_t   FrameAdvanceCount;
-	SRegisters Registers;
-	uint8_t*   OpLengths;
-	SOpcode*   Opcodes;
-} SCPUState;
 
 typedef struct
 {
@@ -225,106 +172,9 @@ enum
 	HC_IRQ_A_1_EVENT      = 12
 };
 
-typedef struct
-{
-	BIT(    InterlaceField);
-	BITS(2, IRQPendCount); /* At most 2.  Hack - we can't emulate any events in an opcode. */
-	BITS(5, NMIDMADelay);  /* At most 24. Hack - delay of NMI trigger after DMA transfers, that we can't emulate correctly. */
-	BITS(5, DMACPUSync);   /* At most 20. Hack - cycles to synchronize DMA and CPU, that we can't emulate correctly. */
-	BITS(3, OneCycle);     /* At most 6. */
-	BITS(4, SlowOneCycle); /* At most 8. */
-	BITS(4, TwoCycles);    /* At most 12. */
-	int32_t HMaxMaster;
-	int32_t HMax;
-	int32_t VMaxMaster;
-	int32_t VMax;
-	int32_t HBlankStart;
-	int32_t HBlankEnd;
-	int32_t HDMAInit;
-	int32_t HDMAStart;
-	int32_t NMITriggerPos;
-	int32_t WRAMRefreshPos;
-	int32_t RenderPos;
-} STimings;
-
-enum
-{
-	NOCHIP     = 0,
-
-	/* Variant in the bottom 2 bits */
-	V0         = 0,
-	V1         = 1,
-	V2         = 2,
-	V3         = 3,
-
-	/* Generic chips */
-	DSP        = BIT_AT(2),
-	GSU_SETA   = BIT_AT(3),
-	PERIPHERAL = BIT_AT(4),
-	OPTRTC     = BIT_AT(5),
-	OTHERCHIP  = BIT_AT(6),
-
-	/* Actual chips */
-	DSP_1      = DSP | V0,
-	DSP_2      = DSP | V1,
-	DSP_3      = DSP | V2,
-	DSP_4      = DSP | V3,
-
-	GSU        = GSU_SETA | V0,
-	ST_010     = GSU_SETA | V1,
-	ST_011     = GSU_SETA | V2, /* Unsupported */
-	ST_018     = GSU_SETA | V3, /* Unsupported */
-
-	SFT        = PERIPHERAL | V0,
-	XBAND      = PERIPHERAL | V1,
-	BS         = PERIPHERAL | V2,
-	BSFW       = PERIPHERAL | V3,
-
-	S_RTC      = OPTRTC | V1,
-	SPC7110    = OPTRTC | V2,
-	SPC7110RTC = OPTRTC | V3,
-
-	SA_1       = OTHERCHIP | V0,
-	CX_4       = OTHERCHIP | V1,
-	S_DD1      = OTHERCHIP | V2,
-	OBC_1      = OTHERCHIP | V3,
-
-	NUMCHIPS   = 0x7f
-};
-
-typedef struct
-{
-	BIT(         PAL);
-	BIT(         Mute);
-	BIT(         Paused);
-	BIT(         ApplyCheats);
-	BIT(         APUEnabled);
-	BIT(         BlockInvalidVRAMAccess);
-	BIT(         JoystickEnabled);
-	BIT(         DisableMasterVolume);
-	BITS(7,      Chip); /* Bitmask, see the related enum above */
-	BIT_ARRAY(8, JoystickConnected);
-	uint8_t      SRAMInitialValue;
-	uint8_t      RAMInitialValue;
-	uint8_t      SoundSkipMethod;
-	uint32_t     FrameTimePAL;
-	uint32_t     FrameTimeNTSC;
-	uint32_t     FrameTime;
-	uint32_t     SoundPlaybackRate;
-	uint32_t     SoundInputRate;
-	int32_t      ControllerOption; /* uosnes */
-	int32_t      HDMATimingHack;
-	int32_t      HMaxTimingHack;  /* uosnes */
-	int32_t      SoundBufferSize;
-	int32_t      SoundMixInterval;
-} SSettings;
-
 void Exit();
 void LoadSettings(); // old
 
-extern SSettings Settings;
-extern SCPUState CPU;
 extern SEXTState EXT; // old
-extern STimings  Timings;
 
 #endif
