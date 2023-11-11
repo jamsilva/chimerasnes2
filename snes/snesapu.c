@@ -6,8 +6,8 @@
 #include "soundux.h"
 #include "snesapu.h"
 #include "display.h"
-#include <math.h>
 #include "resampler.h"
+#include "basedefs.h"
 
 enum /* Envelope mode masks */
 {
@@ -64,18 +64,6 @@ static const struct
 	{0x01, 0x00}, {0x02, 0x10}, {0x04, 0x20}, {0x08, 0x30},
 	{0x10, 0x40}, {0x20, 0x50}, {0x40, 0x60}, {0x80, 0x70}
 };
-
-/***********************************************************************
-  Defines
-***********************************************************************/
-
-#undef ABS
-#define ABS(a) ((a) < 0 ? -(a) : (a))
-
-static inline int32_t sclamp16(int32_t x)
-{
-	return (x > 0x7fff) ? 0x7fff : (x < -0x8000) ? -0x8000 : x;
-}
 
 /***********************************************************************
   Variables
@@ -1318,7 +1306,7 @@ static void RVolL(int32_t i, uint8_t val)
 
 static void RVolLM(int32_t i, uint8_t val)
 {
-	mix[i].mChnL = (int32_t) ABS((int8_t) val);
+	mix[i].mChnL = (int32_t) AbsN((int8_t) val);
 }
 
 static void RVolR(int32_t i, uint8_t val)
@@ -1328,7 +1316,7 @@ static void RVolR(int32_t i, uint8_t val)
 
 static void RVolRM(int32_t i, uint8_t val)
 {
-	mix[i].mChnR = (int32_t) ABS((int8_t) val);
+	mix[i].mChnR = (int32_t) AbsN((int8_t) val);
 }
 
 static void RPitch(int32_t i, uint8_t _2) /* Pitch */
@@ -1392,7 +1380,7 @@ static void RMVolLM(int32_t _1, uint8_t val)
 	if (Settings.DisableMasterVolume)
 		val = 127;
 
-	volMainL = (int32_t) (((int64_t) ABS((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16)); /* Multiply by 1/2 sqrt 2 to help average */
+	volMainL = (int32_t) (((int64_t) AbsN((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16)); /* Multiply by 1/2 sqrt 2 to help average */
 }
 
 static void RMVolR(int32_t _1, uint8_t val)
@@ -1412,7 +1400,7 @@ static void RMVolRM(int32_t _1, uint8_t val)
 	if (Settings.DisableMasterVolume)
 		val = 127;
 
-	volMainR = (int32_t) (((int64_t) ABS((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16)); /* Multiply by 1/2 sqrt 2 to help average */
+	volMainR = (int32_t) (((int64_t) AbsN((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16)); /* Multiply by 1/2 sqrt 2 to help average */
 }
 
 static void REVolL(int32_t _1, uint8_t val)
@@ -1424,7 +1412,7 @@ static void REVolL(int32_t _1, uint8_t val)
 static void REVolLM(int32_t _1, uint8_t val)
 {
 	(void) _1;
-	volEchoL = (int32_t) (((int64_t) ABS((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16)); /* Multiply by 1/2 sqrt 2 to help average */
+	volEchoL = (int32_t) (((int64_t) AbsN((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16)); /* Multiply by 1/2 sqrt 2 to help average */
 }
 
 static void REVolR(int32_t _1, uint8_t val)
@@ -1436,7 +1424,7 @@ static void REVolR(int32_t _1, uint8_t val)
 static void REVolRM(int32_t _1, uint8_t val)
 {
 	(void) _1;
-	volEchoR = (int32_t) (((int64_t) ABS((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16)); /* Multiply by 1/2 sqrt 2 to help average */
+	volEchoR = (int32_t) (((int64_t) AbsN((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16)); /* Multiply by 1/2 sqrt 2 to help average */
 }
 
 /* Echo settings */
@@ -1624,8 +1612,8 @@ static inline void ECHOFilter(int32_t* l, int32_t* r, int32_t ll, int32_t rr)
 
 	if (!(APU.DSP[APU_FLG] & APU_ECHO_DISABLED)) /* Add feedback */
 	{
-		DSPSetWord((echoStart + echoSample + 0) << 1, sclamp16(ll + ((*l * echoFeedback) >> 7)) & ~1);
-		DSPSetWord((echoStart + echoSample + 1) << 1, sclamp16(rr + ((*r * echoFeedback) >> 7)) & ~1);
+		DSPSetWord((echoStart + echoSample + 0) << 1, Clamp16s(ll + ((*l * echoFeedback) >> 7)) & ~1);
+		DSPSetWord((echoStart + echoSample + 1) << 1, Clamp16s(rr + ((*r * echoFeedback) >> 7)) & ~1);
 	}
 
 	echoSample = (echoSample + 2) % echoDelay;
@@ -1832,8 +1820,8 @@ void smpdsp_run()
 void WriteSamples0(int32_t l, int32_t r)
 {
 	int16_t s[2];
-	s[0] = sclamp16(l);
-	s[1] = sclamp16(r);
+	s[0] = Clamp16s(l);
+	s[1] = Clamp16s(r);
 	resampler_push(&resampler, s, 2);
 }
 
@@ -1875,10 +1863,10 @@ static void UnpckSrc(uint8_t blk_hdr, uint16_t* xsample_blk, int16_t* output_buf
 	for (int32_t i = 0; i < 8; i++)
 	{
 		tmp2          = BRR_row[sample_blk[0] >> 4] + UnpckSrcFilter(f, tmp1, tmp2);
-		tmp2          = (int16_t) (sclamp16(tmp2) << 1);
+		tmp2          = (int16_t) (Clamp16s(tmp2) << 1);
 		output_buf[0] = tmp2;
 		tmp1          = BRR_row[sample_blk[0] & 0x0f] + UnpckSrcFilter(f, tmp2, tmp1);
-		tmp1          = (int16_t) (sclamp16(tmp1) << 1);
+		tmp1          = (int16_t) (Clamp16s(tmp1) << 1);
 		output_buf[1] = tmp1;
 		sample_blk++;
 		output_buf += 2;

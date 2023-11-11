@@ -12,6 +12,7 @@
 #include "bsx.h"
 #include "spc7110.h"
 #include "display.h"
+#include "basedefs.h"
 
 extern uint8_t* HDMAMemPointers[8];
 
@@ -530,10 +531,10 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				uint32_t addr         = PPU.VMA.Address;
 				uint32_t rem          = addr & PPU.VMA.Mask1;
 				uint32_t address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
-				IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((address << 1) & 0xffff));
+				IPPU.VRAMReadBuffer = Read16u(Memory.VRAM + ((address << 1) & 0xffff));
 			}
 			else
-				IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((PPU.VMA.Address << 1) & 0xffff));
+				IPPU.VRAMReadBuffer = Read16u(Memory.VRAM + ((PPU.VMA.Address << 1) & 0xffff));
 			break;
 
 		case 0x2117: // VMADDH
@@ -545,10 +546,10 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				uint32_t addr         = PPU.VMA.Address;
 				uint32_t rem          = addr & PPU.VMA.Mask1;
 				uint32_t address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
-				IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((address << 1) & 0xffff));
+				IPPU.VRAMReadBuffer = Read16u(Memory.VRAM + ((address << 1) & 0xffff));
 			}
 			else
-				IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((PPU.VMA.Address << 1) & 0xffff));
+				IPPU.VRAMReadBuffer = Read16u(Memory.VRAM + ((PPU.VMA.Address << 1) & 0xffff));
 			break;
 
 		case 0x2118: // VMDATAL
@@ -1074,10 +1075,10 @@ uint8_t GetPPU(uint16_t Address)
 					uint32_t addr         = PPU.VMA.Address;
 					uint32_t rem          = addr & PPU.VMA.Mask1;
 					uint32_t address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
-					IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((address << 1) & 0xffff));
+					IPPU.VRAMReadBuffer = Read16u(Memory.VRAM + ((address << 1) & 0xffff));
 				}
 				else
-					IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((PPU.VMA.Address << 1) & 0xffff));
+					IPPU.VRAMReadBuffer = Read16u(Memory.VRAM + ((PPU.VMA.Address << 1) & 0xffff));
 
 				PPU.VMA.Address += PPU.VMA.Increment;
 			}
@@ -1097,10 +1098,10 @@ uint8_t GetPPU(uint16_t Address)
 					uint32_t addr         = PPU.VMA.Address;
 					uint32_t rem          = addr & PPU.VMA.Mask1;
 					uint32_t address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
-					IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((address << 1) & 0xffff));
+					IPPU.VRAMReadBuffer = Read16u(Memory.VRAM + ((address << 1) & 0xffff));
 				}
 				else
-					IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((PPU.VMA.Address << 1) & 0xffff));
+					IPPU.VRAMReadBuffer = Read16u(Memory.VRAM + ((PPU.VMA.Address << 1) & 0xffff));
 
 				PPU.VMA.Address += PPU.VMA.Increment;
 			}

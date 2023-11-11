@@ -1,4 +1,4 @@
-#include "chimath.h"
+#include "basedefs.h"
 
 const int16_t atanTable[256] =
 {
@@ -11,7 +11,7 @@ const int16_t atanTable[256] =
 	58,  59,  59,  60,  60,  61,  62,  62,  63,  63,  64,  64,  65,  65,  66,  66,
 	67,  67,  68,  69,  69,  70,  70,  71,  71,  72,  72,  73,  73,  74,  74,  75,
 	75,  76,  76,  77,  77,  78,  78,  79,  79,  80,  80,  81,  81,  82,  82,  83,
-	83,  84,  84,  85,  85,  86,  86,  86,  87,  87,  88,  88,	89,  89,  90,  90,
+	83,  84,  84,  85,  85,  86,  86,  86,  87,  87,  88,  88,  89,  89,  90,  90,
 	91,  91,  92,  92,  92,  93,  93,  94,  94,  95,  95,  96,  96,  96,  97,  97,
 	98,  98,  99,  99,  99,  100, 100, 101, 101, 101, 102, 102, 103, 103, 104, 104,
 	104, 105, 105, 106, 106, 106, 107, 107, 108, 108, 108, 109, 109, 109, 110, 110,
@@ -91,98 +91,3 @@ const int16_t sinTable[256] =
 	-0x30fb, -0x2e11, -0x2b1f, -0x2826, -0x2528, -0x2223, -0x1f19, -0x1c0b,
 	-0x18f8, -0x15e2, -0x12c8, -0x0fab, -0x0c8b, -0x096a, -0x0647, -0x0324
 };
-
-/* Arc-tangent extracted from c4.cpp */
-int16_t Atan16s(int16_t x, int16_t y)
-{
-	int32_t absAtan;
-	int32_t x1, y1;
-
-	if (x == 0)
-		return 0;
-
-	x1 = AbsN(x);
-	y1 = AbsN(y);
-
-	if (x1 > y1)
-		absAtan = atanTable[(uint8_t) ((y1 << 8) / x1)];
-	else
-		absAtan = atanTable[(uint8_t) ((x1 << 8) / y1)];
-
-	if ((x >= 0) ^ (y >= 0))
-		return -absAtan;
-
-	return absAtan;
-}
-
-/* Cosine and sine extracted from dsp1.cpp */
-int16_t Cos16s(int16_t angle)
-{
-	int32_t S;
-	int16_t angleS8;
-
-	if (angle < 0)
-	{
-		if (angle == -32768)
-			return -32768;
-
-		angle = -angle;
-	}
-
-	angleS8 = angle >> 8;
-	S = sinTable[0x40 + angleS8] - (mulTable[angle & 0xff] * sinTable[angleS8] >> 15);
-
-	if (S < -32768)
-		S = -32767;
-
-	return (int16_t) S;
-}
-
-int16_t Sin16s(int16_t angle)
-{
-	int32_t S;
-	int16_t angleS8;
-
-	if (angle < 0)
-	{
-		if (angle == -32768)
-			return 0;
-
-		return -Sin16s(-angle);
-	}
-
-	angleS8 = angle >> 8;
-	S = sinTable[angleS8] + (mulTable[angle & 0xff] * sinTable[0x40 + angleS8] >> 15);
-
-	if (S > 32767)
-		S = 32767;
-
-	return (int16_t) S;
-}
-
-/* Integer square root by Halleck's method, with Legalize's speedup */
-int32_t Sqrt32s(int32_t val)
-{
-	int32_t root = 0;
-	int32_t remainder = val;
-	int32_t squaredbit = 1 << 30;
-
-	if (val < 1)
-		return 0;
-
-	while (squaredbit > 0)
-	{
-		if (remainder >= (squaredbit | root))
-		{
-			remainder -= (squaredbit | root);
-			root >>= 1;
-			root |= squaredbit;
-		}
-		else
-			root >>= 1;
-
-		squaredbit >>= 2;
-	}
-
-	return root;
-}

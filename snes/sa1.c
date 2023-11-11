@@ -7,7 +7,7 @@ static void SA1SetBWRAMMemMap(uint8_t);
 static void SetSA1MemMap(uint32_t, uint8_t);
 static void SA1CharConv2();
 static void SA1DMA();
-static void SA1ReadVariableLengthData(bool8, bool8);
+static void SA1ReadVariableLengthData(bool, bool);
 
 void SA1Init()
 {
@@ -266,7 +266,7 @@ static void SA1DMA()
 	}
 }
 
-static void SA1ReadVariableLengthData(bool8 inc, bool8 no_shift)
+static void SA1ReadVariableLengthData(bool inc, bool no_shift)
 {
 	uint32_t addr  = Memory.FillRAM[0x2259] | (Memory.FillRAM[0x225a] << 8) | (Memory.FillRAM[0x225b] << 16);
 	uint8_t  shift = Memory.FillRAM[0x2258] & 15;
@@ -299,7 +299,7 @@ static void SA1ReadVariableLengthData(bool8 inc, bool8 no_shift)
 	}
 }
 
-uint8_t GetSA1(uint32_t address)
+uint8_t GetSA1(uint16_t address)
 {
 	switch (address)
 	{
@@ -344,7 +344,7 @@ uint8_t GetSA1(uint32_t address)
 	return (Memory.FillRAM[address]);
 }
 
-void SetSA1(uint8_t byte, uint32_t address)
+void SetSA1(uint8_t byte, uint16_t address)
 {
 	switch (address)
 	{

@@ -1,6 +1,8 @@
 #ifndef CHISNES_CPUADDR_H_
 #define CHISNES_CPUADDR_H_
 
+#include "basedefs.h"
+
 typedef enum
 {
 	NONE   = 0,
@@ -47,7 +49,7 @@ static inline uint16_t Immediate16Slow(AccessMode a)
 
 static inline uint16_t Immediate16(AccessMode a)
 {
-	uint16_t val = READ_WORD(CPU.PCBase + ICPU.Registers.PCw);
+	uint16_t val = Read16u(CPU.PCBase + ICPU.Registers.PCw);
 
 	if (a & READ)
 		ICPU.OpenBus = (uint8_t) (val >> 8);
@@ -173,7 +175,7 @@ static inline uint32_t AbsoluteLongSlow(AccessMode a) /* l */
 
 static inline uint32_t AbsoluteLong(AccessMode a) /* l */
 {
-	uint32_t addr = READ_3WORD(CPU.PCBase + ICPU.Registers.PCw);
+	uint32_t addr = Read24u(CPU.PCBase + ICPU.Registers.PCw);
 	AddCycles(CPU.MemSpeedx2 + CPU.MemSpeed);
 
 	if (a & READ)

@@ -4,6 +4,7 @@
 #include "controls.h"
 #include "cheats.h"
 #include "display.h"
+#include "basedefs.h"
 
 extern SCheatData      Cheat;
 extern SLineData       LineData[240];
@@ -961,7 +962,7 @@ static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 					w = Width;
 
 				Offset -= l * PixWidth;
-				Tile   = READ_WORD(t);
+				Tile   = Read16u(t);
 				GFX.Z1 = GFX.Z2 = (Tile & 0x2000) ? Zh : Zl;
 
 				if (BG.TileSizeV == 16)
@@ -996,7 +997,7 @@ static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 
 			while (Width >= 8)
 			{
-				Tile   = READ_WORD(t);
+				Tile   = Read16u(t);
 				GFX.Z1 = GFX.Z2 = (Tile & 0x2000) ? Zh : Zl;
 
 				if (BG.TileSizeV == 16)
@@ -1031,7 +1032,7 @@ static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 
 			if (Width)
 			{
-				Tile   = READ_WORD(t);
+				Tile   = Read16u(t);
 				GFX.Z1 = GFX.Z2 = (Tile & 0x2000) ? Zh : Zl;
 
 				if (BG.TileSizeV == 16)
@@ -1162,7 +1163,7 @@ static void DrawBackgroundMosaic(int bg, uint8_t Zh, uint8_t Zl)
 				if (w > Width)
 					w = Width;
 
-				Tile   = READ_WORD(t);
+				Tile   = Read16u(t);
 				GFX.Z1 = GFX.Z2 = (Tile & 0x2000) ? Zh : Zl;
 
 				if (BG.TileSizeV == 16)
@@ -1331,11 +1332,11 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 							s = s1 + (HOffTile >> 1);
 					}
 
-					uint16_t HCellOffset = READ_WORD(s);
+					uint16_t HCellOffset = Read16u(s);
 					uint16_t VCellOffset;
 
 					if (VOffOff)
-						VCellOffset = READ_WORD(s + VOffsetOffset);
+						VCellOffset = Read16u(s + VOffsetOffset);
 					else
 					{
 						if (HCellOffset & 0x8000)
@@ -1418,7 +1419,7 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 					w = Width;
 
 				Offset -= l * PixWidth;
-				Tile   = READ_WORD(t);
+				Tile   = Read16u(t);
 				GFX.Z1 = GFX.Z2 = (Tile & 0x2000) ? Zh : Zl;
 
 				if (BG.TileSizeV == 16)
@@ -1562,11 +1563,11 @@ static void DrawBackgroundOffsetMosaic(int bg, uint8_t Zh, uint8_t Zl, int VOffO
 							s = s1 + (HOffTile >> 1);
 					}
 
-					uint16_t HCellOffset = READ_WORD(s);
+					uint16_t HCellOffset = Read16u(s);
 					uint16_t VCellOffset;
 
 					if (VOffOff)
-						VCellOffset = READ_WORD(s + VOffsetOffset);
+						VCellOffset = Read16u(s + VOffsetOffset);
 					else
 					{
 						if (HCellOffset & 0x8000)
@@ -1647,7 +1648,7 @@ static void DrawBackgroundOffsetMosaic(int bg, uint8_t Zh, uint8_t Zl, int VOffO
 				if (w > Width)
 					w = Width;
 
-				Tile   = READ_WORD(t);
+				Tile   = Read16u(t);
 				GFX.Z1 = GFX.Z2 = (Tile & 0x2000) ? Zh : Zl;
 
 				if (BG.TileSizeV == 16)

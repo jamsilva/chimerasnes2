@@ -1,3 +1,6 @@
+#define __auto_type auto
+#include "basedefs.h"
+
 #include <map>
 #include <set>
 #include <vector>
@@ -2770,9 +2773,9 @@ void DoAutoJoypad(void)
 			for (i = 0; i < 2; i++, j++)
 			{
 				if (mp5[n].pads[j] == NONE)
-					WRITE_WORD(Memory.FillRAM + 0x4218 + n * 2 + i * 4, 0);
+					Write16u(Memory.FillRAM + 0x4218 + n * 2 + i * 4, 0);
 				else
-					WRITE_WORD(Memory.FillRAM + 0x4218 + n * 2 + i * 4, joypad[mp5[n].pads[j] - JOYPAD0].buttons);
+					Write16u(Memory.FillRAM + 0x4218 + n * 2 + i * 4, joypad[mp5[n].pads[j] - JOYPAD0].buttons);
 			}
 
 			read_idx[n][FLAG_IOBIT(n) ? 0 : 1] = 16;
@@ -2787,34 +2790,34 @@ void DoAutoJoypad(void)
 		case JOYPAD6:
 		case JOYPAD7:
 			read_idx[n][0] = 16;
-			WRITE_WORD(Memory.FillRAM + 0x4218 + n * 2, joypad[i - JOYPAD0].buttons);
-			WRITE_WORD(Memory.FillRAM + 0x421c + n * 2, 0);
+			Write16u(Memory.FillRAM + 0x4218 + n * 2, joypad[i - JOYPAD0].buttons);
+			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
 			break;
 
 		case MOUSE0:
 		case MOUSE1:
 			read_idx[n][0] = 16;
-			WRITE_WORD(Memory.FillRAM + 0x4218 + n * 2, mouse[i - MOUSE0].buttons);
-			WRITE_WORD(Memory.FillRAM + 0x421c + n * 2, 0);
+			Write16u(Memory.FillRAM + 0x4218 + n * 2, mouse[i - MOUSE0].buttons);
+			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
 			break;
 
 		case SUPERSCOPE:
 			read_idx[n][0]                 = 16;
 			Memory.FillRAM[0x4218 + n * 2] = 0xff;
 			Memory.FillRAM[0x4219 + n * 2] = superscope.read_buttons;
-			WRITE_WORD(Memory.FillRAM + 0x421c + n * 2, 0);
+			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
 			break;
 
 		case ONE_JUSTIFIER:
 		case TWO_JUSTIFIERS:
 			read_idx[n][0] = 16;
-			WRITE_WORD(Memory.FillRAM + 0x4218 + n * 2, 0x000e);
-			WRITE_WORD(Memory.FillRAM + 0x421c + n * 2, 0);
+			Write16u(Memory.FillRAM + 0x4218 + n * 2, 0x000e);
+			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
 			break;
 
 		default:
-			WRITE_WORD(Memory.FillRAM + 0x4218 + n * 2, 0);
-			WRITE_WORD(Memory.FillRAM + 0x421c + n * 2, 0);
+			Write16u(Memory.FillRAM + 0x4218 + n * 2, 0);
+			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
 			break;
 		}
 	}
@@ -3153,9 +3156,9 @@ bool MovieGetMouse(int i, uint8_t out[5])
 	int    n   = curcontrollers[i] - MOUSE0;
 	uint8_t* ptr = out;
 
-	WRITE_WORD(ptr, mouse[n].cur_x);
+	Write16u(ptr, mouse[n].cur_x);
 	ptr += 2;
-	WRITE_WORD(ptr, mouse[n].cur_y);
+	Write16u(ptr, mouse[n].cur_y);
 	ptr += 2;
 	*ptr = mouse[n].buttons;
 
@@ -3170,9 +3173,9 @@ void MovieSetMouse(int i, uint8_t in[5], bool inPolling)
 	int    n   = curcontrollers[i] - MOUSE0;
 	uint8_t* ptr = in;
 
-	mouse[n].cur_x = READ_WORD(ptr);
+	mouse[n].cur_x = Read16u(ptr);
 	ptr += 2;
-	mouse[n].cur_y = READ_WORD(ptr);
+	mouse[n].cur_y = Read16u(ptr);
 	ptr += 2;
 	mouse[n].buttons = *ptr;
 
@@ -3187,9 +3190,9 @@ bool MovieGetScope(int i, uint8_t out[6])
 
 	uint8_t* ptr = out;
 
-	WRITE_WORD(ptr, superscope.x);
+	Write16u(ptr, superscope.x);
 	ptr += 2;
-	WRITE_WORD(ptr, superscope.y);
+	Write16u(ptr, superscope.y);
 	ptr += 2;
 	*ptr++ = superscope.phys_buttons;
 	*ptr   = superscope.next_buttons;
@@ -3204,9 +3207,9 @@ void MovieSetScope(int i, uint8_t in[6])
 
 	uint8_t* ptr = in;
 
-	superscope.x = READ_WORD(ptr);
+	superscope.x = Read16u(ptr);
 	ptr += 2;
-	superscope.y = READ_WORD(ptr);
+	superscope.y = Read16u(ptr);
 	ptr += 2;
 	superscope.phys_buttons = *ptr++;
 	superscope.next_buttons = *ptr;
@@ -3219,13 +3222,13 @@ bool MovieGetJustifier(int i, uint8_t out[11])
 
 	uint8_t* ptr = out;
 
-	WRITE_WORD(ptr, justifier.x[0]);
+	Write16u(ptr, justifier.x[0]);
 	ptr += 2;
-	WRITE_WORD(ptr, justifier.x[1]);
+	Write16u(ptr, justifier.x[1]);
 	ptr += 2;
-	WRITE_WORD(ptr, justifier.y[0]);
+	Write16u(ptr, justifier.y[0]);
 	ptr += 2;
-	WRITE_WORD(ptr, justifier.y[1]);
+	Write16u(ptr, justifier.y[1]);
 	ptr += 2;
 	*ptr++ = justifier.buttons;
 	*ptr++ = justifier.offscreen[0];
@@ -3241,13 +3244,13 @@ void MovieSetJustifier(int i, uint8_t in[11])
 
 	uint8_t* ptr = in;
 
-	justifier.x[0] = READ_WORD(ptr);
+	justifier.x[0] = Read16u(ptr);
 	ptr += 2;
-	justifier.x[1] = READ_WORD(ptr);
+	justifier.x[1] = Read16u(ptr);
 	ptr += 2;
-	justifier.y[0] = READ_WORD(ptr);
+	justifier.y[0] = Read16u(ptr);
 	ptr += 2;
-	justifier.y[1] = READ_WORD(ptr);
+	justifier.y[1] = Read16u(ptr);
 	ptr += 2;
 	justifier.buttons      = *ptr++;
 	justifier.offscreen[0] = *ptr++;

@@ -1,8 +1,8 @@
 #include <stdbool.h>
 
-#include "chimath.h"
 #include "memmap.h"
 #include "seta.h"
+#include "basedefs.h"
 
 extern SST010 ST010;
 

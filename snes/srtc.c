@@ -3,10 +3,10 @@
 #include "chisnes.h"
 #include "cpuexec.h"
 #include "display.h"
-#include "chimath.h"
 #include "memmap.h"
 #include "srtc.h"
 #include "spc7110dec.h"
+#include "basedefs.h"
 
 enum
 {

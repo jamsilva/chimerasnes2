@@ -25,16 +25,16 @@ typedef struct
 	uint8_t            Zero;
 	uint8_t            Negative;
 	uint8_t            Overflow;
-	bool8            Executing;
+	bool            Executing;
 	uint32_t           ShiftedPB;
 	uint32_t           ShiftedDB;
 	uint8_t       OpenBus;
 
 	uint32_t Flags;
 	uint8_t* PCBase;
-	bool8  IRQActive;
-	bool8  Waiting;
-	bool8  WaitingForInterrupt;
+	bool  IRQActive;
+	bool  Waiting;
+	bool  WaitingForInterrupt;
 	uint32_t WaitAddress;
 	uint32_t WaitCounter;
 	uint32_t PBPCAtOpcodeStart;
@@ -45,8 +45,8 @@ typedef struct
 	uint8_t* WriteMap[MEMMAP_NUM_BLOCKS];
 	uint8_t* BWRAM;
 
-	bool8 overflow;
-	bool8 in_char_dma;
+	bool overflow;
+	bool in_char_dma;
 	int16_t op1;
 	int16_t op2;
 	int32_t arithmetic_op;
@@ -86,8 +86,8 @@ void     SA1SetByte(uint8_t byte, uint32_t address);
 uint16_t SA1GetWord(uint32_t address, wrap_t w);
 void     SA1SetWord(uint16_t Word, uint32_t address, wrap_t w, writeorder_t o);
 void     SA1SetPCBase(uint32_t address);
-uint8_t  GetSA1(uint32_t address);
-void     SetSA1(uint8_t byte, uint32_t address);
+uint8_t  GetSA1(uint16_t address);
+void     SetSA1(uint8_t byte, uint16_t address);
 void     SA1Init();
 void     SA1MainLoop();
 void     SA1PostLoadState();

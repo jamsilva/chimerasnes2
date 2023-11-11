@@ -8,6 +8,7 @@
 #include "seta.h"
 #include "bsx.h"
 #include "xband.h"
+#include "basedefs.h"
 
 uint8_t GetByte(uint32_t Address)
 {
@@ -115,7 +116,7 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 		if (Memory.BlockIsRAM[block])
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
 
-		return READ_WORD(GetAddress + (Address & 0xffff));
+		return Read16u(GetAddress + (Address & 0xffff));
 	}
 
 	switch ((intptr_t) GetAddress)
@@ -141,22 +142,22 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 	case MAP_LOROM_SRAM:
 	case MAP_SA1RAM:
 		if (Memory.SRAMMask >= MEMMAP_MASK)
-			return READ_WORD(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask));
+			return Read16u(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask));
 		else
 			return (*(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask))) | ((*(Memory.SRAM + (((((Address + 1) & 0xff0000) >> 1) | ((Address + 1) & 0x7fff)) & Memory.SRAMMask))) << 8);
 	case MAP_LOROM_SRAM_B:
 		if (Multi.sramMaskB >= MEMMAP_MASK)
-			return READ_WORD(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB));
+			return Read16u(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB));
 		else
 			return (*(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB))) | ((*(Multi.sramB + (((((Address + 1) & 0xff0000) >> 1) | ((Address + 1) & 0x7fff)) & Multi.sramMaskB))) << 8);
 	case MAP_HIROM_SRAM:
 	case MAP_RONLY_SRAM:
 		if (Memory.SRAMMask >= MEMMAP_MASK)
-			return READ_WORD(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask));
+			return Read16u(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask));
 		else
 			return *(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask)) | (*(Memory.SRAM + ((((Address + 1) & 0x7fff) - 0x6000 + (((Address + 1) & 0xf0000) >> 3)) & Memory.SRAMMask)) << 8);
 	case MAP_BWRAM:
-		return READ_WORD(Memory.BWRAM + ((Address & 0x7fff) - 0x6000));
+		return Read16u(Memory.BWRAM + ((Address & 0x7fff) - 0x6000));
 	case MAP_DSP:
 		ret = GetDSP(Address & 0xffff);
 		return ret | (GetDSP((Address + 1) & 0xffff) << 8);
@@ -326,7 +327,7 @@ void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 	if (SetAddress >= (uint8_t*) MAP_LAST)
 	{
 		SetAddress += (Address & 0xffff);
-		WRITE_WORD(SetAddress, Word);
+		Write16u(SetAddress, Word);
 
 		if (Settings.Chip == SA_1)
 		{
@@ -388,7 +389,7 @@ void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 				*(Memory.SRAM + (((((Address + 1) & 0xff0000) >> 1) | ((Address + 1) & 0x7fff)) & Memory.SRAMMask)) = Word >> 8;
 			}
 			else
-				WRITE_WORD(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask), Word);
+				Write16u(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask), Word);
 
 			CPU.SRAMModified = true;
 		}
@@ -403,7 +404,7 @@ void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 				*(Multi.sramB + (((((Address + 1) & 0xff0000) >> 1) | ((Address + 1) & 0x7fff)) & Multi.sramMaskB)) = Word >> 8;
 			}
 			else
-				WRITE_WORD(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB), Word);
+				Write16u(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB), Word);
 
 			CPU.SRAMModified = true;
 		}
@@ -418,18 +419,18 @@ void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 				*(Memory.SRAM + ((((Address + 1) & 0x7fff) - 0x6000 + (((Address + 1) & 0xf0000) >> 3)) & Memory.SRAMMask)) = Word >> 8;
 			}
 			else
-				WRITE_WORD(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask), Word);
+				Write16u(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask), Word);
 
 			CPU.SRAMModified = true;
 		}
 
 		return;
 	case MAP_BWRAM:
-		WRITE_WORD(Memory.BWRAM + ((Address & 0x7fff) - 0x6000), Word);
+		Write16u(Memory.BWRAM + ((Address & 0x7fff) - 0x6000), Word);
 		CPU.SRAMModified = true;
 		return;
 	case MAP_SA1RAM:
-		WRITE_WORD(Memory.SRAM + (Address & 0xffff), Word);
+		Write16u(Memory.SRAM + (Address & 0xffff), Word);
 		SA1.Executing = !SA1.Waiting;
 		return;
 	case MAP_DSP:

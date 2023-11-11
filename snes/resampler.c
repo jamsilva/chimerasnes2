@@ -1,6 +1,7 @@
 #include <stdbool.h>
 
 #include "resampler.h"
+#include "basedefs.h"
 
 static double hermite(double mu1, double a, double b, double c, double d)
 {
@@ -67,8 +68,8 @@ void resampler_read(Resampler* r, short* data, int num_samples)
 	{
 		while (r->frac <= 1.0 && o_position < num_samples)
 		{
-			data[o_position]     = short_clamp(hermite(r->frac, r->left[0], r->left[1], r->left[2], r->left[3]));
-			data[o_position + 1] = short_clamp(hermite(r->frac, r->right[0], r->right[1], r->right[2], r->right[3]));
+			data[o_position]     = Clamp16s(hermite(r->frac, r->left[0], r->left[1], r->left[2], r->left[3]));
+			data[o_position + 1] = Clamp16s(hermite(r->frac, r->right[0], r->right[1], r->right[2], r->right[3]));
 
 			o_position += 2;
 
@@ -116,7 +117,7 @@ bool8 resampler_push(Resampler* r, short* src, int num_samples)
 		return false;
 
 	int end = (r->start + r->size) % r->buffer_size;
-	int first_write_size = MIN(bytes, r->buffer_size - end);
+	int first_write_size = MinN(bytes, r->buffer_size - end);
 
 	memcpy(r->buffer + end, usrc, first_write_size);
 

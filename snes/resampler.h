@@ -6,10 +6,6 @@
 
 #include "port.h"
 
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
-#define CLAMP(x, low, high) (((x) > (high)) ? (high) : (((x) < (low)) ? (low) : (x)))
-#define short_clamp(n)      ((short) CLAMP((n), -32768, 32767))
-
 typedef struct
 {
 	int            size;
