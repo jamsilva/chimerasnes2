@@ -17,8 +17,8 @@
 #define OpcodesM0X0               SA1OpcodesM0X0
 #define OpcodesE1                 SA1OpcodesE1
 #define OpcodesSlow               SA1OpcodesSlow
-#define Opcode_IRQ                SA1Opcode_IRQ
-#define Opcode_NMI                SA1Opcode_NMI
+#define OpcodeIRQ                SA1OpcodeIRQ
+#define OpcodeNMI                SA1OpcodeNMI
 #define UnpackStatus              SA1UnpackStatus
 #define PackStatus                SA1PackStatus
 #define FixCycles                 SA1FixCycles
@@ -87,7 +87,7 @@ void SA1MainLoop()
 				}
 
 				if (!SA1CheckIRQ())
-					SA1Opcode_IRQ();
+					SA1OpcodeIRQ();
 			}
 			else
 				SA1.Flags &= ~IRQ_FLAG;

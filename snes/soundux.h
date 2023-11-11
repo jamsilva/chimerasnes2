@@ -3,11 +3,10 @@
 
 enum
 {
-	SOUND_SAMPLE = 0,
-	SOUND_NOISE,
-	SOUND_EXTRA_NOISE,
-	SOUND_MUTE
+	SOUND_SAMPLE,
+	SOUND_NOISE
 };
+
 enum
 {
 	SOUND_SILENT,
@@ -34,23 +33,12 @@ enum
 	MODE_DECREASE_EXPONENTIAL
 };
 
-enum
-{
-	INT_NONE = 0,
-	INT_LINEAR,
-	INT_CUBIC,
-	INT_GAUSS,
-	INT_SINC,
-	INT_LAST
-};
-
 #define SNES_SAMPLE_RATE    32000
 #define MAX_SAMPLE_RATE     48000
 #define MAX_ENVELOPE_HEIGHT 127
 #define ENVELOPE_SHIFT      7
 #define MAX_VOLUME          127
 #define VOLUME_SHIFT        7
-#define VOL_DIV             128
 #define SOUND_DECODE_LENGTH 16
 
 #define NUM_CHANNELS 8

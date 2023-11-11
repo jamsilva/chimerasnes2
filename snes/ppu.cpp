@@ -1341,7 +1341,7 @@ void SetCPU(uint8_t Byte, uint16_t Address)
 			if ((Byte & 0x80) && !(Memory.FillRAM[0x4200] & 0x80) && (V_COUNTER >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory.FillRAM[0x4210] & 0x80))
 			{
 				// FIXME: triggered at HC+=6, checked just before the final CPU cycle,
-				// then, when to call Opcode_NMI()?
+				// then, when to call OpcodeNMI()?
 				CPU.Flags |= NMI_FLAG;
 				Timings.NMITriggerPos = CYCLES + 6 + 6;
 			}

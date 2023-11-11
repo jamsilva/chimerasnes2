@@ -1,6 +1,5 @@
 #include "chisnes.h"
 #include "memmap.h"
-#include "cpuops.h"
 #include "dma.h"
 #include "apu.h"
 #include "snesapu.h"
@@ -8,6 +7,9 @@
 #include "sa1.h"
 
 static bool8 exit_loop;
+
+void OpcodeNMI();
+void OpcodeIRQ();
 
 //"HIOUDEN" "ZAN3 SFC"
 void scpu_sync()
@@ -48,7 +50,7 @@ void MainLoop()
 						CPU.WaitingForInterrupt = false;
 						Registers.PCw++;
 					}
-					Opcode_NMI();
+					OpcodeNMI();
 					exec_int = true;
 				}
 			}
@@ -66,7 +68,7 @@ void MainLoop()
 					{
 						if (!CheckIRQ())
 						{
-							Opcode_IRQ();
+							OpcodeIRQ();
 							exec_int = true;
 						}
 					}

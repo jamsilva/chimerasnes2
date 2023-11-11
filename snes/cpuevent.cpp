@@ -1,6 +1,5 @@
 #include "chisnes.h"
 #include "memmap.h"
-#include "cpuops.h"
 #include "dma.h"
 #include "soundux.h"
 #include "apu.h"
@@ -181,7 +180,7 @@ void DoHEventProcessing()
 			if (Memory.FillRAM[0x4200] & 0x80)
 			{
 				// FIXME: triggered at HC=6, checked just before the final CPU cycle,
-				// then, when to call Opcode_NMI()?
+				// then, when to call OpcodeNMI()?
 				CPU.Flags |= NMI_FLAG;
 				Timings.NMITriggerPos = 6 + 6;
 			}

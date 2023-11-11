@@ -1,4 +1,5 @@
 #include "chisnes.h"
+#include "apu.h"
 #include "memmap.h"
 #include "cpuexec.h"
 #include "sa1.h"
@@ -10,12 +11,10 @@
 #endif
 
 #include "cpuaddr.h"
-#include "cpuops.h"
 #include "cpumacro.h"
 
-#ifndef SA1_OPCODES
-	#include "apu.h" //old
-#endif
+void OpcodeNMI();
+void OpcodeIRQ();
 
 /* ADC ********************************************************************* */
 
@@ -2600,7 +2599,7 @@ static void Op00()
 
 /* IRQ ********************************************************************* */
 
-void Opcode_IRQ()
+void OpcodeIRQ()
 {
 	// IRQ and NMI do an opcode fetch as their first "IO" cycle.
 	AddCycles(CPU.MemSpeed + ONE_CYCLE);
@@ -2666,7 +2665,7 @@ void Opcode_IRQ()
 
 /* NMI ********************************************************************* */
 
-void Opcode_NMI()
+void OpcodeNMI()
 {
 	// IRQ and NMI do an opcode fetch as their first "IO" cycle.
 	AddCycles(CPU.MemSpeed + ONE_CYCLE);

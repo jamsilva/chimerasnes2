@@ -1,10 +1,10 @@
 #include "chisnes.h"
 #include "memmap.h"
+#include "cpuexec.h"
 #include "dma.h"
 #include "apu.h"
-#include "sdd1emu.h"
-#include "cpuexec.h"
 #include "sa1.h"
+#include "sdd1.h"
 #include "spc7110.h"
 #include "spc7110dec.h"
 

@@ -907,8 +907,8 @@ void InitROM(bool8 Interleaved)
 				if (Memory.ROM[0x7FD7] == 0x09)
 				{
 					Settings.Chip = ST_011;
-					SetSETA       = &SetST011;
-					GetSETA       = &GetST011;
+					SetSETA       = &NullSet;
+					GetSETA       = &NullGet;
 				}
 				else
 				{
@@ -920,7 +920,8 @@ void InitROM(bool8 Interleaved)
 			else
 			{
 				Settings.Chip = ST_018;
-				Memory.SRAMSize = 2;
+				SetSETA       = &NullSet;
+				GetSETA       = &NullGet;
 			}
 		}
 
@@ -932,7 +933,10 @@ void InitROM(bool8 Interleaved)
 		else if ((Settings.Chip & GSU) == GSU)
 			SuperFXROMMap();
 		else if ((Memory.ROMSpeed & ~0x10) == 0x23 && (Memory.ROMType & 0xf) > 3 && (Memory.ROMType & 0xf0) == 0x30)
+		{
+			Settings.Chip = SA_1;
 			SA1ROMMap();
+		}
 		else if ((Memory.ROMSpeed & ~0x10) == 0x25)
 			TalesROMMap(Interleaved);
 		else if (Memory.ExtendedFormat != NOPE)
@@ -2822,7 +2826,7 @@ void ApplyROMFixes()
 
 	// The HC counter (CPU.Cycles for snes9x) passes over the WRAM refresh point (HC~536)
 	// while preparing to jump to the IRQ vector address.
-	// That is to say, the WRAM refresh point is passed over in Opcode_IRQ().
+	// That is to say, the WRAM refresh point is passed over in OpcodeIRQ().
 	// Then, HDMA starts just after $210e is half updated, and it causes the flicker of the ground.
 	// IRQ timing is bad? HDMA timing is bad? else?
 	if (match_na("GUNDAMW ENDLESSDUEL")) // Shin Kidou Senki Gundam W - Endless Duel
@@ -3377,6 +3381,6 @@ uint32_t CalculateROM(uint32_t data_size)
 	return s;
 }
 
-#undef INLINE
-#define INLINE
+#undef inline
+#define inline
 #include "getset.h"

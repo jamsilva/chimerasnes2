@@ -1,6 +1,5 @@
 #include <time.h>
 
-#include "chisnes.h"
 #include "spc7110.h"
 #include "spc7110dec.h"
 #include "memmap.h"

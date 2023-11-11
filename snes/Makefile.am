@@ -32,11 +32,7 @@ libsnes_a_SOURCES =\
  spc7110dec.cpp\
  obc1.cpp\
  xband.cpp\
- seta.cpp\
  seta010.cpp\
- seta011.cpp\
- seta018.cpp\
- sdd1emu.cpp\
  gfx.cpp\
  memmap.cpp\
  clip.cpp\
@@ -56,6 +52,4 @@ libsnes_a_SOURCES =\
  getset.cpp
 
 libsnes_a_SOURCES += fxemu.cpp fxinst.cpp
-
-libsnes_a_SOURCES += cx4emu.cpp
 

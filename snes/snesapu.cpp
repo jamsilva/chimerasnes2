@@ -1673,7 +1673,7 @@ static inline void PitchMod(int i)
 	mix[i].mRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
 }
 
-static inline int32_t GetCurSample(int ch, int InterpolatedSound)
+static inline int32_t GetCurSample(int ch)
 {
 	if (mix[ch].sIdx < 0)
 		return 0;
@@ -1709,38 +1709,34 @@ static inline int32_t ProcessSample(int ch)
 	int32_t cursample;
 
 	if (!(APU.DSP[APU_NON] & chs[ch].m))
-		mix[ch].mOut = cursample = ((GetCurSample(ch, INT_GAUSS) * eVal) >> (E_SHIFT + 7)) & ~1;
+		mix[ch].mOut = cursample = ((GetCurSample(ch) * eVal) >> (E_SHIFT + 7)) & ~1;
 	else
 		mix[ch].mOut = cursample = (((int) ((int16_t) (noise << 1)) * eVal) >> (E_SHIFT + 7)) & ~1;
 
 	return cursample;
 }
 
-// Finite Impulse Response Echo Filter
-//
-// Filters the echo using an eight tap FIR filter:
-//
-//         7
-//        ---
-//    x = \   c  * s
-//        /    n    n
-//        ---
-//        n=0
-//
-//    x = output sample
-//    c = filter coefficient (-.7)
-//    s = unfiltered sample
-//    n = 0 is the oldest sample and 7 is the most recent
-//
-// FIR filters are based on the sample rate.  This was fine in the SNES, because the sample rate was
-// always 32kHz, but in the case of an emulator the sample rate can change.  So measures have to be
-// taken to ensure the filter will have the same effect, regardless of the output sample rate.
-//
-// To overcome this problem, I figured each tap of the filter is applied every 31250ns.  So the
-// solution is to calculate when 31250ns have gone by, and use the sample at that point.  Of course
-// this method really only works if the output rate is a multiple of 32k.  In order to get accurate
-// results, some sort of interpolation method needs to be introduced.  I went the cheap route and used
-// linear interpolation.
+/* Finite Impulse Response Echo Filter - Filters the echo using an eight tap FIR filter:
+ *         7
+ *        ---
+ *    x = \   c  * s
+ *        /    n    n
+ *        ---
+ *        n=0
+ *
+ *    x = output sample
+ *    c = filter coefficient (-.7)
+ *    s = unfiltered sample
+ *    n = 0 is the oldest sample and 7 is the most recent
+ *
+ * FIR filters are based on the sample rate. This was fine in the SNES, because the sample rate was
+ * always 32kHz, but in the case of an emulator the sample rate can change. So measures have to be
+ * taken to ensure the filter will have the same effect, regardless of the output sample rate.
+ * To overcome this problem, I figured each tap of the filter is applied every 31250ns. So the
+ * solution is to calculate when 31250ns have gone by, and use the sample at that point. Of course
+ * this method really only works if the output rate is a multiple of 32k. In order to get accurate
+ * results, some sort of interpolation method needs to be introduced. I went the cheap route and used
+ * linear interpolation. */
 static inline void FIRFilter(int32_t& l, int32_t& r)
 {
 	l = 0;
@@ -1764,7 +1760,6 @@ static inline void ECHOFilter(int32_t& l, int32_t& r, int32_t ll, int32_t rr)
 
 	// Filter echo
 	FIRFilter(l, r);
-
 	firCur = (firCur + 2) & (FIRBUF - 2);
 
 	// Add feedback

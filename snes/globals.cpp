@@ -36,8 +36,6 @@ SDSP4            DSP4;
 SSA1             SA1;
 SSA1Registers    SA1Registers;
 SST010           ST010;
-SST011           ST011;
-SST018           ST018;
 SOBC1            OBC1;
 SSRTCSnap        srtcsnap;
 SRTCData         RTCData;
@@ -50,6 +48,9 @@ Watch            watches[16];
 FxRegs_s FxRegs;
 FxInfo_s SuperFX;
 CMemory Memory;
+
+void    (*SetSETA)(uint8_t, uint32_t);
+uint8_t (*GetSETA)(uint32_t);
 
 SEXTState     EXT;          // uosnes
 SAPU          APU;          // uosnes
