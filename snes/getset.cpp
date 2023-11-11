@@ -559,7 +559,7 @@ uint8_t* GetBasePointer(uint32_t Address)
 	case MAP_SPC7110_ROM:
 		return GetBasePointerSPC7110(Address);
 	case MAP_CX4:		
-		return Memory.CX4RAM - 0x6000;
+		return GetBasePointerCX4(Address & 0xffff);
 	case MAP_OBC_RAM:
 		return GetBasePointerOBC1(Address & 0xffff);
 	case MAP_XBAND:
@@ -601,7 +601,7 @@ uint8_t* GetMemPointer(uint32_t Address)
 	case MAP_SPC7110_ROM:
 		return GetBasePointerSPC7110(Address) + (Address & 0xffff);
 	case MAP_CX4:
-		return Memory.CX4RAM - 0x6000 + (Address & 0xffff);
+		return GetMemPointerCX4(Address & 0xffff);
 	case MAP_OBC_RAM:
 		return GetMemPointerOBC1(Address & 0xffff);
 	case MAP_XBAND:
@@ -662,7 +662,7 @@ void SetPCBase(uint32_t Address)
 		CPU.PCBase = GetBasePointerSPC7110(Address);
 		return;
 	case MAP_CX4:
-		CPU.PCBase = Memory.CX4RAM - 0x6000;
+		CPU.PCBase = GetBasePointerCX4(Address & 0xffff);
 		return;
 	case MAP_OBC_RAM:
 		CPU.PCBase = GetBasePointerOBC1(Address & 0xffff);

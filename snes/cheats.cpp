@@ -7,17 +7,20 @@
 #define SRAM_BITS ALL_BITS + (0x20000 >> 5)
 #define IRAM_BITS ALL_BITS + (0x30000 >> 5)
 
-#define BIT_CLEAR(a, v) (a)[(v) >> 5] &= ~(1 << ((v) &31))
+#define BIT_CLEAR(a, v) \
+	(a)[(v) >> 5] &= ~(1 << ((v) &31))
 
-#define TEST_BIT(a, v) ((a)[(v) >> 5] & (1 << ((v) &31)))
+#define TEST_BIT(a, v) \
+	((a)[(v) >> 5] & (1 << ((v) &31)))
 
-#define _S9XCHTC(c, a, b) ((c) == S9X_LESS_THAN ? (a) < (b) : (c) == S9X_GREATER_THAN ? (a) > (b) : (c) == S9X_LESS_THAN_OR_EQUAL ? (a) <= (b) : (c) == S9X_GREATER_THAN_OR_EQUAL ? (a) >= (b) : (c) == S9X_EQUAL ? (a) == (b) : (a) != (b))
+#define _S9XCHTC(c, a, b) \
+	((c) == S9X_LESS_THAN ? (a) < (b) : (c) == S9X_GREATER_THAN ? (a) > (b) : (c) == S9X_LESS_THAN_OR_EQUAL ? (a) <= (b) : (c) == S9X_GREATER_THAN_OR_EQUAL ? (a) >= (b) : (c) == S9X_EQUAL ? (a) == (b) : (a) != (b))
 
-#define _S9XCHTD(s, m, o) ((s) == S9X_8_BITS ? ((uint8_t) (*((m) + (o)))) : (s) == S9X_16_BITS ? ((uint16_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8))) : (s) == S9X_24_BITS ? ((uint32_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16))) : ((uint32_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16) + (*((m) + (o) + 3) << 24))))
+#define _S9XCHTD(s, m, o) \
+	((s) == S9X_8_BITS ? ((uint8_t) (*((m) + (o)))) : (s) == S9X_16_BITS ? ((uint16_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8))) : (s) == S9X_24_BITS ? ((uint32_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16))) : ((uint32_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16) + (*((m) + (o) + 3) << 24))))
 
-#define _S9XCHTDS(s, m, o) ((s) == S9X_8_BITS ? ((int8_t) (*((m) + (o)))) : (s) == S9X_16_BITS ? ((int16_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8))) : (s) == S9X_24_BITS ? (((int32_t) ((*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16)) << 8)) >> 8) : ((int32_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16) + (*((m) + (o) + 3) << 24))))
-
-static bool8 AllHex(const char*, int);
+#define _S9XCHTDS(s, m, o) \
+	((s) == S9X_8_BITS ? ((int8_t) (*((m) + (o)))) : (s) == S9X_16_BITS ? ((int16_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8))) : (s) == S9X_24_BITS ? (((int32_t) ((*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16)) << 8)) >> 8) : ((int32_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16) + (*((m) + (o) + 3) << 24))))
 
 static bool8 AllHex(const char* code, int len)
 {

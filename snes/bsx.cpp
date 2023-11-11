@@ -897,7 +897,7 @@ void InitBSX()
 		time_t     t;
 		struct tm* tmr;
 
-		t   = time(NULL) + Options.ClockDiff;
+		t   = time(NULL);
 		tmr = localtime(&t);
 
 		BSX_RTC.ticks = 0;

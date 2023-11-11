@@ -580,7 +580,7 @@ void SetAPUDSPOpt(int numChn, int bits, int32_t rate, int opts)
 	// Save option flags
 	dspOpts = (uint8_t) opts;
 
-	SetAPUDSPAmp(FIXED_POINT * Options.VolumeLevel);
+	SetAPUDSPAmp(FIXED_POINT);
 
 	//=========================================
 	// Calculate sample rate change

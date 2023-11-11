@@ -113,7 +113,7 @@ void smp_add_clocks(int32_t clocks)
 
 	int   addc = IAPU.OneCycle * clocks * speed;
 	int64_t x    = (int64_t) SNES_CYCLES_PER_SECOND * addc;
-	int64_t y    = (int64_t) IAPU.MasterClock;
+	int64_t y    = (int64_t) SMP_MASTER_CLOCK;
 
 	APU.Cycles += (x + APU.Cycles_err) / y;
 	APU.Cycles_err = (x + APU.Cycles_err) % y;

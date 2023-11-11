@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#include "uosnes.h"
 #include "chisnes.h"
 #include "memmap.h"
 #include "soundux.h"

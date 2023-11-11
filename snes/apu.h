@@ -6,15 +6,12 @@
 typedef struct
 {
 	uint8_t* RAM;
-	bool8  Executing;
+	bool8    Executing;
 	uint8_t  Carry;
 	uint8_t  Zero;
 	uint8_t  Overflow;
-	uint32_t TimerErrorCounter;
 	uint32_t Scanline;
-	int32_t  MasterClock;
 	int32_t  OneCycle;
-	int32_t  TwoCycles;
 } SIAPU;
 
 typedef struct

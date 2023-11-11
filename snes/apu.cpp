@@ -49,8 +49,6 @@ void ResetAPU()
 
 	memset(APU.OutPorts, 0, 4);
 
-	IAPU.TwoCycles = IAPU.OneCycle * 2;
-
 	APU.Cycles      = CPU.Cycles;
 	APU.Cycles_err  = 0;
 	APU.t_ticks_err = 0;
@@ -108,8 +106,7 @@ void ResetAPU()
 
 void SetAPUCycle(int32_t onecycle)
 {
-	IAPU.OneCycle  = onecycle;
-	IAPU.TwoCycles = onecycle * 2;
+	IAPU.OneCycle = onecycle;
 }
 
 void SetAPUControl(uint8_t byte)

@@ -8,9 +8,9 @@ typedef struct
 	uint32_t address;
 	uint8_t  byte;
 	uint8_t  saved_byte;
-	bool8  enabled;
-	bool8  saved;
-	char   name[22];
+	bool8    enabled;
+	bool8    saved;
+	char     name[22];
 } SCheat;
 
 typedef struct

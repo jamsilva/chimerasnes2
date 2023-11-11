@@ -16,7 +16,7 @@
 void OpcodeNMI();
 void OpcodeIRQ();
 
-/* ADC ********************************************************************* */
+/* ADC */
 
 static void Op69M1()
 {
@@ -89,7 +89,7 @@ rOP8(73M1,      StackRelativeIndirectIndexed,     WRAP_NONE, ADC);
 rOP16(73M0,     StackRelativeIndirectIndexed,     WRAP_NONE, ADC);
 rOPM(73Slow,    StackRelativeIndirectIndexedSlow, WRAP_NONE, ADC);
 
-/* AND ********************************************************************* */
+/* AND */
 
 static void Op29M1()
 {
@@ -170,7 +170,7 @@ rOP8(33M1,      StackRelativeIndirectIndexed,     WRAP_NONE, AND);
 rOP16(33M0,     StackRelativeIndirectIndexed,     WRAP_NONE, AND);
 rOPM(33Slow,    StackRelativeIndirectIndexedSlow, WRAP_NONE, AND)
 
-/* ASL ********************************************************************* */
+/* ASL */
 
 static void Op0AM1()
 {
@@ -222,7 +222,7 @@ mOP8(1EM1X0,  AbsoluteIndexedXX0,   WRAP_NONE, ASL);
 mOP16(1EM0X0, AbsoluteIndexedXX0,   WRAP_NONE, ASL);
 mOPM(1ESlow,  AbsoluteIndexedXSlow, WRAP_NONE, ASL);
 
-/* BIT ********************************************************************* */
+/* BIT */
 
 static void Op89M1()
 {
@@ -258,7 +258,7 @@ rOP8(3CM1X0,  AbsoluteIndexedXX0,   WRAP_NONE, BIT);
 rOP16(3CM0X0, AbsoluteIndexedXX0,   WRAP_NONE, BIT);
 rOPM(3CSlow,  AbsoluteIndexedXSlow, WRAP_NONE, BIT);
 
-/* CMP ********************************************************************* */
+/* CMP */
 
 static void OpC9M1()
 {
@@ -343,7 +343,7 @@ rOP8(D3M1,      StackRelativeIndirectIndexed,     WRAP_NONE, CMP);
 rOP16(D3M0,     StackRelativeIndirectIndexed,     WRAP_NONE, CMP);
 rOPM(D3Slow,    StackRelativeIndirectIndexedSlow, WRAP_NONE, CMP)
 
-/* CPX ********************************************************************* */
+/* CPX */
 
 static void OpE0X1()
 {
@@ -382,7 +382,7 @@ rOP8(ECX1,   Absolute,     WRAP_NONE, CPX);
 rOP16(ECX0,  Absolute,     WRAP_NONE, CPX);
 rOPX(ECSlow, AbsoluteSlow, WRAP_NONE, CPX);
 
-/* CPY ********************************************************************* */
+/* CPY */
 
 static void OpC0X1()
 {
@@ -421,7 +421,7 @@ rOP8(CCX1,   Absolute,     WRAP_NONE, CPY);
 rOP16(CCX0,  Absolute,     WRAP_NONE, CPY);
 rOPX(CCSlow, AbsoluteSlow, WRAP_NONE, CPY);
 
-/* DEC ********************************************************************* */
+/* DEC */
 
 static void Op3AM1()
 {
@@ -481,7 +481,7 @@ mOP8(DEM1X0,  AbsoluteIndexedXX0,   WRAP_NONE, DEC);
 mOP16(DEM0X0, AbsoluteIndexedXX0,   WRAP_NONE, DEC);
 mOPM(DESlow,  AbsoluteIndexedXSlow, WRAP_NONE, DEC);
 
-/* EOR ********************************************************************* */
+/* EOR */
 
 static void Op49M1()
 {
@@ -562,7 +562,7 @@ rOP8(53M1,      StackRelativeIndirectIndexed,     WRAP_NONE, EOR);
 rOP16(53M0,     StackRelativeIndirectIndexed,     WRAP_NONE, EOR);
 rOPM(53Slow,    StackRelativeIndirectIndexedSlow, WRAP_NONE, EOR);
 
-/* INC ********************************************************************* */
+/* INC */
 
 static void Op1AM1()
 {
@@ -622,7 +622,7 @@ mOP8(FEM1X0,  AbsoluteIndexedXX0,   WRAP_NONE, INC);
 mOP16(FEM0X0, AbsoluteIndexedXX0,   WRAP_NONE, INC);
 mOPM(FESlow,  AbsoluteIndexedXSlow, WRAP_NONE, INC);
 
-/* LDA ********************************************************************* */
+/* LDA */
 
 static void OpA9M1()
 {
@@ -703,7 +703,7 @@ rOP8(B3M1,      StackRelativeIndirectIndexed,     WRAP_NONE, LDA);
 rOP16(B3M0,     StackRelativeIndirectIndexed,     WRAP_NONE, LDA);
 rOPM(B3Slow,    StackRelativeIndirectIndexedSlow, WRAP_NONE, LDA);
 
-/* LDX ********************************************************************* */
+/* LDX */
 
 static void OpA2X1()
 {
@@ -745,7 +745,7 @@ rOP8(BEX1,    AbsoluteIndexedYX1,   WRAP_BANK, LDX);
 rOP16(BEX0,   AbsoluteIndexedYX0,   WRAP_BANK, LDX);
 rOPX(BESlow,  AbsoluteIndexedYSlow, WRAP_BANK, LDX);
 
-/* LDY ********************************************************************* */
+/* LDY */
 
 static void OpA0X1()
 {
@@ -787,7 +787,7 @@ rOP8(BCX1,    AbsoluteIndexedXX1,   WRAP_BANK, LDY);
 rOP16(BCX0,   AbsoluteIndexedXX0,   WRAP_BANK, LDY);
 rOPX(BCSlow,  AbsoluteIndexedXSlow, WRAP_BANK, LDY);
 
-/* LSR ********************************************************************* */
+/* LSR */
 
 static void Op4AM1()
 {
@@ -839,7 +839,7 @@ mOP8(5EM1X0,  AbsoluteIndexedXX0,   WRAP_NONE, LSR);
 mOP16(5EM0X0, AbsoluteIndexedXX0,   WRAP_NONE, LSR);
 mOPM(5ESlow,  AbsoluteIndexedXSlow, WRAP_NONE, LSR);
 
-/* ORA ********************************************************************* */
+/* ORA */
 
 static void Op09M1()
 {
@@ -920,7 +920,7 @@ rOP8(13M1,      StackRelativeIndirectIndexed,     WRAP_NONE, ORA);
 rOP16(13M0,     StackRelativeIndirectIndexed,     WRAP_NONE, ORA);
 rOPM(13Slow,    StackRelativeIndirectIndexedSlow, WRAP_NONE, ORA);
 
-/* ROL ********************************************************************* */
+/* ROL */
 
 static void Op2AM1()
 {
@@ -976,7 +976,7 @@ mOP8(3EM1X0,  AbsoluteIndexedXX0,   WRAP_NONE, ROL);
 mOP16(3EM0X0, AbsoluteIndexedXX0,   WRAP_NONE, ROL);
 mOPM(3ESlow,  AbsoluteIndexedXSlow, WRAP_NONE, ROL);
 
-/* ROR ********************************************************************* */
+/* ROR */
 
 static void Op6AM1()
 {
@@ -1036,7 +1036,7 @@ mOP8(7EM1X0,  AbsoluteIndexedXX0,   WRAP_NONE, ROR);
 mOP16(7EM0X0, AbsoluteIndexedXX0,   WRAP_NONE, ROR);
 mOPM(7ESlow,  AbsoluteIndexedXSlow, WRAP_NONE, ROR);
 
-/* SBC ********************************************************************* */
+/* SBC */
 
 static void OpE9M1()
 {
@@ -1109,7 +1109,7 @@ rOP8(F3M1,      StackRelativeIndirectIndexed,     WRAP_NONE, SBC);
 rOP16(F3M0,     StackRelativeIndirectIndexed,     WRAP_NONE, SBC);
 rOPM(F3Slow,    StackRelativeIndirectIndexedSlow, WRAP_NONE, SBC);
 
-/* STA ********************************************************************* */
+/* STA */
 
 wOP8(85M1,      Direct,                           WRAP_BANK, STA);
 wOP16(85M0,     Direct,                           WRAP_BANK, STA);
@@ -1164,7 +1164,7 @@ wOP8(93M1,      StackRelativeIndirectIndexed,     WRAP_NONE, STA);
 wOP16(93M0,     StackRelativeIndirectIndexed,     WRAP_NONE, STA);
 wOPM(93Slow,    StackRelativeIndirectIndexedSlow, WRAP_NONE, STA);
 
-/* STX ********************************************************************* */
+/* STX */
 
 wOP8(86X1,    Direct,             WRAP_BANK, STX);
 wOP16(86X0,   Direct,             WRAP_BANK, STX);
@@ -1177,7 +1177,7 @@ wOP8(8EX1,    Absolute,           WRAP_BANK, STX);
 wOP16(8EX0,   Absolute,           WRAP_BANK, STX);
 wOPX(8ESlow,  AbsoluteSlow,       WRAP_BANK, STX);
 
-/* STY ********************************************************************* */
+/* STY */
 
 wOP8(84X1,    Direct,             WRAP_BANK, STY);
 wOP16(84X0,   Direct,             WRAP_BANK, STY);
@@ -1190,7 +1190,7 @@ wOP8(8CX1,    Absolute,           WRAP_BANK, STY);
 wOP16(8CX0,   Absolute,           WRAP_BANK, STY);
 wOPX(8CSlow,  AbsoluteSlow,       WRAP_BANK, STY);
 
-/* STZ ********************************************************************* */
+/* STZ */
 
 wOP8(64M1,    Direct,               WRAP_BANK, STZ);
 wOP16(64M0,   Direct,               WRAP_BANK, STZ);
@@ -1208,7 +1208,7 @@ wOP8(9EM1X0,  AbsoluteIndexedXX0,   WRAP_NONE, STZ);
 wOP16(9EM0X0, AbsoluteIndexedXX0,   WRAP_NONE, STZ);
 wOPM(9ESlow,  AbsoluteIndexedXSlow, WRAP_NONE, STZ)
 
-/* TRB ********************************************************************* */
+/* TRB */
 
 mOP8(14M1,   Direct,       WRAP_BANK, TRB);
 mOP16(14M0,  Direct,       WRAP_BANK, TRB);
@@ -1217,7 +1217,7 @@ mOP8(1CM1,   Absolute,     WRAP_BANK, TRB);
 mOP16(1CM0,  Absolute,     WRAP_BANK, TRB);
 mOPM(1CSlow, AbsoluteSlow, WRAP_BANK, TRB);
 
-/* TSB ********************************************************************* */
+/* TSB */
 
 mOP8(04M1,   Direct,       WRAP_BANK, TSB);
 mOP16(04M0,  Direct,       WRAP_BANK, TSB);
@@ -1226,7 +1226,7 @@ mOP8(0CM1,   Absolute,     WRAP_BANK, TSB);
 mOP16(0CM0,  Absolute,     WRAP_BANK, TSB);
 mOPM(0CSlow, AbsoluteSlow, WRAP_BANK, TSB);
 
-/* Branch Instructions ***************************************************** */
+/* Branch Instructions */
 #ifndef SA1_OPCODES
 	#define BranchCheck0()                   \
 		if (CPU.BranchSkip)                  \
@@ -1299,50 +1299,52 @@ mOPM(0CSlow, AbsoluteSlow, WRAP_BANK, TSB);
 #ifdef SA1_OPCODES
 	static inline void CPUShutdown()
 	{
-		if (SA1Registers.PBPC == SA1.WaitAddress)
+		if (SA1Registers.PBPC != SA1.WaitAddress)
+			return;
+
+		if (SA1.WaitCounter >= 1)
 		{
-			if (SA1.WaitCounter >= 1)
-			{
-				SA1.Executing    = false;
-				SA1.Executing = false; // old
-			}
-			else
-				SA1.WaitCounter++;
+			SA1.Executing    = false;
+			SA1.Executing = false; // old
 		}
+		else
+			SA1.WaitCounter++;
 	}
 #else
 	inline void CPUShutdown()
 	{
-		if (Registers.PBPC == CPU.WaitAddress)
-		{
-			// Don't skip cycles with a pending NMI or IRQ - could cause delayed
-			// interrupt. Interrupts are delayed for a few cycles already, but
-			// the delay could allow the shutdown code to cycle skip again.
-			// Was causing screen flashing on Top Gear 3000.
+		if (Registers.PBPC != CPU.WaitAddress)
+			return;
 
-			if (CPU.WaitCounter == 0 && !(CPU.Flags & (IRQ_FLAG | NMI_FLAG)))
+		// Don't skip cycles with a pending NMI or IRQ - could cause delayed
+		// interrupt. Interrupts are delayed for a few cycles already, but
+		// the delay could allow the shutdown code to cycle skip again.
+		// Was causing screen flashing on Top Gear 3000.
+
+		if (CPU.WaitCounter == 0 && !(CPU.Flags & (IRQ_FLAG | NMI_FLAG)))
+		{
+			CPU.WaitAddress = 0xffffffff;
+
+			if (Settings.Chip == SA_1)
+				SA1ExecuteDuringSleep();
+
+			if (CPU.Cycles < CPU.NextEvent)
 			{
-				CPU.WaitAddress = 0xffffffff;
-				if (Settings.Chip == SA_1)
-					SA1ExecuteDuringSleep();
-				if (CPU.Cycles < CPU.NextEvent)
-				{
-					CPU.Cycles        = CPU.NextEvent;
-					ICPU.Executing = false;
-					APUMainLoop();
-					ICPU.Executing = true;
-					CPU.WaitCounter   = 1; // This might be unnecessary.
-				}
+				CPU.Cycles        = CPU.NextEvent;
+				ICPU.Executing = false;
+				APUMainLoop();
+				ICPU.Executing = true;
+				CPU.WaitCounter   = 1; // This might be unnecessary.
 			}
-			else if (CPU.WaitCounter >= 2)
-			{
-				CPU.WaitCounter = 1;
-			}
-			else
-			{
-				CPU.PrevCycles = CPU.Cycles;
-				CPU.WaitCounter--;
-			}
+		}
+		else if (CPU.WaitCounter >= 2)
+		{
+			CPU.WaitCounter = 1;
+		}
+		else
+		{
+			CPU.PrevCycles = CPU.Cycles;
+			CPU.WaitCounter--;
 		}
 	}
 #endif
@@ -1403,7 +1405,7 @@ static void Op82Slow()
 	SetPCBase(ICPU.ShiftedPB + RelativeLongSlow(JUMP));
 }
 
-/* Flag Instructions ******************************************************* */
+/* Flag Instructions */
 
 // CLC
 static void Op18()
@@ -1454,7 +1456,7 @@ static void OpB8()
 	AddCycles(ONE_CYCLE);
 }
 
-/* DEX/DEY ***************************************************************** */
+/* DEX/DEY */
 
 static void OpCAX1()
 {
@@ -1540,7 +1542,7 @@ static void Op88Slow()
 	}
 }
 
-/* INX/INY ***************************************************************** */
+/* INX/INY */
 
 static void OpE8X1()
 {
@@ -1626,14 +1628,14 @@ static void OpC8Slow()
 	}
 }
 
-/* NOP ********************************************************************* */
+/* NOP */
 
 static void OpEA()
 {
 	AddCycles(ONE_CYCLE);
 }
 
-/* PUSH Instructions ******************************************************* */
+/* PUSH Instructions */
 
 #define PushW(w)                                           \
 do                                                         \
@@ -1981,7 +1983,7 @@ static void Op5ASlow()
 	OpenBus = Registers.YL;
 }
 
-/* PULL Instructions ******************************************************* */
+/* PULL Instructions */
 
 #define PullW(w)                                      \
 	do                                                \
@@ -2273,7 +2275,7 @@ static void Op7ASlow()
 	}
 }
 
-/* Transfer Instructions *************************************************** */
+/* Transfer Instructions */
 
 // TAX
 static void OpAAX1()
@@ -2536,7 +2538,7 @@ static void OpBBSlow()
 	}
 }
 
-/* XCE ********************************************************************* */
+/* XCE */
 
 static void OpFB()
 {
@@ -2563,7 +2565,7 @@ static void OpFB()
 	FixCycles();
 }
 
-/* BRK ********************************************************************* */
+/* BRK */
 
 static void Op00()
 {
@@ -2597,7 +2599,7 @@ static void Op00()
 	OpenBus = addr >> 8;
 }
 
-/* IRQ ********************************************************************* */
+/* IRQ */
 
 void OpcodeIRQ()
 {
@@ -2663,7 +2665,7 @@ void OpcodeIRQ()
 	}
 }
 
-/* NMI ********************************************************************* */
+/* NMI */
 
 void OpcodeNMI()
 {
@@ -2729,7 +2731,7 @@ void OpcodeNMI()
 	}
 }
 
-/* COP ********************************************************************* */
+/* COP */
 
 static void Op02()
 {
@@ -2762,7 +2764,7 @@ static void Op02()
 	OpenBus = addr >> 8;
 }
 
-/* JML ********************************************************************* */
+/* JML */
 
 static void OpDC()
 {
@@ -2784,7 +2786,7 @@ static void Op5CSlow()
 	SetPCBase(AbsoluteLongSlow(JUMP));
 }
 
-/* JMP ********************************************************************* */
+/* JMP */
 
 static void Op4C()
 {
@@ -2822,7 +2824,7 @@ static void Op7CSlow()
 	SetPCBase(ICPU.ShiftedPB + ((uint16_t) AbsoluteIndexedIndirectSlow(JUMP)));
 }
 
-/* JSL/RTL ***************************************************************** */
+/* JSL/RTL */
 
 static void Op22E1()
 {
@@ -2889,7 +2891,7 @@ static void Op6BSlow()
 	SetPCBase(Registers.PBPC);
 }
 
-/* JSR/RTS ***************************************************************** */
+/* JSR/RTS */
 
 static void Op20E1()
 {
@@ -2981,7 +2983,7 @@ static void Op60Slow()
 	SetPCBase(Registers.PBPC);
 }
 
-/* MVN/MVP ***************************************************************** */
+/* MVN/MVP */
 
 static void Op54X1()
 {
@@ -3105,7 +3107,7 @@ static void Op44Slow()
 	AddCycles(TWO_CYCLES);
 }
 
-/* REP/SEP ***************************************************************** */
+/* REP/SEP */
 
 static void OpC2()
 {
@@ -3201,7 +3203,7 @@ static void OpE2Slow()
 	FixCycles();
 }
 
-/* XBA ********************************************************************* */
+/* XBA */
 
 static void OpEB()
 {
@@ -3212,7 +3214,7 @@ static void OpEB()
 	AddCycles(TWO_CYCLES);
 }
 
-/* RTI ********************************************************************* */
+/* RTI */
 
 static void Op40Slow()
 {
@@ -3247,10 +3249,9 @@ static void Op40Slow()
 	FixCycles();
 }
 
-/* STP/WAI ***************************************************************** */
+/* STP/WAI */
 
-// WAI
-static void OpCB()
+static void OpCB() /* WAI */
 {
 	CPU.WaitingForInterrupt = true;
 	Registers.PCw--;
@@ -3271,22 +3272,20 @@ static void OpCB()
 #endif
 }
 
-// STP
-static void OpDB()
+static void OpDB() /* STP */
 {
 	Registers.PCw--;
 	CPU.Flags |= HALTED_FLAG;
 }
 
-/* WDM (Reserved Opcode) ************************************************ */
-static void Op42()
+static void Op42() /* WDM (Reserved Opcode) */
 {
 	GetWord(Registers.PBPC, WRAP_NONE);
 	//"Sengoku denshou" pause WDM is 2byte
 	Registers.PCw++;
 }
 
-/* CPU-Opcodes Definitions ************************************************/
+/* CPU-Opcodes Definitions */
 
 SOpcodes OpcodesM1X1[256] = { { Op00 }, { Op01E0M1 }, { Op02 }, { Op03M1 }, { Op04M1 }, { Op05M1 }, { Op06M1 }, { Op07M1 }, { Op08E0 }, { Op09M1 }, { Op0AM1 }, { Op0BE0 }, { Op0CM1 }, { Op0DM1 }, { Op0EM1 }, { Op0FM1 }, { Op10E0 }, { Op11E0M1X1 }, { Op12E0M1 }, { Op13M1 }, { Op14M1 }, { Op15E0M1 }, { Op16E0M1 }, { Op17M1 }, { Op18 }, { Op19M1X1 }, { Op1AM1 }, { Op1B }, { Op1CM1 }, { Op1DM1X1 }, { Op1EM1X1 }, { Op1FM1 }, { Op20E0 }, { Op21E0M1 }, { Op22E0 }, { Op23M1 }, { Op24M1 }, { Op25M1 }, { Op26M1 }, { Op27M1 }, { Op28E0 }, { Op29M1 }, { Op2AM1 }, { Op2BE0 }, { Op2CM1 }, { Op2DM1 }, { Op2EM1 }, { Op2FM1 }, { Op30E0 }, { Op31E0M1X1 }, { Op32E0M1 }, { Op33M1 }, { Op34E0M1 }, { Op35E0M1 }, { Op36E0M1 }, { Op37M1 }, { Op38 }, { Op39M1X1 }, { Op3AM1 }, { Op3B }, { Op3CM1X1 }, { Op3DM1X1 }, { Op3EM1X1 }, { Op3FM1 }, { Op40Slow }, { Op41E0M1 }, { Op42 }, { Op43M1 }, { Op44X1 }, { Op45M1 }, { Op46M1 }, { Op47M1 }, { Op48E0M1 }, { Op49M1 }, { Op4AM1 }, { Op4BE0 }, { Op4C }, { Op4DM1 }, { Op4EM1 }, { Op4FM1 }, { Op50E0 }, { Op51E0M1X1 }, { Op52E0M1 }, { Op53M1 }, { Op54X1 }, { Op55E0M1 }, { Op56E0M1 }, { Op57M1 }, { Op58 }, { Op59M1X1 }, { Op5AE0X1 }, { Op5B }, { Op5C }, { Op5DM1X1 }, { Op5EM1X1 }, { Op5FM1 }, { Op60E0 }, { Op61E0M1 }, { Op62E0 }, { Op63M1 }, { Op64M1 }, { Op65M1 }, { Op66M1 }, { Op67M1 }, { Op68E0M1 }, { Op69M1 }, { Op6AM1 }, { Op6BE0 }, { Op6C }, { Op6DM1 }, { Op6EM1 }, { Op6FM1 }, { Op70E0 }, { Op71E0M1X1 }, { Op72E0M1 }, { Op73M1 }, { Op74E0M1 }, { Op75E0M1 }, { Op76E0M1 }, { Op77M1 }, { Op78 }, { Op79M1X1 }, { Op7AE0X1 }, { Op7B }, { Op7C }, { Op7DM1X1 }, { Op7EM1X1 }, { Op7FM1 }, { Op80E0 }, { Op81E0M1 }, { Op82 }, { Op83M1 }, { Op84X1 }, { Op85M1 }, { Op86X1 }, { Op87M1 }, { Op88X1 }, { Op89M1 }, { Op8AM1 }, { Op8BE0 }, { Op8CX1 }, { Op8DM1 }, { Op8EX1 }, { Op8FM1 }, { Op90E0 }, { Op91E0M1X1 }, { Op92E0M1 }, { Op93M1 }, { Op94E0X1 }, { Op95E0M1 }, { Op96E0X1 }, { Op97M1 }, { Op98M1 }, { Op99M1X1 }, { Op9A }, { Op9BX1 }, { Op9CM1 }, { Op9DM1X1 }, { Op9EM1X1 }, { Op9FM1 }, { OpA0X1 }, { OpA1E0M1 }, { OpA2X1 }, { OpA3M1 }, { OpA4X1 }, { OpA5M1 }, { OpA6X1 }, { OpA7M1 }, { OpA8X1 }, { OpA9M1 }, { OpAAX1 }, { OpABE0 }, { OpACX1 }, { OpADM1 }, { OpAEX1 }, { OpAFM1 }, { OpB0E0 }, { OpB1E0M1X1 }, { OpB2E0M1 }, { OpB3M1 }, { OpB4E0X1 }, { OpB5E0M1 }, { OpB6E0X1 }, { OpB7M1 }, { OpB8 }, { OpB9M1X1 }, { OpBAX1 }, { OpBBX1 }, { OpBCX1 }, { OpBDM1X1 }, { OpBEX1 }, { OpBFM1 }, { OpC0X1 }, { OpC1E0M1 }, { OpC2 }, { OpC3M1 }, { OpCX4X1 }, { OpC5M1 }, { OpC6M1 }, { OpC7M1 }, { OpC8X1 }, { OpC9M1 }, { OpCAX1 }, { OpCB }, { OpCCX1 }, { OpCDM1 }, { OpCEM1 }, { OpCFM1 }, { OpD0E0 }, { OpD1E0M1X1 }, { OpD2E0M1 }, { OpD3M1 }, { OpD4E0 }, { OpD5E0M1 }, { OpD6E0M1 }, { OpD7M1 }, { OpD8 }, { OpD9M1X1 }, { OpDAE0X1 }, { OpDB }, { OpDC }, { OpDDM1X1 }, { OpDEM1X1 }, { OpDFM1 }, { OpE0X1 }, { OpE1E0M1 }, { OpE2 }, { OpE3M1 }, { OpE4X1 }, { OpE5M1 }, { OpE6M1 }, { OpE7M1 }, { OpE8X1 }, { OpE9M1 }, { OpEA }, { OpEB }, { OpECX1 }, { OpEDM1 }, { OpEEM1 }, { OpEFM1 }, { OpF0E0 }, { OpF1E0M1X1 }, { OpF2E0M1 }, { OpF3M1 }, { OpF4E0 }, { OpF5E0M1 }, { OpF6E0M1 }, { OpF7M1 }, { OpF8 }, { OpF9M1X1 }, { OpFAE0X1 }, { OpFB }, { OpFCE0 }, { OpFDM1X1 }, { OpFEM1X1 }, { OpFFM1 } };
 

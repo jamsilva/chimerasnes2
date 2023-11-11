@@ -108,7 +108,7 @@ void Reset()
 	else if (Settings.Chip == SA_1)
 		SA1Init();
 	else if ((Settings.Chip & GSU) == GSU)
-		ResetSuperFX();
+		FxReset(&SuperFX);
 	else if ((Settings.Chip & SPC7110) == SPC7110)
 		ResetSPC7110();
 	else if (Settings.Chip == S_DD1)
@@ -147,7 +147,7 @@ void SoftReset()
 	else if (Settings.Chip == SA_1)
 		SA1Init();
 	else if ((Settings.Chip & GSU) == GSU)
-		ResetSuperFX();
+		FxReset(&SuperFX);
 	else if ((Settings.Chip & SPC7110) == SPC7110)
 		ResetSPC7110();
 	else if (Settings.Chip == S_DD1)

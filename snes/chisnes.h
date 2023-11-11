@@ -1,7 +1,5 @@
-#ifndef CHISNES_SNES9X_H_
-#define CHISNES_SNES9X_H_
-
-#include "uosnes.h"
+#ifndef CHISNES_CHISNES_H_
+#define CHISNES_CHISNES_H_
 
 #include "port.h"
 #include "65c816.h"
@@ -108,20 +106,22 @@
 #define SNES_HDMA_INIT_HC    20                   // FIXME: not true
 #define SNES_RENDER_START_HC (48 * ONE_DOT_CYCLE) // FIXME: Snes9x renders a line at a time.
 
-#define SNES_TR_MASK     (1 << 4)
-#define SNES_TL_MASK     (1 << 5)
-#define SNES_X_MASK      (1 << 6)
-#define SNES_A_MASK      (1 << 7)
-#define SNES_RIGHT_MASK  (1 << 8)
-#define SNES_LEFT_MASK   (1 << 9)
-#define SNES_DOWN_MASK   (1 << 10)
-#define SNES_UP_MASK     (1 << 11)
-#define SNES_START_MASK  (1 << 12)
-#define SNES_SELECT_MASK (1 << 13)
-#define SNES_Y_MASK      (1 << 14)
-#define SNES_B_MASK      (1 << 15)
+enum
+{
+	SNES_TR_MASK     = (1u << 4),
+	SNES_TL_MASK     = (1u << 5),
+	SNES_X_MASK      = (1u << 6),
+	SNES_A_MASK      = (1u << 7),
+	SNES_RIGHT_MASK  = (1u << 8),
+	SNES_LEFT_MASK   = (1u << 9),
+	SNES_DOWN_MASK   = (1u << 10),
+	SNES_UP_MASK     = (1u << 11),
+	SNES_START_MASK  = (1u << 12),
+	SNES_SELECT_MASK = (1u << 13),
+	SNES_Y_MASK      = (1u << 14),
+	SNES_B_MASK      = (1u << 15)
+};
 
-// wchisnes.h defs
 enum
 {
 	SNES_JOYPAD,
@@ -135,17 +135,12 @@ enum
 	SNES_MAX_CONTROLLER_OPTIONS
 };
 
-#define SAVE_SNAPSHOT_FLAG (1 << 5)  // old
-#define DELAYED_NMI_FLAG   (1 << 6)  // old
-#define NMI_FLAG           (1 << 7)  // CPU
-#define PROCESS_SOUND_FLAG (1 << 8)  // old
-#define IRQ_FLAG           (1 << 11) // CPU
-#define SCAN_KEYS_FLAG     (1 << 4)  // CPU
-#define HALTED_FLAG        (1 << 12) // APU
-#define DELAYED_NMI_FLAG2  (1 << 10) // old
+#define NMI_FLAG       (1 << 7)  // CPU
+#define IRQ_FLAG       (1 << 11) // CPU
+#define SCAN_KEYS_FLAG (1 << 4)  // CPU
+#define HALTED_FLAG    (1 << 12) // APU
 
-#define ROM_NAME_LEN   23
-#define AUTO_FRAMERATE 200
+#define ROM_NAME_LEN 23
 
 typedef struct
 {
@@ -189,13 +184,16 @@ typedef struct
 	uint32_t APUTimerCounter_err;
 } SEXTState;
 
-#define HBLANK_START_EVENT  0
-#define HBLANK_END_EVENT    1
-#define HTIMER_BEFORE_EVENT 2
-#define HTIMER_AFTER_EVENT  3
-#define HBLANK_HMAX_EVENT   4
-#define DRAM_REFRESH_EVENT  5
-#define NO_EVENT            6
+enum
+{
+	HBLANK_START_EVENT  = 0,
+	HBLANK_END_EVENT    = 1,
+	HTIMER_BEFORE_EVENT = 2,
+	HTIMER_AFTER_EVENT  = 3,
+	HBLANK_HMAX_EVENT   = 4,
+	DRAM_REFRESH_EVENT  = 5,
+	NO_EVENT            = 6
+};
 
 enum
 {
@@ -226,7 +224,7 @@ typedef struct
 	int32_t NMITriggerPos;
 	int32_t WRAMRefreshPos;
 	int32_t RenderPos;
-	bool8 InterlaceField;
+	bool8   InterlaceField;
 	int32_t DMACPUSync;   // The cycles to synchronize DMA and CPU. Snes9x cannot emulate correctly.
 	int32_t NMIDMADelay;  // The delay of NMI trigger after DMA transfers. Snes9x cannot emulate correctly.
 	int32_t IRQPendCount; // This value is just a hack, because Snes9x cannot emulate any events in an opcode.

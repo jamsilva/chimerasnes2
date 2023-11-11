@@ -1,3 +1,4 @@
+#include "uosnes.h"
 #include "chisnes.h"
 #include "memmap.h"
 #include "cpuexec.h"

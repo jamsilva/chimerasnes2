@@ -723,11 +723,10 @@ static inline void TRB16(uint32_t OpAddress, s9xwrap_t w)
 static inline void TRB8(uint32_t OpAddress)
 {
 	uint8_t Work8 = GetByte(OpAddress);
-	ICPU.Zero  = Work8 & Registers.AL;
+	ICPU.Zero = Work8 & Registers.AL;
 	Work8 &= ~Registers.AL;
 	AddCycles(ONE_CYCLE);
 	SetByte(Work8, OpAddress);
 	OpenBus = Work8;
 }
-
 #endif

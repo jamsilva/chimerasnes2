@@ -12,6 +12,7 @@
 #include "memmap.h"
 #include "apu.h"
 #include "fxemu.h"
+#include "fxinst.h"
 #include "sa1.h"
 #include "dsp.h"
 #include "srtc.h"
@@ -884,7 +885,7 @@ void InitROM(bool8 Interleaved)
 		if ((Memory.ROMType & 0xf0) == 0x10)
 		{
 			Settings.Chip = GSU;
-			InitSuperFX();
+			memset((uint8_t*) &FXRegs, 0, sizeof(FXRegs_s));
 		}
 
 		// OBC1 hack ROM
@@ -1077,7 +1078,6 @@ void InitROM(bool8 Interleaved)
 
 	Memory.SRAMMask = Memory.SRAMSize ? ((1 << (Memory.SRAMSize + 3)) * 128) - 1 : 0;
 
-	IAPU.MasterClock      = SMP_MASTER_CLOCK;
 	IAPU.OneCycle         = SMP_ONE_CYCLE;
 
 	//// Initialize emulation
