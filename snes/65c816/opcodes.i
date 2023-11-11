@@ -1,32 +1,43 @@
+typedef enum
+{
+	NONE   = 0,
+	READ   = 1,
+	WRITE  = 2,
+	MODIFY = WRITE | READ,
+	JUMP   = 4     | READ,
+	JSR    = 8
+} AccessMode;
+
+#define NAMED(x) CONCAT(NAME, x)
 #include "addressing.i"
 #include "operations.i"
 
-#define rOp8Body(addressing, wrap, function)                     \
-{                                                                \
-	uint8_t val = NAME.OpenBus = PRE(GetByte)(addressing(READ)); \
-	PRE(function##8)(val);                                       \
+#define rOp8Body(addressing, wrap, function)                       \
+{                                                                  \
+	uint8_t val = NAME.OpenBus = NAMED(GetByte)(addressing(READ)); \
+	NAMED(function##8)(val);                                       \
 }
 
-#define rOp16Body(addressing, wrap, function)            \
-{                                                        \
-	uint16_t val = PRE(GetWord)(addressing(READ), wrap); \
-	NAME.OpenBus = (uint8_t) (val >> 8);                 \
-	PRE(function##16)(val);                              \
+#define rOp16Body(addressing, wrap, function)              \
+{                                                          \
+	uint16_t val = NAMED(GetWord)(addressing(READ), wrap); \
+	NAME.OpenBus = (uint8_t) (val >> 8);                   \
+	NAMED(function##16)(val);                              \
 }
 
 #define rOp8(name, addressing, wrap, function) \
-	static void PRE(Op##name)() rOp8Body(addressing, wrap, function)
+	static void NAMED(Op##name)() rOp8Body(addressing, wrap, function)
 
 #define rOp16(name, addressing, wrap, function) \
-	static void PRE(Op##name)() rOp16Body(addressing, wrap, function)
+	static void NAMED(Op##name)() rOp16Body(addressing, wrap, function)
 
 #define rOpE1(name, addressing, wrap, function) \
 	rOp8(name##E1, addressing, wrap, function)
 
 #define rOpC(name, condition, addressing, wrap, function) \
-	static void PRE(Op##name)()                           \
+	static void NAMED(Op##name)()                         \
 	{                                                     \
-		if (PRE(Check##condition)())                      \
+		if (NAMED(Check##condition)())                    \
 			rOp8Body(addressing, wrap, function)          \
 		else                                              \
 			rOp16Body(addressing, wrap, function)         \
@@ -40,34 +51,34 @@
 
 #define wmOp8Body(addressing, wrap, function, mode) \
 {                                                   \
-	PRE(function##8)(addressing(mode));             \
+	NAMED(function##8)(addressing(mode));           \
 }
 
 #define wmOp16Body(addressing, wrap, function, mode) \
 {                                                    \
-	PRE(function##16)(addressing(mode), wrap);       \
+	NAMED(function##16)(addressing(mode), wrap);     \
 }
 
-#define wmOpC(name, condition, addressing, wrap, function, mode)  \
-	static void PRE(Op##name)()                                   \
-	{                                                             \
-		if (PRE(Check##condition)())                              \
-			wmOp8Body(addressing, wrap, function, mode)           \
-		else                                                      \
-			wmOp16Body(addressing, wrap, function, mode)          \
+#define wmOpC(name, condition, addressing, wrap, function, mode) \
+	static void NAMED(Op##name)()                                \
+	{                                                            \
+		if (NAMED(Check##condition)())                           \
+			wmOp8Body(addressing, wrap, function, mode)          \
+		else                                                     \
+			wmOp16Body(addressing, wrap, function, mode)         \
 	}
 
 #define wOp8(name, addressing, wrap, function) \
-	static void PRE(Op##name)() wmOp8Body(addressing, wrap, function, WRITE)
+	static void NAMED(Op##name)() wmOp8Body(addressing, wrap, function, WRITE)
 
 #define mOp8(name, addressing, wrap, function) \
-	static void PRE(Op##name)() wmOp8Body(addressing, wrap, function, MODIFY)
+	static void NAMED(Op##name)() wmOp8Body(addressing, wrap, function, MODIFY)
 
 #define wOp16(name, addressing, wrap, function) \
-	static void PRE(Op##name)() wmOp16Body(addressing, wrap, function, WRITE)
+	static void NAMED(Op##name)() wmOp16Body(addressing, wrap, function, WRITE)
 
 #define mOp16(name, addressing, wrap, function) \
-	static void PRE(Op##name)() wmOp16Body(addressing, wrap, function, MODIFY)
+	static void NAMED(Op##name)() wmOp16Body(addressing, wrap, function, MODIFY)
 
 #define wOpE1(name, addressing, wrap, function) \
 	wOp8(name##E1, addressing, wrap, function)
@@ -91,17 +102,17 @@
 	wOpC(name, Index, addressing, wrap, function)
 
 #define bOps(Name, Check, Cond) \
-	static void PRE(Op##Name##E1)()   { PRE(bOpBody)(PRE(Relative)    (JUMP), Check, Cond, true); }  \
-	static void PRE(Op##Name##E0)()   { PRE(bOpBody)(PRE(Relative)    (JUMP), Check, Cond, false); } \
-	static void PRE(Op##Name##Slow)() { PRE(bOpBody)(PRE(RelativeSlow)(JUMP), Check, Cond, PRE(CheckEmulation)()); }
+	static void NAMED(Op##Name##E1)()   { NAMED(bOpBody)(NAMED(Relative)    (JUMP), Check, Cond, true); }  \
+	static void NAMED(Op##Name##E0)()   { NAMED(bOpBody)(NAMED(Relative)    (JUMP), Check, Cond, false); } \
+	static void NAMED(Op##Name##Slow)() { NAMED(bOpBody)(NAMED(RelativeSlow)(JUMP), Check, Cond, NAMED(CheckEmulation)()); }
 
-static inline bool PRE(NoCheck)(uint16_t opAddress)
+static inline bool NAMED(NoCheck)(uint16_t opAddress)
 {
 	(void) opAddress;
 	return false;
 }
 
-static inline void PRE(bOpBody)(uint16_t newPCw, bool (*check)(uint16_t), bool condition, bool emulation)
+static inline void NAMED(bOpBody)(uint16_t newPCw, bool (*check)(uint16_t), bool condition, bool emulation)
 {
 	pair newPC;
 	newPC.W = newPCw;
@@ -111,2714 +122,2714 @@ static inline void PRE(bOpBody)(uint16_t newPCw, bool (*check)(uint16_t), bool c
 
 	if (!condition)
 	{
-		PRE(SetWaitCounter)();
+		NAMED(SetWaitCounter)();
 		return;
 	}
 
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
 	if (emulation && NAME.Registers.PCh != newPC.B.h)
-		PRE(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(Timings.OneCycle);
 
 	if ((NAME.Registers.PCw & ~MEMMAP_MASK) != (newPC.W & ~MEMMAP_MASK))
-		PRE(SetPCBase)(NAME.ShiftedPB | newPC.W);
+		NAMED(SetPCBase)(NAME.ShiftedPB | newPC.W);
 	else
 		NAME.Registers.PCw = newPC.W;
 
-	PRE(Shutdown)();
+	NAMED(Shutdown)();
 }
 
 /* ADC */
-static void PRE(Op69M1)()
+static void NAMED(Op69M1)()
 {
-	PRE(ADC8)(PRE(Immediate8)(READ));
+	NAMED(ADC8)(NAMED(Immediate8)(READ));
 }
 
-static void PRE(Op69M0)()
+static void NAMED(Op69M0)()
 {
-	PRE(ADC16)(PRE(Immediate16)(READ));
+	NAMED(ADC16)(NAMED(Immediate16)(READ));
 }
 
-static void PRE(Op69Slow)()
+static void NAMED(Op69Slow)()
 {
-	if (PRE(CheckMemory)())
-		PRE(ADC8)(PRE(Immediate8Slow)(READ));
+	if (NAMED(CheckMemory)())
+		NAMED(ADC8)(NAMED(Immediate8Slow)(READ));
 	else
-		PRE(ADC16)(PRE(Immediate16Slow)(READ));
+		NAMED(ADC16)(NAMED(Immediate16Slow)(READ));
 }
 
-rOp8 (65M1,     PRE(Direct),                           WRAP_BANK, ADC)
-rOp16(65M0,     PRE(Direct),                           WRAP_BANK, ADC)
-rOpM (65Slow,   PRE(DirectSlow),                       WRAP_BANK, ADC)
+rOp8 (65M1,     NAMED(Direct),                           WRAP_BANK, ADC)
+rOp16(65M0,     NAMED(Direct),                           WRAP_BANK, ADC)
+rOpM (65Slow,   NAMED(DirectSlow),                       WRAP_BANK, ADC)
 
-rOpE1(75,       PRE(DirectIndexedXE1),                 WRAP_BANK, ADC)
-rOp8 (75E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, ADC)
-rOp16(75E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, ADC)
-rOpM (75Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, ADC)
+rOpE1(75,       NAMED(DirectIndexedXE1),                 WRAP_BANK, ADC)
+rOp8 (75E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ADC)
+rOp16(75E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ADC)
+rOpM (75Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, ADC)
 
-rOpE1(72,       PRE(DirectIndirectE1),                 WRAP_NONE, ADC)
-rOp8 (72E0M1,   PRE(DirectIndirectE0),                 WRAP_NONE, ADC)
-rOp16(72E0M0,   PRE(DirectIndirectE0),                 WRAP_NONE, ADC)
-rOpM (72Slow,   PRE(DirectIndirectSlow),               WRAP_NONE, ADC)
+rOpE1(72,       NAMED(DirectIndirectE1),                 WRAP_NONE, ADC)
+rOp8 (72E0M1,   NAMED(DirectIndirectE0),                 WRAP_NONE, ADC)
+rOp16(72E0M0,   NAMED(DirectIndirectE0),                 WRAP_NONE, ADC)
+rOpM (72Slow,   NAMED(DirectIndirectSlow),               WRAP_NONE, ADC)
 
-rOpE1(61,       PRE(DirectIndexedIndirectE1),          WRAP_NONE, ADC)
-rOp8 (61E0M1,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, ADC)
-rOp16(61E0M0,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, ADC)
-rOpM (61Slow,   PRE(DirectIndexedIndirectSlow),        WRAP_NONE, ADC)
+rOpE1(61,       NAMED(DirectIndexedIndirectE1),          WRAP_NONE, ADC)
+rOp8 (61E0M1,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, ADC)
+rOp16(61E0M0,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, ADC)
+rOpM (61Slow,   NAMED(DirectIndexedIndirectSlow),        WRAP_NONE, ADC)
 
-rOpE1(71,       PRE(DirectIndirectIndexedE1),          WRAP_NONE, ADC)
-rOp8 (71E0M1X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, ADC)
-rOp16(71E0M0X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, ADC)
-rOp8 (71E0M1X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, ADC)
-rOp16(71E0M0X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, ADC)
-rOpM (71Slow,   PRE(DirectIndirectIndexedSlow),        WRAP_NONE, ADC)
+rOpE1(71,       NAMED(DirectIndirectIndexedE1),          WRAP_NONE, ADC)
+rOp8 (71E0M1X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, ADC)
+rOp16(71E0M0X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, ADC)
+rOp8 (71E0M1X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, ADC)
+rOp16(71E0M0X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, ADC)
+rOpM (71Slow,   NAMED(DirectIndirectIndexedSlow),        WRAP_NONE, ADC)
 
-rOp8 (67M1,     PRE(DirectIndirectLong),               WRAP_NONE, ADC)
-rOp16(67M0,     PRE(DirectIndirectLong),               WRAP_NONE, ADC)
-rOpM (67Slow,   PRE(DirectIndirectLongSlow),           WRAP_NONE, ADC)
+rOp8 (67M1,     NAMED(DirectIndirectLong),               WRAP_NONE, ADC)
+rOp16(67M0,     NAMED(DirectIndirectLong),               WRAP_NONE, ADC)
+rOpM (67Slow,   NAMED(DirectIndirectLongSlow),           WRAP_NONE, ADC)
 
-rOp8 (77M1,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, ADC)
-rOp16(77M0,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, ADC)
-rOpM (77Slow,   PRE(DirectIndirectIndexedLongSlow),    WRAP_NONE, ADC)
+rOp8 (77M1,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, ADC)
+rOp16(77M0,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, ADC)
+rOpM (77Slow,   NAMED(DirectIndirectIndexedLongSlow),    WRAP_NONE, ADC)
 
-rOp8 (6DM1,     PRE(Absolute),                         WRAP_NONE, ADC)
-rOp16(6DM0,     PRE(Absolute),                         WRAP_NONE, ADC)
-rOpM (6DSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, ADC)
+rOp8 (6DM1,     NAMED(Absolute),                         WRAP_NONE, ADC)
+rOp16(6DM0,     NAMED(Absolute),                         WRAP_NONE, ADC)
+rOpM (6DSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, ADC)
 
-rOp8 (7DM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ADC)
-rOp16(7DM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ADC)
-rOp8 (7DM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ADC)
-rOp16(7DM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ADC)
-rOpM (7DSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, ADC)
+rOp8 (7DM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ADC)
+rOp16(7DM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ADC)
+rOp8 (7DM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ADC)
+rOp16(7DM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ADC)
+rOpM (7DSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, ADC)
 
-rOp8 (79M1X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, ADC)
-rOp16(79M0X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, ADC)
-rOp8 (79M1X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, ADC)
-rOp16(79M0X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, ADC)
-rOpM (79Slow,   PRE(AbsoluteIndexedYSlow),             WRAP_NONE, ADC)
+rOp8 (79M1X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, ADC)
+rOp16(79M0X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, ADC)
+rOp8 (79M1X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, ADC)
+rOp16(79M0X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, ADC)
+rOpM (79Slow,   NAMED(AbsoluteIndexedYSlow),             WRAP_NONE, ADC)
 
-rOp8 (6FM1,     PRE(AbsoluteLong),                     WRAP_NONE, ADC)
-rOp16(6FM0,     PRE(AbsoluteLong),                     WRAP_NONE, ADC)
-rOpM (6FSlow,   PRE(AbsoluteLongSlow),                 WRAP_NONE, ADC)
+rOp8 (6FM1,     NAMED(AbsoluteLong),                     WRAP_NONE, ADC)
+rOp16(6FM0,     NAMED(AbsoluteLong),                     WRAP_NONE, ADC)
+rOpM (6FSlow,   NAMED(AbsoluteLongSlow),                 WRAP_NONE, ADC)
 
-rOp8 (7FM1,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, ADC)
-rOp16(7FM0,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, ADC)
-rOpM (7FSlow,   PRE(AbsoluteLongIndexedXSlow),         WRAP_NONE, ADC)
+rOp8 (7FM1,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, ADC)
+rOp16(7FM0,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, ADC)
+rOpM (7FSlow,   NAMED(AbsoluteLongIndexedXSlow),         WRAP_NONE, ADC)
 
-rOp8 (63M1,     PRE(StackRelative),                    WRAP_NONE, ADC)
-rOp16(63M0,     PRE(StackRelative),                    WRAP_NONE, ADC)
-rOpM (63Slow,   PRE(StackRelativeSlow),                WRAP_NONE, ADC)
+rOp8 (63M1,     NAMED(StackRelative),                    WRAP_NONE, ADC)
+rOp16(63M0,     NAMED(StackRelative),                    WRAP_NONE, ADC)
+rOpM (63Slow,   NAMED(StackRelativeSlow),                WRAP_NONE, ADC)
 
-rOp8 (73M1,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, ADC)
-rOp16(73M0,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, ADC)
-rOpM (73Slow,   PRE(StackRelativeIndirectIndexedSlow), WRAP_NONE, ADC)
+rOp8 (73M1,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, ADC)
+rOp16(73M0,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, ADC)
+rOpM (73Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, ADC)
 
 /* AND */
-static void PRE(Op29M1)()
+static void NAMED(Op29M1)()
 {
-	NAME.Registers.AL &= PRE(Immediate8)(READ);
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAME.Registers.AL &= NAMED(Immediate8)(READ);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op29M0)()
+static void NAMED(Op29M0)()
 {
-	NAME.Registers.A.W &= PRE(Immediate16)(READ);
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAME.Registers.A.W &= NAMED(Immediate16)(READ);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op29Slow)()
+static void NAMED(Op29Slow)()
 {
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
-		NAME.Registers.AL &= PRE(Immediate8Slow)(READ);
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAME.Registers.AL &= NAMED(Immediate8Slow)(READ);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
-		NAME.Registers.A.W &= PRE(Immediate16Slow)(READ);
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAME.Registers.A.W &= NAMED(Immediate16Slow)(READ);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-rOp8 (25M1,     PRE(Direct),                           WRAP_BANK, AND)
-rOp16(25M0,     PRE(Direct),                           WRAP_BANK, AND)
-rOpM (25Slow,   PRE(DirectSlow),                       WRAP_BANK, AND)
+rOp8 (25M1,     NAMED(Direct),                           WRAP_BANK, AND)
+rOp16(25M0,     NAMED(Direct),                           WRAP_BANK, AND)
+rOpM (25Slow,   NAMED(DirectSlow),                       WRAP_BANK, AND)
 
-rOpE1(35,       PRE(DirectIndexedXE1),                 WRAP_BANK, AND)
-rOp8 (35E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, AND)
-rOp16(35E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, AND)
-rOpM (35Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, AND)
+rOpE1(35,       NAMED(DirectIndexedXE1),                 WRAP_BANK, AND)
+rOp8 (35E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, AND)
+rOp16(35E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, AND)
+rOpM (35Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, AND)
 
-rOpE1(32,       PRE(DirectIndirectE1),                 WRAP_NONE, AND)
-rOp8 (32E0M1,   PRE(DirectIndirectE0),                 WRAP_NONE, AND)
-rOp16(32E0M0,   PRE(DirectIndirectE0),                 WRAP_NONE, AND)
-rOpM (32Slow,   PRE(DirectIndirectSlow),               WRAP_NONE, AND)
+rOpE1(32,       NAMED(DirectIndirectE1),                 WRAP_NONE, AND)
+rOp8 (32E0M1,   NAMED(DirectIndirectE0),                 WRAP_NONE, AND)
+rOp16(32E0M0,   NAMED(DirectIndirectE0),                 WRAP_NONE, AND)
+rOpM (32Slow,   NAMED(DirectIndirectSlow),               WRAP_NONE, AND)
 
-rOpE1(21,       PRE(DirectIndexedIndirectE1),          WRAP_NONE, AND)
-rOp8 (21E0M1,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, AND)
-rOp16(21E0M0,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, AND)
-rOpM (21Slow,   PRE(DirectIndexedIndirectSlow),        WRAP_NONE, AND)
+rOpE1(21,       NAMED(DirectIndexedIndirectE1),          WRAP_NONE, AND)
+rOp8 (21E0M1,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, AND)
+rOp16(21E0M0,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, AND)
+rOpM (21Slow,   NAMED(DirectIndexedIndirectSlow),        WRAP_NONE, AND)
 
-rOpE1(31,       PRE(DirectIndirectIndexedE1),          WRAP_NONE, AND)
-rOp8 (31E0M1X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, AND)
-rOp16(31E0M0X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, AND)
-rOp8 (31E0M1X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, AND)
-rOp16(31E0M0X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, AND)
-rOpM (31Slow,   PRE(DirectIndirectIndexedSlow),        WRAP_NONE, AND)
+rOpE1(31,       NAMED(DirectIndirectIndexedE1),          WRAP_NONE, AND)
+rOp8 (31E0M1X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, AND)
+rOp16(31E0M0X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, AND)
+rOp8 (31E0M1X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, AND)
+rOp16(31E0M0X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, AND)
+rOpM (31Slow,   NAMED(DirectIndirectIndexedSlow),        WRAP_NONE, AND)
 
-rOp8 (27M1,     PRE(DirectIndirectLong),               WRAP_NONE, AND)
-rOp16(27M0,     PRE(DirectIndirectLong),               WRAP_NONE, AND)
-rOpM (27Slow,   PRE(DirectIndirectLongSlow),           WRAP_NONE, AND)
+rOp8 (27M1,     NAMED(DirectIndirectLong),               WRAP_NONE, AND)
+rOp16(27M0,     NAMED(DirectIndirectLong),               WRAP_NONE, AND)
+rOpM (27Slow,   NAMED(DirectIndirectLongSlow),           WRAP_NONE, AND)
 
-rOp8 (37M1,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, AND)
-rOp16(37M0,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, AND)
-rOpM (37Slow,   PRE(DirectIndirectIndexedLongSlow),    WRAP_NONE, AND)
+rOp8 (37M1,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, AND)
+rOp16(37M0,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, AND)
+rOpM (37Slow,   NAMED(DirectIndirectIndexedLongSlow),    WRAP_NONE, AND)
 
-rOp8 (2DM1,     PRE(Absolute),                         WRAP_NONE, AND)
-rOp16(2DM0,     PRE(Absolute),                         WRAP_NONE, AND)
-rOpM (2DSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, AND)
+rOp8 (2DM1,     NAMED(Absolute),                         WRAP_NONE, AND)
+rOp16(2DM0,     NAMED(Absolute),                         WRAP_NONE, AND)
+rOpM (2DSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, AND)
 
-rOp8 (3DM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, AND)
-rOp16(3DM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, AND)
-rOp8 (3DM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, AND)
-rOp16(3DM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, AND)
-rOpM (3DSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, AND)
+rOp8 (3DM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, AND)
+rOp16(3DM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, AND)
+rOp8 (3DM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, AND)
+rOp16(3DM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, AND)
+rOpM (3DSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, AND)
 
-rOp8 (39M1X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, AND)
-rOp16(39M0X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, AND)
-rOp8 (39M1X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, AND)
-rOp16(39M0X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, AND)
-rOpM (39Slow,   PRE(AbsoluteIndexedYSlow),             WRAP_NONE, AND)
+rOp8 (39M1X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, AND)
+rOp16(39M0X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, AND)
+rOp8 (39M1X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, AND)
+rOp16(39M0X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, AND)
+rOpM (39Slow,   NAMED(AbsoluteIndexedYSlow),             WRAP_NONE, AND)
 
-rOp8 (2FM1,     PRE(AbsoluteLong),                     WRAP_NONE, AND)
-rOp16(2FM0,     PRE(AbsoluteLong),                     WRAP_NONE, AND)
-rOpM (2FSlow,   PRE(AbsoluteLongSlow),                 WRAP_NONE, AND)
+rOp8 (2FM1,     NAMED(AbsoluteLong),                     WRAP_NONE, AND)
+rOp16(2FM0,     NAMED(AbsoluteLong),                     WRAP_NONE, AND)
+rOpM (2FSlow,   NAMED(AbsoluteLongSlow),                 WRAP_NONE, AND)
 
-rOp8 (3FM1,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, AND)
-rOp16(3FM0,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, AND)
-rOpM (3FSlow,   PRE(AbsoluteLongIndexedXSlow),         WRAP_NONE, AND)
+rOp8 (3FM1,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, AND)
+rOp16(3FM0,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, AND)
+rOpM (3FSlow,   NAMED(AbsoluteLongIndexedXSlow),         WRAP_NONE, AND)
 
-rOp8 (23M1,     PRE(StackRelative),                    WRAP_NONE, AND)
-rOp16(23M0,     PRE(StackRelative),                    WRAP_NONE, AND)
-rOpM (23Slow,   PRE(StackRelativeSlow),                WRAP_NONE, AND)
+rOp8 (23M1,     NAMED(StackRelative),                    WRAP_NONE, AND)
+rOp16(23M0,     NAMED(StackRelative),                    WRAP_NONE, AND)
+rOpM (23Slow,   NAMED(StackRelativeSlow),                WRAP_NONE, AND)
 
-rOp8 (33M1,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, AND)
-rOp16(33M0,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, AND)
-rOpM (33Slow,   PRE(StackRelativeIndirectIndexedSlow), WRAP_NONE, AND)
+rOp8 (33M1,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, AND)
+rOp16(33M0,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, AND)
+rOpM (33Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, AND)
 
 /* ASL */
-static void PRE(Op0AM1)()
+static void NAMED(Op0AM1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Carry = (bool) (NAME.Registers.AL & 0x80);
 	NAME.Registers.AL <<= 1;
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op0AM0)()
+static void NAMED(Op0AM0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Carry = (bool) (NAME.Registers.AH & 0x80);
 	NAME.Registers.A.W <<= 1;
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op0ASlow)()
+static void NAMED(Op0ASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
 		NAME.Carry = (bool) (NAME.Registers.AL & 0x80);
 		NAME.Registers.AL <<= 1;
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
 		NAME.Carry = (bool) (NAME.Registers.AH & 0x80);
 		NAME.Registers.A.W <<= 1;
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-mOp8 (06M1,     PRE(Direct),                           WRAP_BANK, ASL)
-mOp16(06M0,     PRE(Direct),                           WRAP_BANK, ASL)
-mOpM (06Slow,   PRE(DirectSlow),                       WRAP_BANK, ASL)
+mOp8 (06M1,     NAMED(Direct),                           WRAP_BANK, ASL)
+mOp16(06M0,     NAMED(Direct),                           WRAP_BANK, ASL)
+mOpM (06Slow,   NAMED(DirectSlow),                       WRAP_BANK, ASL)
 
-mOpE1(16,       PRE(DirectIndexedXE1),                 WRAP_BANK, ASL)
-mOp8 (16E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, ASL)
-mOp16(16E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, ASL)
-mOpM (16Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, ASL)
+mOpE1(16,       NAMED(DirectIndexedXE1),                 WRAP_BANK, ASL)
+mOp8 (16E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ASL)
+mOp16(16E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ASL)
+mOpM (16Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, ASL)
 
-mOp8 (0EM1,     PRE(Absolute),                         WRAP_NONE, ASL)
-mOp16(0EM0,     PRE(Absolute),                         WRAP_NONE, ASL)
-mOpM (0ESlow,   PRE(AbsoluteSlow),                     WRAP_NONE, ASL)
+mOp8 (0EM1,     NAMED(Absolute),                         WRAP_NONE, ASL)
+mOp16(0EM0,     NAMED(Absolute),                         WRAP_NONE, ASL)
+mOpM (0ESlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, ASL)
 
-mOp8 (1EM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ASL)
-mOp16(1EM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ASL)
-mOp8 (1EM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ASL)
-mOp16(1EM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ASL)
-mOpM (1ESlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, ASL)
+mOp8 (1EM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ASL)
+mOp16(1EM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ASL)
+mOp8 (1EM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ASL)
+mOp16(1EM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ASL)
+mOpM (1ESlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, ASL)
 
 /* BIT */
-static void PRE(Op89M1)()
+static void NAMED(Op89M1)()
 {
-	NAME.Zero = (bool) (NAME.Registers.AL & PRE(Immediate8)(READ));
+	NAME.Zero = (bool) (NAME.Registers.AL & NAMED(Immediate8)(READ));
 }
 
-static void PRE(Op89M0)()
+static void NAMED(Op89M0)()
 {
-	NAME.Zero = (bool) (NAME.Registers.A.W & PRE(Immediate16)(READ));
+	NAME.Zero = (bool) (NAME.Registers.A.W & NAMED(Immediate16)(READ));
 }
 
-static void PRE(Op89Slow)()
+static void NAMED(Op89Slow)()
 {
-	if (PRE(CheckMemory)())
-		NAME.Zero = (bool) (NAME.Registers.AL & PRE(Immediate8Slow)(READ));
+	if (NAMED(CheckMemory)())
+		NAME.Zero = (bool) (NAME.Registers.AL & NAMED(Immediate8Slow)(READ));
 	else
-		NAME.Zero = (bool) (NAME.Registers.A.W & PRE(Immediate16Slow)(READ));
+		NAME.Zero = (bool) (NAME.Registers.A.W & NAMED(Immediate16Slow)(READ));
 }
 
-rOp8 (24M1,     PRE(Direct),                           WRAP_BANK, BIT)
-rOp16(24M0,     PRE(Direct),                           WRAP_BANK, BIT)
-rOpM (24Slow,   PRE(DirectSlow),                       WRAP_BANK, BIT)
+rOp8 (24M1,     NAMED(Direct),                           WRAP_BANK, BIT)
+rOp16(24M0,     NAMED(Direct),                           WRAP_BANK, BIT)
+rOpM (24Slow,   NAMED(DirectSlow),                       WRAP_BANK, BIT)
 
-rOpE1(34,       PRE(DirectIndexedXE1),                 WRAP_BANK, BIT)
-rOp8 (34E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, BIT)
-rOp16(34E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, BIT)
-rOpM (34Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, BIT)
+rOpE1(34,       NAMED(DirectIndexedXE1),                 WRAP_BANK, BIT)
+rOp8 (34E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, BIT)
+rOp16(34E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, BIT)
+rOpM (34Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, BIT)
 
-rOp8 (2CM1,     PRE(Absolute),                         WRAP_NONE, BIT)
-rOp16(2CM0,     PRE(Absolute),                         WRAP_NONE, BIT)
-rOpM (2CSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, BIT)
+rOp8 (2CM1,     NAMED(Absolute),                         WRAP_NONE, BIT)
+rOp16(2CM0,     NAMED(Absolute),                         WRAP_NONE, BIT)
+rOpM (2CSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, BIT)
 
-rOp8 (3CM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, BIT)
-rOp16(3CM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, BIT)
-rOp8 (3CM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, BIT)
-rOp16(3CM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, BIT)
-rOpM (3CSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, BIT)
+rOp8 (3CM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, BIT)
+rOp16(3CM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, BIT)
+rOp8 (3CM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, BIT)
+rOp16(3CM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, BIT)
+rOpM (3CSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, BIT)
 
 /* CMP */
-static void PRE(OpC9M1)()
+static void NAMED(OpC9M1)()
 {
-	int16_t Int16 = (int16_t) NAME.Registers.AL - (int16_t) PRE(Immediate8)(READ);
+	int16_t Int16 = (int16_t) NAME.Registers.AL - (int16_t) NAMED(Immediate8)(READ);
 	NAME.Carry = (Int16 >= 0);
-	PRE(SetZN8)((uint8_t) Int16);
+	NAMED(SetZN8)((uint8_t) Int16);
 }
 
-static void PRE(OpC9M0)()
+static void NAMED(OpC9M0)()
 {
-	int32_t Int32 = (int32_t) NAME.Registers.A.W - (int32_t) PRE(Immediate16)(READ);
+	int32_t Int32 = (int32_t) NAME.Registers.A.W - (int32_t) NAMED(Immediate16)(READ);
 	NAME.Carry = (Int32 >= 0);
-	PRE(SetZN16)((uint16_t) Int32);
+	NAMED(SetZN16)((uint16_t) Int32);
 }
 
-static void PRE(OpC9Slow)()
+static void NAMED(OpC9Slow)()
 {
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
-		int16_t Int16 = (int16_t) NAME.Registers.AL - (int16_t) PRE(Immediate8Slow)(READ);
+		int16_t Int16 = (int16_t) NAME.Registers.AL - (int16_t) NAMED(Immediate8Slow)(READ);
 		NAME.Carry = (Int16 >= 0);
-		PRE(SetZN8)((uint8_t) Int16);
+		NAMED(SetZN8)((uint8_t) Int16);
 	}
 	else
 	{
-		int32_t Int32 = (int32_t) NAME.Registers.A.W - (int32_t) PRE(Immediate16Slow)(READ);
+		int32_t Int32 = (int32_t) NAME.Registers.A.W - (int32_t) NAMED(Immediate16Slow)(READ);
 		NAME.Carry = (Int32 >= 0);
-		PRE(SetZN16)((uint16_t) Int32);
+		NAMED(SetZN16)((uint16_t) Int32);
 	}
 }
 
-rOp8 (C5M1,     PRE(Direct),                           WRAP_BANK, CMP)
-rOp16(C5M0,     PRE(Direct),                           WRAP_BANK, CMP)
-rOpM (C5Slow,   PRE(DirectSlow),                       WRAP_BANK, CMP)
+rOp8 (C5M1,     NAMED(Direct),                           WRAP_BANK, CMP)
+rOp16(C5M0,     NAMED(Direct),                           WRAP_BANK, CMP)
+rOpM (C5Slow,   NAMED(DirectSlow),                       WRAP_BANK, CMP)
 
-rOpE1(D5,       PRE(DirectIndexedXE1),                 WRAP_BANK, CMP)
-rOp8 (D5E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, CMP)
-rOp16(D5E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, CMP)
-rOpM (D5Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, CMP)
+rOpE1(D5,       NAMED(DirectIndexedXE1),                 WRAP_BANK, CMP)
+rOp8 (D5E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, CMP)
+rOp16(D5E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, CMP)
+rOpM (D5Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, CMP)
 
-rOpE1(D2,       PRE(DirectIndirectE1),                 WRAP_NONE, CMP)
-rOp8 (D2E0M1,   PRE(DirectIndirectE0),                 WRAP_NONE, CMP)
-rOp16(D2E0M0,   PRE(DirectIndirectE0),                 WRAP_NONE, CMP)
-rOpM (D2Slow,   PRE(DirectIndirectSlow),               WRAP_NONE, CMP)
+rOpE1(D2,       NAMED(DirectIndirectE1),                 WRAP_NONE, CMP)
+rOp8 (D2E0M1,   NAMED(DirectIndirectE0),                 WRAP_NONE, CMP)
+rOp16(D2E0M0,   NAMED(DirectIndirectE0),                 WRAP_NONE, CMP)
+rOpM (D2Slow,   NAMED(DirectIndirectSlow),               WRAP_NONE, CMP)
 
-rOpE1(C1,       PRE(DirectIndexedIndirectE1),          WRAP_NONE, CMP)
-rOp8 (C1E0M1,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, CMP)
-rOp16(C1E0M0,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, CMP)
-rOpM (C1Slow,   PRE(DirectIndexedIndirectSlow),        WRAP_NONE, CMP)
+rOpE1(C1,       NAMED(DirectIndexedIndirectE1),          WRAP_NONE, CMP)
+rOp8 (C1E0M1,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, CMP)
+rOp16(C1E0M0,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, CMP)
+rOpM (C1Slow,   NAMED(DirectIndexedIndirectSlow),        WRAP_NONE, CMP)
 
-rOpE1(D1,       PRE(DirectIndirectIndexedE1),          WRAP_NONE, CMP)
-rOp8 (D1E0M1X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, CMP)
-rOp16(D1E0M0X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, CMP)
-rOp8 (D1E0M1X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, CMP)
-rOp16(D1E0M0X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, CMP)
-rOpM (D1Slow,   PRE(DirectIndirectIndexedSlow),        WRAP_NONE, CMP)
+rOpE1(D1,       NAMED(DirectIndirectIndexedE1),          WRAP_NONE, CMP)
+rOp8 (D1E0M1X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, CMP)
+rOp16(D1E0M0X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, CMP)
+rOp8 (D1E0M1X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, CMP)
+rOp16(D1E0M0X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, CMP)
+rOpM (D1Slow,   NAMED(DirectIndirectIndexedSlow),        WRAP_NONE, CMP)
 
-rOp8 (C7M1,     PRE(DirectIndirectLong),               WRAP_NONE, CMP)
-rOp16(C7M0,     PRE(DirectIndirectLong),               WRAP_NONE, CMP)
-rOpM (C7Slow,   PRE(DirectIndirectLongSlow),           WRAP_NONE, CMP)
+rOp8 (C7M1,     NAMED(DirectIndirectLong),               WRAP_NONE, CMP)
+rOp16(C7M0,     NAMED(DirectIndirectLong),               WRAP_NONE, CMP)
+rOpM (C7Slow,   NAMED(DirectIndirectLongSlow),           WRAP_NONE, CMP)
 
-rOp8 (D7M1,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, CMP)
-rOp16(D7M0,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, CMP)
-rOpM (D7Slow,   PRE(DirectIndirectIndexedLongSlow),    WRAP_NONE, CMP)
+rOp8 (D7M1,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, CMP)
+rOp16(D7M0,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, CMP)
+rOpM (D7Slow,   NAMED(DirectIndirectIndexedLongSlow),    WRAP_NONE, CMP)
 
-rOp8 (CDM1,     PRE(Absolute),                         WRAP_NONE, CMP)
-rOp16(CDM0,     PRE(Absolute),                         WRAP_NONE, CMP)
-rOpM (CDSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, CMP)
+rOp8 (CDM1,     NAMED(Absolute),                         WRAP_NONE, CMP)
+rOp16(CDM0,     NAMED(Absolute),                         WRAP_NONE, CMP)
+rOpM (CDSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, CMP)
 
-rOp8 (DDM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, CMP)
-rOp16(DDM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, CMP)
-rOp8 (DDM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, CMP)
-rOp16(DDM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, CMP)
-rOpM (DDSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, CMP)
+rOp8 (DDM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, CMP)
+rOp16(DDM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, CMP)
+rOp8 (DDM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, CMP)
+rOp16(DDM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, CMP)
+rOpM (DDSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, CMP)
 
-rOp8 (D9M1X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, CMP)
-rOp16(D9M0X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, CMP)
-rOp8 (D9M1X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, CMP)
-rOp16(D9M0X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, CMP)
-rOpM (D9Slow,   PRE(AbsoluteIndexedYSlow),             WRAP_NONE, CMP)
+rOp8 (D9M1X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, CMP)
+rOp16(D9M0X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, CMP)
+rOp8 (D9M1X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, CMP)
+rOp16(D9M0X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, CMP)
+rOpM (D9Slow,   NAMED(AbsoluteIndexedYSlow),             WRAP_NONE, CMP)
 
-rOp8 (CFM1,     PRE(AbsoluteLong),                     WRAP_NONE, CMP)
-rOp16(CFM0,     PRE(AbsoluteLong),                     WRAP_NONE, CMP)
-rOpM (CFSlow,   PRE(AbsoluteLongSlow),                 WRAP_NONE, CMP)
+rOp8 (CFM1,     NAMED(AbsoluteLong),                     WRAP_NONE, CMP)
+rOp16(CFM0,     NAMED(AbsoluteLong),                     WRAP_NONE, CMP)
+rOpM (CFSlow,   NAMED(AbsoluteLongSlow),                 WRAP_NONE, CMP)
 
-rOp8 (DFM1,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, CMP)
-rOp16(DFM0,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, CMP)
-rOpM (DFSlow,   PRE(AbsoluteLongIndexedXSlow),         WRAP_NONE, CMP)
+rOp8 (DFM1,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, CMP)
+rOp16(DFM0,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, CMP)
+rOpM (DFSlow,   NAMED(AbsoluteLongIndexedXSlow),         WRAP_NONE, CMP)
 
-rOp8 (C3M1,     PRE(StackRelative),                    WRAP_NONE, CMP)
-rOp16(C3M0,     PRE(StackRelative),                    WRAP_NONE, CMP)
-rOpM (C3Slow,   PRE(StackRelativeSlow),                WRAP_NONE, CMP)
+rOp8 (C3M1,     NAMED(StackRelative),                    WRAP_NONE, CMP)
+rOp16(C3M0,     NAMED(StackRelative),                    WRAP_NONE, CMP)
+rOpM (C3Slow,   NAMED(StackRelativeSlow),                WRAP_NONE, CMP)
 
-rOp8 (D3M1,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, CMP)
-rOp16(D3M0,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, CMP)
-rOpM (D3Slow,   PRE(StackRelativeIndirectIndexedSlow), WRAP_NONE, CMP)
+rOp8 (D3M1,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, CMP)
+rOp16(D3M0,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, CMP)
+rOpM (D3Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, CMP)
 
 /* CPX */
-static void PRE(OpE0X1)()
+static void NAMED(OpE0X1)()
 {
-	int16_t Int16 = (int16_t) NAME.Registers.XL - (int16_t) PRE(Immediate8)(READ);
+	int16_t Int16 = (int16_t) NAME.Registers.XL - (int16_t) NAMED(Immediate8)(READ);
 	NAME.Carry = (Int16 >= 0);
-	PRE(SetZN8)((uint8_t) Int16);
+	NAMED(SetZN8)((uint8_t) Int16);
 }
 
-static void PRE(OpE0X0)()
+static void NAMED(OpE0X0)()
 {
-	int32_t Int32 = (int32_t) NAME.Registers.X.W - (int32_t) PRE(Immediate16)(READ);
+	int32_t Int32 = (int32_t) NAME.Registers.X.W - (int32_t) NAMED(Immediate16)(READ);
 	NAME.Carry = (Int32 >= 0);
-	PRE(SetZN16)((uint16_t) Int32);
+	NAMED(SetZN16)((uint16_t) Int32);
 }
 
-static void PRE(OpE0Slow)()
+static void NAMED(OpE0Slow)()
 {
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
-		int16_t Int16 = (int16_t) NAME.Registers.XL - (int16_t) PRE(Immediate8Slow)(READ);
+		int16_t Int16 = (int16_t) NAME.Registers.XL - (int16_t) NAMED(Immediate8Slow)(READ);
 		NAME.Carry = (Int16 >= 0);
-		PRE(SetZN8)((uint8_t) Int16);
+		NAMED(SetZN8)((uint8_t) Int16);
 	}
 	else
 	{
-		int32_t Int32 = (int32_t) NAME.Registers.X.W - (int32_t) PRE(Immediate16Slow)(READ);
+		int32_t Int32 = (int32_t) NAME.Registers.X.W - (int32_t) NAMED(Immediate16Slow)(READ);
 		NAME.Carry = (Int32 >= 0);
-		PRE(SetZN16)((uint16_t) Int32);
+		NAMED(SetZN16)((uint16_t) Int32);
 	}
 }
 
-rOp8 (E4X1,     PRE(Direct),                           WRAP_BANK, CPX)
-rOp16(E4X0,     PRE(Direct),                           WRAP_BANK, CPX)
-rOpX (E4Slow,   PRE(DirectSlow),                       WRAP_BANK, CPX)
+rOp8 (E4X1,     NAMED(Direct),                           WRAP_BANK, CPX)
+rOp16(E4X0,     NAMED(Direct),                           WRAP_BANK, CPX)
+rOpX (E4Slow,   NAMED(DirectSlow),                       WRAP_BANK, CPX)
 
-rOp8 (ECX1,     PRE(Absolute),                         WRAP_NONE, CPX)
-rOp16(ECX0,     PRE(Absolute),                         WRAP_NONE, CPX)
-rOpX (ECSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, CPX)
+rOp8 (ECX1,     NAMED(Absolute),                         WRAP_NONE, CPX)
+rOp16(ECX0,     NAMED(Absolute),                         WRAP_NONE, CPX)
+rOpX (ECSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, CPX)
 
 /* CPY */
-static void PRE(OpC0X1)()
+static void NAMED(OpC0X1)()
 {
-	int16_t Int16 = (int16_t) NAME.Registers.YL - (int16_t) PRE(Immediate8)(READ);
+	int16_t Int16 = (int16_t) NAME.Registers.YL - (int16_t) NAMED(Immediate8)(READ);
 	NAME.Carry = (Int16 >= 0);
-	PRE(SetZN8)((uint8_t) Int16);
+	NAMED(SetZN8)((uint8_t) Int16);
 }
 
-static void PRE(OpC0X0)()
+static void NAMED(OpC0X0)()
 {
-	int32_t Int32 = (int32_t) NAME.Registers.Y.W - (int32_t) PRE(Immediate16)(READ);
+	int32_t Int32 = (int32_t) NAME.Registers.Y.W - (int32_t) NAMED(Immediate16)(READ);
 	NAME.Carry = (Int32 >= 0);
-	PRE(SetZN16)((uint16_t) Int32);
+	NAMED(SetZN16)((uint16_t) Int32);
 }
 
-static void PRE(OpC0Slow)()
+static void NAMED(OpC0Slow)()
 {
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
-		int16_t Int16 = (int16_t) NAME.Registers.YL - (int16_t) PRE(Immediate8Slow)(READ);
+		int16_t Int16 = (int16_t) NAME.Registers.YL - (int16_t) NAMED(Immediate8Slow)(READ);
 		NAME.Carry = (Int16 >= 0);
-		PRE(SetZN8)((uint8_t) Int16);
+		NAMED(SetZN8)((uint8_t) Int16);
 	}
 	else
 	{
-		int32_t Int32 = (int32_t) NAME.Registers.Y.W - (int32_t) PRE(Immediate16Slow)(READ);
+		int32_t Int32 = (int32_t) NAME.Registers.Y.W - (int32_t) NAMED(Immediate16Slow)(READ);
 		NAME.Carry = (Int32 >= 0);
-		PRE(SetZN16)((uint16_t) Int32);
+		NAMED(SetZN16)((uint16_t) Int32);
 	}
 }
 
-rOp8 (C4X1,     PRE(Direct),                           WRAP_BANK, CPY)
-rOp16(C4X0,     PRE(Direct),                           WRAP_BANK, CPY)
-rOpX (C4Slow,   PRE(DirectSlow),                       WRAP_BANK, CPY)
+rOp8 (C4X1,     NAMED(Direct),                           WRAP_BANK, CPY)
+rOp16(C4X0,     NAMED(Direct),                           WRAP_BANK, CPY)
+rOpX (C4Slow,   NAMED(DirectSlow),                       WRAP_BANK, CPY)
 
-rOp8 (CCX1,     PRE(Absolute),                         WRAP_NONE, CPY)
-rOp16(CCX0,     PRE(Absolute),                         WRAP_NONE, CPY)
-rOpX (CCSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, CPY)
+rOp8 (CCX1,     NAMED(Absolute),                         WRAP_NONE, CPY)
+rOp16(CCX0,     NAMED(Absolute),                         WRAP_NONE, CPY)
+rOpX (CCSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, CPY)
 
 /* DEC */
-static void PRE(Op3AM1)()
+static void NAMED(Op3AM1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.AL--;
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op3AM0)()
+static void NAMED(Op3AM0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.A.W--;
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op3ASlow)()
+static void NAMED(Op3ASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
 		NAME.Registers.AL--;
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
 		NAME.Registers.A.W--;
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-mOp8 (C6M1,     PRE(Direct),                           WRAP_BANK, DEC)
-mOp16(C6M0,     PRE(Direct),                           WRAP_BANK, DEC)
-mOpM (C6Slow,   PRE(DirectSlow),                       WRAP_BANK, DEC)
+mOp8 (C6M1,     NAMED(Direct),                           WRAP_BANK, DEC)
+mOp16(C6M0,     NAMED(Direct),                           WRAP_BANK, DEC)
+mOpM (C6Slow,   NAMED(DirectSlow),                       WRAP_BANK, DEC)
 
-mOpE1(D6,       PRE(DirectIndexedXE1),                 WRAP_BANK, DEC)
-mOp8 (D6E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, DEC)
-mOp16(D6E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, DEC)
-mOpM (D6Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, DEC)
+mOpE1(D6,       NAMED(DirectIndexedXE1),                 WRAP_BANK, DEC)
+mOp8 (D6E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, DEC)
+mOp16(D6E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, DEC)
+mOpM (D6Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, DEC)
 
-mOp8 (CEM1,     PRE(Absolute),                         WRAP_NONE, DEC)
-mOp16(CEM0,     PRE(Absolute),                         WRAP_NONE, DEC)
-mOpM (CESlow,   PRE(AbsoluteSlow),                     WRAP_NONE, DEC)
+mOp8 (CEM1,     NAMED(Absolute),                         WRAP_NONE, DEC)
+mOp16(CEM0,     NAMED(Absolute),                         WRAP_NONE, DEC)
+mOpM (CESlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, DEC)
 
-mOp8 (DEM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, DEC)
-mOp16(DEM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, DEC)
-mOp8 (DEM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, DEC)
-mOp16(DEM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, DEC)
-mOpM (DESlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, DEC)
+mOp8 (DEM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, DEC)
+mOp16(DEM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, DEC)
+mOp8 (DEM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, DEC)
+mOp16(DEM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, DEC)
+mOpM (DESlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, DEC)
 
 /* EOR */
-static void PRE(Op49M1)()
+static void NAMED(Op49M1)()
 {
-	NAME.Registers.AL ^= PRE(Immediate8)(READ);
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAME.Registers.AL ^= NAMED(Immediate8)(READ);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op49M0)()
+static void NAMED(Op49M0)()
 {
-	NAME.Registers.A.W ^= PRE(Immediate16)(READ);
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAME.Registers.A.W ^= NAMED(Immediate16)(READ);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op49Slow)()
+static void NAMED(Op49Slow)()
 {
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
-		NAME.Registers.AL ^= PRE(Immediate8Slow)(READ);
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAME.Registers.AL ^= NAMED(Immediate8Slow)(READ);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
-		NAME.Registers.A.W ^= PRE(Immediate16Slow)(READ);
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAME.Registers.A.W ^= NAMED(Immediate16Slow)(READ);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-rOp8 (45M1,     PRE(Direct),                           WRAP_BANK, EOR)
-rOp16(45M0,     PRE(Direct),                           WRAP_BANK, EOR)
-rOpM (45Slow,   PRE(DirectSlow),                       WRAP_BANK, EOR)
+rOp8 (45M1,     NAMED(Direct),                           WRAP_BANK, EOR)
+rOp16(45M0,     NAMED(Direct),                           WRAP_BANK, EOR)
+rOpM (45Slow,   NAMED(DirectSlow),                       WRAP_BANK, EOR)
 
-rOpE1(55,       PRE(DirectIndexedXE1),                 WRAP_BANK, EOR)
-rOp8 (55E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, EOR)
-rOp16(55E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, EOR)
-rOpM (55Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, EOR)
+rOpE1(55,       NAMED(DirectIndexedXE1),                 WRAP_BANK, EOR)
+rOp8 (55E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, EOR)
+rOp16(55E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, EOR)
+rOpM (55Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, EOR)
 
-rOpE1(52,       PRE(DirectIndirectE1),                 WRAP_NONE, EOR)
-rOp8 (52E0M1,   PRE(DirectIndirectE0),                 WRAP_NONE, EOR)
-rOp16(52E0M0,   PRE(DirectIndirectE0),                 WRAP_NONE, EOR)
-rOpM (52Slow,   PRE(DirectIndirectSlow),               WRAP_NONE, EOR)
+rOpE1(52,       NAMED(DirectIndirectE1),                 WRAP_NONE, EOR)
+rOp8 (52E0M1,   NAMED(DirectIndirectE0),                 WRAP_NONE, EOR)
+rOp16(52E0M0,   NAMED(DirectIndirectE0),                 WRAP_NONE, EOR)
+rOpM (52Slow,   NAMED(DirectIndirectSlow),               WRAP_NONE, EOR)
 
-rOpE1(41,       PRE(DirectIndexedIndirectE1),          WRAP_NONE, EOR)
-rOp8 (41E0M1,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, EOR)
-rOp16(41E0M0,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, EOR)
-rOpM (41Slow,   PRE(DirectIndexedIndirectSlow),        WRAP_NONE, EOR)
+rOpE1(41,       NAMED(DirectIndexedIndirectE1),          WRAP_NONE, EOR)
+rOp8 (41E0M1,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, EOR)
+rOp16(41E0M0,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, EOR)
+rOpM (41Slow,   NAMED(DirectIndexedIndirectSlow),        WRAP_NONE, EOR)
 
-rOpE1(51,       PRE(DirectIndirectIndexedE1),          WRAP_NONE, EOR)
-rOp8 (51E0M1X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, EOR)
-rOp16(51E0M0X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, EOR)
-rOp8 (51E0M1X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, EOR)
-rOp16(51E0M0X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, EOR)
-rOpM (51Slow,   PRE(DirectIndirectIndexedSlow),        WRAP_NONE, EOR)
+rOpE1(51,       NAMED(DirectIndirectIndexedE1),          WRAP_NONE, EOR)
+rOp8 (51E0M1X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, EOR)
+rOp16(51E0M0X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, EOR)
+rOp8 (51E0M1X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, EOR)
+rOp16(51E0M0X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, EOR)
+rOpM (51Slow,   NAMED(DirectIndirectIndexedSlow),        WRAP_NONE, EOR)
 
-rOp8 (47M1,     PRE(DirectIndirectLong),               WRAP_NONE, EOR)
-rOp16(47M0,     PRE(DirectIndirectLong),               WRAP_NONE, EOR)
-rOpM (47Slow,   PRE(DirectIndirectLongSlow),           WRAP_NONE, EOR)
+rOp8 (47M1,     NAMED(DirectIndirectLong),               WRAP_NONE, EOR)
+rOp16(47M0,     NAMED(DirectIndirectLong),               WRAP_NONE, EOR)
+rOpM (47Slow,   NAMED(DirectIndirectLongSlow),           WRAP_NONE, EOR)
 
-rOp8 (57M1,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, EOR)
-rOp16(57M0,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, EOR)
-rOpM (57Slow,   PRE(DirectIndirectIndexedLongSlow),    WRAP_NONE, EOR)
+rOp8 (57M1,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, EOR)
+rOp16(57M0,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, EOR)
+rOpM (57Slow,   NAMED(DirectIndirectIndexedLongSlow),    WRAP_NONE, EOR)
 
-rOp8 (4DM1,     PRE(Absolute),                         WRAP_NONE, EOR)
-rOp16(4DM0,     PRE(Absolute),                         WRAP_NONE, EOR)
-rOpM (4DSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, EOR)
+rOp8 (4DM1,     NAMED(Absolute),                         WRAP_NONE, EOR)
+rOp16(4DM0,     NAMED(Absolute),                         WRAP_NONE, EOR)
+rOpM (4DSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, EOR)
 
-rOp8 (5DM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, EOR)
-rOp16(5DM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, EOR)
-rOp8 (5DM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, EOR)
-rOp16(5DM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, EOR)
-rOpM (5DSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, EOR)
+rOp8 (5DM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, EOR)
+rOp16(5DM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, EOR)
+rOp8 (5DM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, EOR)
+rOp16(5DM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, EOR)
+rOpM (5DSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, EOR)
 
-rOp8 (59M1X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, EOR)
-rOp16(59M0X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, EOR)
-rOp8 (59M1X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, EOR)
-rOp16(59M0X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, EOR)
-rOpM (59Slow,   PRE(AbsoluteIndexedYSlow),             WRAP_NONE, EOR)
+rOp8 (59M1X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, EOR)
+rOp16(59M0X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, EOR)
+rOp8 (59M1X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, EOR)
+rOp16(59M0X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, EOR)
+rOpM (59Slow,   NAMED(AbsoluteIndexedYSlow),             WRAP_NONE, EOR)
 
-rOp8 (4FM1,     PRE(AbsoluteLong),                     WRAP_NONE, EOR)
-rOp16(4FM0,     PRE(AbsoluteLong),                     WRAP_NONE, EOR)
-rOpM (4FSlow,   PRE(AbsoluteLongSlow),                 WRAP_NONE, EOR)
+rOp8 (4FM1,     NAMED(AbsoluteLong),                     WRAP_NONE, EOR)
+rOp16(4FM0,     NAMED(AbsoluteLong),                     WRAP_NONE, EOR)
+rOpM (4FSlow,   NAMED(AbsoluteLongSlow),                 WRAP_NONE, EOR)
 
-rOp8 (5FM1,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, EOR)
-rOp16(5FM0,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, EOR)
-rOpM (5FSlow,   PRE(AbsoluteLongIndexedXSlow),         WRAP_NONE, EOR)
+rOp8 (5FM1,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, EOR)
+rOp16(5FM0,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, EOR)
+rOpM (5FSlow,   NAMED(AbsoluteLongIndexedXSlow),         WRAP_NONE, EOR)
 
-rOp8 (43M1,     PRE(StackRelative),                    WRAP_NONE, EOR)
-rOp16(43M0,     PRE(StackRelative),                    WRAP_NONE, EOR)
-rOpM (43Slow,   PRE(StackRelativeSlow),                WRAP_NONE, EOR)
+rOp8 (43M1,     NAMED(StackRelative),                    WRAP_NONE, EOR)
+rOp16(43M0,     NAMED(StackRelative),                    WRAP_NONE, EOR)
+rOpM (43Slow,   NAMED(StackRelativeSlow),                WRAP_NONE, EOR)
 
-rOp8 (53M1,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, EOR)
-rOp16(53M0,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, EOR)
-rOpM (53Slow,   PRE(StackRelativeIndirectIndexedSlow), WRAP_NONE, EOR)
+rOp8 (53M1,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, EOR)
+rOp16(53M0,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, EOR)
+rOpM (53Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, EOR)
 
 /* INC */
-static void PRE(Op1AM1)()
+static void NAMED(Op1AM1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.AL++;
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op1AM0)()
+static void NAMED(Op1AM0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.A.W++;
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op1ASlow)()
+static void NAMED(Op1ASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
 		NAME.Registers.AL++;
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
 		NAME.Registers.A.W++;
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-mOp8 (E6M1,     PRE(Direct),                           WRAP_BANK, INC)
-mOp16(E6M0,     PRE(Direct),                           WRAP_BANK, INC)
-mOpM (E6Slow,   PRE(DirectSlow),                       WRAP_BANK, INC)
+mOp8 (E6M1,     NAMED(Direct),                           WRAP_BANK, INC)
+mOp16(E6M0,     NAMED(Direct),                           WRAP_BANK, INC)
+mOpM (E6Slow,   NAMED(DirectSlow),                       WRAP_BANK, INC)
 
-mOpE1(F6,       PRE(DirectIndexedXE1),                 WRAP_BANK, INC)
-mOp8 (F6E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, INC)
-mOp16(F6E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, INC)
-mOpM (F6Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, INC)
+mOpE1(F6,       NAMED(DirectIndexedXE1),                 WRAP_BANK, INC)
+mOp8 (F6E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, INC)
+mOp16(F6E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, INC)
+mOpM (F6Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, INC)
 
-mOp8 (EEM1,     PRE(Absolute),                         WRAP_NONE, INC)
-mOp16(EEM0,     PRE(Absolute),                         WRAP_NONE, INC)
-mOpM (EESlow,   PRE(AbsoluteSlow),                     WRAP_NONE, INC)
+mOp8 (EEM1,     NAMED(Absolute),                         WRAP_NONE, INC)
+mOp16(EEM0,     NAMED(Absolute),                         WRAP_NONE, INC)
+mOpM (EESlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, INC)
 
-mOp8 (FEM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, INC)
-mOp16(FEM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, INC)
-mOp8 (FEM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, INC)
-mOp16(FEM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, INC)
-mOpM (FESlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, INC)
+mOp8 (FEM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, INC)
+mOp16(FEM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, INC)
+mOp8 (FEM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, INC)
+mOp16(FEM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, INC)
+mOpM (FESlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, INC)
 
 /* LDA */
-static void PRE(OpA9M1)()
+static void NAMED(OpA9M1)()
 {
-	NAME.Registers.AL = PRE(Immediate8)(READ);
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAME.Registers.AL = NAMED(Immediate8)(READ);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(OpA9M0)()
+static void NAMED(OpA9M0)()
 {
-	NAME.Registers.A.W = PRE(Immediate16)(READ);
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAME.Registers.A.W = NAMED(Immediate16)(READ);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(OpA9Slow)()
+static void NAMED(OpA9Slow)()
 {
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
-		NAME.Registers.AL = PRE(Immediate8Slow)(READ);
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAME.Registers.AL = NAMED(Immediate8Slow)(READ);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
-		NAME.Registers.A.W = PRE(Immediate16Slow)(READ);
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAME.Registers.A.W = NAMED(Immediate16Slow)(READ);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-rOp8 (A5M1,     PRE(Direct),                           WRAP_BANK, LDA)
-rOp16(A5M0,     PRE(Direct),                           WRAP_BANK, LDA)
-rOpM (A5Slow,   PRE(DirectSlow),                       WRAP_BANK, LDA)
+rOp8 (A5M1,     NAMED(Direct),                           WRAP_BANK, LDA)
+rOp16(A5M0,     NAMED(Direct),                           WRAP_BANK, LDA)
+rOpM (A5Slow,   NAMED(DirectSlow),                       WRAP_BANK, LDA)
 
-rOpE1(B5,       PRE(DirectIndexedXE1),                 WRAP_BANK, LDA)
-rOp8 (B5E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, LDA)
-rOp16(B5E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, LDA)
-rOpM (B5Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, LDA)
+rOpE1(B5,       NAMED(DirectIndexedXE1),                 WRAP_BANK, LDA)
+rOp8 (B5E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, LDA)
+rOp16(B5E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, LDA)
+rOpM (B5Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, LDA)
 
-rOpE1(B2,       PRE(DirectIndirectE1),                 WRAP_NONE, LDA)
-rOp8 (B2E0M1,   PRE(DirectIndirectE0),                 WRAP_NONE, LDA)
-rOp16(B2E0M0,   PRE(DirectIndirectE0),                 WRAP_NONE, LDA)
-rOpM (B2Slow,   PRE(DirectIndirectSlow),               WRAP_NONE, LDA)
+rOpE1(B2,       NAMED(DirectIndirectE1),                 WRAP_NONE, LDA)
+rOp8 (B2E0M1,   NAMED(DirectIndirectE0),                 WRAP_NONE, LDA)
+rOp16(B2E0M0,   NAMED(DirectIndirectE0),                 WRAP_NONE, LDA)
+rOpM (B2Slow,   NAMED(DirectIndirectSlow),               WRAP_NONE, LDA)
 
-rOpE1(A1,       PRE(DirectIndexedIndirectE1),          WRAP_NONE, LDA)
-rOp8 (A1E0M1,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, LDA)
-rOp16(A1E0M0,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, LDA)
-rOpM (A1Slow,   PRE(DirectIndexedIndirectSlow),        WRAP_NONE, LDA)
+rOpE1(A1,       NAMED(DirectIndexedIndirectE1),          WRAP_NONE, LDA)
+rOp8 (A1E0M1,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, LDA)
+rOp16(A1E0M0,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, LDA)
+rOpM (A1Slow,   NAMED(DirectIndexedIndirectSlow),        WRAP_NONE, LDA)
 
-rOpE1(B1,       PRE(DirectIndirectIndexedE1),          WRAP_NONE, LDA)
-rOp8 (B1E0M1X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, LDA)
-rOp16(B1E0M0X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, LDA)
-rOp8 (B1E0M1X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, LDA)
-rOp16(B1E0M0X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, LDA)
-rOpM (B1Slow,   PRE(DirectIndirectIndexedSlow),        WRAP_NONE, LDA)
+rOpE1(B1,       NAMED(DirectIndirectIndexedE1),          WRAP_NONE, LDA)
+rOp8 (B1E0M1X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, LDA)
+rOp16(B1E0M0X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, LDA)
+rOp8 (B1E0M1X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, LDA)
+rOp16(B1E0M0X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, LDA)
+rOpM (B1Slow,   NAMED(DirectIndirectIndexedSlow),        WRAP_NONE, LDA)
 
-rOp8 (A7M1,     PRE(DirectIndirectLong),               WRAP_NONE, LDA)
-rOp16(A7M0,     PRE(DirectIndirectLong),               WRAP_NONE, LDA)
-rOpM (A7Slow,   PRE(DirectIndirectLongSlow),           WRAP_NONE, LDA)
+rOp8 (A7M1,     NAMED(DirectIndirectLong),               WRAP_NONE, LDA)
+rOp16(A7M0,     NAMED(DirectIndirectLong),               WRAP_NONE, LDA)
+rOpM (A7Slow,   NAMED(DirectIndirectLongSlow),           WRAP_NONE, LDA)
 
-rOp8 (B7M1,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, LDA)
-rOp16(B7M0,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, LDA)
-rOpM (B7Slow,   PRE(DirectIndirectIndexedLongSlow),    WRAP_NONE, LDA)
+rOp8 (B7M1,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, LDA)
+rOp16(B7M0,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, LDA)
+rOpM (B7Slow,   NAMED(DirectIndirectIndexedLongSlow),    WRAP_NONE, LDA)
 
-rOp8 (ADM1,     PRE(Absolute),                         WRAP_NONE, LDA)
-rOp16(ADM0,     PRE(Absolute),                         WRAP_NONE, LDA)
-rOpM (ADSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, LDA)
+rOp8 (ADM1,     NAMED(Absolute),                         WRAP_NONE, LDA)
+rOp16(ADM0,     NAMED(Absolute),                         WRAP_NONE, LDA)
+rOpM (ADSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, LDA)
 
-rOp8 (BDM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, LDA)
-rOp16(BDM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, LDA)
-rOp8 (BDM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, LDA)
-rOp16(BDM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, LDA)
-rOpM (BDSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, LDA)
+rOp8 (BDM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, LDA)
+rOp16(BDM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, LDA)
+rOp8 (BDM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, LDA)
+rOp16(BDM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, LDA)
+rOpM (BDSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, LDA)
 
-rOp8 (B9M1X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, LDA)
-rOp16(B9M0X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, LDA)
-rOp8 (B9M1X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, LDA)
-rOp16(B9M0X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, LDA)
-rOpM (B9Slow,   PRE(AbsoluteIndexedYSlow),             WRAP_NONE, LDA)
+rOp8 (B9M1X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, LDA)
+rOp16(B9M0X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, LDA)
+rOp8 (B9M1X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, LDA)
+rOp16(B9M0X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, LDA)
+rOpM (B9Slow,   NAMED(AbsoluteIndexedYSlow),             WRAP_NONE, LDA)
 
-rOp8 (AFM1,     PRE(AbsoluteLong),                     WRAP_NONE, LDA)
-rOp16(AFM0,     PRE(AbsoluteLong),                     WRAP_NONE, LDA)
-rOpM (AFSlow,   PRE(AbsoluteLongSlow),                 WRAP_NONE, LDA)
+rOp8 (AFM1,     NAMED(AbsoluteLong),                     WRAP_NONE, LDA)
+rOp16(AFM0,     NAMED(AbsoluteLong),                     WRAP_NONE, LDA)
+rOpM (AFSlow,   NAMED(AbsoluteLongSlow),                 WRAP_NONE, LDA)
 
-rOp8 (BFM1,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, LDA)
-rOp16(BFM0,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, LDA)
-rOpM (BFSlow,   PRE(AbsoluteLongIndexedXSlow),         WRAP_NONE, LDA)
+rOp8 (BFM1,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, LDA)
+rOp16(BFM0,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, LDA)
+rOpM (BFSlow,   NAMED(AbsoluteLongIndexedXSlow),         WRAP_NONE, LDA)
 
-rOp8 (A3M1,     PRE(StackRelative),                    WRAP_NONE, LDA)
-rOp16(A3M0,     PRE(StackRelative),                    WRAP_NONE, LDA)
-rOpM (A3Slow,   PRE(StackRelativeSlow),                WRAP_NONE, LDA)
+rOp8 (A3M1,     NAMED(StackRelative),                    WRAP_NONE, LDA)
+rOp16(A3M0,     NAMED(StackRelative),                    WRAP_NONE, LDA)
+rOpM (A3Slow,   NAMED(StackRelativeSlow),                WRAP_NONE, LDA)
 
-rOp8 (B3M1,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, LDA)
-rOp16(B3M0,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, LDA)
-rOpM (B3Slow,   PRE(StackRelativeIndirectIndexedSlow), WRAP_NONE, LDA)
+rOp8 (B3M1,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, LDA)
+rOp16(B3M0,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, LDA)
+rOpM (B3Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, LDA)
 
 /* LDX */
-static void PRE(OpA2X1)()
+static void NAMED(OpA2X1)()
 {
-	NAME.Registers.XL = PRE(Immediate8)(READ);
-	PRE(SetZN8)(NAME.Registers.XL);
+	NAME.Registers.XL = NAMED(Immediate8)(READ);
+	NAMED(SetZN8)(NAME.Registers.XL);
 }
 
-static void PRE(OpA2X0)()
+static void NAMED(OpA2X0)()
 {
-	NAME.Registers.X.W = PRE(Immediate16)(READ);
-	PRE(SetZN16)(NAME.Registers.X.W);
+	NAME.Registers.X.W = NAMED(Immediate16)(READ);
+	NAMED(SetZN16)(NAME.Registers.X.W);
 }
 
-static void PRE(OpA2Slow)()
+static void NAMED(OpA2Slow)()
 {
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
-		NAME.Registers.XL = PRE(Immediate8Slow)(READ);
-		PRE(SetZN8)(NAME.Registers.XL);
+		NAME.Registers.XL = NAMED(Immediate8Slow)(READ);
+		NAMED(SetZN8)(NAME.Registers.XL);
 	}
 	else
 	{
-		NAME.Registers.X.W = PRE(Immediate16Slow)(READ);
-		PRE(SetZN16)(NAME.Registers.X.W);
+		NAME.Registers.X.W = NAMED(Immediate16Slow)(READ);
+		NAMED(SetZN16)(NAME.Registers.X.W);
 	}
 }
 
-rOp8 (A6X1,     PRE(Direct),                           WRAP_BANK, LDX)
-rOp16(A6X0,     PRE(Direct),                           WRAP_BANK, LDX)
-rOpX (A6Slow,   PRE(DirectSlow),                       WRAP_BANK, LDX)
+rOp8 (A6X1,     NAMED(Direct),                           WRAP_BANK, LDX)
+rOp16(A6X0,     NAMED(Direct),                           WRAP_BANK, LDX)
+rOpX (A6Slow,   NAMED(DirectSlow),                       WRAP_BANK, LDX)
 
-rOpE1(B6,       PRE(DirectIndexedYE1),                 WRAP_BANK, LDX)
-rOp8 (B6E0X1,   PRE(DirectIndexedYE0),                 WRAP_BANK, LDX)
-rOp16(B6E0X0,   PRE(DirectIndexedYE0),                 WRAP_BANK, LDX)
-rOpX (B6Slow,   PRE(DirectIndexedYSlow),               WRAP_BANK, LDX)
+rOpE1(B6,       NAMED(DirectIndexedYE1),                 WRAP_BANK, LDX)
+rOp8 (B6E0X1,   NAMED(DirectIndexedYE0),                 WRAP_BANK, LDX)
+rOp16(B6E0X0,   NAMED(DirectIndexedYE0),                 WRAP_BANK, LDX)
+rOpX (B6Slow,   NAMED(DirectIndexedYSlow),               WRAP_BANK, LDX)
 
-rOp8 (AEX1,     PRE(Absolute),                         WRAP_BANK, LDX)
-rOp16(AEX0,     PRE(Absolute),                         WRAP_BANK, LDX)
-rOpX (AESlow,   PRE(AbsoluteSlow),                     WRAP_BANK, LDX)
+rOp8 (AEX1,     NAMED(Absolute),                         WRAP_BANK, LDX)
+rOp16(AEX0,     NAMED(Absolute),                         WRAP_BANK, LDX)
+rOpX (AESlow,   NAMED(AbsoluteSlow),                     WRAP_BANK, LDX)
 
-rOp8 (BEX1,     PRE(AbsoluteIndexedYX1),               WRAP_BANK, LDX)
-rOp16(BEX0,     PRE(AbsoluteIndexedYX0),               WRAP_BANK, LDX)
-rOpX (BESlow,   PRE(AbsoluteIndexedYSlow),             WRAP_BANK, LDX)
+rOp8 (BEX1,     NAMED(AbsoluteIndexedYX1),               WRAP_BANK, LDX)
+rOp16(BEX0,     NAMED(AbsoluteIndexedYX0),               WRAP_BANK, LDX)
+rOpX (BESlow,   NAMED(AbsoluteIndexedYSlow),             WRAP_BANK, LDX)
 
 /* LDY */
-static void PRE(OpA0X1)()
+static void NAMED(OpA0X1)()
 {
-	NAME.Registers.YL = PRE(Immediate8)(READ);
-	PRE(SetZN8)(NAME.Registers.YL);
+	NAME.Registers.YL = NAMED(Immediate8)(READ);
+	NAMED(SetZN8)(NAME.Registers.YL);
 }
 
-static void PRE(OpA0X0)()
+static void NAMED(OpA0X0)()
 {
-	NAME.Registers.Y.W = PRE(Immediate16)(READ);
-	PRE(SetZN16)(NAME.Registers.Y.W);
+	NAME.Registers.Y.W = NAMED(Immediate16)(READ);
+	NAMED(SetZN16)(NAME.Registers.Y.W);
 }
 
-static void PRE(OpA0Slow)()
+static void NAMED(OpA0Slow)()
 {
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
-		NAME.Registers.YL = PRE(Immediate8Slow)(READ);
-		PRE(SetZN8)(NAME.Registers.YL);
+		NAME.Registers.YL = NAMED(Immediate8Slow)(READ);
+		NAMED(SetZN8)(NAME.Registers.YL);
 	}
 	else
 	{
-		NAME.Registers.Y.W = PRE(Immediate16Slow)(READ);
-		PRE(SetZN16)(NAME.Registers.Y.W);
+		NAME.Registers.Y.W = NAMED(Immediate16Slow)(READ);
+		NAMED(SetZN16)(NAME.Registers.Y.W);
 	}
 }
 
-rOp8 (A4X1,     PRE(Direct),                           WRAP_BANK, LDY)
-rOp16(A4X0,     PRE(Direct),                           WRAP_BANK, LDY)
-rOpX (A4Slow,   PRE(DirectSlow),                       WRAP_BANK, LDY)
+rOp8 (A4X1,     NAMED(Direct),                           WRAP_BANK, LDY)
+rOp16(A4X0,     NAMED(Direct),                           WRAP_BANK, LDY)
+rOpX (A4Slow,   NAMED(DirectSlow),                       WRAP_BANK, LDY)
 
-rOpE1(B4,       PRE(DirectIndexedXE1),                 WRAP_BANK, LDY)
-rOp8 (B4E0X1,   PRE(DirectIndexedXE0),                 WRAP_BANK, LDY)
-rOp16(B4E0X0,   PRE(DirectIndexedXE0),                 WRAP_BANK, LDY)
-rOpX (B4Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, LDY)
+rOpE1(B4,       NAMED(DirectIndexedXE1),                 WRAP_BANK, LDY)
+rOp8 (B4E0X1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, LDY)
+rOp16(B4E0X0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, LDY)
+rOpX (B4Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, LDY)
 
-rOp8 (ACX1,     PRE(Absolute),                         WRAP_BANK, LDY)
-rOp16(ACX0,     PRE(Absolute),                         WRAP_BANK, LDY)
-rOpX (ACSlow,   PRE(AbsoluteSlow),                     WRAP_BANK, LDY)
+rOp8 (ACX1,     NAMED(Absolute),                         WRAP_BANK, LDY)
+rOp16(ACX0,     NAMED(Absolute),                         WRAP_BANK, LDY)
+rOpX (ACSlow,   NAMED(AbsoluteSlow),                     WRAP_BANK, LDY)
 
-rOp8 (BCX1,     PRE(AbsoluteIndexedXX1),               WRAP_BANK, LDY)
-rOp16(BCX0,     PRE(AbsoluteIndexedXX0),               WRAP_BANK, LDY)
-rOpX (BCSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_BANK, LDY)
+rOp8 (BCX1,     NAMED(AbsoluteIndexedXX1),               WRAP_BANK, LDY)
+rOp16(BCX0,     NAMED(AbsoluteIndexedXX0),               WRAP_BANK, LDY)
+rOpX (BCSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_BANK, LDY)
 
 /* LSR */
-static void PRE(Op4AM1)()
+static void NAMED(Op4AM1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Carry = NAME.Registers.AL & 1;
 	NAME.Registers.AL >>= 1;
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op4AM0)()
+static void NAMED(Op4AM0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Carry = NAME.Registers.A.W & 1;
 	NAME.Registers.A.W >>= 1;
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op4ASlow)()
+static void NAMED(Op4ASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
 		NAME.Carry = NAME.Registers.AL & 1;
 		NAME.Registers.AL >>= 1;
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
 		NAME.Carry = NAME.Registers.A.W & 1;
 		NAME.Registers.A.W >>= 1;
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-mOp8 (46M1,     PRE(Direct),                           WRAP_BANK, LSR)
-mOp16(46M0,     PRE(Direct),                           WRAP_BANK, LSR)
-mOpM (46Slow,   PRE(DirectSlow),                       WRAP_BANK, LSR)
+mOp8 (46M1,     NAMED(Direct),                           WRAP_BANK, LSR)
+mOp16(46M0,     NAMED(Direct),                           WRAP_BANK, LSR)
+mOpM (46Slow,   NAMED(DirectSlow),                       WRAP_BANK, LSR)
 
-mOpE1(56,       PRE(DirectIndexedXE1),                 WRAP_BANK, LSR)
-mOp8 (56E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, LSR)
-mOp16(56E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, LSR)
-mOpM (56Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, LSR)
+mOpE1(56,       NAMED(DirectIndexedXE1),                 WRAP_BANK, LSR)
+mOp8 (56E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, LSR)
+mOp16(56E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, LSR)
+mOpM (56Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, LSR)
 
-mOp8 (4EM1,     PRE(Absolute),                         WRAP_NONE, LSR)
-mOp16(4EM0,     PRE(Absolute),                         WRAP_NONE, LSR)
-mOpM (4ESlow,   PRE(AbsoluteSlow),                     WRAP_NONE, LSR)
+mOp8 (4EM1,     NAMED(Absolute),                         WRAP_NONE, LSR)
+mOp16(4EM0,     NAMED(Absolute),                         WRAP_NONE, LSR)
+mOpM (4ESlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, LSR)
 
-mOp8 (5EM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, LSR)
-mOp16(5EM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, LSR)
-mOp8 (5EM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, LSR)
-mOp16(5EM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, LSR)
-mOpM (5ESlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, LSR)
+mOp8 (5EM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, LSR)
+mOp16(5EM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, LSR)
+mOp8 (5EM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, LSR)
+mOp16(5EM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, LSR)
+mOpM (5ESlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, LSR)
 
 /* ORA */
-static void PRE(Op09M1)()
+static void NAMED(Op09M1)()
 {
-	NAME.Registers.AL |= PRE(Immediate8)(READ);
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAME.Registers.AL |= NAMED(Immediate8)(READ);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op09M0)()
+static void NAMED(Op09M0)()
 {
-	NAME.Registers.A.W |= PRE(Immediate16)(READ);
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAME.Registers.A.W |= NAMED(Immediate16)(READ);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op09Slow)()
+static void NAMED(Op09Slow)()
 {
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
-		NAME.Registers.AL |= PRE(Immediate8Slow)(READ);
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAME.Registers.AL |= NAMED(Immediate8Slow)(READ);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
-		NAME.Registers.A.W |= PRE(Immediate16Slow)(READ);
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAME.Registers.A.W |= NAMED(Immediate16Slow)(READ);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-rOp8 (05M1,     PRE(Direct),                           WRAP_BANK, ORA)
-rOp16(05M0,     PRE(Direct),                           WRAP_BANK, ORA)
-rOpM (05Slow,   PRE(DirectSlow),                       WRAP_BANK, ORA)
+rOp8 (05M1,     NAMED(Direct),                           WRAP_BANK, ORA)
+rOp16(05M0,     NAMED(Direct),                           WRAP_BANK, ORA)
+rOpM (05Slow,   NAMED(DirectSlow),                       WRAP_BANK, ORA)
 
-rOpE1(15,       PRE(DirectIndexedXE1),                 WRAP_BANK, ORA)
-rOp8 (15E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, ORA)
-rOp16(15E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, ORA)
-rOpM (15Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, ORA)
+rOpE1(15,       NAMED(DirectIndexedXE1),                 WRAP_BANK, ORA)
+rOp8 (15E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ORA)
+rOp16(15E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ORA)
+rOpM (15Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, ORA)
 
-rOpE1(12,       PRE(DirectIndirectE1),                 WRAP_NONE, ORA)
-rOp8 (12E0M1,   PRE(DirectIndirectE0),                 WRAP_NONE, ORA)
-rOp16(12E0M0,   PRE(DirectIndirectE0),                 WRAP_NONE, ORA)
-rOpM (12Slow,   PRE(DirectIndirectSlow),               WRAP_NONE, ORA)
+rOpE1(12,       NAMED(DirectIndirectE1),                 WRAP_NONE, ORA)
+rOp8 (12E0M1,   NAMED(DirectIndirectE0),                 WRAP_NONE, ORA)
+rOp16(12E0M0,   NAMED(DirectIndirectE0),                 WRAP_NONE, ORA)
+rOpM (12Slow,   NAMED(DirectIndirectSlow),               WRAP_NONE, ORA)
 
-rOpE1(01,       PRE(DirectIndexedIndirectE1),          WRAP_NONE, ORA)
-rOp8 (01E0M1,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, ORA)
-rOp16(01E0M0,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, ORA)
-rOpM (01Slow,   PRE(DirectIndexedIndirectSlow),        WRAP_NONE, ORA)
+rOpE1(01,       NAMED(DirectIndexedIndirectE1),          WRAP_NONE, ORA)
+rOp8 (01E0M1,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, ORA)
+rOp16(01E0M0,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, ORA)
+rOpM (01Slow,   NAMED(DirectIndexedIndirectSlow),        WRAP_NONE, ORA)
 
-rOpE1(11,       PRE(DirectIndirectIndexedE1),          WRAP_NONE, ORA)
-rOp8 (11E0M1X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, ORA)
-rOp16(11E0M0X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, ORA)
-rOp8 (11E0M1X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, ORA)
-rOp16(11E0M0X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, ORA)
-rOpM (11Slow,   PRE(DirectIndirectIndexedSlow),        WRAP_NONE, ORA)
+rOpE1(11,       NAMED(DirectIndirectIndexedE1),          WRAP_NONE, ORA)
+rOp8 (11E0M1X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, ORA)
+rOp16(11E0M0X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, ORA)
+rOp8 (11E0M1X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, ORA)
+rOp16(11E0M0X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, ORA)
+rOpM (11Slow,   NAMED(DirectIndirectIndexedSlow),        WRAP_NONE, ORA)
 
-rOp8 (07M1,     PRE(DirectIndirectLong),               WRAP_NONE, ORA)
-rOp16(07M0,     PRE(DirectIndirectLong),               WRAP_NONE, ORA)
-rOpM (07Slow,   PRE(DirectIndirectLongSlow),           WRAP_NONE, ORA)
+rOp8 (07M1,     NAMED(DirectIndirectLong),               WRAP_NONE, ORA)
+rOp16(07M0,     NAMED(DirectIndirectLong),               WRAP_NONE, ORA)
+rOpM (07Slow,   NAMED(DirectIndirectLongSlow),           WRAP_NONE, ORA)
 
-rOp8 (17M1,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, ORA)
-rOp16(17M0,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, ORA)
-rOpM (17Slow,   PRE(DirectIndirectIndexedLongSlow),    WRAP_NONE, ORA)
+rOp8 (17M1,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, ORA)
+rOp16(17M0,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, ORA)
+rOpM (17Slow,   NAMED(DirectIndirectIndexedLongSlow),    WRAP_NONE, ORA)
 
-rOp8 (0DM1,     PRE(Absolute),                         WRAP_NONE, ORA)
-rOp16(0DM0,     PRE(Absolute),                         WRAP_NONE, ORA)
-rOpM (0DSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, ORA)
+rOp8 (0DM1,     NAMED(Absolute),                         WRAP_NONE, ORA)
+rOp16(0DM0,     NAMED(Absolute),                         WRAP_NONE, ORA)
+rOpM (0DSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, ORA)
 
-rOp8 (1DM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ORA)
-rOp16(1DM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ORA)
-rOp8 (1DM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ORA)
-rOp16(1DM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ORA)
-rOpM (1DSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, ORA)
+rOp8 (1DM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ORA)
+rOp16(1DM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ORA)
+rOp8 (1DM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ORA)
+rOp16(1DM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ORA)
+rOpM (1DSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, ORA)
 
-rOp8 (19M1X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, ORA)
-rOp16(19M0X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, ORA)
-rOp8 (19M1X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, ORA)
-rOp16(19M0X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, ORA)
-rOpM (19Slow,   PRE(AbsoluteIndexedYSlow),             WRAP_NONE, ORA)
+rOp8 (19M1X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, ORA)
+rOp16(19M0X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, ORA)
+rOp8 (19M1X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, ORA)
+rOp16(19M0X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, ORA)
+rOpM (19Slow,   NAMED(AbsoluteIndexedYSlow),             WRAP_NONE, ORA)
 
-rOp8 (0FM1,     PRE(AbsoluteLong),                     WRAP_NONE, ORA)
-rOp16(0FM0,     PRE(AbsoluteLong),                     WRAP_NONE, ORA)
-rOpM (0FSlow,   PRE(AbsoluteLongSlow),                 WRAP_NONE, ORA)
+rOp8 (0FM1,     NAMED(AbsoluteLong),                     WRAP_NONE, ORA)
+rOp16(0FM0,     NAMED(AbsoluteLong),                     WRAP_NONE, ORA)
+rOpM (0FSlow,   NAMED(AbsoluteLongSlow),                 WRAP_NONE, ORA)
 
-rOp8 (1FM1,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, ORA)
-rOp16(1FM0,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, ORA)
-rOpM (1FSlow,   PRE(AbsoluteLongIndexedXSlow),         WRAP_NONE, ORA)
+rOp8 (1FM1,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, ORA)
+rOp16(1FM0,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, ORA)
+rOpM (1FSlow,   NAMED(AbsoluteLongIndexedXSlow),         WRAP_NONE, ORA)
 
-rOp8 (03M1,     PRE(StackRelative),                    WRAP_NONE, ORA)
-rOp16(03M0,     PRE(StackRelative),                    WRAP_NONE, ORA)
-rOpM (03Slow,   PRE(StackRelativeSlow),                WRAP_NONE, ORA)
+rOp8 (03M1,     NAMED(StackRelative),                    WRAP_NONE, ORA)
+rOp16(03M0,     NAMED(StackRelative),                    WRAP_NONE, ORA)
+rOpM (03Slow,   NAMED(StackRelativeSlow),                WRAP_NONE, ORA)
 
-rOp8 (13M1,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, ORA)
-rOp16(13M0,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, ORA)
-rOpM (13Slow,   PRE(StackRelativeIndirectIndexedSlow), WRAP_NONE, ORA)
+rOp8 (13M1,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, ORA)
+rOp16(13M0,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, ORA)
+rOpM (13Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, ORA)
 
 /* ROL */
-static void PRE(Op2AM1)()
+static void NAMED(Op2AM1)()
 {
 	uint16_t w;
-	PRE(AddCycles)(Timings.OneCycle);
-	w = (((uint16_t) NAME.Registers.AL) << 1) | PRE(CheckCarry)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	w = (((uint16_t) NAME.Registers.AL) << 1) | NAMED(CheckCarry)();
 	NAME.Carry = (w > 0xff);
 	NAME.Registers.AL = (uint8_t) w;
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op2AM0)()
+static void NAMED(Op2AM0)()
 {
 	uint32_t w;
-	PRE(AddCycles)(Timings.OneCycle);
-	w = (((uint32_t) NAME.Registers.A.W) << 1) | PRE(CheckCarry)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	w = (((uint32_t) NAME.Registers.A.W) << 1) | NAMED(CheckCarry)();
 	NAME.Carry = (w > 0xffff);
 	NAME.Registers.A.W = (uint16_t) w;
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op2ASlow)()
+static void NAMED(Op2ASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
-		uint16_t w = (((uint16_t) NAME.Registers.AL) << 1) | PRE(CheckCarry)();
+		uint16_t w = (((uint16_t) NAME.Registers.AL) << 1) | NAMED(CheckCarry)();
 		NAME.Carry = (w > 0xff);
 		NAME.Registers.AL = (uint8_t) w;
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
-		uint32_t w = (((uint32_t) NAME.Registers.A.W) << 1) | PRE(CheckCarry)();
+		uint32_t w = (((uint32_t) NAME.Registers.A.W) << 1) | NAMED(CheckCarry)();
 		NAME.Carry = (w > 0xffff);
 		NAME.Registers.A.W = (uint16_t) w;
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-mOp8 (26M1,     PRE(Direct),                           WRAP_BANK, ROL)
-mOp16(26M0,     PRE(Direct),                           WRAP_BANK, ROL)
-mOpM (26Slow,   PRE(DirectSlow),                       WRAP_BANK, ROL)
+mOp8 (26M1,     NAMED(Direct),                           WRAP_BANK, ROL)
+mOp16(26M0,     NAMED(Direct),                           WRAP_BANK, ROL)
+mOpM (26Slow,   NAMED(DirectSlow),                       WRAP_BANK, ROL)
 
-mOpE1(36,       PRE(DirectIndexedXE1),                 WRAP_BANK, ROL)
-mOp8 (36E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, ROL)
-mOp16(36E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, ROL)
-mOpM (36Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, ROL)
+mOpE1(36,       NAMED(DirectIndexedXE1),                 WRAP_BANK, ROL)
+mOp8 (36E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ROL)
+mOp16(36E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ROL)
+mOpM (36Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, ROL)
 
-mOp8 (2EM1,     PRE(Absolute),                         WRAP_NONE, ROL)
-mOp16(2EM0,     PRE(Absolute),                         WRAP_NONE, ROL)
-mOpM (2ESlow,   PRE(AbsoluteSlow),                     WRAP_NONE, ROL)
+mOp8 (2EM1,     NAMED(Absolute),                         WRAP_NONE, ROL)
+mOp16(2EM0,     NAMED(Absolute),                         WRAP_NONE, ROL)
+mOpM (2ESlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, ROL)
 
-mOp8 (3EM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ROL)
-mOp16(3EM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ROL)
-mOp8 (3EM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ROL)
-mOp16(3EM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ROL)
-mOpM (3ESlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, ROL)
+mOp8 (3EM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ROL)
+mOp16(3EM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ROL)
+mOp8 (3EM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ROL)
+mOp16(3EM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ROL)
+mOpM (3ESlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, ROL)
 
 /* ROR */
-static void PRE(Op6AM1)()
+static void NAMED(Op6AM1)()
 {
 	uint16_t w;
-	PRE(AddCycles)(Timings.OneCycle);
-	w = ((uint16_t) NAME.Registers.AL) | (((uint16_t) PRE(CheckCarry)()) << 8);
+	NAMED(AddCycles)(Timings.OneCycle);
+	w = ((uint16_t) NAME.Registers.AL) | (((uint16_t) NAMED(CheckCarry)()) << 8);
 	NAME.Carry = (bool) (w & 1);
 	NAME.Registers.AL = (uint8_t) (w >> 1);
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op6AM0)()
+static void NAMED(Op6AM0)()
 {
 	uint32_t w;
-	PRE(AddCycles)(Timings.OneCycle);
-	w = ((uint32_t) NAME.Registers.A.W) | (((uint32_t) PRE(CheckCarry)()) << 16);
+	NAMED(AddCycles)(Timings.OneCycle);
+	w = ((uint32_t) NAME.Registers.A.W) | (((uint32_t) NAMED(CheckCarry)()) << 16);
 	NAME.Carry = (bool) (w & 1);
 	NAME.Registers.A.W = (uint16_t) (w >> 1);
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op6ASlow)()
+static void NAMED(Op6ASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
-		uint16_t w = ((uint16_t) NAME.Registers.AL) | (((uint16_t) PRE(CheckCarry)()) << 8);
+		uint16_t w = ((uint16_t) NAME.Registers.AL) | (((uint16_t) NAMED(CheckCarry)()) << 8);
 		NAME.Carry = (bool) (w & 1);
 		NAME.Registers.AL = (uint8_t) (w >> 1);
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
-		uint32_t w = ((uint32_t) NAME.Registers.A.W) | (((uint32_t) PRE(CheckCarry)()) << 16);
+		uint32_t w = ((uint32_t) NAME.Registers.A.W) | (((uint32_t) NAMED(CheckCarry)()) << 16);
 		NAME.Carry = (bool) (w & 1);
 		NAME.Registers.A.W = (uint16_t) (w >> 1);
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-mOp8 (66M1,     PRE(Direct),                           WRAP_BANK, ROR)
-mOp16(66M0,     PRE(Direct),                           WRAP_BANK, ROR)
-mOpM (66Slow,   PRE(DirectSlow),                       WRAP_BANK, ROR)
+mOp8 (66M1,     NAMED(Direct),                           WRAP_BANK, ROR)
+mOp16(66M0,     NAMED(Direct),                           WRAP_BANK, ROR)
+mOpM (66Slow,   NAMED(DirectSlow),                       WRAP_BANK, ROR)
 
-mOpE1(76,       PRE(DirectIndexedXE1),                 WRAP_BANK, ROR)
-mOp8 (76E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, ROR)
-mOp16(76E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, ROR)
-mOpM (76Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, ROR)
+mOpE1(76,       NAMED(DirectIndexedXE1),                 WRAP_BANK, ROR)
+mOp8 (76E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ROR)
+mOp16(76E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, ROR)
+mOpM (76Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, ROR)
 
-mOp8 (6EM1,     PRE(Absolute),                         WRAP_NONE, ROR)
-mOp16(6EM0,     PRE(Absolute),                         WRAP_NONE, ROR)
-mOpM (6ESlow,   PRE(AbsoluteSlow),                     WRAP_NONE, ROR)
+mOp8 (6EM1,     NAMED(Absolute),                         WRAP_NONE, ROR)
+mOp16(6EM0,     NAMED(Absolute),                         WRAP_NONE, ROR)
+mOpM (6ESlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, ROR)
 
-mOp8 (7EM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ROR)
-mOp16(7EM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, ROR)
-mOp8 (7EM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ROR)
-mOp16(7EM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, ROR)
-mOpM (7ESlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, ROR)
+mOp8 (7EM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ROR)
+mOp16(7EM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, ROR)
+mOp8 (7EM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ROR)
+mOp16(7EM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, ROR)
+mOpM (7ESlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, ROR)
 
 /* SBC */
-static void PRE(OpE9M1)()
+static void NAMED(OpE9M1)()
 {
-	PRE(SBC8)(PRE(Immediate8)(READ));
+	NAMED(SBC8)(NAMED(Immediate8)(READ));
 }
 
-static void PRE(OpE9M0)()
+static void NAMED(OpE9M0)()
 {
-	PRE(SBC16)(PRE(Immediate16)(READ));
+	NAMED(SBC16)(NAMED(Immediate16)(READ));
 }
 
-static void PRE(OpE9Slow)()
+static void NAMED(OpE9Slow)()
 {
-	if (PRE(CheckMemory)())
-		PRE(SBC8)(PRE(Immediate8Slow)(READ));
+	if (NAMED(CheckMemory)())
+		NAMED(SBC8)(NAMED(Immediate8Slow)(READ));
 	else
-		PRE(SBC16)(PRE(Immediate16Slow)(READ));
+		NAMED(SBC16)(NAMED(Immediate16Slow)(READ));
 }
 
-rOp8 (E5M1,     PRE(Direct),                           WRAP_BANK, SBC)
-rOp16(E5M0,     PRE(Direct),                           WRAP_BANK, SBC)
-rOpM (E5Slow,   PRE(DirectSlow),                       WRAP_BANK, SBC)
+rOp8 (E5M1,     NAMED(Direct),                           WRAP_BANK, SBC)
+rOp16(E5M0,     NAMED(Direct),                           WRAP_BANK, SBC)
+rOpM (E5Slow,   NAMED(DirectSlow),                       WRAP_BANK, SBC)
 
-rOpE1(F5,       PRE(DirectIndexedXE1),                 WRAP_BANK, SBC)
-rOp8 (F5E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, SBC)
-rOp16(F5E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, SBC)
-rOpM (F5Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, SBC)
+rOpE1(F5,       NAMED(DirectIndexedXE1),                 WRAP_BANK, SBC)
+rOp8 (F5E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, SBC)
+rOp16(F5E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, SBC)
+rOpM (F5Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, SBC)
 
-rOpE1(F2,       PRE(DirectIndirectE1),                 WRAP_NONE, SBC)
-rOp8 (F2E0M1,   PRE(DirectIndirectE0),                 WRAP_NONE, SBC)
-rOp16(F2E0M0,   PRE(DirectIndirectE0),                 WRAP_NONE, SBC)
-rOpM (F2Slow,   PRE(DirectIndirectSlow),               WRAP_NONE, SBC)
+rOpE1(F2,       NAMED(DirectIndirectE1),                 WRAP_NONE, SBC)
+rOp8 (F2E0M1,   NAMED(DirectIndirectE0),                 WRAP_NONE, SBC)
+rOp16(F2E0M0,   NAMED(DirectIndirectE0),                 WRAP_NONE, SBC)
+rOpM (F2Slow,   NAMED(DirectIndirectSlow),               WRAP_NONE, SBC)
 
-rOpE1(E1,       PRE(DirectIndexedIndirectE1),          WRAP_NONE, SBC)
-rOp8 (E1E0M1,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, SBC)
-rOp16(E1E0M0,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, SBC)
-rOpM (E1Slow,   PRE(DirectIndexedIndirectSlow),        WRAP_NONE, SBC)
+rOpE1(E1,       NAMED(DirectIndexedIndirectE1),          WRAP_NONE, SBC)
+rOp8 (E1E0M1,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, SBC)
+rOp16(E1E0M0,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, SBC)
+rOpM (E1Slow,   NAMED(DirectIndexedIndirectSlow),        WRAP_NONE, SBC)
 
-rOpE1(F1,       PRE(DirectIndirectIndexedE1),          WRAP_NONE, SBC)
-rOp8 (F1E0M1X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, SBC)
-rOp16(F1E0M0X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, SBC)
-rOp8 (F1E0M1X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, SBC)
-rOp16(F1E0M0X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, SBC)
-rOpM (F1Slow,   PRE(DirectIndirectIndexedSlow),        WRAP_NONE, SBC)
+rOpE1(F1,       NAMED(DirectIndirectIndexedE1),          WRAP_NONE, SBC)
+rOp8 (F1E0M1X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, SBC)
+rOp16(F1E0M0X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, SBC)
+rOp8 (F1E0M1X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, SBC)
+rOp16(F1E0M0X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, SBC)
+rOpM (F1Slow,   NAMED(DirectIndirectIndexedSlow),        WRAP_NONE, SBC)
 
-rOp8 (E7M1,     PRE(DirectIndirectLong),               WRAP_NONE, SBC)
-rOp16(E7M0,     PRE(DirectIndirectLong),               WRAP_NONE, SBC)
-rOpM (E7Slow,   PRE(DirectIndirectLongSlow),           WRAP_NONE, SBC)
+rOp8 (E7M1,     NAMED(DirectIndirectLong),               WRAP_NONE, SBC)
+rOp16(E7M0,     NAMED(DirectIndirectLong),               WRAP_NONE, SBC)
+rOpM (E7Slow,   NAMED(DirectIndirectLongSlow),           WRAP_NONE, SBC)
 
-rOp8 (F7M1,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, SBC)
-rOp16(F7M0,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, SBC)
-rOpM (F7Slow,   PRE(DirectIndirectIndexedLongSlow),    WRAP_NONE, SBC)
+rOp8 (F7M1,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, SBC)
+rOp16(F7M0,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, SBC)
+rOpM (F7Slow,   NAMED(DirectIndirectIndexedLongSlow),    WRAP_NONE, SBC)
 
-rOp8 (EDM1,     PRE(Absolute),                         WRAP_NONE, SBC)
-rOp16(EDM0,     PRE(Absolute),                         WRAP_NONE, SBC)
-rOpM (EDSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, SBC)
+rOp8 (EDM1,     NAMED(Absolute),                         WRAP_NONE, SBC)
+rOp16(EDM0,     NAMED(Absolute),                         WRAP_NONE, SBC)
+rOpM (EDSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, SBC)
 
-rOp8 (FDM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, SBC)
-rOp16(FDM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, SBC)
-rOp8 (FDM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, SBC)
-rOp16(FDM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, SBC)
-rOpM (FDSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, SBC)
+rOp8 (FDM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, SBC)
+rOp16(FDM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, SBC)
+rOp8 (FDM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, SBC)
+rOp16(FDM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, SBC)
+rOpM (FDSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, SBC)
 
-rOp8 (F9M1X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, SBC)
-rOp16(F9M0X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, SBC)
-rOp8 (F9M1X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, SBC)
-rOp16(F9M0X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, SBC)
-rOpM (F9Slow,   PRE(AbsoluteIndexedYSlow),             WRAP_NONE, SBC)
+rOp8 (F9M1X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, SBC)
+rOp16(F9M0X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, SBC)
+rOp8 (F9M1X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, SBC)
+rOp16(F9M0X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, SBC)
+rOpM (F9Slow,   NAMED(AbsoluteIndexedYSlow),             WRAP_NONE, SBC)
 
-rOp8 (EFM1,     PRE(AbsoluteLong),                     WRAP_NONE, SBC)
-rOp16(EFM0,     PRE(AbsoluteLong),                     WRAP_NONE, SBC)
-rOpM (EFSlow,   PRE(AbsoluteLongSlow),                 WRAP_NONE, SBC)
+rOp8 (EFM1,     NAMED(AbsoluteLong),                     WRAP_NONE, SBC)
+rOp16(EFM0,     NAMED(AbsoluteLong),                     WRAP_NONE, SBC)
+rOpM (EFSlow,   NAMED(AbsoluteLongSlow),                 WRAP_NONE, SBC)
 
-rOp8 (FFM1,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, SBC)
-rOp16(FFM0,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, SBC)
-rOpM (FFSlow,   PRE(AbsoluteLongIndexedXSlow),         WRAP_NONE, SBC)
+rOp8 (FFM1,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, SBC)
+rOp16(FFM0,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, SBC)
+rOpM (FFSlow,   NAMED(AbsoluteLongIndexedXSlow),         WRAP_NONE, SBC)
 
-rOp8 (E3M1,     PRE(StackRelative),                    WRAP_NONE, SBC)
-rOp16(E3M0,     PRE(StackRelative),                    WRAP_NONE, SBC)
-rOpM (E3Slow,   PRE(StackRelativeSlow),                WRAP_NONE, SBC)
+rOp8 (E3M1,     NAMED(StackRelative),                    WRAP_NONE, SBC)
+rOp16(E3M0,     NAMED(StackRelative),                    WRAP_NONE, SBC)
+rOpM (E3Slow,   NAMED(StackRelativeSlow),                WRAP_NONE, SBC)
 
-rOp8 (F3M1,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, SBC)
-rOp16(F3M0,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, SBC)
-rOpM (F3Slow,   PRE(StackRelativeIndirectIndexedSlow), WRAP_NONE, SBC)
+rOp8 (F3M1,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, SBC)
+rOp16(F3M0,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, SBC)
+rOpM (F3Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, SBC)
 
 /* STA */
-wOp8 (85M1,     PRE(Direct),                           WRAP_BANK, STA)
-wOp16(85M0,     PRE(Direct),                           WRAP_BANK, STA)
-wOpM (85Slow,   PRE(DirectSlow),                       WRAP_BANK, STA)
+wOp8 (85M1,     NAMED(Direct),                           WRAP_BANK, STA)
+wOp16(85M0,     NAMED(Direct),                           WRAP_BANK, STA)
+wOpM (85Slow,   NAMED(DirectSlow),                       WRAP_BANK, STA)
 
-wOpE1(95,       PRE(DirectIndexedXE1),                 WRAP_BANK, STA)
-wOp8 (95E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, STA)
-wOp16(95E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, STA)
-wOpM (95Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, STA)
+wOpE1(95,       NAMED(DirectIndexedXE1),                 WRAP_BANK, STA)
+wOp8 (95E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, STA)
+wOp16(95E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, STA)
+wOpM (95Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, STA)
 
-wOpE1(92,       PRE(DirectIndirectE1),                 WRAP_NONE, STA)
-wOp8 (92E0M1,   PRE(DirectIndirectE0),                 WRAP_NONE, STA)
-wOp16(92E0M0,   PRE(DirectIndirectE0),                 WRAP_NONE, STA)
-wOpM (92Slow,   PRE(DirectIndirectSlow),               WRAP_NONE, STA)
+wOpE1(92,       NAMED(DirectIndirectE1),                 WRAP_NONE, STA)
+wOp8 (92E0M1,   NAMED(DirectIndirectE0),                 WRAP_NONE, STA)
+wOp16(92E0M0,   NAMED(DirectIndirectE0),                 WRAP_NONE, STA)
+wOpM (92Slow,   NAMED(DirectIndirectSlow),               WRAP_NONE, STA)
 
-wOpE1(81,       PRE(DirectIndexedIndirectE1),          WRAP_NONE, STA)
-wOp8 (81E0M1,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, STA)
-wOp16(81E0M0,   PRE(DirectIndexedIndirectE0),          WRAP_NONE, STA)
-wOpM (81Slow,   PRE(DirectIndexedIndirectSlow),        WRAP_NONE, STA)
+wOpE1(81,       NAMED(DirectIndexedIndirectE1),          WRAP_NONE, STA)
+wOp8 (81E0M1,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, STA)
+wOp16(81E0M0,   NAMED(DirectIndexedIndirectE0),          WRAP_NONE, STA)
+wOpM (81Slow,   NAMED(DirectIndexedIndirectSlow),        WRAP_NONE, STA)
 
-wOpE1(91,       PRE(DirectIndirectIndexedE1),          WRAP_NONE, STA)
-wOp8 (91E0M1X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, STA)
-wOp16(91E0M0X1, PRE(DirectIndirectIndexedE0X1),        WRAP_NONE, STA)
-wOp8 (91E0M1X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, STA)
-wOp16(91E0M0X0, PRE(DirectIndirectIndexedE0X0),        WRAP_NONE, STA)
-wOpM (91Slow,   PRE(DirectIndirectIndexedSlow),        WRAP_NONE, STA)
+wOpE1(91,       NAMED(DirectIndirectIndexedE1),          WRAP_NONE, STA)
+wOp8 (91E0M1X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, STA)
+wOp16(91E0M0X1, NAMED(DirectIndirectIndexedE0X1),        WRAP_NONE, STA)
+wOp8 (91E0M1X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, STA)
+wOp16(91E0M0X0, NAMED(DirectIndirectIndexedE0X0),        WRAP_NONE, STA)
+wOpM (91Slow,   NAMED(DirectIndirectIndexedSlow),        WRAP_NONE, STA)
 
-wOp8 (87M1,     PRE(DirectIndirectLong),               WRAP_NONE, STA)
-wOp16(87M0,     PRE(DirectIndirectLong),               WRAP_NONE, STA)
-wOpM (87Slow,   PRE(DirectIndirectLongSlow),           WRAP_NONE, STA)
+wOp8 (87M1,     NAMED(DirectIndirectLong),               WRAP_NONE, STA)
+wOp16(87M0,     NAMED(DirectIndirectLong),               WRAP_NONE, STA)
+wOpM (87Slow,   NAMED(DirectIndirectLongSlow),           WRAP_NONE, STA)
 
-wOp8 (97M1,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, STA)
-wOp16(97M0,     PRE(DirectIndirectIndexedLong),        WRAP_NONE, STA)
-wOpM (97Slow,   PRE(DirectIndirectIndexedLongSlow),    WRAP_NONE, STA)
+wOp8 (97M1,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, STA)
+wOp16(97M0,     NAMED(DirectIndirectIndexedLong),        WRAP_NONE, STA)
+wOpM (97Slow,   NAMED(DirectIndirectIndexedLongSlow),    WRAP_NONE, STA)
 
-wOp8 (8DM1,     PRE(Absolute),                         WRAP_NONE, STA)
-wOp16(8DM0,     PRE(Absolute),                         WRAP_NONE, STA)
-wOpM (8DSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, STA)
+wOp8 (8DM1,     NAMED(Absolute),                         WRAP_NONE, STA)
+wOp16(8DM0,     NAMED(Absolute),                         WRAP_NONE, STA)
+wOpM (8DSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, STA)
 
-wOp8 (9DM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, STA)
-wOp16(9DM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, STA)
-wOp8 (9DM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, STA)
-wOp16(9DM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, STA)
-wOpM (9DSlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, STA)
+wOp8 (9DM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, STA)
+wOp16(9DM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, STA)
+wOp8 (9DM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, STA)
+wOp16(9DM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, STA)
+wOpM (9DSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, STA)
 
-wOp8 (99M1X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, STA)
-wOp16(99M0X1,   PRE(AbsoluteIndexedYX1),               WRAP_NONE, STA)
-wOp8 (99M1X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, STA)
-wOp16(99M0X0,   PRE(AbsoluteIndexedYX0),               WRAP_NONE, STA)
-wOpM (99Slow,   PRE(AbsoluteIndexedYSlow),             WRAP_NONE, STA)
+wOp8 (99M1X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, STA)
+wOp16(99M0X1,   NAMED(AbsoluteIndexedYX1),               WRAP_NONE, STA)
+wOp8 (99M1X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, STA)
+wOp16(99M0X0,   NAMED(AbsoluteIndexedYX0),               WRAP_NONE, STA)
+wOpM (99Slow,   NAMED(AbsoluteIndexedYSlow),             WRAP_NONE, STA)
 
-wOp8 (8FM1,     PRE(AbsoluteLong),                     WRAP_NONE, STA)
-wOp16(8FM0,     PRE(AbsoluteLong),                     WRAP_NONE, STA)
-wOpM (8FSlow,   PRE(AbsoluteLongSlow),                 WRAP_NONE, STA)
+wOp8 (8FM1,     NAMED(AbsoluteLong),                     WRAP_NONE, STA)
+wOp16(8FM0,     NAMED(AbsoluteLong),                     WRAP_NONE, STA)
+wOpM (8FSlow,   NAMED(AbsoluteLongSlow),                 WRAP_NONE, STA)
 
-wOp8 (9FM1,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, STA)
-wOp16(9FM0,     PRE(AbsoluteLongIndexedX),             WRAP_NONE, STA)
-wOpM (9FSlow,   PRE(AbsoluteLongIndexedXSlow),         WRAP_NONE, STA)
+wOp8 (9FM1,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, STA)
+wOp16(9FM0,     NAMED(AbsoluteLongIndexedX),             WRAP_NONE, STA)
+wOpM (9FSlow,   NAMED(AbsoluteLongIndexedXSlow),         WRAP_NONE, STA)
 
-wOp8 (83M1,     PRE(StackRelative),                    WRAP_NONE, STA)
-wOp16(83M0,     PRE(StackRelative),                    WRAP_NONE, STA)
-wOpM (83Slow,   PRE(StackRelativeSlow),                WRAP_NONE, STA)
+wOp8 (83M1,     NAMED(StackRelative),                    WRAP_NONE, STA)
+wOp16(83M0,     NAMED(StackRelative),                    WRAP_NONE, STA)
+wOpM (83Slow,   NAMED(StackRelativeSlow),                WRAP_NONE, STA)
 
-wOp8 (93M1,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, STA)
-wOp16(93M0,     PRE(StackRelativeIndirectIndexed),     WRAP_NONE, STA)
-wOpM (93Slow,   PRE(StackRelativeIndirectIndexedSlow), WRAP_NONE, STA)
+wOp8 (93M1,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, STA)
+wOp16(93M0,     NAMED(StackRelativeIndirectIndexed),     WRAP_NONE, STA)
+wOpM (93Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, STA)
 
 /* STX */
-wOp8 (86X1,     PRE(Direct),                           WRAP_BANK, STX)
-wOp16(86X0,     PRE(Direct),                           WRAP_BANK, STX)
-wOpX (86Slow,   PRE(DirectSlow),                       WRAP_BANK, STX)
+wOp8 (86X1,     NAMED(Direct),                           WRAP_BANK, STX)
+wOp16(86X0,     NAMED(Direct),                           WRAP_BANK, STX)
+wOpX (86Slow,   NAMED(DirectSlow),                       WRAP_BANK, STX)
 
-wOpE1(96,       PRE(DirectIndexedYE1),                 WRAP_BANK, STX)
-wOp8 (96E0X1,   PRE(DirectIndexedYE0),                 WRAP_BANK, STX)
-wOp16(96E0X0,   PRE(DirectIndexedYE0),                 WRAP_BANK, STX)
-wOpX (96Slow,   PRE(DirectIndexedYSlow),               WRAP_BANK, STX)
+wOpE1(96,       NAMED(DirectIndexedYE1),                 WRAP_BANK, STX)
+wOp8 (96E0X1,   NAMED(DirectIndexedYE0),                 WRAP_BANK, STX)
+wOp16(96E0X0,   NAMED(DirectIndexedYE0),                 WRAP_BANK, STX)
+wOpX (96Slow,   NAMED(DirectIndexedYSlow),               WRAP_BANK, STX)
 
-wOp8 (8EX1,     PRE(Absolute),                         WRAP_BANK, STX)
-wOp16(8EX0,     PRE(Absolute),                         WRAP_BANK, STX)
-wOpX (8ESlow,   PRE(AbsoluteSlow),                     WRAP_BANK, STX)
+wOp8 (8EX1,     NAMED(Absolute),                         WRAP_BANK, STX)
+wOp16(8EX0,     NAMED(Absolute),                         WRAP_BANK, STX)
+wOpX (8ESlow,   NAMED(AbsoluteSlow),                     WRAP_BANK, STX)
 
 /* STY */
-wOp8 (84X1,     PRE(Direct),                           WRAP_BANK, STY)
-wOp16(84X0,     PRE(Direct),                           WRAP_BANK, STY)
-wOpX (84Slow,   PRE(DirectSlow),                       WRAP_BANK, STY)
+wOp8 (84X1,     NAMED(Direct),                           WRAP_BANK, STY)
+wOp16(84X0,     NAMED(Direct),                           WRAP_BANK, STY)
+wOpX (84Slow,   NAMED(DirectSlow),                       WRAP_BANK, STY)
 
-wOpE1(94,       PRE(DirectIndexedXE1),                 WRAP_BANK, STY)
-wOp8 (94E0X1,   PRE(DirectIndexedXE0),                 WRAP_BANK, STY)
-wOp16(94E0X0,   PRE(DirectIndexedXE0),                 WRAP_BANK, STY)
-wOpX (94Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, STY)
+wOpE1(94,       NAMED(DirectIndexedXE1),                 WRAP_BANK, STY)
+wOp8 (94E0X1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, STY)
+wOp16(94E0X0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, STY)
+wOpX (94Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, STY)
 
-wOp8 (8CX1,     PRE(Absolute),                         WRAP_BANK, STY)
-wOp16(8CX0,     PRE(Absolute),                         WRAP_BANK, STY)
-wOpX (8CSlow,   PRE(AbsoluteSlow),                     WRAP_BANK, STY)
+wOp8 (8CX1,     NAMED(Absolute),                         WRAP_BANK, STY)
+wOp16(8CX0,     NAMED(Absolute),                         WRAP_BANK, STY)
+wOpX (8CSlow,   NAMED(AbsoluteSlow),                     WRAP_BANK, STY)
 
 /* STZ */
-wOp8 (64M1,     PRE(Direct),                           WRAP_BANK, STZ)
-wOp16(64M0,     PRE(Direct),                           WRAP_BANK, STZ)
-wOpM (64Slow,   PRE(DirectSlow),                       WRAP_BANK, STZ)
+wOp8 (64M1,     NAMED(Direct),                           WRAP_BANK, STZ)
+wOp16(64M0,     NAMED(Direct),                           WRAP_BANK, STZ)
+wOpM (64Slow,   NAMED(DirectSlow),                       WRAP_BANK, STZ)
 
-wOpE1(74,       PRE(DirectIndexedXE1),                 WRAP_BANK, STZ)
-wOp8 (74E0M1,   PRE(DirectIndexedXE0),                 WRAP_BANK, STZ)
-wOp16(74E0M0,   PRE(DirectIndexedXE0),                 WRAP_BANK, STZ)
-wOpM (74Slow,   PRE(DirectIndexedXSlow),               WRAP_BANK, STZ)
+wOpE1(74,       NAMED(DirectIndexedXE1),                 WRAP_BANK, STZ)
+wOp8 (74E0M1,   NAMED(DirectIndexedXE0),                 WRAP_BANK, STZ)
+wOp16(74E0M0,   NAMED(DirectIndexedXE0),                 WRAP_BANK, STZ)
+wOpM (74Slow,   NAMED(DirectIndexedXSlow),               WRAP_BANK, STZ)
 
-wOp8 (9CM1,     PRE(Absolute),                         WRAP_NONE, STZ)
-wOp16(9CM0,     PRE(Absolute),                         WRAP_NONE, STZ)
-wOpM (9CSlow,   PRE(AbsoluteSlow),                     WRAP_NONE, STZ)
+wOp8 (9CM1,     NAMED(Absolute),                         WRAP_NONE, STZ)
+wOp16(9CM0,     NAMED(Absolute),                         WRAP_NONE, STZ)
+wOpM (9CSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, STZ)
 
-wOp8 (9EM1X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, STZ)
-wOp16(9EM0X1,   PRE(AbsoluteIndexedXX1),               WRAP_NONE, STZ)
-wOp8 (9EM1X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, STZ)
-wOp16(9EM0X0,   PRE(AbsoluteIndexedXX0),               WRAP_NONE, STZ)
-wOpM (9ESlow,   PRE(AbsoluteIndexedXSlow),             WRAP_NONE, STZ)
+wOp8 (9EM1X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, STZ)
+wOp16(9EM0X1,   NAMED(AbsoluteIndexedXX1),               WRAP_NONE, STZ)
+wOp8 (9EM1X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, STZ)
+wOp16(9EM0X0,   NAMED(AbsoluteIndexedXX0),               WRAP_NONE, STZ)
+wOpM (9ESlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, STZ)
 
 /* TRB */
-mOp8 (14M1,     PRE(Direct),                           WRAP_BANK, TRB)
-mOp16(14M0,     PRE(Direct),                           WRAP_BANK, TRB)
-mOpM (14Slow,   PRE(DirectSlow),                       WRAP_BANK, TRB)
+mOp8 (14M1,     NAMED(Direct),                           WRAP_BANK, TRB)
+mOp16(14M0,     NAMED(Direct),                           WRAP_BANK, TRB)
+mOpM (14Slow,   NAMED(DirectSlow),                       WRAP_BANK, TRB)
 
-mOp8 (1CM1,     PRE(Absolute),                         WRAP_BANK, TRB)
-mOp16(1CM0,     PRE(Absolute),                         WRAP_BANK, TRB)
-mOpM (1CSlow,   PRE(AbsoluteSlow),                     WRAP_BANK, TRB)
+mOp8 (1CM1,     NAMED(Absolute),                         WRAP_BANK, TRB)
+mOp16(1CM0,     NAMED(Absolute),                         WRAP_BANK, TRB)
+mOpM (1CSlow,   NAMED(AbsoluteSlow),                     WRAP_BANK, TRB)
 
 /* TSB */
-mOp8 (04M1,     PRE(Direct),                           WRAP_BANK, TSB)
-mOp16(04M0,     PRE(Direct),                           WRAP_BANK, TSB)
-mOpM (04Slow,   PRE(DirectSlow),                       WRAP_BANK, TSB)
+mOp8 (04M1,     NAMED(Direct),                           WRAP_BANK, TSB)
+mOp16(04M0,     NAMED(Direct),                           WRAP_BANK, TSB)
+mOpM (04Slow,   NAMED(DirectSlow),                       WRAP_BANK, TSB)
 
-mOp8 (0CM1,     PRE(Absolute),                         WRAP_BANK, TSB)
-mOp16(0CM0,     PRE(Absolute),                         WRAP_BANK, TSB)
-mOpM (0CSlow,   PRE(AbsoluteSlow),                     WRAP_BANK, TSB)
+mOp8 (0CM1,     NAMED(Absolute),                         WRAP_BANK, TSB)
+mOp16(0CM0,     NAMED(Absolute),                         WRAP_BANK, TSB)
+mOpM (0CSlow,   NAMED(AbsoluteSlow),                     WRAP_BANK, TSB)
 
 /* Branch Instructions */
-bOps(90, PRE(BranchCheck), !PRE(CheckCarry)())    /* BCC */
-bOps(B0, PRE(BranchCheck),  PRE(CheckCarry)())    /* BCS */
-bOps(F0, PRE(BranchCheck),  PRE(CheckZero)())     /* BEQ */
-bOps(D0, PRE(BranchCheck), !PRE(CheckZero)())     /* BNE */
-bOps(30, PRE(BranchCheck),  PRE(CheckNegative)()) /* BMI */
-bOps(10, PRE(BranchCheck), !PRE(CheckNegative)()) /* BPL */
-bOps(50, PRE(BranchCheck), !PRE(CheckOverflow)()) /* BVC */
-bOps(70, PRE(BranchCheck),  PRE(CheckOverflow)()) /* BVS */
-bOps(80, PRE(NoCheck),      true)                 /* BRA */
+bOps(90, NAMED(BranchCheck), !NAMED(CheckCarry)())    /* BCC */
+bOps(B0, NAMED(BranchCheck),  NAMED(CheckCarry)())    /* BCS */
+bOps(F0, NAMED(BranchCheck),  NAMED(CheckZero)())     /* BEQ */
+bOps(D0, NAMED(BranchCheck), !NAMED(CheckZero)())     /* BNE */
+bOps(30, NAMED(BranchCheck),  NAMED(CheckNegative)()) /* BMI */
+bOps(10, NAMED(BranchCheck), !NAMED(CheckNegative)()) /* BPL */
+bOps(50, NAMED(BranchCheck), !NAMED(CheckOverflow)()) /* BVC */
+bOps(70, NAMED(BranchCheck),  NAMED(CheckOverflow)()) /* BVS */
+bOps(80, NAMED(NoCheck),      true)                 /* BRA */
 
 /* BRL */
-static void PRE(Op82)()
+static void NAMED(Op82)()
 {
-	PRE(SetPCBase)(NAME.ShiftedPB + PRE(RelativeLong)(JUMP));
+	NAMED(SetPCBase)(NAME.ShiftedPB + NAMED(RelativeLong)(JUMP));
 }
 
-static void PRE(Op82Slow)()
+static void NAMED(Op82Slow)()
 {
-	PRE(SetPCBase)(NAME.ShiftedPB + PRE(RelativeLongSlow)(JUMP));
+	NAMED(SetPCBase)(NAME.ShiftedPB + NAMED(RelativeLongSlow)(JUMP));
 }
 
 /* Flag Instructions */
-static void PRE(Op18)() /* CLC */
+static void NAMED(Op18)() /* CLC */
 {
-	PRE(ClearCarry)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(ClearCarry)();
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
-static void PRE(Op38)() /* SEC */
+static void NAMED(Op38)() /* SEC */
 {
-	PRE(SetCarry)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(SetCarry)();
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
-static void PRE(OpD8)() /* CLD */
+static void NAMED(OpD8)() /* CLD */
 {
-	PRE(ClearDecimal)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(ClearDecimal)();
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
-static void PRE(OpF8)() /* SED */
+static void NAMED(OpF8)() /* SED */
 {
-	PRE(SetDecimal)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(SetDecimal)();
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
-static void PRE(Op58)() /* CLI */
+static void NAMED(Op58)() /* CLI */
 {
-	PRE(ClearIRQ)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(ClearIRQ)();
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
-static void PRE(Op78)() /* SEI */
+static void NAMED(Op78)() /* SEI */
 {
-	PRE(SetIRQ)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(SetIRQ)();
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
-static void PRE(OpB8)() /* CLV */
+static void NAMED(OpB8)() /* CLV */
 {
-	PRE(ClearOverflow)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(ClearOverflow)();
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
 /* DEX/DEY */
-static void PRE(OpCAX1)()
+static void NAMED(OpCAX1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.XL--;
-	PRE(SetZN8)(NAME.Registers.XL);
+	NAMED(SetZN8)(NAME.Registers.XL);
 }
 
-static void PRE(OpCAX0)()
+static void NAMED(OpCAX0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.X.W--;
-	PRE(SetZN16)(NAME.Registers.X.W);
+	NAMED(SetZN16)(NAME.Registers.X.W);
 }
 
-static void PRE(OpCASlow)()
+static void NAMED(OpCASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XL--;
-		PRE(SetZN8)(NAME.Registers.XL);
+		NAMED(SetZN8)(NAME.Registers.XL);
 	}
 	else
 	{
 		NAME.Registers.X.W--;
-		PRE(SetZN16)(NAME.Registers.X.W);
+		NAMED(SetZN16)(NAME.Registers.X.W);
 	}
 }
 
-static void PRE(Op88X1)()
+static void NAMED(Op88X1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.YL--;
-	PRE(SetZN8)(NAME.Registers.YL);
+	NAMED(SetZN8)(NAME.Registers.YL);
 }
 
-static void PRE(Op88X0)()
+static void NAMED(Op88X0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.Y.W--;
-	PRE(SetZN16)(NAME.Registers.Y.W);
+	NAMED(SetZN16)(NAME.Registers.Y.W);
 }
 
-static void PRE(Op88Slow)()
+static void NAMED(Op88Slow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.YL--;
-		PRE(SetZN8)(NAME.Registers.YL);
+		NAMED(SetZN8)(NAME.Registers.YL);
 	}
 	else
 	{
 		NAME.Registers.Y.W--;
-		PRE(SetZN16)(NAME.Registers.Y.W);
+		NAMED(SetZN16)(NAME.Registers.Y.W);
 	}
 }
 
 /* INX/INY */
-static void PRE(OpE8X1)()
+static void NAMED(OpE8X1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.XL++;
-	PRE(SetZN8)(NAME.Registers.XL);
+	NAMED(SetZN8)(NAME.Registers.XL);
 }
 
-static void PRE(OpE8X0)()
+static void NAMED(OpE8X0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.X.W++;
-	PRE(SetZN16)(NAME.Registers.X.W);
+	NAMED(SetZN16)(NAME.Registers.X.W);
 }
 
-static void PRE(OpE8Slow)()
+static void NAMED(OpE8Slow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XL++;
-		PRE(SetZN8)(NAME.Registers.XL);
+		NAMED(SetZN8)(NAME.Registers.XL);
 	}
 	else
 	{
 		NAME.Registers.X.W++;
-		PRE(SetZN16)(NAME.Registers.X.W);
+		NAMED(SetZN16)(NAME.Registers.X.W);
 	}
 }
 
-static void PRE(OpC8X1)()
+static void NAMED(OpC8X1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.YL++;
-	PRE(SetZN8)(NAME.Registers.YL);
+	NAMED(SetZN8)(NAME.Registers.YL);
 }
 
-static void PRE(OpC8X0)()
+static void NAMED(OpC8X0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 	NAME.Registers.Y.W++;
-	PRE(SetZN16)(NAME.Registers.Y.W);
+	NAMED(SetZN16)(NAME.Registers.Y.W);
 }
 
-static void PRE(OpC8Slow)()
+static void NAMED(OpC8Slow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(ResetWait)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ResetWait)();
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.YL++;
-		PRE(SetZN8)(NAME.Registers.YL);
+		NAMED(SetZN8)(NAME.Registers.YL);
 	}
 	else
 	{
 		NAME.Registers.Y.W++;
-		PRE(SetZN16)(NAME.Registers.Y.W);
+		NAMED(SetZN16)(NAME.Registers.Y.W);
 	}
 }
 
-static void PRE(OpEA)() /* NOP */
+static void NAMED(OpEA)() /* NOP */
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
 /* PUSH Instructions */
 /* PEA */
-static void PRE(OpF4E1)()
+static void NAMED(OpF4E1)()
 {
 	/* Note: PEA is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	uint16_t val = (uint16_t) PRE(Absolute)(NONE);
-	PRE(PushW)(val);
+	uint16_t val = (uint16_t) NAMED(Absolute)(NONE);
+	NAMED(PushW)(val);
 	NAME.OpenBus = val & 0xff;
 	NAME.Registers.SH = 1;
 }
 
-static void PRE(OpF4E0)()
+static void NAMED(OpF4E0)()
 {
-	uint16_t val = (uint16_t) PRE(Absolute)(NONE);
-	PRE(PushW)(val);
+	uint16_t val = (uint16_t) NAMED(Absolute)(NONE);
+	NAMED(PushW)(val);
 	NAME.OpenBus = val & 0xff;
 }
 
-static void PRE(OpF4Slow)()
+static void NAMED(OpF4Slow)()
 {
-	uint16_t val = (uint16_t) PRE(AbsoluteSlow)(NONE);
-	PRE(PushW)(val);
+	uint16_t val = (uint16_t) NAMED(AbsoluteSlow)(NONE);
+	NAMED(PushW)(val);
 	NAME.OpenBus = val & 0xff;
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 }
 
 /* PEI */
-static void PRE(OpD4E1)()
+static void NAMED(OpD4E1)()
 {
 	/* Note: PEI is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	uint16_t val = (uint16_t) PRE(DirectIndirectE1)(NONE);
-	PRE(PushW)(val);
+	uint16_t val = (uint16_t) NAMED(DirectIndirectE1)(NONE);
+	NAMED(PushW)(val);
 	NAME.OpenBus = val & 0xff;
 	NAME.Registers.SH = 1;
 }
 
-static void PRE(OpD4E0)()
+static void NAMED(OpD4E0)()
 {
-	uint16_t val = (uint16_t) PRE(DirectIndirectE0)(NONE);
-	PRE(PushW)(val);
+	uint16_t val = (uint16_t) NAMED(DirectIndirectE0)(NONE);
+	NAMED(PushW)(val);
 	NAME.OpenBus = val & 0xff;
 }
 
-static void PRE(OpD4Slow)()
+static void NAMED(OpD4Slow)()
 {
-	uint16_t val = (uint16_t) PRE(DirectIndirectSlow)(NONE);
-	PRE(PushW)(val);
+	uint16_t val = (uint16_t) NAMED(DirectIndirectSlow)(NONE);
+	NAMED(PushW)(val);
 	NAME.OpenBus = val & 0xff;
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 }
 
 /* PER */
-static void PRE(Op62E1)()
+static void NAMED(Op62E1)()
 {
 	/* Note: PER is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	uint16_t val = (uint16_t) PRE(RelativeLong)(NONE);
-	PRE(PushW)(val);
+	uint16_t val = (uint16_t) NAMED(RelativeLong)(NONE);
+	NAMED(PushW)(val);
 	NAME.OpenBus = val & 0xff;
 	NAME.Registers.SH = 1;
 }
 
-static void PRE(Op62E0)()
+static void NAMED(Op62E0)()
 {
-	uint16_t val = (uint16_t) PRE(RelativeLong)(NONE);
-	PRE(PushW)(val);
+	uint16_t val = (uint16_t) NAMED(RelativeLong)(NONE);
+	NAMED(PushW)(val);
 	NAME.OpenBus = val & 0xff;
 }
 
-static void PRE(Op62Slow)()
+static void NAMED(Op62Slow)()
 {
-	uint16_t val = (uint16_t) PRE(RelativeLongSlow)(NONE);
-	PRE(PushW)(val);
+	uint16_t val = (uint16_t) NAMED(RelativeLongSlow)(NONE);
+	NAMED(PushW)(val);
 	NAME.OpenBus = val & 0xff;
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 }
 
 /* PHA */
-static void PRE(Op48E1)()
+static void NAMED(Op48E1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushBE)(NAME.Registers.AL);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushBE)(NAME.Registers.AL);
 	NAME.OpenBus = NAME.Registers.AL;
 }
 
-static void PRE(Op48E0M1)()
+static void NAMED(Op48E0M1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushB)(NAME.Registers.AL);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushB)(NAME.Registers.AL);
 	NAME.OpenBus = NAME.Registers.AL;
 }
 
-static void PRE(Op48E0M0)()
+static void NAMED(Op48E0M0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushW)(NAME.Registers.A.W);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushW)(NAME.Registers.A.W);
 	NAME.OpenBus = NAME.Registers.AL;
 }
 
-static void PRE(Op48Slow)()
+static void NAMED(Op48Slow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(PushBE)(NAME.Registers.AL);
-	else if (PRE(CheckMemory)())
-		PRE(PushB)(NAME.Registers.AL);
+	if (NAMED(CheckEmulation)())
+		NAMED(PushBE)(NAME.Registers.AL);
+	else if (NAMED(CheckMemory)())
+		NAMED(PushB)(NAME.Registers.AL);
 	else
-		PRE(PushW)(NAME.Registers.A.W);
+		NAMED(PushW)(NAME.Registers.A.W);
 
 	NAME.OpenBus = NAME.Registers.AL;
 }
 
 /* PHB */
-static void PRE(Op8BE1)()
+static void NAMED(Op8BE1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushBE)(NAME.Registers.DB);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushBE)(NAME.Registers.DB);
 	NAME.OpenBus = NAME.Registers.DB;
 }
 
-static void PRE(Op8BE0)()
+static void NAMED(Op8BE0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushB)(NAME.Registers.DB);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushB)(NAME.Registers.DB);
 	NAME.OpenBus = NAME.Registers.DB;
 }
 
-static void PRE(Op8BSlow)()
+static void NAMED(Op8BSlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(PushBE)(NAME.Registers.DB);
+	if (NAMED(CheckEmulation)())
+		NAMED(PushBE)(NAME.Registers.DB);
 	else
-		PRE(PushB)(NAME.Registers.DB);
+		NAMED(PushB)(NAME.Registers.DB);
 
 	NAME.OpenBus = NAME.Registers.DB;
 }
 
 /* PHD */
-static void PRE(Op0BE1)()
+static void NAMED(Op0BE1)()
 {
 	/* Note: PHD is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushW)(NAME.Registers.D.W);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushW)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DL;
 	NAME.Registers.SH = 1;
 }
 
-static void PRE(Op0BE0)()
+static void NAMED(Op0BE0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushW)(NAME.Registers.D.W);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushW)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DL;
 }
 
-static void PRE(Op0BSlow)()
+static void NAMED(Op0BSlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushW)(NAME.Registers.D.W);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushW)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DL;
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 }
 
 /* PHK */
-static void PRE(Op4BE1)()
+static void NAMED(Op4BE1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushBE)(NAME.Registers.PB);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushBE)(NAME.Registers.PB);
 	NAME.OpenBus = NAME.Registers.PB;
 }
 
-static void PRE(Op4BE0)()
+static void NAMED(Op4BE0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushB)(NAME.Registers.PB);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushB)(NAME.Registers.PB);
 	NAME.OpenBus = NAME.Registers.PB;
 }
 
-static void PRE(Op4BSlow)()
+static void NAMED(Op4BSlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(PushBE)(NAME.Registers.PB);
+	if (NAMED(CheckEmulation)())
+		NAMED(PushBE)(NAME.Registers.PB);
 	else
-		PRE(PushB)(NAME.Registers.PB);
+		NAMED(PushB)(NAME.Registers.PB);
 
 	NAME.OpenBus = NAME.Registers.PB;
 }
 
 /* PHP */
-static void PRE(Op08E1)()
+static void NAMED(Op08E1)()
 {
-	PRE(PackStatus)();
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushBE)(NAME.Registers.PL);
+	NAMED(PackStatus)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushBE)(NAME.Registers.PL);
 	NAME.OpenBus = NAME.Registers.PL;
 }
 
-static void PRE(Op08E0)()
+static void NAMED(Op08E0)()
 {
-	PRE(PackStatus)();
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushB)(NAME.Registers.PL);
+	NAMED(PackStatus)();
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushB)(NAME.Registers.PL);
 	NAME.OpenBus = NAME.Registers.PL;
 }
 
-static void PRE(Op08Slow)()
+static void NAMED(Op08Slow)()
 {
-	PRE(PackStatus)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(PackStatus)();
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(PushBE)(NAME.Registers.PL);
+	if (NAMED(CheckEmulation)())
+		NAMED(PushBE)(NAME.Registers.PL);
 	else
-		PRE(PushB)(NAME.Registers.PL);
+		NAMED(PushB)(NAME.Registers.PL);
 
 	NAME.OpenBus = NAME.Registers.PL;
 }
 
 /* PHX */
-static void PRE(OpDAE1)()
+static void NAMED(OpDAE1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushBE)(NAME.Registers.XL);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushBE)(NAME.Registers.XL);
 	NAME.OpenBus = NAME.Registers.XL;
 }
 
-static void PRE(OpDAE0X1)()
+static void NAMED(OpDAE0X1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushB)(NAME.Registers.XL);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushB)(NAME.Registers.XL);
 	NAME.OpenBus = NAME.Registers.XL;
 }
 
-static void PRE(OpDAE0X0)()
+static void NAMED(OpDAE0X0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushW)(NAME.Registers.X.W);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushW)(NAME.Registers.X.W);
 	NAME.OpenBus = NAME.Registers.XL;
 }
 
-static void PRE(OpDASlow)()
+static void NAMED(OpDASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(PushBE)(NAME.Registers.XL);
-	else if (PRE(CheckIndex)())
-		PRE(PushB)(NAME.Registers.XL);
+	if (NAMED(CheckEmulation)())
+		NAMED(PushBE)(NAME.Registers.XL);
+	else if (NAMED(CheckIndex)())
+		NAMED(PushB)(NAME.Registers.XL);
 	else
-		PRE(PushW)(NAME.Registers.X.W);
+		NAMED(PushW)(NAME.Registers.X.W);
 
 	NAME.OpenBus = NAME.Registers.XL;
 }
 
 /* PHY */
-static void PRE(Op5AE1)()
+static void NAMED(Op5AE1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushBE)(NAME.Registers.YL);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushBE)(NAME.Registers.YL);
 	NAME.OpenBus = NAME.Registers.YL;
 }
 
-static void PRE(Op5AE0X1)()
+static void NAMED(Op5AE0X1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushB)(NAME.Registers.YL);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushB)(NAME.Registers.YL);
 	NAME.OpenBus = NAME.Registers.YL;
 }
 
-static void PRE(Op5AE0X0)()
+static void NAMED(Op5AE0X0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushW)(NAME.Registers.Y.W);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushW)(NAME.Registers.Y.W);
 	NAME.OpenBus = NAME.Registers.YL;
 }
 
-static void PRE(Op5ASlow)()
+static void NAMED(Op5ASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(PushBE)(NAME.Registers.YL);
-	else if (PRE(CheckIndex)())
-		PRE(PushB)(NAME.Registers.YL);
+	if (NAMED(CheckEmulation)())
+		NAMED(PushBE)(NAME.Registers.YL);
+	else if (NAMED(CheckIndex)())
+		NAMED(PushB)(NAME.Registers.YL);
 	else
-		PRE(PushW)(NAME.Registers.Y.W);
+		NAMED(PushW)(NAME.Registers.Y.W);
 
 	NAME.OpenBus = NAME.Registers.YL;
 }
 
 /* PULL Instructions */
 /* PLA */
-static void PRE(Op68E1)()
+static void NAMED(Op68E1)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.AL = PRE(PullBE)();
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.AL = NAMED(PullBE)();
+	NAMED(SetZN8)(NAME.Registers.AL);
 	NAME.OpenBus = NAME.Registers.AL;
 }
 
-static void PRE(Op68E0M1)()
+static void NAMED(Op68E0M1)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.AL = PRE(PullB)();
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.AL = NAMED(PullB)();
+	NAMED(SetZN8)(NAME.Registers.AL);
 	NAME.OpenBus = NAME.Registers.AL;
 }
 
-static void PRE(Op68E0M0)()
+static void NAMED(Op68E0M0)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.A.W = PRE(PullW)();
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.A.W = NAMED(PullW)();
+	NAMED(SetZN16)(NAME.Registers.A.W);
 	NAME.OpenBus = NAME.Registers.AH;
 }
 
-static void PRE(Op68Slow)()
+static void NAMED(Op68Slow)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 	{
-		NAME.Registers.AL = PRE(PullBE)();
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAME.Registers.AL = NAMED(PullBE)();
+		NAMED(SetZN8)(NAME.Registers.AL);
 		NAME.OpenBus = NAME.Registers.AL;
 	}
-	else if (PRE(CheckMemory)())
+	else if (NAMED(CheckMemory)())
 	{
-		NAME.Registers.AL = PRE(PullB)();
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAME.Registers.AL = NAMED(PullB)();
+		NAMED(SetZN8)(NAME.Registers.AL);
 		NAME.OpenBus = NAME.Registers.AL;
 	}
 	else
 	{
-		NAME.Registers.A.W = PRE(PullW)();
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAME.Registers.A.W = NAMED(PullW)();
+		NAMED(SetZN16)(NAME.Registers.A.W);
 		NAME.OpenBus = NAME.Registers.AH;
 	}
 }
 
 /* PLB */
-static void PRE(OpABE1)()
+static void NAMED(OpABE1)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.DB = PRE(PullBE)();
-	PRE(SetZN8)(NAME.Registers.DB);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.DB = NAMED(PullBE)();
+	NAMED(SetZN8)(NAME.Registers.DB);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
 	NAME.OpenBus = NAME.Registers.DB;
 }
 
-static void PRE(OpABE0)()
+static void NAMED(OpABE0)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.DB = PRE(PullB)();
-	PRE(SetZN8)(NAME.Registers.DB);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.DB = NAMED(PullB)();
+	NAMED(SetZN8)(NAME.Registers.DB);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
 	NAME.OpenBus = NAME.Registers.DB;
 }
 
-static void PRE(OpABSlow)()
+static void NAMED(OpABSlow)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.DB = (PRE(CheckEmulation)() ? PRE(PullBE)() : PRE(PullB)());
-	PRE(SetZN8)(NAME.Registers.DB);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.DB = (NAMED(CheckEmulation)() ? NAMED(PullBE)() : NAMED(PullB)());
+	NAMED(SetZN8)(NAME.Registers.DB);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
 	NAME.OpenBus = NAME.Registers.DB;
 }
 
 /* PLD */
-static void PRE(Op2BE1)()
+static void NAMED(Op2BE1)()
 {
 	/* Note: PLD is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.D.W = PRE(PullW)();
-	PRE(SetZN16)(NAME.Registers.D.W);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.D.W = NAMED(PullW)();
+	NAMED(SetZN16)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DH;
 	NAME.Registers.SH = 1;
 }
 
-static void PRE(Op2BE0)()
+static void NAMED(Op2BE0)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.D.W = PRE(PullW)();
-	PRE(SetZN16)(NAME.Registers.D.W);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.D.W = NAMED(PullW)();
+	NAMED(SetZN16)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DH;
 }
 
-static void PRE(Op2BSlow)()
+static void NAMED(Op2BSlow)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.D.W = PRE(PullW)();
-	PRE(SetZN16)(NAME.Registers.D.W);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.D.W = NAMED(PullW)();
+	NAMED(SetZN16)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DH;
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 }
 
 /* PLP */
-static void PRE(Op28E1)()
+static void NAMED(Op28E1)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.PL = PRE(PullBE)();
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.PL = NAMED(PullBE)();
 	NAME.OpenBus = NAME.Registers.PL;
-	PRE(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
-	PRE(UnpackStatus)();
-	PRE(FixCycles)();
+	NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+	NAMED(UnpackStatus)();
+	NAMED(FixCycles)();
 }
 
-static void PRE(Op28E0)()
+static void NAMED(Op28E0)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.PL = PRE(PullB)();
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.PL = NAMED(PullB)();
 	NAME.OpenBus = NAME.Registers.PL;
-	PRE(UnpackStatus)();
+	NAMED(UnpackStatus)();
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
 
-	PRE(FixCycles)();
+	NAMED(FixCycles)();
 }
 
-static void PRE(Op28Slow)()
+static void NAMED(Op28Slow)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 	{
-		NAME.Registers.PL = PRE(PullBE)();
+		NAME.Registers.PL = NAMED(PullBE)();
 		NAME.OpenBus = NAME.Registers.PL;
-		PRE(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
 	}
 	else
 	{
-		NAME.Registers.PL = PRE(PullB)();
+		NAME.Registers.PL = NAMED(PullB)();
 		NAME.OpenBus = NAME.Registers.PL;
 	}
 
-	PRE(UnpackStatus)();
+	NAMED(UnpackStatus)();
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
 
-	PRE(FixCycles)();
+	NAMED(FixCycles)();
 }
 
 /* PLX */
-static void PRE(OpFAE1)()
+static void NAMED(OpFAE1)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.XL = PRE(PullBE)();
-	PRE(SetZN8)(NAME.Registers.XL);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.XL = NAMED(PullBE)();
+	NAMED(SetZN8)(NAME.Registers.XL);
 	NAME.OpenBus = NAME.Registers.XL;
 }
 
-static void PRE(OpFAE0X1)()
+static void NAMED(OpFAE0X1)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.XL = PRE(PullB)();
-	PRE(SetZN8)(NAME.Registers.XL);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.XL = NAMED(PullB)();
+	NAMED(SetZN8)(NAME.Registers.XL);
 	NAME.OpenBus = NAME.Registers.XL;
 }
 
-static void PRE(OpFAE0X0)()
+static void NAMED(OpFAE0X0)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.X.W = PRE(PullW)();
-	PRE(SetZN16)(NAME.Registers.X.W);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.X.W = NAMED(PullW)();
+	NAMED(SetZN16)(NAME.Registers.X.W);
 	NAME.OpenBus = NAME.Registers.XH;
 }
 
-static void PRE(OpFASlow)()
+static void NAMED(OpFASlow)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 	{
-		NAME.Registers.XL = PRE(PullBE)();
-		PRE(SetZN8)(NAME.Registers.XL);
+		NAME.Registers.XL = NAMED(PullBE)();
+		NAMED(SetZN8)(NAME.Registers.XL);
 		NAME.OpenBus = NAME.Registers.XL;
 	}
-	else if (PRE(CheckIndex)())
+	else if (NAMED(CheckIndex)())
 	{
-		NAME.Registers.XL = PRE(PullB)();
-		PRE(SetZN8)(NAME.Registers.XL);
+		NAME.Registers.XL = NAMED(PullB)();
+		NAMED(SetZN8)(NAME.Registers.XL);
 		NAME.OpenBus = NAME.Registers.XL;
 	}
 	else
 	{
-		NAME.Registers.X.W = PRE(PullW)();
-		PRE(SetZN16)(NAME.Registers.X.W);
+		NAME.Registers.X.W = NAMED(PullW)();
+		NAMED(SetZN16)(NAME.Registers.X.W);
 		NAME.OpenBus = NAME.Registers.XH;
 	}
 }
 
 /* PLY */
-static void PRE(Op7AE1)()
+static void NAMED(Op7AE1)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.YL = PRE(PullBE)();
-	PRE(SetZN8)(NAME.Registers.YL);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.YL = NAMED(PullBE)();
+	NAMED(SetZN8)(NAME.Registers.YL);
 	NAME.OpenBus = NAME.Registers.YL;
 }
 
-static void PRE(Op7AE0X1)()
+static void NAMED(Op7AE0X1)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.YL = PRE(PullB)();
-	PRE(SetZN8)(NAME.Registers.YL);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.YL = NAMED(PullB)();
+	NAMED(SetZN8)(NAME.Registers.YL);
 	NAME.OpenBus = NAME.Registers.YL;
 }
 
-static void PRE(Op7AE0X0)()
+static void NAMED(Op7AE0X0)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.Y.W = PRE(PullW)();
-	PRE(SetZN16)(NAME.Registers.Y.W);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.Y.W = NAMED(PullW)();
+	NAMED(SetZN16)(NAME.Registers.Y.W);
 	NAME.OpenBus = NAME.Registers.YH;
 }
 
-static void PRE(Op7ASlow)()
+static void NAMED(Op7ASlow)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 	{
-		NAME.Registers.YL = PRE(PullBE)();
-		PRE(SetZN8)(NAME.Registers.YL);
+		NAME.Registers.YL = NAMED(PullBE)();
+		NAMED(SetZN8)(NAME.Registers.YL);
 		NAME.OpenBus = NAME.Registers.YL;
 	}
-	else if (PRE(CheckIndex)())
+	else if (NAMED(CheckIndex)())
 	{
-		NAME.Registers.YL = PRE(PullB)();
-		PRE(SetZN8)(NAME.Registers.YL);
+		NAME.Registers.YL = NAMED(PullB)();
+		NAMED(SetZN8)(NAME.Registers.YL);
 		NAME.OpenBus = NAME.Registers.YL;
 	}
 	else
 	{
-		NAME.Registers.Y.W = PRE(PullW)();
-		PRE(SetZN16)(NAME.Registers.Y.W);
+		NAME.Registers.Y.W = NAMED(PullW)();
+		NAMED(SetZN16)(NAME.Registers.Y.W);
 		NAME.OpenBus = NAME.Registers.YH;
 	}
 }
 
 /* Transfer Instructions */
 /* TAX */
-static void PRE(OpAAX1)()
+static void NAMED(OpAAX1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.XL = NAME.Registers.AL;
-	PRE(SetZN8)(NAME.Registers.XL);
+	NAMED(SetZN8)(NAME.Registers.XL);
 }
 
-static void PRE(OpAAX0)()
+static void NAMED(OpAAX0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.X.W = NAME.Registers.A.W;
-	PRE(SetZN16)(NAME.Registers.X.W);
+	NAMED(SetZN16)(NAME.Registers.X.W);
 }
 
-static void PRE(OpAASlow)()
+static void NAMED(OpAASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XL = NAME.Registers.AL;
-		PRE(SetZN8)(NAME.Registers.XL);
+		NAMED(SetZN8)(NAME.Registers.XL);
 	}
 	else
 	{
 		NAME.Registers.X.W = NAME.Registers.A.W;
-		PRE(SetZN16)(NAME.Registers.X.W);
+		NAMED(SetZN16)(NAME.Registers.X.W);
 	}
 }
 
 /* TAY */
-static void PRE(OpA8X1)()
+static void NAMED(OpA8X1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.YL = NAME.Registers.AL;
-	PRE(SetZN8)(NAME.Registers.YL);
+	NAMED(SetZN8)(NAME.Registers.YL);
 }
 
-static void PRE(OpA8X0)()
+static void NAMED(OpA8X0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.Y.W = NAME.Registers.A.W;
-	PRE(SetZN16)(NAME.Registers.Y.W);
+	NAMED(SetZN16)(NAME.Registers.Y.W);
 }
 
-static void PRE(OpA8Slow)()
+static void NAMED(OpA8Slow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.YL = NAME.Registers.AL;
-		PRE(SetZN8)(NAME.Registers.YL);
+		NAMED(SetZN8)(NAME.Registers.YL);
 	}
 	else
 	{
 		NAME.Registers.Y.W = NAME.Registers.A.W;
-		PRE(SetZN16)(NAME.Registers.Y.W);
+		NAMED(SetZN16)(NAME.Registers.Y.W);
 	}
 }
 
-static void PRE(Op5B)() /* TCD */
+static void NAMED(Op5B)() /* TCD */
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.D.W = NAME.Registers.A.W;
-	PRE(SetZN16)(NAME.Registers.D.W);
+	NAMED(SetZN16)(NAME.Registers.D.W);
 }
 
-static void PRE(Op1B)() /* TCS */
+static void NAMED(Op1B)() /* TCS */
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.S.W = NAME.Registers.A.W;
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 }
 
-static void PRE(Op7B)() /* TDC */
+static void NAMED(Op7B)() /* TDC */
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.A.W = NAME.Registers.D.W;
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op3B)() /* TSC */
+static void NAMED(Op3B)() /* TSC */
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.A.W = NAME.Registers.S.W;
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
 /* TSX */
-static void PRE(OpBAX1)()
+static void NAMED(OpBAX1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.XL = NAME.Registers.SL;
-	PRE(SetZN8)(NAME.Registers.XL);
+	NAMED(SetZN8)(NAME.Registers.XL);
 }
 
-static void PRE(OpBAX0)()
+static void NAMED(OpBAX0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.X.W = NAME.Registers.S.W;
-	PRE(SetZN16)(NAME.Registers.X.W);
+	NAMED(SetZN16)(NAME.Registers.X.W);
 }
 
-static void PRE(OpBASlow)()
+static void NAMED(OpBASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XL = NAME.Registers.SL;
-		PRE(SetZN8)(NAME.Registers.XL);
+		NAMED(SetZN8)(NAME.Registers.XL);
 	}
 	else
 	{
 		NAME.Registers.X.W = NAME.Registers.S.W;
-		PRE(SetZN16)(NAME.Registers.X.W);
+		NAMED(SetZN16)(NAME.Registers.X.W);
 	}
 }
 
 /* TXA */
-static void PRE(Op8AM1)()
+static void NAMED(Op8AM1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.AL = NAME.Registers.XL;
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op8AM0)()
+static void NAMED(Op8AM0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.A.W = NAME.Registers.X.W;
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op8ASlow)()
+static void NAMED(Op8ASlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
 		NAME.Registers.AL = NAME.Registers.XL;
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
 		NAME.Registers.A.W = NAME.Registers.X.W;
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
-static void PRE(Op9A)() /* TXS */
+static void NAMED(Op9A)() /* TXS */
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.S.W = NAME.Registers.X.W;
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 }
 
 /* TXY */
-static void PRE(Op9BX1)()
+static void NAMED(Op9BX1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.YL = NAME.Registers.XL;
-	PRE(SetZN8)(NAME.Registers.YL);
+	NAMED(SetZN8)(NAME.Registers.YL);
 }
 
-static void PRE(Op9BX0)()
+static void NAMED(Op9BX0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.Y.W = NAME.Registers.X.W;
-	PRE(SetZN16)(NAME.Registers.Y.W);
+	NAMED(SetZN16)(NAME.Registers.Y.W);
 }
 
-static void PRE(Op9BSlow)()
+static void NAMED(Op9BSlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.YL = NAME.Registers.XL;
-		PRE(SetZN8)(NAME.Registers.YL);
+		NAMED(SetZN8)(NAME.Registers.YL);
 	}
 	else
 	{
 		NAME.Registers.Y.W = NAME.Registers.X.W;
-		PRE(SetZN16)(NAME.Registers.Y.W);
+		NAMED(SetZN16)(NAME.Registers.Y.W);
 	}
 }
 
 /* TYA */
-static void PRE(Op98M1)()
+static void NAMED(Op98M1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.AL = NAME.Registers.YL;
-	PRE(SetZN8)(NAME.Registers.AL);
+	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
-static void PRE(Op98M0)()
+static void NAMED(Op98M0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.A.W = NAME.Registers.Y.W;
-	PRE(SetZN16)(NAME.Registers.A.W);
+	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
-static void PRE(Op98Slow)()
+static void NAMED(Op98Slow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckMemory)())
+	if (NAMED(CheckMemory)())
 	{
 		NAME.Registers.AL = NAME.Registers.YL;
-		PRE(SetZN8)(NAME.Registers.AL);
+		NAMED(SetZN8)(NAME.Registers.AL);
 	}
 	else
 	{
 		NAME.Registers.A.W = NAME.Registers.Y.W;
-		PRE(SetZN16)(NAME.Registers.A.W);
+		NAMED(SetZN16)(NAME.Registers.A.W);
 	}
 }
 
 /* TYX */
-static void PRE(OpBBX1)()
+static void NAMED(OpBBX1)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.XL = NAME.Registers.YL;
-	PRE(SetZN8)(NAME.Registers.XL);
+	NAMED(SetZN8)(NAME.Registers.XL);
 }
 
-static void PRE(OpBBX0)()
+static void NAMED(OpBBX0)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.X.W = NAME.Registers.Y.W;
-	PRE(SetZN16)(NAME.Registers.X.W);
+	NAMED(SetZN16)(NAME.Registers.X.W);
 }
 
-static void PRE(OpBBSlow)()
+static void NAMED(OpBBSlow)()
 {
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XL = NAME.Registers.YL;
-		PRE(SetZN8)(NAME.Registers.XL);
+		NAMED(SetZN8)(NAME.Registers.XL);
 	}
 	else
 	{
 		NAME.Registers.X.W = NAME.Registers.Y.W;
-		PRE(SetZN16)(NAME.Registers.X.W);
+		NAMED(SetZN16)(NAME.Registers.X.W);
 	}
 }
 
-static void PRE(OpFB)() /* XCE */
+static void NAMED(OpFB)() /* XCE */
 {
 	uint8_t A1, A2;
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	A1 = NAME.Carry;
 	A2 = NAME.Registers.PH;
 	NAME.Carry = (bool) (A2 & 1);
 	NAME.Registers.PH = A1;
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 	{
-		PRE(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
 		NAME.Registers.SH = 1;
 	}
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
 
-	PRE(FixCycles)();
+	NAMED(FixCycles)();
 }
 
-static void PRE(Op00)() /* BRK */
+static void NAMED(Op00)() /* BRK */
 {
 	bool emulation;
 	uint16_t addr;
-	PRE(AddCycles)(CPU.MemSpeed);
-	emulation = PRE(CheckEmulation)();
+	NAMED(AddCycles)(CPU.MemSpeed);
+	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
 	{
-		PRE(PushWE)(NAME.Registers.PCw + 1);
-		PRE(PackStatus)();
-		PRE(PushBE)(NAME.Registers.PL);
+		NAMED(PushWE)(NAME.Registers.PCw + 1);
+		NAMED(PackStatus)();
+		NAMED(PushBE)(NAME.Registers.PL);
 	}
 	else
 	{
-		PRE(PushB)(NAME.Registers.PB);
-		PRE(PushW)(NAME.Registers.PCw + 1);
-		PRE(PackStatus)();
-		PRE(PushB)(NAME.Registers.PL);
+		NAMED(PushB)(NAME.Registers.PB);
+		NAMED(PushW)(NAME.Registers.PCw + 1);
+		NAMED(PackStatus)();
+		NAMED(PushB)(NAME.Registers.PL);
 	}
 
 	NAME.OpenBus = NAME.Registers.PL;
-	PRE(ClearDecimal)();
-	PRE(SetIRQ)();
-	addr = PRE(GetWord)(emulation ? 0xFFFE : 0xFFE6, WRAP_NONE);
-	PRE(SetPCBase)(addr);
+	NAMED(ClearDecimal)();
+	NAMED(SetIRQ)();
+	addr = NAMED(GetWord)(emulation ? 0xFFFE : 0xFFE6, WRAP_NONE);
+	NAMED(SetPCBase)(addr);
 	NAME.OpenBus = addr >> 8;
 }
 
-void PRE(OpcodeIRQ)() /* IRQ */
+void NAMED(OpcodeIRQ)() /* IRQ */
 {
 	bool emulation;
-	PRE(AddCycles)(CPU.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
-	emulation = PRE(CheckEmulation)();
+	NAMED(AddCycles)(CPU.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
+	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
 	{
-		PRE(PushWE)(NAME.Registers.PCw);
-		PRE(PackStatus)();
-		PRE(PushBE)(NAME.Registers.PL);
+		NAMED(PushWE)(NAME.Registers.PCw);
+		NAMED(PackStatus)();
+		NAMED(PushBE)(NAME.Registers.PL);
 	}
 	else
 	{
-		PRE(PushB)(NAME.Registers.PB);
-		PRE(PushW)(NAME.Registers.PCw);
-		PRE(PackStatus)();
-		PRE(PushB)(NAME.Registers.PL);
+		NAMED(PushB)(NAME.Registers.PB);
+		NAMED(PushW)(NAME.Registers.PCw);
+		NAMED(PackStatus)();
+		NAMED(PushB)(NAME.Registers.PL);
 	}
 
 	NAME.OpenBus = NAME.Registers.PL;
-	PRE(ClearDecimal)();
-	PRE(SetIRQ)();
-	PRE(OpcodeIRQExtra)(emulation);
+	NAMED(ClearDecimal)();
+	NAMED(SetIRQ)();
+	NAMED(OpcodeIRQExtra)(emulation);
 }
 
-void PRE(OpcodeNMI)() /* NMI */
+void NAMED(OpcodeNMI)() /* NMI */
 {
 	bool emulation;
-	PRE(AddCycles)(CPU.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
-	emulation = PRE(CheckEmulation)();
+	NAMED(AddCycles)(CPU.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
+	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
 	{
-		PRE(PushWE)(NAME.Registers.PCw);
-		PRE(PackStatus)();
-		PRE(PushBE)(NAME.Registers.PL);
+		NAMED(PushWE)(NAME.Registers.PCw);
+		NAMED(PackStatus)();
+		NAMED(PushBE)(NAME.Registers.PL);
 	}
 	else
 	{
-		PRE(PushB)(NAME.Registers.PB);
-		PRE(PushW)(NAME.Registers.PCw);
-		PRE(PackStatus)();
-		PRE(PushB)(NAME.Registers.PL);
+		NAMED(PushB)(NAME.Registers.PB);
+		NAMED(PushW)(NAME.Registers.PCw);
+		NAMED(PackStatus)();
+		NAMED(PushB)(NAME.Registers.PL);
 	}
 
 	NAME.OpenBus = NAME.Registers.PL;
-	PRE(ClearDecimal)();
-	PRE(SetIRQ)();
-	PRE(OpcodeNMIExtra)(emulation);
+	NAMED(ClearDecimal)();
+	NAMED(SetIRQ)();
+	NAMED(OpcodeNMIExtra)(emulation);
 }
 
-static void PRE(Op02)() /* COP */
+static void NAMED(Op02)() /* COP */
 {
 	bool emulation;
 	uint16_t addr;
-	PRE(AddCycles)(CPU.MemSpeed);
-	emulation = PRE(CheckEmulation)();
+	NAMED(AddCycles)(CPU.MemSpeed);
+	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
 	{
-		PRE(PushWE)(NAME.Registers.PCw + 1);
-		PRE(PackStatus)();
-		PRE(PushBE)(NAME.Registers.PL);
+		NAMED(PushWE)(NAME.Registers.PCw + 1);
+		NAMED(PackStatus)();
+		NAMED(PushBE)(NAME.Registers.PL);
 	}
 	else
 	{
-		PRE(PushB)(NAME.Registers.PB);
-		PRE(PushW)(NAME.Registers.PCw + 1);
-		PRE(PackStatus)();
-		PRE(PushB)(NAME.Registers.PL);
+		NAMED(PushB)(NAME.Registers.PB);
+		NAMED(PushW)(NAME.Registers.PCw + 1);
+		NAMED(PackStatus)();
+		NAMED(PushB)(NAME.Registers.PL);
 	}
 
 	NAME.OpenBus = NAME.Registers.PL;
-	PRE(ClearDecimal)();
-	PRE(SetIRQ)();
-	addr = PRE(GetWord)(emulation ? 0xFFF4 : 0xFFE4, WRAP_NONE);
-	PRE(SetPCBase)(addr);
+	NAMED(ClearDecimal)();
+	NAMED(SetIRQ)();
+	addr = NAMED(GetWord)(emulation ? 0xFFF4 : 0xFFE4, WRAP_NONE);
+	NAMED(SetPCBase)(addr);
 	NAME.OpenBus = addr >> 8;
 }
 
 /* JML */
-static void PRE(OpDC)()
+static void NAMED(OpDC)()
 {
-	PRE(SetPCBase)(PRE(AbsoluteIndirectLong)(JUMP));
+	NAMED(SetPCBase)(NAMED(AbsoluteIndirectLong)(JUMP));
 }
 
-static void PRE(OpDCSlow)()
+static void NAMED(OpDCSlow)()
 {
-	PRE(SetPCBase)(PRE(AbsoluteIndirectLongSlow)(JUMP));
+	NAMED(SetPCBase)(NAMED(AbsoluteIndirectLongSlow)(JUMP));
 }
 
-static void PRE(Op5C)()
+static void NAMED(Op5C)()
 {
-	PRE(SetPCBase)(PRE(AbsoluteLong)(JUMP));
+	NAMED(SetPCBase)(NAMED(AbsoluteLong)(JUMP));
 }
 
-static void PRE(Op5CSlow)()
+static void NAMED(Op5CSlow)()
 {
-	PRE(SetPCBase)(PRE(AbsoluteLongSlow)(JUMP));
+	NAMED(SetPCBase)(NAMED(AbsoluteLongSlow)(JUMP));
 }
 
 /* JMP */
-static void PRE(Op4C)()
+static void NAMED(Op4C)()
 {
-	PRE(SetPCBase)(NAME.ShiftedPB + ((uint16_t) PRE(Absolute)(JUMP)));
-	PRE(Op4CExtra)();
+	NAMED(SetPCBase)(NAME.ShiftedPB + ((uint16_t) NAMED(Absolute)(JUMP)));
+	NAMED(Op4CExtra)();
 }
 
-static void PRE(Op4CSlow)()
+static void NAMED(Op4CSlow)()
 {
-	PRE(SetPCBase)(NAME.ShiftedPB + ((uint16_t) PRE(AbsoluteSlow)(JUMP)));
-	PRE(Op4CExtra)();
+	NAMED(SetPCBase)(NAME.ShiftedPB + ((uint16_t) NAMED(AbsoluteSlow)(JUMP)));
+	NAMED(Op4CExtra)();
 }
 
-static void PRE(Op6C)()
+static void NAMED(Op6C)()
 {
-	PRE(SetPCBase)(NAME.ShiftedPB + ((uint16_t) PRE(AbsoluteIndirect)(JUMP)));
+	NAMED(SetPCBase)(NAME.ShiftedPB + ((uint16_t) NAMED(AbsoluteIndirect)(JUMP)));
 }
 
-static void PRE(Op6CSlow)()
+static void NAMED(Op6CSlow)()
 {
-	PRE(SetPCBase)(NAME.ShiftedPB + ((uint16_t) PRE(AbsoluteIndirectSlow)(JUMP)));
+	NAMED(SetPCBase)(NAME.ShiftedPB + ((uint16_t) NAMED(AbsoluteIndirectSlow)(JUMP)));
 }
 
-static void PRE(Op7C)()
+static void NAMED(Op7C)()
 {
-	PRE(SetPCBase)(NAME.ShiftedPB + ((uint16_t) PRE(AbsoluteIndexedIndirect)(JUMP)));
+	NAMED(SetPCBase)(NAME.ShiftedPB + ((uint16_t) NAMED(AbsoluteIndexedIndirect)(JUMP)));
 }
 
-static void PRE(Op7CSlow)()
+static void NAMED(Op7CSlow)()
 {
-	PRE(SetPCBase)(NAME.ShiftedPB + ((uint16_t) PRE(AbsoluteIndexedIndirectSlow)(JUMP)));
+	NAMED(SetPCBase)(NAME.ShiftedPB + ((uint16_t) NAMED(AbsoluteIndexedIndirectSlow)(JUMP)));
 }
 
 /* JSL/RTL */
-static void PRE(Op22E1)()
+static void NAMED(Op22E1)()
 {
 	/* Note: JSL is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	uint32_t addr = PRE(AbsoluteLong)(JSR);
-	PRE(PushB)(NAME.Registers.PB);
-	PRE(PushW)(NAME.Registers.PCw - 1);
+	uint32_t addr = NAMED(AbsoluteLong)(JSR);
+	NAMED(PushB)(NAME.Registers.PB);
+	NAMED(PushW)(NAME.Registers.PCw - 1);
 	NAME.Registers.SH = 1;
-	PRE(SetPCBase)(addr);
+	NAMED(SetPCBase)(addr);
 }
 
-static void PRE(Op22E0)()
+static void NAMED(Op22E0)()
 {
-	uint32_t addr = PRE(AbsoluteLong)(JSR);
-	PRE(PushB)(NAME.Registers.PB);
-	PRE(PushW)(NAME.Registers.PCw - 1);
-	PRE(SetPCBase)(addr);
+	uint32_t addr = NAMED(AbsoluteLong)(JSR);
+	NAMED(PushB)(NAME.Registers.PB);
+	NAMED(PushW)(NAME.Registers.PCw - 1);
+	NAMED(SetPCBase)(addr);
 }
 
-static void PRE(Op22Slow)()
+static void NAMED(Op22Slow)()
 {
-	uint32_t addr = PRE(AbsoluteLongSlow)(JSR);
-	PRE(PushB)(NAME.Registers.PB);
-	PRE(PushW)(NAME.Registers.PCw - 1);
+	uint32_t addr = NAMED(AbsoluteLongSlow)(JSR);
+	NAMED(PushB)(NAME.Registers.PB);
+	NAMED(PushW)(NAME.Registers.PCw - 1);
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 
-	PRE(SetPCBase)(addr);
+	NAMED(SetPCBase)(addr);
 }
 
-static void PRE(Op6BE1)()
+static void NAMED(Op6BE1)()
 {
 	/* Note: RTL is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.PCw = PRE(PullW)();
-	NAME.Registers.PB = PRE(PullB)();
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.PCw = NAMED(PullW)();
+	NAME.Registers.PB = NAMED(PullB)();
 	NAME.Registers.SH = 1;
 	NAME.Registers.PCw++;
-	PRE(SetPCBase)(NAME.Registers.PBPC);
+	NAMED(SetPCBase)(NAME.Registers.PBPC);
 }
 
-static void PRE(Op6BE0)()
+static void NAMED(Op6BE0)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.PCw = PRE(PullW)();
-	NAME.Registers.PB = PRE(PullB)();
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.PCw = NAMED(PullW)();
+	NAME.Registers.PB = NAMED(PullB)();
 	NAME.Registers.PCw++;
-	PRE(SetPCBase)(NAME.Registers.PBPC);
+	NAMED(SetPCBase)(NAME.Registers.PBPC);
 }
 
-static void PRE(Op6BSlow)()
+static void NAMED(Op6BSlow)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.PCw = PRE(PullW)();
-	NAME.Registers.PB = PRE(PullB)();
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.PCw = NAMED(PullW)();
+	NAME.Registers.PB = NAMED(PullB)();
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 
 	NAME.Registers.PCw++;
-	PRE(SetPCBase)(NAME.Registers.PBPC);
+	NAMED(SetPCBase)(NAME.Registers.PBPC);
 }
 
 /* JSR/RTS */
-static void PRE(Op20E1)()
+static void NAMED(Op20E1)()
 {
-	uint16_t addr = PRE(Absolute)(JSR);
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushWE)(NAME.Registers.PCw - 1);
-	PRE(SetPCBase)(NAME.ShiftedPB + addr);
+	uint16_t addr = NAMED(Absolute)(JSR);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushWE)(NAME.Registers.PCw - 1);
+	NAMED(SetPCBase)(NAME.ShiftedPB + addr);
 }
 
-static void PRE(Op20E0)()
+static void NAMED(Op20E0)()
 {
-	uint16_t addr = PRE(Absolute)(JSR);
-	PRE(AddCycles)(Timings.OneCycle);
-	PRE(PushW)(NAME.Registers.PCw - 1);
-	PRE(SetPCBase)(NAME.ShiftedPB + addr);
+	uint16_t addr = NAMED(Absolute)(JSR);
+	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(PushW)(NAME.Registers.PCw - 1);
+	NAMED(SetPCBase)(NAME.ShiftedPB + addr);
 }
 
-static void PRE(Op20Slow)()
+static void NAMED(Op20Slow)()
 {
-	uint16_t addr = PRE(AbsoluteSlow)(JSR);
-	PRE(AddCycles)(Timings.OneCycle);
+	uint16_t addr = NAMED(AbsoluteSlow)(JSR);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(PushWE)(NAME.Registers.PCw - 1);
+	if (NAMED(CheckEmulation)())
+		NAMED(PushWE)(NAME.Registers.PCw - 1);
 	else
-		PRE(PushW)(NAME.Registers.PCw - 1);
+		NAMED(PushW)(NAME.Registers.PCw - 1);
 
-	PRE(SetPCBase)(NAME.ShiftedPB + addr);
+	NAMED(SetPCBase)(NAME.ShiftedPB + addr);
 }
 
 /* JSR (a,X) */
-static void PRE(OpFCE1)()
+static void NAMED(OpFCE1)()
 {
 	/* Note: JSR (a,X) is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	uint16_t addr = PRE(AbsoluteIndexedIndirect)(JSR);
-	PRE(PushW)(NAME.Registers.PCw - 1);
+	uint16_t addr = NAMED(AbsoluteIndexedIndirect)(JSR);
+	NAMED(PushW)(NAME.Registers.PCw - 1);
 	NAME.Registers.SH = 1;
-	PRE(SetPCBase)(NAME.ShiftedPB + addr);
+	NAMED(SetPCBase)(NAME.ShiftedPB + addr);
 }
 
-static void PRE(OpFCE0)()
+static void NAMED(OpFCE0)()
 {
-	uint16_t addr = PRE(AbsoluteIndexedIndirect)(JSR);
-	PRE(PushW)(NAME.Registers.PCw - 1);
-	PRE(SetPCBase)(NAME.ShiftedPB + addr);
+	uint16_t addr = NAMED(AbsoluteIndexedIndirect)(JSR);
+	NAMED(PushW)(NAME.Registers.PCw - 1);
+	NAMED(SetPCBase)(NAME.ShiftedPB + addr);
 }
 
-static void PRE(OpFCSlow)()
+static void NAMED(OpFCSlow)()
 {
-	uint16_t addr = PRE(AbsoluteIndexedIndirectSlow)(JSR);
-	PRE(PushW)(NAME.Registers.PCw - 1);
+	uint16_t addr = NAMED(AbsoluteIndexedIndirectSlow)(JSR);
+	NAMED(PushW)(NAME.Registers.PCw - 1);
 
-	if (PRE(CheckEmulation)())
+	if (NAMED(CheckEmulation)())
 		NAME.Registers.SH = 1;
 
-	PRE(SetPCBase)(NAME.ShiftedPB + addr);
+	NAMED(SetPCBase)(NAME.ShiftedPB + addr);
 }
 
-static void PRE(Op60E1)()
+static void NAMED(Op60E1)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.PCw = PRE(PullWE)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.PCw = NAMED(PullWE)();
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.PCw++;
-	PRE(SetPCBase)(NAME.Registers.PBPC);
+	NAMED(SetPCBase)(NAME.Registers.PBPC);
 }
 
-static void PRE(Op60E0)()
+static void NAMED(Op60E0)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
-	NAME.Registers.PCw = PRE(PullW)();
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.TwoCycles);
+	NAME.Registers.PCw = NAMED(PullW)();
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.PCw++;
-	PRE(SetPCBase)(NAME.Registers.PBPC);
+	NAMED(SetPCBase)(NAME.Registers.PBPC);
 }
 
-static void PRE(Op60Slow)()
+static void NAMED(Op60Slow)()
 {
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 
-	if (PRE(CheckEmulation)())
-		NAME.Registers.PCw = PRE(PullWE)();
+	if (NAMED(CheckEmulation)())
+		NAME.Registers.PCw = NAMED(PullWE)();
 	else
-		NAME.Registers.PCw = PRE(PullW)();
+		NAME.Registers.PCw = NAMED(PullW)();
 
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAME.Registers.PCw++;
-	PRE(SetPCBase)(NAME.Registers.PBPC);
+	NAMED(SetPCBase)(NAME.Registers.PBPC);
 }
 
 /* MVN/MVP */
-static void PRE(Op54X1)()
+static void NAMED(Op54X1)()
 {
 	uint32_t SrcBank;
-	NAME.Registers.DB = PRE(Immediate8)(NONE);
+	NAME.Registers.DB = NAMED(Immediate8)(NONE);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
-	NAME.OpenBus = SrcBank = PRE(Immediate8)(NONE);
-	NAME.OpenBus = PRE(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
-	PRE(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
+	NAME.OpenBus = SrcBank = NAMED(Immediate8)(NONE);
+	NAME.OpenBus = NAMED(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
+	NAMED(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
 	NAME.Registers.XL++;
 	NAME.Registers.YL++;
 	NAME.Registers.A.W--;
@@ -2826,17 +2837,17 @@ static void PRE(Op54X1)()
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 }
 
-static void PRE(Op54X0)()
+static void NAMED(Op54X0)()
 {
 	uint32_t SrcBank;
-	NAME.Registers.DB = PRE(Immediate8)(NONE);
+	NAME.Registers.DB = NAMED(Immediate8)(NONE);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
-	NAME.OpenBus = SrcBank = PRE(Immediate8)(NONE);
-	NAME.OpenBus = PRE(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
-	PRE(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
+	NAME.OpenBus = SrcBank = NAMED(Immediate8)(NONE);
+	NAME.OpenBus = NAMED(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
+	NAMED(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
 	NAME.Registers.X.W++;
 	NAME.Registers.Y.W++;
 	NAME.Registers.A.W--;
@@ -2844,19 +2855,19 @@ static void PRE(Op54X0)()
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 }
 
-static void PRE(Op54Slow)()
+static void NAMED(Op54Slow)()
 {
 	uint32_t SrcBank;
-	NAME.OpenBus = NAME.Registers.DB = PRE(Immediate8Slow)(NONE);
+	NAME.OpenBus = NAME.Registers.DB = NAMED(Immediate8Slow)(NONE);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
-	NAME.OpenBus = SrcBank = PRE(Immediate8Slow)(NONE);
-	NAME.OpenBus = PRE(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
-	PRE(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
+	NAME.OpenBus = SrcBank = NAMED(Immediate8Slow)(NONE);
+	NAME.OpenBus = NAMED(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
+	NAMED(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XL++;
 		NAME.Registers.YL++;
@@ -2872,17 +2883,17 @@ static void PRE(Op54Slow)()
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 }
 
-static void PRE(Op44X1)()
+static void NAMED(Op44X1)()
 {
 	uint32_t SrcBank;
-	NAME.Registers.DB = PRE(Immediate8)(NONE);
+	NAME.Registers.DB = NAMED(Immediate8)(NONE);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
-	NAME.OpenBus = SrcBank = PRE(Immediate8)(NONE);
-	NAME.OpenBus = PRE(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
-	PRE(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
+	NAME.OpenBus = SrcBank = NAMED(Immediate8)(NONE);
+	NAME.OpenBus = NAMED(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
+	NAMED(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
 	NAME.Registers.XL--;
 	NAME.Registers.YL--;
 	NAME.Registers.A.W--;
@@ -2890,17 +2901,17 @@ static void PRE(Op44X1)()
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 }
 
-static void PRE(Op44X0)()
+static void NAMED(Op44X0)()
 {
 	uint32_t SrcBank;
-	NAME.Registers.DB = PRE(Immediate8)(NONE);
+	NAME.Registers.DB = NAMED(Immediate8)(NONE);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
-	NAME.OpenBus = SrcBank = PRE(Immediate8)(NONE);
-	NAME.OpenBus = PRE(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
-	PRE(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
+	NAME.OpenBus = SrcBank = NAMED(Immediate8)(NONE);
+	NAME.OpenBus = NAMED(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
+	NAMED(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
 	NAME.Registers.X.W--;
 	NAME.Registers.Y.W--;
 	NAME.Registers.A.W--;
@@ -2908,19 +2919,19 @@ static void PRE(Op44X0)()
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 }
 
-static void PRE(Op44Slow)()
+static void NAMED(Op44Slow)()
 {
 	uint32_t SrcBank;
-	NAME.OpenBus = NAME.Registers.DB = PRE(Immediate8Slow)(NONE);
+	NAME.OpenBus = NAME.Registers.DB = NAMED(Immediate8Slow)(NONE);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
-	NAME.OpenBus = SrcBank = PRE(Immediate8Slow)(NONE);
-	NAME.OpenBus = PRE(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
-	PRE(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
+	NAME.OpenBus = SrcBank = NAMED(Immediate8Slow)(NONE);
+	NAME.OpenBus = NAMED(GetByte)((SrcBank << 16) + NAME.Registers.X.W);
+	NAMED(SetByte)(NAME.OpenBus, NAME.ShiftedDB + NAME.Registers.Y.W);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XL--;
 		NAME.Registers.YL--;
@@ -2936,57 +2947,57 @@ static void PRE(Op44Slow)()
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 }
 
 /* REP/SEP */
-static void PRE(OpC2)()
+static void NAMED(OpC2)()
 {
-	uint8_t Work8 = ~PRE(Immediate8)(READ);
+	uint8_t Work8 = ~NAMED(Immediate8)(READ);
 	NAME.Registers.PL &= Work8;
 	NAME.Carry &= Work8;
 	NAME.Overflow &= (Work8 >> 6);
 	NAME.Negative &= Work8;
 	NAME.Zero |= ~Work8 & ZERO;
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+	if (NAMED(CheckEmulation)())
+		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
 
-	PRE(FixCycles)();
+	NAMED(FixCycles)();
 }
 
-static void PRE(OpC2Slow)()
+static void NAMED(OpC2Slow)()
 {
-	uint8_t Work8 = ~PRE(Immediate8Slow)(READ);
+	uint8_t Work8 = ~NAMED(Immediate8Slow)(READ);
 	NAME.Registers.PL &= Work8;
 	NAME.Carry &= Work8;
 	NAME.Overflow &= (Work8 >> 6);
 	NAME.Negative &= Work8;
 	NAME.Zero |= ~Work8 & ZERO;
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+	if (NAMED(CheckEmulation)())
+		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
 
-	PRE(FixCycles)();
+	NAMED(FixCycles)();
 }
 
-static void PRE(OpE2)()
+static void NAMED(OpE2)()
 {
-	uint8_t Work8 = PRE(Immediate8)(READ);
+	uint8_t Work8 = NAMED(Immediate8)(READ);
 	NAME.Registers.PL |= Work8;
 	NAME.Carry |= (bool) (Work8 & 1);
 	NAME.Overflow |= (Work8 >> 6) & 1;
@@ -2995,23 +3006,23 @@ static void PRE(OpE2)()
 	if (Work8 & ZERO)
 		NAME.Zero = 0;
 
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+	if (NAMED(CheckEmulation)())
+		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
 
-	PRE(FixCycles)();
+	NAMED(FixCycles)();
 }
 
-static void PRE(OpE2Slow)()
+static void NAMED(OpE2Slow)()
 {
-	uint8_t Work8 = PRE(Immediate8Slow)(READ);
+	uint8_t Work8 = NAMED(Immediate8Slow)(READ);
 	NAME.Registers.PL |= Work8;
 	NAME.Carry |= Work8 & 1;
 	NAME.Overflow |= (Work8 >> 6) & 1;
@@ -3020,295 +3031,295 @@ static void PRE(OpE2Slow)()
 	if (Work8 & ZERO)
 		NAME.Zero = 0;
 
-	PRE(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(Timings.OneCycle);
 
-	if (PRE(CheckEmulation)())
-		PRE(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+	if (NAMED(CheckEmulation)())
+		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
 
-	PRE(FixCycles)();
+	NAMED(FixCycles)();
 }
 
-static void PRE(OpEB)() /* XBA */
+static void NAMED(OpEB)() /* XBA */
 {
 	uint8_t Work8 = NAME.Registers.AL;
 	NAME.Registers.AL = NAME.Registers.AH;
 	NAME.Registers.AH = Work8;
-	PRE(SetZN8)(NAME.Registers.AL);
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(SetZN8)(NAME.Registers.AL);
+	NAMED(AddCycles)(Timings.TwoCycles);
 }
 
-static void PRE(Op40Slow)() /* RTI */
+static void NAMED(Op40Slow)() /* RTI */
 {
-	PRE(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(Timings.TwoCycles);
 
-	if (!PRE(CheckEmulation)())
+	if (!NAMED(CheckEmulation)())
 	{
-		NAME.Registers.PL = PRE(PullB)();
-		PRE(UnpackStatus)();
-		NAME.Registers.PCw = PRE(PullW)();
-		NAME.Registers.PB = PRE(PullB)();
+		NAME.Registers.PL = NAMED(PullB)();
+		NAMED(UnpackStatus)();
+		NAME.Registers.PCw = NAMED(PullW)();
+		NAME.Registers.PB = NAMED(PullB)();
 		NAME.OpenBus = NAME.Registers.PB;
 		NAME.ShiftedPB = NAME.Registers.PB << 16;
 	}
 	else
 	{
-		NAME.Registers.PL = PRE(PullBE)();
-		PRE(UnpackStatus)();
-		NAME.Registers.PCw = PRE(PullWE)();
+		NAME.Registers.PL = NAMED(PullBE)();
+		NAMED(UnpackStatus)();
+		NAME.Registers.PCw = NAMED(PullWE)();
 		NAME.OpenBus = NAME.Registers.PCh;
-		PRE(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
+		NAMED(SetFlags)(MEMORY_FLAG | INDEX_FLAG);
 	}
 
-	PRE(SetPCBase)(NAME.Registers.PBPC);
+	NAMED(SetPCBase)(NAME.Registers.PBPC);
 
-	if (PRE(CheckIndex)())
+	if (NAMED(CheckIndex)())
 	{
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
 
-	PRE(FixCycles)();
+	NAMED(FixCycles)();
 }
 
 /* STP/WAI */
-static void PRE(OpCB)() /* WAI */
+static void NAMED(OpCB)() /* WAI */
 {
 	NAME.WaitingForInterrupt = true;
 	NAME.Registers.PCw--;
-	PRE(OpCBExtra)();
+	NAMED(OpCBExtra)();
 }
 
-static void PRE(OpDB)() /* STP */
+static void NAMED(OpDB)() /* STP */
 {
 	NAME.Registers.PCw--;
 	NAME.Flags |= HALTED_FLAG;
 }
 
-static void PRE(Op42)() /* WDM (Reserved PRE(Opcode)) */
+static void NAMED(Op42)() /* WDM (Reserved NAMED(Opcode)) */
 {
-	PRE(GetWord)(NAME.Registers.PBPC, WRAP_NONE);
+	NAMED(GetWord)(NAME.Registers.PBPC, WRAP_NONE);
 	NAME.Registers.PCw++;
 }
 
-/* CPU PRE(Opcode) Table Definitions */
-SOpcode PRE(OpcodesE1)[256] =
+/* CPU NAMED(Opcode) Table Definitions */
+SOpcode NAMED(OpcodesE1)[256] =
 {
-	PRE(Op00),     PRE(Op01E1),   PRE(Op02),   PRE(Op03M1), PRE(Op04M1),   PRE(Op05M1),   PRE(Op06M1),   PRE(Op07M1),
-	PRE(Op08E1),   PRE(Op09M1),   PRE(Op0AM1), PRE(Op0BE1), PRE(Op0CM1),   PRE(Op0DM1),   PRE(Op0EM1),   PRE(Op0FM1),
-	PRE(Op10E1),   PRE(Op11E1),   PRE(Op12E1), PRE(Op13M1), PRE(Op14M1),   PRE(Op15E1),   PRE(Op16E1),   PRE(Op17M1),
-	PRE(Op18),     PRE(Op19M1X1), PRE(Op1AM1), PRE(Op1B),   PRE(Op1CM1),   PRE(Op1DM1X1), PRE(Op1EM1X1), PRE(Op1FM1),
-	PRE(Op20E1),   PRE(Op21E1),   PRE(Op22E1), PRE(Op23M1), PRE(Op24M1),   PRE(Op25M1),   PRE(Op26M1),   PRE(Op27M1),
-	PRE(Op28E1),   PRE(Op29M1),   PRE(Op2AM1), PRE(Op2BE1), PRE(Op2CM1),   PRE(Op2DM1),   PRE(Op2EM1),   PRE(Op2FM1),
-	PRE(Op30E1),   PRE(Op31E1),   PRE(Op32E1), PRE(Op33M1), PRE(Op34E1),   PRE(Op35E1),   PRE(Op36E1),   PRE(Op37M1),
-	PRE(Op38),     PRE(Op39M1X1), PRE(Op3AM1), PRE(Op3B),   PRE(Op3CM1X1), PRE(Op3DM1X1), PRE(Op3EM1X1), PRE(Op3FM1),
-	PRE(Op40Slow), PRE(Op41E1),   PRE(Op42),   PRE(Op43M1), PRE(Op44X1),   PRE(Op45M1),   PRE(Op46M1),   PRE(Op47M1),
-	PRE(Op48E1),   PRE(Op49M1),   PRE(Op4AM1), PRE(Op4BE1), PRE(Op4C),     PRE(Op4DM1),   PRE(Op4EM1),   PRE(Op4FM1),
-	PRE(Op50E1),   PRE(Op51E1),   PRE(Op52E1), PRE(Op53M1), PRE(Op54X1),   PRE(Op55E1),   PRE(Op56E1),   PRE(Op57M1),
-	PRE(Op58),     PRE(Op59M1X1), PRE(Op5AE1), PRE(Op5B),   PRE(Op5C),     PRE(Op5DM1X1), PRE(Op5EM1X1), PRE(Op5FM1),
-	PRE(Op60E1),   PRE(Op61E1),   PRE(Op62E1), PRE(Op63M1), PRE(Op64M1),   PRE(Op65M1),   PRE(Op66M1),   PRE(Op67M1),
-	PRE(Op68E1),   PRE(Op69M1),   PRE(Op6AM1), PRE(Op6BE1), PRE(Op6C),     PRE(Op6DM1),   PRE(Op6EM1),   PRE(Op6FM1),
-	PRE(Op70E1),   PRE(Op71E1),   PRE(Op72E1), PRE(Op73M1), PRE(Op74E1),   PRE(Op75E1),   PRE(Op76E1),   PRE(Op77M1),
-	PRE(Op78),     PRE(Op79M1X1), PRE(Op7AE1), PRE(Op7B),   PRE(Op7C),     PRE(Op7DM1X1), PRE(Op7EM1X1), PRE(Op7FM1),
-	PRE(Op80E1),   PRE(Op81E1),   PRE(Op82),   PRE(Op83M1), PRE(Op84X1),   PRE(Op85M1),   PRE(Op86X1),   PRE(Op87M1),
-	PRE(Op88X1),   PRE(Op89M1),   PRE(Op8AM1), PRE(Op8BE1), PRE(Op8CX1),   PRE(Op8DM1),   PRE(Op8EX1),   PRE(Op8FM1),
-	PRE(Op90E1),   PRE(Op91E1),   PRE(Op92E1), PRE(Op93M1), PRE(Op94E1),   PRE(Op95E1),   PRE(Op96E1),   PRE(Op97M1),
-	PRE(Op98M1),   PRE(Op99M1X1), PRE(Op9A),   PRE(Op9BX1), PRE(Op9CM1),   PRE(Op9DM1X1), PRE(Op9EM1X1), PRE(Op9FM1),
-	PRE(OpA0X1),   PRE(OpA1E1),   PRE(OpA2X1), PRE(OpA3M1), PRE(OpA4X1),   PRE(OpA5M1),   PRE(OpA6X1),   PRE(OpA7M1),
-	PRE(OpA8X1),   PRE(OpA9M1),   PRE(OpAAX1), PRE(OpABE1), PRE(OpACX1),   PRE(OpADM1),   PRE(OpAEX1),   PRE(OpAFM1),
-	PRE(OpB0E1),   PRE(OpB1E1),   PRE(OpB2E1), PRE(OpB3M1), PRE(OpB4E1),   PRE(OpB5E1),   PRE(OpB6E1),   PRE(OpB7M1),
-	PRE(OpB8),     PRE(OpB9M1X1), PRE(OpBAX1), PRE(OpBBX1), PRE(OpBCX1),   PRE(OpBDM1X1), PRE(OpBEX1),   PRE(OpBFM1),
-	PRE(OpC0X1),   PRE(OpC1E1),   PRE(OpC2),   PRE(OpC3M1), PRE(OpC4X1),   PRE(OpC5M1),   PRE(OpC6M1),   PRE(OpC7M1),
-	PRE(OpC8X1),   PRE(OpC9M1),   PRE(OpCAX1), PRE(OpCB),   PRE(OpCCX1),   PRE(OpCDM1),   PRE(OpCEM1),   PRE(OpCFM1),
-	PRE(OpD0E1),   PRE(OpD1E1),   PRE(OpD2E1), PRE(OpD3M1), PRE(OpD4E1),   PRE(OpD5E1),   PRE(OpD6E1),   PRE(OpD7M1),
-	PRE(OpD8),     PRE(OpD9M1X1), PRE(OpDAE1), PRE(OpDB),   PRE(OpDC),     PRE(OpDDM1X1), PRE(OpDEM1X1), PRE(OpDFM1),
-	PRE(OpE0X1),   PRE(OpE1E1),   PRE(OpE2),   PRE(OpE3M1), PRE(OpE4X1),   PRE(OpE5M1),   PRE(OpE6M1),   PRE(OpE7M1),
-	PRE(OpE8X1),   PRE(OpE9M1),   PRE(OpEA),   PRE(OpEB),   PRE(OpECX1),   PRE(OpEDM1),   PRE(OpEEM1),   PRE(OpEFM1),
-	PRE(OpF0E1),   PRE(OpF1E1),   PRE(OpF2E1), PRE(OpF3M1), PRE(OpF4E1),   PRE(OpF5E1),   PRE(OpF6E1),   PRE(OpF7M1),
-	PRE(OpF8),     PRE(OpF9M1X1), PRE(OpFAE1), PRE(OpFB),   PRE(OpFCE1),   PRE(OpFDM1X1), PRE(OpFEM1X1), PRE(OpFFM1)
+	NAMED(Op00),     NAMED(Op01E1),   NAMED(Op02),   NAMED(Op03M1), NAMED(Op04M1),   NAMED(Op05M1),   NAMED(Op06M1),   NAMED(Op07M1),
+	NAMED(Op08E1),   NAMED(Op09M1),   NAMED(Op0AM1), NAMED(Op0BE1), NAMED(Op0CM1),   NAMED(Op0DM1),   NAMED(Op0EM1),   NAMED(Op0FM1),
+	NAMED(Op10E1),   NAMED(Op11E1),   NAMED(Op12E1), NAMED(Op13M1), NAMED(Op14M1),   NAMED(Op15E1),   NAMED(Op16E1),   NAMED(Op17M1),
+	NAMED(Op18),     NAMED(Op19M1X1), NAMED(Op1AM1), NAMED(Op1B),   NAMED(Op1CM1),   NAMED(Op1DM1X1), NAMED(Op1EM1X1), NAMED(Op1FM1),
+	NAMED(Op20E1),   NAMED(Op21E1),   NAMED(Op22E1), NAMED(Op23M1), NAMED(Op24M1),   NAMED(Op25M1),   NAMED(Op26M1),   NAMED(Op27M1),
+	NAMED(Op28E1),   NAMED(Op29M1),   NAMED(Op2AM1), NAMED(Op2BE1), NAMED(Op2CM1),   NAMED(Op2DM1),   NAMED(Op2EM1),   NAMED(Op2FM1),
+	NAMED(Op30E1),   NAMED(Op31E1),   NAMED(Op32E1), NAMED(Op33M1), NAMED(Op34E1),   NAMED(Op35E1),   NAMED(Op36E1),   NAMED(Op37M1),
+	NAMED(Op38),     NAMED(Op39M1X1), NAMED(Op3AM1), NAMED(Op3B),   NAMED(Op3CM1X1), NAMED(Op3DM1X1), NAMED(Op3EM1X1), NAMED(Op3FM1),
+	NAMED(Op40Slow), NAMED(Op41E1),   NAMED(Op42),   NAMED(Op43M1), NAMED(Op44X1),   NAMED(Op45M1),   NAMED(Op46M1),   NAMED(Op47M1),
+	NAMED(Op48E1),   NAMED(Op49M1),   NAMED(Op4AM1), NAMED(Op4BE1), NAMED(Op4C),     NAMED(Op4DM1),   NAMED(Op4EM1),   NAMED(Op4FM1),
+	NAMED(Op50E1),   NAMED(Op51E1),   NAMED(Op52E1), NAMED(Op53M1), NAMED(Op54X1),   NAMED(Op55E1),   NAMED(Op56E1),   NAMED(Op57M1),
+	NAMED(Op58),     NAMED(Op59M1X1), NAMED(Op5AE1), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM1X1), NAMED(Op5EM1X1), NAMED(Op5FM1),
+	NAMED(Op60E1),   NAMED(Op61E1),   NAMED(Op62E1), NAMED(Op63M1), NAMED(Op64M1),   NAMED(Op65M1),   NAMED(Op66M1),   NAMED(Op67M1),
+	NAMED(Op68E1),   NAMED(Op69M1),   NAMED(Op6AM1), NAMED(Op6BE1), NAMED(Op6C),     NAMED(Op6DM1),   NAMED(Op6EM1),   NAMED(Op6FM1),
+	NAMED(Op70E1),   NAMED(Op71E1),   NAMED(Op72E1), NAMED(Op73M1), NAMED(Op74E1),   NAMED(Op75E1),   NAMED(Op76E1),   NAMED(Op77M1),
+	NAMED(Op78),     NAMED(Op79M1X1), NAMED(Op7AE1), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM1X1), NAMED(Op7EM1X1), NAMED(Op7FM1),
+	NAMED(Op80E1),   NAMED(Op81E1),   NAMED(Op82),   NAMED(Op83M1), NAMED(Op84X1),   NAMED(Op85M1),   NAMED(Op86X1),   NAMED(Op87M1),
+	NAMED(Op88X1),   NAMED(Op89M1),   NAMED(Op8AM1), NAMED(Op8BE1), NAMED(Op8CX1),   NAMED(Op8DM1),   NAMED(Op8EX1),   NAMED(Op8FM1),
+	NAMED(Op90E1),   NAMED(Op91E1),   NAMED(Op92E1), NAMED(Op93M1), NAMED(Op94E1),   NAMED(Op95E1),   NAMED(Op96E1),   NAMED(Op97M1),
+	NAMED(Op98M1),   NAMED(Op99M1X1), NAMED(Op9A),   NAMED(Op9BX1), NAMED(Op9CM1),   NAMED(Op9DM1X1), NAMED(Op9EM1X1), NAMED(Op9FM1),
+	NAMED(OpA0X1),   NAMED(OpA1E1),   NAMED(OpA2X1), NAMED(OpA3M1), NAMED(OpA4X1),   NAMED(OpA5M1),   NAMED(OpA6X1),   NAMED(OpA7M1),
+	NAMED(OpA8X1),   NAMED(OpA9M1),   NAMED(OpAAX1), NAMED(OpABE1), NAMED(OpACX1),   NAMED(OpADM1),   NAMED(OpAEX1),   NAMED(OpAFM1),
+	NAMED(OpB0E1),   NAMED(OpB1E1),   NAMED(OpB2E1), NAMED(OpB3M1), NAMED(OpB4E1),   NAMED(OpB5E1),   NAMED(OpB6E1),   NAMED(OpB7M1),
+	NAMED(OpB8),     NAMED(OpB9M1X1), NAMED(OpBAX1), NAMED(OpBBX1), NAMED(OpBCX1),   NAMED(OpBDM1X1), NAMED(OpBEX1),   NAMED(OpBFM1),
+	NAMED(OpC0X1),   NAMED(OpC1E1),   NAMED(OpC2),   NAMED(OpC3M1), NAMED(OpC4X1),   NAMED(OpC5M1),   NAMED(OpC6M1),   NAMED(OpC7M1),
+	NAMED(OpC8X1),   NAMED(OpC9M1),   NAMED(OpCAX1), NAMED(OpCB),   NAMED(OpCCX1),   NAMED(OpCDM1),   NAMED(OpCEM1),   NAMED(OpCFM1),
+	NAMED(OpD0E1),   NAMED(OpD1E1),   NAMED(OpD2E1), NAMED(OpD3M1), NAMED(OpD4E1),   NAMED(OpD5E1),   NAMED(OpD6E1),   NAMED(OpD7M1),
+	NAMED(OpD8),     NAMED(OpD9M1X1), NAMED(OpDAE1), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM1X1), NAMED(OpDEM1X1), NAMED(OpDFM1),
+	NAMED(OpE0X1),   NAMED(OpE1E1),   NAMED(OpE2),   NAMED(OpE3M1), NAMED(OpE4X1),   NAMED(OpE5M1),   NAMED(OpE6M1),   NAMED(OpE7M1),
+	NAMED(OpE8X1),   NAMED(OpE9M1),   NAMED(OpEA),   NAMED(OpEB),   NAMED(OpECX1),   NAMED(OpEDM1),   NAMED(OpEEM1),   NAMED(OpEFM1),
+	NAMED(OpF0E1),   NAMED(OpF1E1),   NAMED(OpF2E1), NAMED(OpF3M1), NAMED(OpF4E1),   NAMED(OpF5E1),   NAMED(OpF6E1),   NAMED(OpF7M1),
+	NAMED(OpF8),     NAMED(OpF9M1X1), NAMED(OpFAE1), NAMED(OpFB),   NAMED(OpFCE1),   NAMED(OpFDM1X1), NAMED(OpFEM1X1), NAMED(OpFFM1)
 };
 
-SOpcode PRE(OpcodesM1X1)[256] =
+SOpcode NAMED(OpcodesM1X1)[256] =
 {
-	PRE(Op00),     PRE(Op01E0M1),   PRE(Op02),     PRE(Op03M1), PRE(Op04M1),   PRE(Op05M1),   PRE(Op06M1),   PRE(Op07M1),
-	PRE(Op08E0),   PRE(Op09M1),     PRE(Op0AM1),   PRE(Op0BE0), PRE(Op0CM1),   PRE(Op0DM1),   PRE(Op0EM1),   PRE(Op0FM1),
-	PRE(Op10E0),   PRE(Op11E0M1X1), PRE(Op12E0M1), PRE(Op13M1), PRE(Op14M1),   PRE(Op15E0M1), PRE(Op16E0M1), PRE(Op17M1),
-	PRE(Op18),     PRE(Op19M1X1),   PRE(Op1AM1),   PRE(Op1B),   PRE(Op1CM1),   PRE(Op1DM1X1), PRE(Op1EM1X1), PRE(Op1FM1),
-	PRE(Op20E0),   PRE(Op21E0M1),   PRE(Op22E0),   PRE(Op23M1), PRE(Op24M1),   PRE(Op25M1),   PRE(Op26M1),   PRE(Op27M1),
-	PRE(Op28E0),   PRE(Op29M1),     PRE(Op2AM1),   PRE(Op2BE0), PRE(Op2CM1),   PRE(Op2DM1),   PRE(Op2EM1),   PRE(Op2FM1),
-	PRE(Op30E0),   PRE(Op31E0M1X1), PRE(Op32E0M1), PRE(Op33M1), PRE(Op34E0M1), PRE(Op35E0M1), PRE(Op36E0M1), PRE(Op37M1),
-	PRE(Op38),     PRE(Op39M1X1),   PRE(Op3AM1),   PRE(Op3B),   PRE(Op3CM1X1), PRE(Op3DM1X1), PRE(Op3EM1X1), PRE(Op3FM1),
-	PRE(Op40Slow), PRE(Op41E0M1),   PRE(Op42),     PRE(Op43M1), PRE(Op44X1),   PRE(Op45M1),   PRE(Op46M1),   PRE(Op47M1),
-	PRE(Op48E0M1), PRE(Op49M1),     PRE(Op4AM1),   PRE(Op4BE0), PRE(Op4C),     PRE(Op4DM1),   PRE(Op4EM1),   PRE(Op4FM1),
-	PRE(Op50E0),   PRE(Op51E0M1X1), PRE(Op52E0M1), PRE(Op53M1), PRE(Op54X1),   PRE(Op55E0M1), PRE(Op56E0M1), PRE(Op57M1),
-	PRE(Op58),     PRE(Op59M1X1),   PRE(Op5AE0X1), PRE(Op5B),   PRE(Op5C),     PRE(Op5DM1X1), PRE(Op5EM1X1), PRE(Op5FM1),
-	PRE(Op60E0),   PRE(Op61E0M1),   PRE(Op62E0),   PRE(Op63M1), PRE(Op64M1),   PRE(Op65M1),   PRE(Op66M1),   PRE(Op67M1),
-	PRE(Op68E0M1), PRE(Op69M1),     PRE(Op6AM1),   PRE(Op6BE0), PRE(Op6C),     PRE(Op6DM1),   PRE(Op6EM1),   PRE(Op6FM1),
-	PRE(Op70E0),   PRE(Op71E0M1X1), PRE(Op72E0M1), PRE(Op73M1), PRE(Op74E0M1), PRE(Op75E0M1), PRE(Op76E0M1), PRE(Op77M1),
-	PRE(Op78),     PRE(Op79M1X1),   PRE(Op7AE0X1), PRE(Op7B),   PRE(Op7C),     PRE(Op7DM1X1), PRE(Op7EM1X1), PRE(Op7FM1),
-	PRE(Op80E0),   PRE(Op81E0M1),   PRE(Op82),     PRE(Op83M1), PRE(Op84X1),   PRE(Op85M1),   PRE(Op86X1),   PRE(Op87M1),
-	PRE(Op88X1),   PRE(Op89M1),     PRE(Op8AM1),   PRE(Op8BE0), PRE(Op8CX1),   PRE(Op8DM1),   PRE(Op8EX1),   PRE(Op8FM1),
-	PRE(Op90E0),   PRE(Op91E0M1X1), PRE(Op92E0M1), PRE(Op93M1), PRE(Op94E0X1), PRE(Op95E0M1), PRE(Op96E0X1), PRE(Op97M1),
-	PRE(Op98M1),   PRE(Op99M1X1),   PRE(Op9A),     PRE(Op9BX1), PRE(Op9CM1),   PRE(Op9DM1X1), PRE(Op9EM1X1), PRE(Op9FM1),
-	PRE(OpA0X1),   PRE(OpA1E0M1),   PRE(OpA2X1),   PRE(OpA3M1), PRE(OpA4X1),   PRE(OpA5M1),   PRE(OpA6X1),   PRE(OpA7M1),
-	PRE(OpA8X1),   PRE(OpA9M1),     PRE(OpAAX1),   PRE(OpABE0), PRE(OpACX1),   PRE(OpADM1),   PRE(OpAEX1),   PRE(OpAFM1),
-	PRE(OpB0E0),   PRE(OpB1E0M1X1), PRE(OpB2E0M1), PRE(OpB3M1), PRE(OpB4E0X1), PRE(OpB5E0M1), PRE(OpB6E0X1), PRE(OpB7M1),
-	PRE(OpB8),     PRE(OpB9M1X1),   PRE(OpBAX1),   PRE(OpBBX1), PRE(OpBCX1),   PRE(OpBDM1X1), PRE(OpBEX1),   PRE(OpBFM1),
-	PRE(OpC0X1),   PRE(OpC1E0M1),   PRE(OpC2),     PRE(OpC3M1), PRE(OpC4X1),   PRE(OpC5M1),   PRE(OpC6M1),   PRE(OpC7M1),
-	PRE(OpC8X1),   PRE(OpC9M1),     PRE(OpCAX1),   PRE(OpCB),   PRE(OpCCX1),   PRE(OpCDM1),   PRE(OpCEM1),   PRE(OpCFM1),
-	PRE(OpD0E0),   PRE(OpD1E0M1X1), PRE(OpD2E0M1), PRE(OpD3M1), PRE(OpD4E0),   PRE(OpD5E0M1), PRE(OpD6E0M1), PRE(OpD7M1),
-	PRE(OpD8),     PRE(OpD9M1X1),   PRE(OpDAE0X1), PRE(OpDB),   PRE(OpDC),     PRE(OpDDM1X1), PRE(OpDEM1X1), PRE(OpDFM1),
-	PRE(OpE0X1),   PRE(OpE1E0M1),   PRE(OpE2),     PRE(OpE3M1), PRE(OpE4X1),   PRE(OpE5M1),   PRE(OpE6M1),   PRE(OpE7M1),
-	PRE(OpE8X1),   PRE(OpE9M1),     PRE(OpEA),     PRE(OpEB),   PRE(OpECX1),   PRE(OpEDM1),   PRE(OpEEM1),   PRE(OpEFM1),
-	PRE(OpF0E0),   PRE(OpF1E0M1X1), PRE(OpF2E0M1), PRE(OpF3M1), PRE(OpF4E0),   PRE(OpF5E0M1), PRE(OpF6E0M1), PRE(OpF7M1),
-	PRE(OpF8),     PRE(OpF9M1X1),   PRE(OpFAE0X1), PRE(OpFB),   PRE(OpFCE0),   PRE(OpFDM1X1), PRE(OpFEM1X1), PRE(OpFFM1)
+	NAMED(Op00),     NAMED(Op01E0M1),   NAMED(Op02),     NAMED(Op03M1), NAMED(Op04M1),   NAMED(Op05M1),   NAMED(Op06M1),   NAMED(Op07M1),
+	NAMED(Op08E0),   NAMED(Op09M1),     NAMED(Op0AM1),   NAMED(Op0BE0), NAMED(Op0CM1),   NAMED(Op0DM1),   NAMED(Op0EM1),   NAMED(Op0FM1),
+	NAMED(Op10E0),   NAMED(Op11E0M1X1), NAMED(Op12E0M1), NAMED(Op13M1), NAMED(Op14M1),   NAMED(Op15E0M1), NAMED(Op16E0M1), NAMED(Op17M1),
+	NAMED(Op18),     NAMED(Op19M1X1),   NAMED(Op1AM1),   NAMED(Op1B),   NAMED(Op1CM1),   NAMED(Op1DM1X1), NAMED(Op1EM1X1), NAMED(Op1FM1),
+	NAMED(Op20E0),   NAMED(Op21E0M1),   NAMED(Op22E0),   NAMED(Op23M1), NAMED(Op24M1),   NAMED(Op25M1),   NAMED(Op26M1),   NAMED(Op27M1),
+	NAMED(Op28E0),   NAMED(Op29M1),     NAMED(Op2AM1),   NAMED(Op2BE0), NAMED(Op2CM1),   NAMED(Op2DM1),   NAMED(Op2EM1),   NAMED(Op2FM1),
+	NAMED(Op30E0),   NAMED(Op31E0M1X1), NAMED(Op32E0M1), NAMED(Op33M1), NAMED(Op34E0M1), NAMED(Op35E0M1), NAMED(Op36E0M1), NAMED(Op37M1),
+	NAMED(Op38),     NAMED(Op39M1X1),   NAMED(Op3AM1),   NAMED(Op3B),   NAMED(Op3CM1X1), NAMED(Op3DM1X1), NAMED(Op3EM1X1), NAMED(Op3FM1),
+	NAMED(Op40Slow), NAMED(Op41E0M1),   NAMED(Op42),     NAMED(Op43M1), NAMED(Op44X1),   NAMED(Op45M1),   NAMED(Op46M1),   NAMED(Op47M1),
+	NAMED(Op48E0M1), NAMED(Op49M1),     NAMED(Op4AM1),   NAMED(Op4BE0), NAMED(Op4C),     NAMED(Op4DM1),   NAMED(Op4EM1),   NAMED(Op4FM1),
+	NAMED(Op50E0),   NAMED(Op51E0M1X1), NAMED(Op52E0M1), NAMED(Op53M1), NAMED(Op54X1),   NAMED(Op55E0M1), NAMED(Op56E0M1), NAMED(Op57M1),
+	NAMED(Op58),     NAMED(Op59M1X1),   NAMED(Op5AE0X1), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM1X1), NAMED(Op5EM1X1), NAMED(Op5FM1),
+	NAMED(Op60E0),   NAMED(Op61E0M1),   NAMED(Op62E0),   NAMED(Op63M1), NAMED(Op64M1),   NAMED(Op65M1),   NAMED(Op66M1),   NAMED(Op67M1),
+	NAMED(Op68E0M1), NAMED(Op69M1),     NAMED(Op6AM1),   NAMED(Op6BE0), NAMED(Op6C),     NAMED(Op6DM1),   NAMED(Op6EM1),   NAMED(Op6FM1),
+	NAMED(Op70E0),   NAMED(Op71E0M1X1), NAMED(Op72E0M1), NAMED(Op73M1), NAMED(Op74E0M1), NAMED(Op75E0M1), NAMED(Op76E0M1), NAMED(Op77M1),
+	NAMED(Op78),     NAMED(Op79M1X1),   NAMED(Op7AE0X1), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM1X1), NAMED(Op7EM1X1), NAMED(Op7FM1),
+	NAMED(Op80E0),   NAMED(Op81E0M1),   NAMED(Op82),     NAMED(Op83M1), NAMED(Op84X1),   NAMED(Op85M1),   NAMED(Op86X1),   NAMED(Op87M1),
+	NAMED(Op88X1),   NAMED(Op89M1),     NAMED(Op8AM1),   NAMED(Op8BE0), NAMED(Op8CX1),   NAMED(Op8DM1),   NAMED(Op8EX1),   NAMED(Op8FM1),
+	NAMED(Op90E0),   NAMED(Op91E0M1X1), NAMED(Op92E0M1), NAMED(Op93M1), NAMED(Op94E0X1), NAMED(Op95E0M1), NAMED(Op96E0X1), NAMED(Op97M1),
+	NAMED(Op98M1),   NAMED(Op99M1X1),   NAMED(Op9A),     NAMED(Op9BX1), NAMED(Op9CM1),   NAMED(Op9DM1X1), NAMED(Op9EM1X1), NAMED(Op9FM1),
+	NAMED(OpA0X1),   NAMED(OpA1E0M1),   NAMED(OpA2X1),   NAMED(OpA3M1), NAMED(OpA4X1),   NAMED(OpA5M1),   NAMED(OpA6X1),   NAMED(OpA7M1),
+	NAMED(OpA8X1),   NAMED(OpA9M1),     NAMED(OpAAX1),   NAMED(OpABE0), NAMED(OpACX1),   NAMED(OpADM1),   NAMED(OpAEX1),   NAMED(OpAFM1),
+	NAMED(OpB0E0),   NAMED(OpB1E0M1X1), NAMED(OpB2E0M1), NAMED(OpB3M1), NAMED(OpB4E0X1), NAMED(OpB5E0M1), NAMED(OpB6E0X1), NAMED(OpB7M1),
+	NAMED(OpB8),     NAMED(OpB9M1X1),   NAMED(OpBAX1),   NAMED(OpBBX1), NAMED(OpBCX1),   NAMED(OpBDM1X1), NAMED(OpBEX1),   NAMED(OpBFM1),
+	NAMED(OpC0X1),   NAMED(OpC1E0M1),   NAMED(OpC2),     NAMED(OpC3M1), NAMED(OpC4X1),   NAMED(OpC5M1),   NAMED(OpC6M1),   NAMED(OpC7M1),
+	NAMED(OpC8X1),   NAMED(OpC9M1),     NAMED(OpCAX1),   NAMED(OpCB),   NAMED(OpCCX1),   NAMED(OpCDM1),   NAMED(OpCEM1),   NAMED(OpCFM1),
+	NAMED(OpD0E0),   NAMED(OpD1E0M1X1), NAMED(OpD2E0M1), NAMED(OpD3M1), NAMED(OpD4E0),   NAMED(OpD5E0M1), NAMED(OpD6E0M1), NAMED(OpD7M1),
+	NAMED(OpD8),     NAMED(OpD9M1X1),   NAMED(OpDAE0X1), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM1X1), NAMED(OpDEM1X1), NAMED(OpDFM1),
+	NAMED(OpE0X1),   NAMED(OpE1E0M1),   NAMED(OpE2),     NAMED(OpE3M1), NAMED(OpE4X1),   NAMED(OpE5M1),   NAMED(OpE6M1),   NAMED(OpE7M1),
+	NAMED(OpE8X1),   NAMED(OpE9M1),     NAMED(OpEA),     NAMED(OpEB),   NAMED(OpECX1),   NAMED(OpEDM1),   NAMED(OpEEM1),   NAMED(OpEFM1),
+	NAMED(OpF0E0),   NAMED(OpF1E0M1X1), NAMED(OpF2E0M1), NAMED(OpF3M1), NAMED(OpF4E0),   NAMED(OpF5E0M1), NAMED(OpF6E0M1), NAMED(OpF7M1),
+	NAMED(OpF8),     NAMED(OpF9M1X1),   NAMED(OpFAE0X1), NAMED(OpFB),   NAMED(OpFCE0),   NAMED(OpFDM1X1), NAMED(OpFEM1X1), NAMED(OpFFM1)
 };
 
-SOpcode PRE(OpcodesM1X0)[256] =
+SOpcode NAMED(OpcodesM1X0)[256] =
 {
-	PRE(Op00),     PRE(Op01E0M1),   PRE(Op02),     PRE(Op03M1), PRE(Op04M1),   PRE(Op05M1),   PRE(Op06M1),   PRE(Op07M1),
-	PRE(Op08E0),   PRE(Op09M1),     PRE(Op0AM1),   PRE(Op0BE0), PRE(Op0CM1),   PRE(Op0DM1),   PRE(Op0EM1),   PRE(Op0FM1),
-	PRE(Op10E0),   PRE(Op11E0M1X0), PRE(Op12E0M1), PRE(Op13M1), PRE(Op14M1),   PRE(Op15E0M1), PRE(Op16E0M1), PRE(Op17M1),
-	PRE(Op18),     PRE(Op19M1X0),   PRE(Op1AM1),   PRE(Op1B),   PRE(Op1CM1),   PRE(Op1DM1X0), PRE(Op1EM1X0), PRE(Op1FM1),
-	PRE(Op20E0),   PRE(Op21E0M1),   PRE(Op22E0),   PRE(Op23M1), PRE(Op24M1),   PRE(Op25M1),   PRE(Op26M1),   PRE(Op27M1),
-	PRE(Op28E0),   PRE(Op29M1),     PRE(Op2AM1),   PRE(Op2BE0), PRE(Op2CM1),   PRE(Op2DM1),   PRE(Op2EM1),   PRE(Op2FM1),
-	PRE(Op30E0),   PRE(Op31E0M1X0), PRE(Op32E0M1), PRE(Op33M1), PRE(Op34E0M1), PRE(Op35E0M1), PRE(Op36E0M1), PRE(Op37M1),
-	PRE(Op38),     PRE(Op39M1X0),   PRE(Op3AM1),   PRE(Op3B),   PRE(Op3CM1X0), PRE(Op3DM1X0), PRE(Op3EM1X0), PRE(Op3FM1),
-	PRE(Op40Slow), PRE(Op41E0M1),   PRE(Op42),     PRE(Op43M1), PRE(Op44X0),   PRE(Op45M1),   PRE(Op46M1),   PRE(Op47M1),
-	PRE(Op48E0M1), PRE(Op49M1),     PRE(Op4AM1),   PRE(Op4BE0), PRE(Op4C),     PRE(Op4DM1),   PRE(Op4EM1),   PRE(Op4FM1),
-	PRE(Op50E0),   PRE(Op51E0M1X0), PRE(Op52E0M1), PRE(Op53M1), PRE(Op54X0),   PRE(Op55E0M1), PRE(Op56E0M1), PRE(Op57M1),
-	PRE(Op58),     PRE(Op59M1X0),   PRE(Op5AE0X0), PRE(Op5B),   PRE(Op5C),     PRE(Op5DM1X0), PRE(Op5EM1X0), PRE(Op5FM1),
-	PRE(Op60E0),   PRE(Op61E0M1),   PRE(Op62E0),   PRE(Op63M1), PRE(Op64M1),   PRE(Op65M1),   PRE(Op66M1),   PRE(Op67M1),
-	PRE(Op68E0M1), PRE(Op69M1),     PRE(Op6AM1),   PRE(Op6BE0), PRE(Op6C),     PRE(Op6DM1),   PRE(Op6EM1),   PRE(Op6FM1),
-	PRE(Op70E0),   PRE(Op71E0M1X0), PRE(Op72E0M1), PRE(Op73M1), PRE(Op74E0M1), PRE(Op75E0M1), PRE(Op76E0M1), PRE(Op77M1),
-	PRE(Op78),     PRE(Op79M1X0),   PRE(Op7AE0X0), PRE(Op7B),   PRE(Op7C),     PRE(Op7DM1X0), PRE(Op7EM1X0), PRE(Op7FM1),
-	PRE(Op80E0),   PRE(Op81E0M1),   PRE(Op82),     PRE(Op83M1), PRE(Op84X0),   PRE(Op85M1),   PRE(Op86X0),   PRE(Op87M1),
-	PRE(Op88X0),   PRE(Op89M1),     PRE(Op8AM1),   PRE(Op8BE0), PRE(Op8CX0),   PRE(Op8DM1),   PRE(Op8EX0),   PRE(Op8FM1),
-	PRE(Op90E0),   PRE(Op91E0M1X0), PRE(Op92E0M1), PRE(Op93M1), PRE(Op94E0X0), PRE(Op95E0M1), PRE(Op96E0X0), PRE(Op97M1),
-	PRE(Op98M1),   PRE(Op99M1X0),   PRE(Op9A),     PRE(Op9BX0), PRE(Op9CM1),   PRE(Op9DM1X0), PRE(Op9EM1X0), PRE(Op9FM1),
-	PRE(OpA0X0),   PRE(OpA1E0M1),   PRE(OpA2X0),   PRE(OpA3M1), PRE(OpA4X0),   PRE(OpA5M1),   PRE(OpA6X0),   PRE(OpA7M1),
-	PRE(OpA8X0),   PRE(OpA9M1),     PRE(OpAAX0),   PRE(OpABE0), PRE(OpACX0),   PRE(OpADM1),   PRE(OpAEX0),   PRE(OpAFM1),
-	PRE(OpB0E0),   PRE(OpB1E0M1X0), PRE(OpB2E0M1), PRE(OpB3M1), PRE(OpB4E0X0), PRE(OpB5E0M1), PRE(OpB6E0X0), PRE(OpB7M1),
-	PRE(OpB8),     PRE(OpB9M1X0),   PRE(OpBAX0),   PRE(OpBBX0), PRE(OpBCX0),   PRE(OpBDM1X0), PRE(OpBEX0),   PRE(OpBFM1),
-	PRE(OpC0X0),   PRE(OpC1E0M1),   PRE(OpC2),     PRE(OpC3M1), PRE(OpC4X0),   PRE(OpC5M1),   PRE(OpC6M1),   PRE(OpC7M1),
-	PRE(OpC8X0),   PRE(OpC9M1),     PRE(OpCAX0),   PRE(OpCB),   PRE(OpCCX0),   PRE(OpCDM1),   PRE(OpCEM1),   PRE(OpCFM1),
-	PRE(OpD0E0),   PRE(OpD1E0M1X0), PRE(OpD2E0M1), PRE(OpD3M1), PRE(OpD4E0),   PRE(OpD5E0M1), PRE(OpD6E0M1), PRE(OpD7M1),
-	PRE(OpD8),     PRE(OpD9M1X0),   PRE(OpDAE0X0), PRE(OpDB),   PRE(OpDC),     PRE(OpDDM1X0), PRE(OpDEM1X0), PRE(OpDFM1),
-	PRE(OpE0X0),   PRE(OpE1E0M1),   PRE(OpE2),     PRE(OpE3M1), PRE(OpE4X0),   PRE(OpE5M1),   PRE(OpE6M1),   PRE(OpE7M1),
-	PRE(OpE8X0),   PRE(OpE9M1),     PRE(OpEA),     PRE(OpEB),   PRE(OpECX0),   PRE(OpEDM1),   PRE(OpEEM1),   PRE(OpEFM1),
-	PRE(OpF0E0),   PRE(OpF1E0M1X0), PRE(OpF2E0M1), PRE(OpF3M1), PRE(OpF4E0),   PRE(OpF5E0M1), PRE(OpF6E0M1), PRE(OpF7M1),
-	PRE(OpF8),     PRE(OpF9M1X0),   PRE(OpFAE0X0), PRE(OpFB),   PRE(OpFCE0),   PRE(OpFDM1X0), PRE(OpFEM1X0), PRE(OpFFM1)
+	NAMED(Op00),     NAMED(Op01E0M1),   NAMED(Op02),     NAMED(Op03M1), NAMED(Op04M1),   NAMED(Op05M1),   NAMED(Op06M1),   NAMED(Op07M1),
+	NAMED(Op08E0),   NAMED(Op09M1),     NAMED(Op0AM1),   NAMED(Op0BE0), NAMED(Op0CM1),   NAMED(Op0DM1),   NAMED(Op0EM1),   NAMED(Op0FM1),
+	NAMED(Op10E0),   NAMED(Op11E0M1X0), NAMED(Op12E0M1), NAMED(Op13M1), NAMED(Op14M1),   NAMED(Op15E0M1), NAMED(Op16E0M1), NAMED(Op17M1),
+	NAMED(Op18),     NAMED(Op19M1X0),   NAMED(Op1AM1),   NAMED(Op1B),   NAMED(Op1CM1),   NAMED(Op1DM1X0), NAMED(Op1EM1X0), NAMED(Op1FM1),
+	NAMED(Op20E0),   NAMED(Op21E0M1),   NAMED(Op22E0),   NAMED(Op23M1), NAMED(Op24M1),   NAMED(Op25M1),   NAMED(Op26M1),   NAMED(Op27M1),
+	NAMED(Op28E0),   NAMED(Op29M1),     NAMED(Op2AM1),   NAMED(Op2BE0), NAMED(Op2CM1),   NAMED(Op2DM1),   NAMED(Op2EM1),   NAMED(Op2FM1),
+	NAMED(Op30E0),   NAMED(Op31E0M1X0), NAMED(Op32E0M1), NAMED(Op33M1), NAMED(Op34E0M1), NAMED(Op35E0M1), NAMED(Op36E0M1), NAMED(Op37M1),
+	NAMED(Op38),     NAMED(Op39M1X0),   NAMED(Op3AM1),   NAMED(Op3B),   NAMED(Op3CM1X0), NAMED(Op3DM1X0), NAMED(Op3EM1X0), NAMED(Op3FM1),
+	NAMED(Op40Slow), NAMED(Op41E0M1),   NAMED(Op42),     NAMED(Op43M1), NAMED(Op44X0),   NAMED(Op45M1),   NAMED(Op46M1),   NAMED(Op47M1),
+	NAMED(Op48E0M1), NAMED(Op49M1),     NAMED(Op4AM1),   NAMED(Op4BE0), NAMED(Op4C),     NAMED(Op4DM1),   NAMED(Op4EM1),   NAMED(Op4FM1),
+	NAMED(Op50E0),   NAMED(Op51E0M1X0), NAMED(Op52E0M1), NAMED(Op53M1), NAMED(Op54X0),   NAMED(Op55E0M1), NAMED(Op56E0M1), NAMED(Op57M1),
+	NAMED(Op58),     NAMED(Op59M1X0),   NAMED(Op5AE0X0), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM1X0), NAMED(Op5EM1X0), NAMED(Op5FM1),
+	NAMED(Op60E0),   NAMED(Op61E0M1),   NAMED(Op62E0),   NAMED(Op63M1), NAMED(Op64M1),   NAMED(Op65M1),   NAMED(Op66M1),   NAMED(Op67M1),
+	NAMED(Op68E0M1), NAMED(Op69M1),     NAMED(Op6AM1),   NAMED(Op6BE0), NAMED(Op6C),     NAMED(Op6DM1),   NAMED(Op6EM1),   NAMED(Op6FM1),
+	NAMED(Op70E0),   NAMED(Op71E0M1X0), NAMED(Op72E0M1), NAMED(Op73M1), NAMED(Op74E0M1), NAMED(Op75E0M1), NAMED(Op76E0M1), NAMED(Op77M1),
+	NAMED(Op78),     NAMED(Op79M1X0),   NAMED(Op7AE0X0), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM1X0), NAMED(Op7EM1X0), NAMED(Op7FM1),
+	NAMED(Op80E0),   NAMED(Op81E0M1),   NAMED(Op82),     NAMED(Op83M1), NAMED(Op84X0),   NAMED(Op85M1),   NAMED(Op86X0),   NAMED(Op87M1),
+	NAMED(Op88X0),   NAMED(Op89M1),     NAMED(Op8AM1),   NAMED(Op8BE0), NAMED(Op8CX0),   NAMED(Op8DM1),   NAMED(Op8EX0),   NAMED(Op8FM1),
+	NAMED(Op90E0),   NAMED(Op91E0M1X0), NAMED(Op92E0M1), NAMED(Op93M1), NAMED(Op94E0X0), NAMED(Op95E0M1), NAMED(Op96E0X0), NAMED(Op97M1),
+	NAMED(Op98M1),   NAMED(Op99M1X0),   NAMED(Op9A),     NAMED(Op9BX0), NAMED(Op9CM1),   NAMED(Op9DM1X0), NAMED(Op9EM1X0), NAMED(Op9FM1),
+	NAMED(OpA0X0),   NAMED(OpA1E0M1),   NAMED(OpA2X0),   NAMED(OpA3M1), NAMED(OpA4X0),   NAMED(OpA5M1),   NAMED(OpA6X0),   NAMED(OpA7M1),
+	NAMED(OpA8X0),   NAMED(OpA9M1),     NAMED(OpAAX0),   NAMED(OpABE0), NAMED(OpACX0),   NAMED(OpADM1),   NAMED(OpAEX0),   NAMED(OpAFM1),
+	NAMED(OpB0E0),   NAMED(OpB1E0M1X0), NAMED(OpB2E0M1), NAMED(OpB3M1), NAMED(OpB4E0X0), NAMED(OpB5E0M1), NAMED(OpB6E0X0), NAMED(OpB7M1),
+	NAMED(OpB8),     NAMED(OpB9M1X0),   NAMED(OpBAX0),   NAMED(OpBBX0), NAMED(OpBCX0),   NAMED(OpBDM1X0), NAMED(OpBEX0),   NAMED(OpBFM1),
+	NAMED(OpC0X0),   NAMED(OpC1E0M1),   NAMED(OpC2),     NAMED(OpC3M1), NAMED(OpC4X0),   NAMED(OpC5M1),   NAMED(OpC6M1),   NAMED(OpC7M1),
+	NAMED(OpC8X0),   NAMED(OpC9M1),     NAMED(OpCAX0),   NAMED(OpCB),   NAMED(OpCCX0),   NAMED(OpCDM1),   NAMED(OpCEM1),   NAMED(OpCFM1),
+	NAMED(OpD0E0),   NAMED(OpD1E0M1X0), NAMED(OpD2E0M1), NAMED(OpD3M1), NAMED(OpD4E0),   NAMED(OpD5E0M1), NAMED(OpD6E0M1), NAMED(OpD7M1),
+	NAMED(OpD8),     NAMED(OpD9M1X0),   NAMED(OpDAE0X0), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM1X0), NAMED(OpDEM1X0), NAMED(OpDFM1),
+	NAMED(OpE0X0),   NAMED(OpE1E0M1),   NAMED(OpE2),     NAMED(OpE3M1), NAMED(OpE4X0),   NAMED(OpE5M1),   NAMED(OpE6M1),   NAMED(OpE7M1),
+	NAMED(OpE8X0),   NAMED(OpE9M1),     NAMED(OpEA),     NAMED(OpEB),   NAMED(OpECX0),   NAMED(OpEDM1),   NAMED(OpEEM1),   NAMED(OpEFM1),
+	NAMED(OpF0E0),   NAMED(OpF1E0M1X0), NAMED(OpF2E0M1), NAMED(OpF3M1), NAMED(OpF4E0),   NAMED(OpF5E0M1), NAMED(OpF6E0M1), NAMED(OpF7M1),
+	NAMED(OpF8),     NAMED(OpF9M1X0),   NAMED(OpFAE0X0), NAMED(OpFB),   NAMED(OpFCE0),   NAMED(OpFDM1X0), NAMED(OpFEM1X0), NAMED(OpFFM1)
 };
 
-SOpcode PRE(OpcodesM0X0)[256] =
+SOpcode NAMED(OpcodesM0X0)[256] =
 {
-	PRE(Op00),     PRE(Op01E0M0),   PRE(Op02),     PRE(Op03M0), PRE(Op04M0),   PRE(Op05M0),   PRE(Op06M0),   PRE(Op07M0),
-	PRE(Op08E0),   PRE(Op09M0),     PRE(Op0AM0),   PRE(Op0BE0), PRE(Op0CM0),   PRE(Op0DM0),   PRE(Op0EM0),   PRE(Op0FM0),
-	PRE(Op10E0),   PRE(Op11E0M0X0), PRE(Op12E0M0), PRE(Op13M0), PRE(Op14M0),   PRE(Op15E0M0), PRE(Op16E0M0), PRE(Op17M0),
-	PRE(Op18),     PRE(Op19M0X0),   PRE(Op1AM0),   PRE(Op1B),   PRE(Op1CM0),   PRE(Op1DM0X0), PRE(Op1EM0X0), PRE(Op1FM0),
-	PRE(Op20E0),   PRE(Op21E0M0),   PRE(Op22E0),   PRE(Op23M0), PRE(Op24M0),   PRE(Op25M0),   PRE(Op26M0),   PRE(Op27M0),
-	PRE(Op28E0),   PRE(Op29M0),     PRE(Op2AM0),   PRE(Op2BE0), PRE(Op2CM0),   PRE(Op2DM0),   PRE(Op2EM0),   PRE(Op2FM0),
-	PRE(Op30E0),   PRE(Op31E0M0X0), PRE(Op32E0M0), PRE(Op33M0), PRE(Op34E0M0), PRE(Op35E0M0), PRE(Op36E0M0), PRE(Op37M0),
-	PRE(Op38),     PRE(Op39M0X0),   PRE(Op3AM0),   PRE(Op3B),   PRE(Op3CM0X0), PRE(Op3DM0X0), PRE(Op3EM0X0), PRE(Op3FM0),
-	PRE(Op40Slow), PRE(Op41E0M0),   PRE(Op42),     PRE(Op43M0), PRE(Op44X0),   PRE(Op45M0),   PRE(Op46M0),   PRE(Op47M0),
-	PRE(Op48E0M0), PRE(Op49M0),     PRE(Op4AM0),   PRE(Op4BE0), PRE(Op4C),     PRE(Op4DM0),   PRE(Op4EM0),   PRE(Op4FM0),
-	PRE(Op50E0),   PRE(Op51E0M0X0), PRE(Op52E0M0), PRE(Op53M0), PRE(Op54X0),   PRE(Op55E0M0), PRE(Op56E0M0), PRE(Op57M0),
-	PRE(Op58),     PRE(Op59M0X0),   PRE(Op5AE0X0), PRE(Op5B),   PRE(Op5C),     PRE(Op5DM0X0), PRE(Op5EM0X0), PRE(Op5FM0),
-	PRE(Op60E0),   PRE(Op61E0M0),   PRE(Op62E0),   PRE(Op63M0), PRE(Op64M0),   PRE(Op65M0),   PRE(Op66M0),   PRE(Op67M0),
-	PRE(Op68E0M0), PRE(Op69M0),     PRE(Op6AM0),   PRE(Op6BE0), PRE(Op6C),     PRE(Op6DM0),   PRE(Op6EM0),   PRE(Op6FM0),
-	PRE(Op70E0),   PRE(Op71E0M0X0), PRE(Op72E0M0), PRE(Op73M0), PRE(Op74E0M0), PRE(Op75E0M0), PRE(Op76E0M0), PRE(Op77M0),
-	PRE(Op78),     PRE(Op79M0X0),   PRE(Op7AE0X0), PRE(Op7B),   PRE(Op7C),     PRE(Op7DM0X0), PRE(Op7EM0X0), PRE(Op7FM0),
-	PRE(Op80E0),   PRE(Op81E0M0),   PRE(Op82),     PRE(Op83M0), PRE(Op84X0),   PRE(Op85M0),   PRE(Op86X0),   PRE(Op87M0),
-	PRE(Op88X0),   PRE(Op89M0),     PRE(Op8AM0),   PRE(Op8BE0), PRE(Op8CX0),   PRE(Op8DM0),   PRE(Op8EX0),   PRE(Op8FM0),
-	PRE(Op90E0),   PRE(Op91E0M0X0), PRE(Op92E0M0), PRE(Op93M0), PRE(Op94E0X0), PRE(Op95E0M0), PRE(Op96E0X0), PRE(Op97M0),
-	PRE(Op98M0),   PRE(Op99M0X0),   PRE(Op9A),     PRE(Op9BX0), PRE(Op9CM0),   PRE(Op9DM0X0), PRE(Op9EM0X0), PRE(Op9FM0),
-	PRE(OpA0X0),   PRE(OpA1E0M0),   PRE(OpA2X0),   PRE(OpA3M0), PRE(OpA4X0),   PRE(OpA5M0),   PRE(OpA6X0),   PRE(OpA7M0),
-	PRE(OpA8X0),   PRE(OpA9M0),     PRE(OpAAX0),   PRE(OpABE0), PRE(OpACX0),   PRE(OpADM0),   PRE(OpAEX0),   PRE(OpAFM0),
-	PRE(OpB0E0),   PRE(OpB1E0M0X0), PRE(OpB2E0M0), PRE(OpB3M0), PRE(OpB4E0X0), PRE(OpB5E0M0), PRE(OpB6E0X0), PRE(OpB7M0),
-	PRE(OpB8),     PRE(OpB9M0X0),   PRE(OpBAX0),   PRE(OpBBX0), PRE(OpBCX0),   PRE(OpBDM0X0), PRE(OpBEX0),   PRE(OpBFM0),
-	PRE(OpC0X0),   PRE(OpC1E0M0),   PRE(OpC2),     PRE(OpC3M0), PRE(OpC4X0),   PRE(OpC5M0),   PRE(OpC6M0),   PRE(OpC7M0),
-	PRE(OpC8X0),   PRE(OpC9M0),     PRE(OpCAX0),   PRE(OpCB),   PRE(OpCCX0),   PRE(OpCDM0),   PRE(OpCEM0),   PRE(OpCFM0),
-	PRE(OpD0E0),   PRE(OpD1E0M0X0), PRE(OpD2E0M0), PRE(OpD3M0), PRE(OpD4E0),   PRE(OpD5E0M0), PRE(OpD6E0M0), PRE(OpD7M0),
-	PRE(OpD8),     PRE(OpD9M0X0),   PRE(OpDAE0X0), PRE(OpDB),   PRE(OpDC),     PRE(OpDDM0X0), PRE(OpDEM0X0), PRE(OpDFM0),
-	PRE(OpE0X0),   PRE(OpE1E0M0),   PRE(OpE2),     PRE(OpE3M0), PRE(OpE4X0),   PRE(OpE5M0),   PRE(OpE6M0),   PRE(OpE7M0),
-	PRE(OpE8X0),   PRE(OpE9M0),     PRE(OpEA),     PRE(OpEB),   PRE(OpECX0),   PRE(OpEDM0),   PRE(OpEEM0),   PRE(OpEFM0),
-	PRE(OpF0E0),   PRE(OpF1E0M0X0), PRE(OpF2E0M0), PRE(OpF3M0), PRE(OpF4E0),   PRE(OpF5E0M0), PRE(OpF6E0M0), PRE(OpF7M0),
-	PRE(OpF8),     PRE(OpF9M0X0),   PRE(OpFAE0X0), PRE(OpFB),   PRE(OpFCE0),   PRE(OpFDM0X0), PRE(OpFEM0X0), PRE(OpFFM0)
+	NAMED(Op00),     NAMED(Op01E0M0),   NAMED(Op02),     NAMED(Op03M0), NAMED(Op04M0),   NAMED(Op05M0),   NAMED(Op06M0),   NAMED(Op07M0),
+	NAMED(Op08E0),   NAMED(Op09M0),     NAMED(Op0AM0),   NAMED(Op0BE0), NAMED(Op0CM0),   NAMED(Op0DM0),   NAMED(Op0EM0),   NAMED(Op0FM0),
+	NAMED(Op10E0),   NAMED(Op11E0M0X0), NAMED(Op12E0M0), NAMED(Op13M0), NAMED(Op14M0),   NAMED(Op15E0M0), NAMED(Op16E0M0), NAMED(Op17M0),
+	NAMED(Op18),     NAMED(Op19M0X0),   NAMED(Op1AM0),   NAMED(Op1B),   NAMED(Op1CM0),   NAMED(Op1DM0X0), NAMED(Op1EM0X0), NAMED(Op1FM0),
+	NAMED(Op20E0),   NAMED(Op21E0M0),   NAMED(Op22E0),   NAMED(Op23M0), NAMED(Op24M0),   NAMED(Op25M0),   NAMED(Op26M0),   NAMED(Op27M0),
+	NAMED(Op28E0),   NAMED(Op29M0),     NAMED(Op2AM0),   NAMED(Op2BE0), NAMED(Op2CM0),   NAMED(Op2DM0),   NAMED(Op2EM0),   NAMED(Op2FM0),
+	NAMED(Op30E0),   NAMED(Op31E0M0X0), NAMED(Op32E0M0), NAMED(Op33M0), NAMED(Op34E0M0), NAMED(Op35E0M0), NAMED(Op36E0M0), NAMED(Op37M0),
+	NAMED(Op38),     NAMED(Op39M0X0),   NAMED(Op3AM0),   NAMED(Op3B),   NAMED(Op3CM0X0), NAMED(Op3DM0X0), NAMED(Op3EM0X0), NAMED(Op3FM0),
+	NAMED(Op40Slow), NAMED(Op41E0M0),   NAMED(Op42),     NAMED(Op43M0), NAMED(Op44X0),   NAMED(Op45M0),   NAMED(Op46M0),   NAMED(Op47M0),
+	NAMED(Op48E0M0), NAMED(Op49M0),     NAMED(Op4AM0),   NAMED(Op4BE0), NAMED(Op4C),     NAMED(Op4DM0),   NAMED(Op4EM0),   NAMED(Op4FM0),
+	NAMED(Op50E0),   NAMED(Op51E0M0X0), NAMED(Op52E0M0), NAMED(Op53M0), NAMED(Op54X0),   NAMED(Op55E0M0), NAMED(Op56E0M0), NAMED(Op57M0),
+	NAMED(Op58),     NAMED(Op59M0X0),   NAMED(Op5AE0X0), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM0X0), NAMED(Op5EM0X0), NAMED(Op5FM0),
+	NAMED(Op60E0),   NAMED(Op61E0M0),   NAMED(Op62E0),   NAMED(Op63M0), NAMED(Op64M0),   NAMED(Op65M0),   NAMED(Op66M0),   NAMED(Op67M0),
+	NAMED(Op68E0M0), NAMED(Op69M0),     NAMED(Op6AM0),   NAMED(Op6BE0), NAMED(Op6C),     NAMED(Op6DM0),   NAMED(Op6EM0),   NAMED(Op6FM0),
+	NAMED(Op70E0),   NAMED(Op71E0M0X0), NAMED(Op72E0M0), NAMED(Op73M0), NAMED(Op74E0M0), NAMED(Op75E0M0), NAMED(Op76E0M0), NAMED(Op77M0),
+	NAMED(Op78),     NAMED(Op79M0X0),   NAMED(Op7AE0X0), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM0X0), NAMED(Op7EM0X0), NAMED(Op7FM0),
+	NAMED(Op80E0),   NAMED(Op81E0M0),   NAMED(Op82),     NAMED(Op83M0), NAMED(Op84X0),   NAMED(Op85M0),   NAMED(Op86X0),   NAMED(Op87M0),
+	NAMED(Op88X0),   NAMED(Op89M0),     NAMED(Op8AM0),   NAMED(Op8BE0), NAMED(Op8CX0),   NAMED(Op8DM0),   NAMED(Op8EX0),   NAMED(Op8FM0),
+	NAMED(Op90E0),   NAMED(Op91E0M0X0), NAMED(Op92E0M0), NAMED(Op93M0), NAMED(Op94E0X0), NAMED(Op95E0M0), NAMED(Op96E0X0), NAMED(Op97M0),
+	NAMED(Op98M0),   NAMED(Op99M0X0),   NAMED(Op9A),     NAMED(Op9BX0), NAMED(Op9CM0),   NAMED(Op9DM0X0), NAMED(Op9EM0X0), NAMED(Op9FM0),
+	NAMED(OpA0X0),   NAMED(OpA1E0M0),   NAMED(OpA2X0),   NAMED(OpA3M0), NAMED(OpA4X0),   NAMED(OpA5M0),   NAMED(OpA6X0),   NAMED(OpA7M0),
+	NAMED(OpA8X0),   NAMED(OpA9M0),     NAMED(OpAAX0),   NAMED(OpABE0), NAMED(OpACX0),   NAMED(OpADM0),   NAMED(OpAEX0),   NAMED(OpAFM0),
+	NAMED(OpB0E0),   NAMED(OpB1E0M0X0), NAMED(OpB2E0M0), NAMED(OpB3M0), NAMED(OpB4E0X0), NAMED(OpB5E0M0), NAMED(OpB6E0X0), NAMED(OpB7M0),
+	NAMED(OpB8),     NAMED(OpB9M0X0),   NAMED(OpBAX0),   NAMED(OpBBX0), NAMED(OpBCX0),   NAMED(OpBDM0X0), NAMED(OpBEX0),   NAMED(OpBFM0),
+	NAMED(OpC0X0),   NAMED(OpC1E0M0),   NAMED(OpC2),     NAMED(OpC3M0), NAMED(OpC4X0),   NAMED(OpC5M0),   NAMED(OpC6M0),   NAMED(OpC7M0),
+	NAMED(OpC8X0),   NAMED(OpC9M0),     NAMED(OpCAX0),   NAMED(OpCB),   NAMED(OpCCX0),   NAMED(OpCDM0),   NAMED(OpCEM0),   NAMED(OpCFM0),
+	NAMED(OpD0E0),   NAMED(OpD1E0M0X0), NAMED(OpD2E0M0), NAMED(OpD3M0), NAMED(OpD4E0),   NAMED(OpD5E0M0), NAMED(OpD6E0M0), NAMED(OpD7M0),
+	NAMED(OpD8),     NAMED(OpD9M0X0),   NAMED(OpDAE0X0), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM0X0), NAMED(OpDEM0X0), NAMED(OpDFM0),
+	NAMED(OpE0X0),   NAMED(OpE1E0M0),   NAMED(OpE2),     NAMED(OpE3M0), NAMED(OpE4X0),   NAMED(OpE5M0),   NAMED(OpE6M0),   NAMED(OpE7M0),
+	NAMED(OpE8X0),   NAMED(OpE9M0),     NAMED(OpEA),     NAMED(OpEB),   NAMED(OpECX0),   NAMED(OpEDM0),   NAMED(OpEEM0),   NAMED(OpEFM0),
+	NAMED(OpF0E0),   NAMED(OpF1E0M0X0), NAMED(OpF2E0M0), NAMED(OpF3M0), NAMED(OpF4E0),   NAMED(OpF5E0M0), NAMED(OpF6E0M0), NAMED(OpF7M0),
+	NAMED(OpF8),     NAMED(OpF9M0X0),   NAMED(OpFAE0X0), NAMED(OpFB),   NAMED(OpFCE0),   NAMED(OpFDM0X0), NAMED(OpFEM0X0), NAMED(OpFFM0)
 };
 
-SOpcode PRE(OpcodesM0X1)[256] =
+SOpcode NAMED(OpcodesM0X1)[256] =
 {
-	PRE(Op00),     PRE(Op01E0M0),   PRE(Op02),     PRE(Op03M0), PRE(Op04M0),   PRE(Op05M0),   PRE(Op06M0),   PRE(Op07M0),
-	PRE(Op08E0),   PRE(Op09M0),     PRE(Op0AM0),   PRE(Op0BE0), PRE(Op0CM0),   PRE(Op0DM0),   PRE(Op0EM0),   PRE(Op0FM0),
-	PRE(Op10E0),   PRE(Op11E0M0X1), PRE(Op12E0M0), PRE(Op13M0), PRE(Op14M0),   PRE(Op15E0M0), PRE(Op16E0M0), PRE(Op17M0),
-	PRE(Op18),     PRE(Op19M0X1),   PRE(Op1AM0),   PRE(Op1B),   PRE(Op1CM0),   PRE(Op1DM0X1), PRE(Op1EM0X1), PRE(Op1FM0),
-	PRE(Op20E0),   PRE(Op21E0M0),   PRE(Op22E0),   PRE(Op23M0), PRE(Op24M0),   PRE(Op25M0),   PRE(Op26M0),   PRE(Op27M0),
-	PRE(Op28E0),   PRE(Op29M0),     PRE(Op2AM0),   PRE(Op2BE0), PRE(Op2CM0),   PRE(Op2DM0),   PRE(Op2EM0),   PRE(Op2FM0),
-	PRE(Op30E0),   PRE(Op31E0M0X1), PRE(Op32E0M0), PRE(Op33M0), PRE(Op34E0M0), PRE(Op35E0M0), PRE(Op36E0M0), PRE(Op37M0),
-	PRE(Op38),     PRE(Op39M0X1),   PRE(Op3AM0),   PRE(Op3B),   PRE(Op3CM0X1), PRE(Op3DM0X1), PRE(Op3EM0X1), PRE(Op3FM0),
-	PRE(Op40Slow), PRE(Op41E0M0),   PRE(Op42),     PRE(Op43M0), PRE(Op44X1),   PRE(Op45M0),   PRE(Op46M0),   PRE(Op47M0),
-	PRE(Op48E0M0), PRE(Op49M0),     PRE(Op4AM0),   PRE(Op4BE0), PRE(Op4C),     PRE(Op4DM0),   PRE(Op4EM0),   PRE(Op4FM0),
-	PRE(Op50E0),   PRE(Op51E0M0X1), PRE(Op52E0M0), PRE(Op53M0), PRE(Op54X1),   PRE(Op55E0M0), PRE(Op56E0M0), PRE(Op57M0),
-	PRE(Op58),     PRE(Op59M0X1),   PRE(Op5AE0X1), PRE(Op5B),   PRE(Op5C),     PRE(Op5DM0X1), PRE(Op5EM0X1), PRE(Op5FM0),
-	PRE(Op60E0),   PRE(Op61E0M0),   PRE(Op62E0),   PRE(Op63M0), PRE(Op64M0),   PRE(Op65M0),   PRE(Op66M0),   PRE(Op67M0),
-	PRE(Op68E0M0), PRE(Op69M0),     PRE(Op6AM0),   PRE(Op6BE0), PRE(Op6C),     PRE(Op6DM0),   PRE(Op6EM0),   PRE(Op6FM0),
-	PRE(Op70E0),   PRE(Op71E0M0X1), PRE(Op72E0M0), PRE(Op73M0), PRE(Op74E0M0), PRE(Op75E0M0), PRE(Op76E0M0), PRE(Op77M0),
-	PRE(Op78),     PRE(Op79M0X1),   PRE(Op7AE0X1), PRE(Op7B),   PRE(Op7C),     PRE(Op7DM0X1), PRE(Op7EM0X1), PRE(Op7FM0),
-	PRE(Op80E0),   PRE(Op81E0M0),   PRE(Op82),     PRE(Op83M0), PRE(Op84X1),   PRE(Op85M0),   PRE(Op86X1),   PRE(Op87M0),
-	PRE(Op88X1),   PRE(Op89M0),     PRE(Op8AM0),   PRE(Op8BE0), PRE(Op8CX1),   PRE(Op8DM0),   PRE(Op8EX1),   PRE(Op8FM0),
-	PRE(Op90E0),   PRE(Op91E0M0X1), PRE(Op92E0M0), PRE(Op93M0), PRE(Op94E0X1), PRE(Op95E0M0), PRE(Op96E0X1), PRE(Op97M0),
-	PRE(Op98M0),   PRE(Op99M0X1),   PRE(Op9A),     PRE(Op9BX1), PRE(Op9CM0),   PRE(Op9DM0X1), PRE(Op9EM0X1), PRE(Op9FM0),
-	PRE(OpA0X1),   PRE(OpA1E0M0),   PRE(OpA2X1),   PRE(OpA3M0), PRE(OpA4X1),   PRE(OpA5M0),   PRE(OpA6X1),   PRE(OpA7M0),
-	PRE(OpA8X1),   PRE(OpA9M0),     PRE(OpAAX1),   PRE(OpABE0), PRE(OpACX1),   PRE(OpADM0),   PRE(OpAEX1),   PRE(OpAFM0),
-	PRE(OpB0E0),   PRE(OpB1E0M0X1), PRE(OpB2E0M0), PRE(OpB3M0), PRE(OpB4E0X1), PRE(OpB5E0M0), PRE(OpB6E0X1), PRE(OpB7M0),
-	PRE(OpB8),     PRE(OpB9M0X1),   PRE(OpBAX1),   PRE(OpBBX1), PRE(OpBCX1),   PRE(OpBDM0X1), PRE(OpBEX1),   PRE(OpBFM0),
-	PRE(OpC0X1),   PRE(OpC1E0M0),   PRE(OpC2),     PRE(OpC3M0), PRE(OpC4X1),   PRE(OpC5M0),   PRE(OpC6M0),   PRE(OpC7M0),
-	PRE(OpC8X1),   PRE(OpC9M0),     PRE(OpCAX1),   PRE(OpCB),   PRE(OpCCX1),   PRE(OpCDM0),   PRE(OpCEM0),   PRE(OpCFM0),
-	PRE(OpD0E0),   PRE(OpD1E0M0X1), PRE(OpD2E0M0), PRE(OpD3M0), PRE(OpD4E0),   PRE(OpD5E0M0), PRE(OpD6E0M0), PRE(OpD7M0),
-	PRE(OpD8),     PRE(OpD9M0X1),   PRE(OpDAE0X1), PRE(OpDB),   PRE(OpDC),     PRE(OpDDM0X1), PRE(OpDEM0X1), PRE(OpDFM0),
-	PRE(OpE0X1),   PRE(OpE1E0M0),   PRE(OpE2),     PRE(OpE3M0), PRE(OpE4X1),   PRE(OpE5M0),   PRE(OpE6M0),   PRE(OpE7M0),
-	PRE(OpE8X1),   PRE(OpE9M0),     PRE(OpEA),     PRE(OpEB),   PRE(OpECX1),   PRE(OpEDM0),   PRE(OpEEM0),   PRE(OpEFM0),
-	PRE(OpF0E0),   PRE(OpF1E0M0X1), PRE(OpF2E0M0), PRE(OpF3M0), PRE(OpF4E0),   PRE(OpF5E0M0), PRE(OpF6E0M0), PRE(OpF7M0),
-	PRE(OpF8),     PRE(OpF9M0X1),   PRE(OpFAE0X1), PRE(OpFB),   PRE(OpFCE0),   PRE(OpFDM0X1), PRE(OpFEM0X1), PRE(OpFFM0)
+	NAMED(Op00),     NAMED(Op01E0M0),   NAMED(Op02),     NAMED(Op03M0), NAMED(Op04M0),   NAMED(Op05M0),   NAMED(Op06M0),   NAMED(Op07M0),
+	NAMED(Op08E0),   NAMED(Op09M0),     NAMED(Op0AM0),   NAMED(Op0BE0), NAMED(Op0CM0),   NAMED(Op0DM0),   NAMED(Op0EM0),   NAMED(Op0FM0),
+	NAMED(Op10E0),   NAMED(Op11E0M0X1), NAMED(Op12E0M0), NAMED(Op13M0), NAMED(Op14M0),   NAMED(Op15E0M0), NAMED(Op16E0M0), NAMED(Op17M0),
+	NAMED(Op18),     NAMED(Op19M0X1),   NAMED(Op1AM0),   NAMED(Op1B),   NAMED(Op1CM0),   NAMED(Op1DM0X1), NAMED(Op1EM0X1), NAMED(Op1FM0),
+	NAMED(Op20E0),   NAMED(Op21E0M0),   NAMED(Op22E0),   NAMED(Op23M0), NAMED(Op24M0),   NAMED(Op25M0),   NAMED(Op26M0),   NAMED(Op27M0),
+	NAMED(Op28E0),   NAMED(Op29M0),     NAMED(Op2AM0),   NAMED(Op2BE0), NAMED(Op2CM0),   NAMED(Op2DM0),   NAMED(Op2EM0),   NAMED(Op2FM0),
+	NAMED(Op30E0),   NAMED(Op31E0M0X1), NAMED(Op32E0M0), NAMED(Op33M0), NAMED(Op34E0M0), NAMED(Op35E0M0), NAMED(Op36E0M0), NAMED(Op37M0),
+	NAMED(Op38),     NAMED(Op39M0X1),   NAMED(Op3AM0),   NAMED(Op3B),   NAMED(Op3CM0X1), NAMED(Op3DM0X1), NAMED(Op3EM0X1), NAMED(Op3FM0),
+	NAMED(Op40Slow), NAMED(Op41E0M0),   NAMED(Op42),     NAMED(Op43M0), NAMED(Op44X1),   NAMED(Op45M0),   NAMED(Op46M0),   NAMED(Op47M0),
+	NAMED(Op48E0M0), NAMED(Op49M0),     NAMED(Op4AM0),   NAMED(Op4BE0), NAMED(Op4C),     NAMED(Op4DM0),   NAMED(Op4EM0),   NAMED(Op4FM0),
+	NAMED(Op50E0),   NAMED(Op51E0M0X1), NAMED(Op52E0M0), NAMED(Op53M0), NAMED(Op54X1),   NAMED(Op55E0M0), NAMED(Op56E0M0), NAMED(Op57M0),
+	NAMED(Op58),     NAMED(Op59M0X1),   NAMED(Op5AE0X1), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM0X1), NAMED(Op5EM0X1), NAMED(Op5FM0),
+	NAMED(Op60E0),   NAMED(Op61E0M0),   NAMED(Op62E0),   NAMED(Op63M0), NAMED(Op64M0),   NAMED(Op65M0),   NAMED(Op66M0),   NAMED(Op67M0),
+	NAMED(Op68E0M0), NAMED(Op69M0),     NAMED(Op6AM0),   NAMED(Op6BE0), NAMED(Op6C),     NAMED(Op6DM0),   NAMED(Op6EM0),   NAMED(Op6FM0),
+	NAMED(Op70E0),   NAMED(Op71E0M0X1), NAMED(Op72E0M0), NAMED(Op73M0), NAMED(Op74E0M0), NAMED(Op75E0M0), NAMED(Op76E0M0), NAMED(Op77M0),
+	NAMED(Op78),     NAMED(Op79M0X1),   NAMED(Op7AE0X1), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM0X1), NAMED(Op7EM0X1), NAMED(Op7FM0),
+	NAMED(Op80E0),   NAMED(Op81E0M0),   NAMED(Op82),     NAMED(Op83M0), NAMED(Op84X1),   NAMED(Op85M0),   NAMED(Op86X1),   NAMED(Op87M0),
+	NAMED(Op88X1),   NAMED(Op89M0),     NAMED(Op8AM0),   NAMED(Op8BE0), NAMED(Op8CX1),   NAMED(Op8DM0),   NAMED(Op8EX1),   NAMED(Op8FM0),
+	NAMED(Op90E0),   NAMED(Op91E0M0X1), NAMED(Op92E0M0), NAMED(Op93M0), NAMED(Op94E0X1), NAMED(Op95E0M0), NAMED(Op96E0X1), NAMED(Op97M0),
+	NAMED(Op98M0),   NAMED(Op99M0X1),   NAMED(Op9A),     NAMED(Op9BX1), NAMED(Op9CM0),   NAMED(Op9DM0X1), NAMED(Op9EM0X1), NAMED(Op9FM0),
+	NAMED(OpA0X1),   NAMED(OpA1E0M0),   NAMED(OpA2X1),   NAMED(OpA3M0), NAMED(OpA4X1),   NAMED(OpA5M0),   NAMED(OpA6X1),   NAMED(OpA7M0),
+	NAMED(OpA8X1),   NAMED(OpA9M0),     NAMED(OpAAX1),   NAMED(OpABE0), NAMED(OpACX1),   NAMED(OpADM0),   NAMED(OpAEX1),   NAMED(OpAFM0),
+	NAMED(OpB0E0),   NAMED(OpB1E0M0X1), NAMED(OpB2E0M0), NAMED(OpB3M0), NAMED(OpB4E0X1), NAMED(OpB5E0M0), NAMED(OpB6E0X1), NAMED(OpB7M0),
+	NAMED(OpB8),     NAMED(OpB9M0X1),   NAMED(OpBAX1),   NAMED(OpBBX1), NAMED(OpBCX1),   NAMED(OpBDM0X1), NAMED(OpBEX1),   NAMED(OpBFM0),
+	NAMED(OpC0X1),   NAMED(OpC1E0M0),   NAMED(OpC2),     NAMED(OpC3M0), NAMED(OpC4X1),   NAMED(OpC5M0),   NAMED(OpC6M0),   NAMED(OpC7M0),
+	NAMED(OpC8X1),   NAMED(OpC9M0),     NAMED(OpCAX1),   NAMED(OpCB),   NAMED(OpCCX1),   NAMED(OpCDM0),   NAMED(OpCEM0),   NAMED(OpCFM0),
+	NAMED(OpD0E0),   NAMED(OpD1E0M0X1), NAMED(OpD2E0M0), NAMED(OpD3M0), NAMED(OpD4E0),   NAMED(OpD5E0M0), NAMED(OpD6E0M0), NAMED(OpD7M0),
+	NAMED(OpD8),     NAMED(OpD9M0X1),   NAMED(OpDAE0X1), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM0X1), NAMED(OpDEM0X1), NAMED(OpDFM0),
+	NAMED(OpE0X1),   NAMED(OpE1E0M0),   NAMED(OpE2),     NAMED(OpE3M0), NAMED(OpE4X1),   NAMED(OpE5M0),   NAMED(OpE6M0),   NAMED(OpE7M0),
+	NAMED(OpE8X1),   NAMED(OpE9M0),     NAMED(OpEA),     NAMED(OpEB),   NAMED(OpECX1),   NAMED(OpEDM0),   NAMED(OpEEM0),   NAMED(OpEFM0),
+	NAMED(OpF0E0),   NAMED(OpF1E0M0X1), NAMED(OpF2E0M0), NAMED(OpF3M0), NAMED(OpF4E0),   NAMED(OpF5E0M0), NAMED(OpF6E0M0), NAMED(OpF7M0),
+	NAMED(OpF8),     NAMED(OpF9M0X1),   NAMED(OpFAE0X1), NAMED(OpFB),   NAMED(OpFCE0),   NAMED(OpFDM0X1), NAMED(OpFEM0X1), NAMED(OpFFM0)
 };
 
-SOpcode PRE(OpcodesSlow)[256] =
+SOpcode NAMED(OpcodesSlow)[256] =
 {
-	PRE(Op00),     PRE(Op01Slow), PRE(Op02),     PRE(Op03Slow), PRE(Op04Slow), PRE(Op05Slow), PRE(Op06Slow), PRE(Op07Slow),
-	PRE(Op08Slow), PRE(Op09Slow), PRE(Op0ASlow), PRE(Op0BSlow), PRE(Op0CSlow), PRE(Op0DSlow), PRE(Op0ESlow), PRE(Op0FSlow),
-	PRE(Op10Slow), PRE(Op11Slow), PRE(Op12Slow), PRE(Op13Slow), PRE(Op14Slow), PRE(Op15Slow), PRE(Op16Slow), PRE(Op17Slow),
-	PRE(Op18),     PRE(Op19Slow), PRE(Op1ASlow), PRE(Op1B),     PRE(Op1CSlow), PRE(Op1DSlow), PRE(Op1ESlow), PRE(Op1FSlow),
-	PRE(Op20Slow), PRE(Op21Slow), PRE(Op22Slow), PRE(Op23Slow), PRE(Op24Slow), PRE(Op25Slow), PRE(Op26Slow), PRE(Op27Slow),
-	PRE(Op28Slow), PRE(Op29Slow), PRE(Op2ASlow), PRE(Op2BSlow), PRE(Op2CSlow), PRE(Op2DSlow), PRE(Op2ESlow), PRE(Op2FSlow),
-	PRE(Op30Slow), PRE(Op31Slow), PRE(Op32Slow), PRE(Op33Slow), PRE(Op34Slow), PRE(Op35Slow), PRE(Op36Slow), PRE(Op37Slow),
-	PRE(Op38),     PRE(Op39Slow), PRE(Op3ASlow), PRE(Op3B),     PRE(Op3CSlow), PRE(Op3DSlow), PRE(Op3ESlow), PRE(Op3FSlow),
-	PRE(Op40Slow), PRE(Op41Slow), PRE(Op42),     PRE(Op43Slow), PRE(Op44Slow), PRE(Op45Slow), PRE(Op46Slow), PRE(Op47Slow),
-	PRE(Op48Slow), PRE(Op49Slow), PRE(Op4ASlow), PRE(Op4BSlow), PRE(Op4CSlow), PRE(Op4DSlow), PRE(Op4ESlow), PRE(Op4FSlow),
-	PRE(Op50Slow), PRE(Op51Slow), PRE(Op52Slow), PRE(Op53Slow), PRE(Op54Slow), PRE(Op55Slow), PRE(Op56Slow), PRE(Op57Slow),
-	PRE(Op58),     PRE(Op59Slow), PRE(Op5ASlow), PRE(Op5B),     PRE(Op5CSlow), PRE(Op5DSlow), PRE(Op5ESlow), PRE(Op5FSlow),
-	PRE(Op60Slow), PRE(Op61Slow), PRE(Op62Slow), PRE(Op63Slow), PRE(Op64Slow), PRE(Op65Slow), PRE(Op66Slow), PRE(Op67Slow),
-	PRE(Op68Slow), PRE(Op69Slow), PRE(Op6ASlow), PRE(Op6BSlow), PRE(Op6CSlow), PRE(Op6DSlow), PRE(Op6ESlow), PRE(Op6FSlow),
-	PRE(Op70Slow), PRE(Op71Slow), PRE(Op72Slow), PRE(Op73Slow), PRE(Op74Slow), PRE(Op75Slow), PRE(Op76Slow), PRE(Op77Slow),
-	PRE(Op78),     PRE(Op79Slow), PRE(Op7ASlow), PRE(Op7B),     PRE(Op7CSlow), PRE(Op7DSlow), PRE(Op7ESlow), PRE(Op7FSlow),
-	PRE(Op80Slow), PRE(Op81Slow), PRE(Op82Slow), PRE(Op83Slow), PRE(Op84Slow), PRE(Op85Slow), PRE(Op86Slow), PRE(Op87Slow),
-	PRE(Op88Slow), PRE(Op89Slow), PRE(Op8ASlow), PRE(Op8BSlow), PRE(Op8CSlow), PRE(Op8DSlow), PRE(Op8ESlow), PRE(Op8FSlow),
-	PRE(Op90Slow), PRE(Op91Slow), PRE(Op92Slow), PRE(Op93Slow), PRE(Op94Slow), PRE(Op95Slow), PRE(Op96Slow), PRE(Op97Slow),
-	PRE(Op98Slow), PRE(Op99Slow), PRE(Op9A),     PRE(Op9BSlow), PRE(Op9CSlow), PRE(Op9DSlow), PRE(Op9ESlow), PRE(Op9FSlow),
-	PRE(OpA0Slow), PRE(OpA1Slow), PRE(OpA2Slow), PRE(OpA3Slow), PRE(OpA4Slow), PRE(OpA5Slow), PRE(OpA6Slow), PRE(OpA7Slow),
-	PRE(OpA8Slow), PRE(OpA9Slow), PRE(OpAASlow), PRE(OpABSlow), PRE(OpACSlow), PRE(OpADSlow), PRE(OpAESlow), PRE(OpAFSlow),
-	PRE(OpB0Slow), PRE(OpB1Slow), PRE(OpB2Slow), PRE(OpB3Slow), PRE(OpB4Slow), PRE(OpB5Slow), PRE(OpB6Slow), PRE(OpB7Slow),
-	PRE(OpB8),     PRE(OpB9Slow), PRE(OpBASlow), PRE(OpBBSlow), PRE(OpBCSlow), PRE(OpBDSlow), PRE(OpBESlow), PRE(OpBFSlow),
-	PRE(OpC0Slow), PRE(OpC1Slow), PRE(OpC2Slow), PRE(OpC3Slow), PRE(OpC4Slow), PRE(OpC5Slow), PRE(OpC6Slow), PRE(OpC7Slow),
-	PRE(OpC8Slow), PRE(OpC9Slow), PRE(OpCASlow), PRE(OpCB),     PRE(OpCCSlow), PRE(OpCDSlow), PRE(OpCESlow), PRE(OpCFSlow),
-	PRE(OpD0Slow), PRE(OpD1Slow), PRE(OpD2Slow), PRE(OpD3Slow), PRE(OpD4Slow), PRE(OpD5Slow), PRE(OpD6Slow), PRE(OpD7Slow),
-	PRE(OpD8),     PRE(OpD9Slow), PRE(OpDASlow), PRE(OpDB),     PRE(OpDCSlow), PRE(OpDDSlow), PRE(OpDESlow), PRE(OpDFSlow),
-	PRE(OpE0Slow), PRE(OpE1Slow), PRE(OpE2Slow), PRE(OpE3Slow), PRE(OpE4Slow), PRE(OpE5Slow), PRE(OpE6Slow), PRE(OpE7Slow),
-	PRE(OpE8Slow), PRE(OpE9Slow), PRE(OpEA),     PRE(OpEB),     PRE(OpECSlow), PRE(OpEDSlow), PRE(OpEESlow), PRE(OpEFSlow),
-	PRE(OpF0Slow), PRE(OpF1Slow), PRE(OpF2Slow), PRE(OpF3Slow), PRE(OpF4Slow), PRE(OpF5Slow), PRE(OpF6Slow), PRE(OpF7Slow),
-	PRE(OpF8),     PRE(OpF9Slow), PRE(OpFASlow), PRE(OpFB),     PRE(OpFCSlow), PRE(OpFDSlow), PRE(OpFESlow), PRE(OpFFSlow)
+	NAMED(Op00),     NAMED(Op01Slow), NAMED(Op02),     NAMED(Op03Slow), NAMED(Op04Slow), NAMED(Op05Slow), NAMED(Op06Slow), NAMED(Op07Slow),
+	NAMED(Op08Slow), NAMED(Op09Slow), NAMED(Op0ASlow), NAMED(Op0BSlow), NAMED(Op0CSlow), NAMED(Op0DSlow), NAMED(Op0ESlow), NAMED(Op0FSlow),
+	NAMED(Op10Slow), NAMED(Op11Slow), NAMED(Op12Slow), NAMED(Op13Slow), NAMED(Op14Slow), NAMED(Op15Slow), NAMED(Op16Slow), NAMED(Op17Slow),
+	NAMED(Op18),     NAMED(Op19Slow), NAMED(Op1ASlow), NAMED(Op1B),     NAMED(Op1CSlow), NAMED(Op1DSlow), NAMED(Op1ESlow), NAMED(Op1FSlow),
+	NAMED(Op20Slow), NAMED(Op21Slow), NAMED(Op22Slow), NAMED(Op23Slow), NAMED(Op24Slow), NAMED(Op25Slow), NAMED(Op26Slow), NAMED(Op27Slow),
+	NAMED(Op28Slow), NAMED(Op29Slow), NAMED(Op2ASlow), NAMED(Op2BSlow), NAMED(Op2CSlow), NAMED(Op2DSlow), NAMED(Op2ESlow), NAMED(Op2FSlow),
+	NAMED(Op30Slow), NAMED(Op31Slow), NAMED(Op32Slow), NAMED(Op33Slow), NAMED(Op34Slow), NAMED(Op35Slow), NAMED(Op36Slow), NAMED(Op37Slow),
+	NAMED(Op38),     NAMED(Op39Slow), NAMED(Op3ASlow), NAMED(Op3B),     NAMED(Op3CSlow), NAMED(Op3DSlow), NAMED(Op3ESlow), NAMED(Op3FSlow),
+	NAMED(Op40Slow), NAMED(Op41Slow), NAMED(Op42),     NAMED(Op43Slow), NAMED(Op44Slow), NAMED(Op45Slow), NAMED(Op46Slow), NAMED(Op47Slow),
+	NAMED(Op48Slow), NAMED(Op49Slow), NAMED(Op4ASlow), NAMED(Op4BSlow), NAMED(Op4CSlow), NAMED(Op4DSlow), NAMED(Op4ESlow), NAMED(Op4FSlow),
+	NAMED(Op50Slow), NAMED(Op51Slow), NAMED(Op52Slow), NAMED(Op53Slow), NAMED(Op54Slow), NAMED(Op55Slow), NAMED(Op56Slow), NAMED(Op57Slow),
+	NAMED(Op58),     NAMED(Op59Slow), NAMED(Op5ASlow), NAMED(Op5B),     NAMED(Op5CSlow), NAMED(Op5DSlow), NAMED(Op5ESlow), NAMED(Op5FSlow),
+	NAMED(Op60Slow), NAMED(Op61Slow), NAMED(Op62Slow), NAMED(Op63Slow), NAMED(Op64Slow), NAMED(Op65Slow), NAMED(Op66Slow), NAMED(Op67Slow),
+	NAMED(Op68Slow), NAMED(Op69Slow), NAMED(Op6ASlow), NAMED(Op6BSlow), NAMED(Op6CSlow), NAMED(Op6DSlow), NAMED(Op6ESlow), NAMED(Op6FSlow),
+	NAMED(Op70Slow), NAMED(Op71Slow), NAMED(Op72Slow), NAMED(Op73Slow), NAMED(Op74Slow), NAMED(Op75Slow), NAMED(Op76Slow), NAMED(Op77Slow),
+	NAMED(Op78),     NAMED(Op79Slow), NAMED(Op7ASlow), NAMED(Op7B),     NAMED(Op7CSlow), NAMED(Op7DSlow), NAMED(Op7ESlow), NAMED(Op7FSlow),
+	NAMED(Op80Slow), NAMED(Op81Slow), NAMED(Op82Slow), NAMED(Op83Slow), NAMED(Op84Slow), NAMED(Op85Slow), NAMED(Op86Slow), NAMED(Op87Slow),
+	NAMED(Op88Slow), NAMED(Op89Slow), NAMED(Op8ASlow), NAMED(Op8BSlow), NAMED(Op8CSlow), NAMED(Op8DSlow), NAMED(Op8ESlow), NAMED(Op8FSlow),
+	NAMED(Op90Slow), NAMED(Op91Slow), NAMED(Op92Slow), NAMED(Op93Slow), NAMED(Op94Slow), NAMED(Op95Slow), NAMED(Op96Slow), NAMED(Op97Slow),
+	NAMED(Op98Slow), NAMED(Op99Slow), NAMED(Op9A),     NAMED(Op9BSlow), NAMED(Op9CSlow), NAMED(Op9DSlow), NAMED(Op9ESlow), NAMED(Op9FSlow),
+	NAMED(OpA0Slow), NAMED(OpA1Slow), NAMED(OpA2Slow), NAMED(OpA3Slow), NAMED(OpA4Slow), NAMED(OpA5Slow), NAMED(OpA6Slow), NAMED(OpA7Slow),
+	NAMED(OpA8Slow), NAMED(OpA9Slow), NAMED(OpAASlow), NAMED(OpABSlow), NAMED(OpACSlow), NAMED(OpADSlow), NAMED(OpAESlow), NAMED(OpAFSlow),
+	NAMED(OpB0Slow), NAMED(OpB1Slow), NAMED(OpB2Slow), NAMED(OpB3Slow), NAMED(OpB4Slow), NAMED(OpB5Slow), NAMED(OpB6Slow), NAMED(OpB7Slow),
+	NAMED(OpB8),     NAMED(OpB9Slow), NAMED(OpBASlow), NAMED(OpBBSlow), NAMED(OpBCSlow), NAMED(OpBDSlow), NAMED(OpBESlow), NAMED(OpBFSlow),
+	NAMED(OpC0Slow), NAMED(OpC1Slow), NAMED(OpC2Slow), NAMED(OpC3Slow), NAMED(OpC4Slow), NAMED(OpC5Slow), NAMED(OpC6Slow), NAMED(OpC7Slow),
+	NAMED(OpC8Slow), NAMED(OpC9Slow), NAMED(OpCASlow), NAMED(OpCB),     NAMED(OpCCSlow), NAMED(OpCDSlow), NAMED(OpCESlow), NAMED(OpCFSlow),
+	NAMED(OpD0Slow), NAMED(OpD1Slow), NAMED(OpD2Slow), NAMED(OpD3Slow), NAMED(OpD4Slow), NAMED(OpD5Slow), NAMED(OpD6Slow), NAMED(OpD7Slow),
+	NAMED(OpD8),     NAMED(OpD9Slow), NAMED(OpDASlow), NAMED(OpDB),     NAMED(OpDCSlow), NAMED(OpDDSlow), NAMED(OpDESlow), NAMED(OpDFSlow),
+	NAMED(OpE0Slow), NAMED(OpE1Slow), NAMED(OpE2Slow), NAMED(OpE3Slow), NAMED(OpE4Slow), NAMED(OpE5Slow), NAMED(OpE6Slow), NAMED(OpE7Slow),
+	NAMED(OpE8Slow), NAMED(OpE9Slow), NAMED(OpEA),     NAMED(OpEB),     NAMED(OpECSlow), NAMED(OpEDSlow), NAMED(OpEESlow), NAMED(OpEFSlow),
+	NAMED(OpF0Slow), NAMED(OpF1Slow), NAMED(OpF2Slow), NAMED(OpF3Slow), NAMED(OpF4Slow), NAMED(OpF5Slow), NAMED(OpF6Slow), NAMED(OpF7Slow),
+	NAMED(OpF8),     NAMED(OpF9Slow), NAMED(OpFASlow), NAMED(OpFB),     NAMED(OpFCSlow), NAMED(OpFDSlow), NAMED(OpFESlow), NAMED(OpFFSlow)
 };

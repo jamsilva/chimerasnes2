@@ -137,10 +137,10 @@ enum
 
 enum
 {
-	SCAN_KEYS_FLAG = BIT_AT(0), // CPU
-	NMI_FLAG       = BIT_AT(1), // CPU
-	IRQ_FLAG       = BIT_AT(2), // CPU
-	HALTED_FLAG    = BIT_AT(3)  // APU
+	SCAN_KEYS_FLAG = BIT_AT(4), // CPU
+	NMI_FLAG       = BIT_AT(7), // CPU
+	IRQ_FLAG       = BIT_AT(11), // CPU
+	HALTED_FLAG    = BIT_AT(12)  // APU
 };
 
 #define ROM_NAME_LEN 23

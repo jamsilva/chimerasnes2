@@ -1,8 +1,8 @@
-#include "chisnes.h"
+#include "basedefs.h"
 #include "memmap.h"
-#include "xband.h"
+#include "xband/getset.h"
 
-uint8_t GetXBAND(uint32_t Address)
+uint8_t XBandGet(uint32_t Address)
 {
 	switch (Address & 0xF0FFFF)
 	{
@@ -18,7 +18,7 @@ uint8_t GetXBAND(uint32_t Address)
 	}
 }
 
-void SetXBAND(uint8_t Byte, uint32_t Address)
+void XBandSet(uint8_t Byte, uint32_t Address)
 {
 	switch (Address & 0xF0FFFF)
 	{

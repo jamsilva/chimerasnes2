@@ -1,11 +1,9 @@
+#include "basedefs.h"
 #include "chisnes.h"
 #include "apu.h"
 #include "memmap.h"
 #include "cpuexec.h"
 #include "sa1.h"
-
-#define NAME CPU
-#include "declmini.i"
 
 static inline void CPUAddCycles(int32_t cycles)
 {
@@ -75,13 +73,13 @@ static inline void CPUOpcodeIRQExtra(bool emulation)
 	if (Settings.Chip == SA_1 && (Memory->FillRAM[0x2209] & 0x40))
 	{
 		CPU.OpenBus = Memory->FillRAM[0x220f];
-		CPUAddCycles(2 * Timings.SlowOneCycle);
+		CPUAddCycles(Timings.SlowOneCycle << 1);
 		CPUSetPCBase(Memory->FillRAM[0x220e] | (Memory->FillRAM[0x220f] << 8));
 	}
 	else
 	{
 		uint16_t addr = CPUGetWord(emulation ? 0xFFFE : 0xFFEE, WRAP_NONE);
-		NAME.OpenBus = addr >> 8;
+		CPU.OpenBus = addr >> 8;
 		CPUSetPCBase(addr);
 	}
 }
@@ -91,13 +89,13 @@ static inline void CPUOpcodeNMIExtra(bool emulation)
 	if (Settings.Chip == SA_1 && (Memory->FillRAM[0x2209] & 0x10))
 	{
 		CPU.OpenBus = Memory->FillRAM[0x220d];
-		CPUAddCycles(2 * Timings.SlowOneCycle);
+		CPUAddCycles(Timings.SlowOneCycle << 1);
 		CPUSetPCBase(Memory->FillRAM[0x220c] | (Memory->FillRAM[0x220d] << 8));
 	}
 	else
 	{
 		uint16_t addr = CPUGetWord(emulation ? 0xFFFA : 0xFFEA, WRAP_NONE);
-		NAME.OpenBus = addr >> 8;
+		CPU.OpenBus = addr >> 8;
 		CPUSetPCBase(addr);
 	}
 }
@@ -123,4 +121,5 @@ static inline void CPUOpCBExtra()
 	CPU.Executing = true;
 }
 
-#include "opcodes.i"
+#define NAME CPU
+#include "../65c816/opcodes.i"

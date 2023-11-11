@@ -1,7 +1,5 @@
+#include "basedefs.h"
 #include "sa1.h"
-
-#define NAME SA1
-#include "declmini.i"
 
 static inline void SA1AddCycles(int32_t cycles)
 {
@@ -56,4 +54,5 @@ static inline void SA1OpCBExtra()
 {
 }
 
-#include "opcodes.i"
+#define NAME SA1
+#include "../65c816/opcodes.i"

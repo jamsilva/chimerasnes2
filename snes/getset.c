@@ -7,7 +7,7 @@
 #include "obc1.h"
 #include "seta.h"
 #include "bsx.h"
-#include "xband.h"
+#include "xband/getset.h"
 #include "basedefs.h"
 
 uint8_t CPUGetByte(uint32_t Address)
@@ -72,7 +72,7 @@ uint8_t CPUGetByte(uint32_t Address)
 	case MAP_BSX:
 		return (GetBSX(Address));
 	case MAP_XBAND:
-		return GetXBAND(Address);
+		return XBandGet(Address);
 	case MAP_NONE:
 	default:
 		return CPU.OpenBus;
@@ -180,7 +180,7 @@ uint16_t CPUGetWord(uint32_t Address, wrap_t w)
 		ret = GetBSX(Address);
 		return ret | (GetBSX(Address + 1) << 8);
 	case MAP_XBAND:
-		return GetXBAND(Address) | (GetXBAND(Address + 1) << 8);
+		return XBandGet(Address) | (XBandGet(Address + 1) << 8);
 	case MAP_NONE:
 	default:
 		return CPU.OpenBus | (CPU.OpenBus << 8);
@@ -273,7 +273,7 @@ void CPUSetByte(uint8_t Byte, uint32_t Address)
 		SetBSX(Byte, Address);
 		return;
 	case MAP_XBAND:
-		SetXBAND(Byte, Address);
+		XBandSet(Byte, Address);
 		return;
 	case MAP_NONE:
 	default:
@@ -501,13 +501,13 @@ void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 	case MAP_XBAND:
 		if (o)
 		{
-			SetXBAND((uint8_t) (Word >> 8), (Address + 1));
-			SetXBAND((uint8_t) Word, Address);
+			XBandSet((uint8_t) (Word >> 8), (Address + 1));
+			XBandSet((uint8_t) Word, Address);
 		}
 		else
 		{
-			SetXBAND((uint8_t) Word, Address);
-			SetXBAND((uint8_t) (Word >> 8), (Address + 1));
+			XBandSet((uint8_t) Word, Address);
+			XBandSet((uint8_t) (Word >> 8), (Address + 1));
 		}
 
 		return;
@@ -564,7 +564,7 @@ uint8_t* GetBasePointer(uint32_t Address)
 	case MAP_OBC_RAM:
 		return GetBasePointerOBC1(Address & 0xffff);
 	case MAP_XBAND:
-		return GetBasePointerXBAND(Address);
+		return XBandGetBasePointer(Address);
 	case MAP_NONE:
 	default:
 		return NULL;
@@ -606,7 +606,7 @@ uint8_t* GetMemPointer(uint32_t Address)
 	case MAP_OBC_RAM:
 		return GetMemPointerOBC1(Address & 0xffff);
 	case MAP_XBAND:
-		return GetMemPointerXBAND(Address);
+		return XBandGetMemPointer(Address);
 	case MAP_NONE:
 	default:
 		return NULL;
@@ -672,7 +672,7 @@ void CPUSetPCBase(uint32_t Address)
 		CPU.PCBase = GetBasePointerBSX(Address);
 		return;
 	case MAP_XBAND:
-		CPU.PCBase = GetBasePointerXBAND(Address);
+		CPU.PCBase = XBandGetBasePointer(Address);
 		return;
 	case MAP_NONE:
 	default:
