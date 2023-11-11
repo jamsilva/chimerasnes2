@@ -9,7 +9,6 @@
 #include "spc7110dec.h"
 #include "config.h"
 
-extern uint8_t* HDMAMemPointers[8];
 extern int      HDMA_ModeByteCounts[8];
 
 static uint8_t sdd1_decode_buffer[0x10000];

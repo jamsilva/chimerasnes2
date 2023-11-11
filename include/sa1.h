@@ -21,6 +21,7 @@ typedef struct
 typedef struct
 {
 	BIT(     Waiting);
+	BIT(     CumulativeOverflow);
 	BITS(3,  InCharDMA);
 	BITS(3,  VirtualBitmapFormat);
 	SOpcode* Opcodes;
@@ -48,11 +49,10 @@ typedef struct
 	uint8_t* WriteMap[MEMMAP_NUM_BLOCKS];
 	uint8_t* BWRAM;
 
-	bool overflow;
-	int16_t op1;
-	int16_t op2;
-	int32_t arithmetic_op;
-	int64_t sum;
+	int16_t Op1;
+	int16_t Op2;
+	int32_t ArithmeticOp;
+	int64_t Sum;
 	SSA1Registers Registers;
 	uint8_t variable_bit_pos;
 } SSA1;
@@ -101,8 +101,8 @@ void     SA1SetByte(uint8_t byte, uint32_t address);
 uint16_t SA1GetWord(uint32_t address, wrap_t w);
 void     SA1SetWord(uint16_t Word, uint32_t address, wrap_t w, writeorder_t o);
 void     SA1SetPCBase(uint32_t address);
-uint8_t  GetSA1(uint16_t address);
-void     SetSA1(uint8_t byte, uint16_t address);
+uint8_t  SA1Get(uint16_t address);
+void     SA1Set(uint8_t byte, uint16_t address);
 void     SA1Init();
 void     SA1MainLoop();
 void     SA1PostLoadState();

@@ -399,7 +399,7 @@ void SetTitle(const char* string)
 	XFlush(GUI.display);
 }
 
-bool8 ReadMousePosition(int which1, int& x, int& y, uint32_t& buttons)
+bool ReadMousePosition(int which1, int& x, int& y, uint32_t& buttons)
 {
 	if (which1 == 0)
 	{
@@ -411,7 +411,7 @@ bool8 ReadMousePosition(int which1, int& x, int& y, uint32_t& buttons)
 	return (false);
 }
 
-bool8 ReadSuperScopePosition(int& x, int& y, uint32_t& buttons)
+bool ReadSuperScopePosition(int& x, int& y, uint32_t& buttons)
 {
 	x       = (int) ((GUI.mouse_x - GUI.box.x) * (256.0 / (double) GUI.box.width));
 	y       = (int) ((GUI.mouse_y - GUI.box.y) * (224.0 / (double) GUI.box.height));
@@ -558,7 +558,7 @@ static class KeyboardSetup
 	{
 		functiontype func;
 		unsigned     param;
-		bool8         inited;
+		bool         inited;
 		int          sym;
 		const char*  prefix;
 
@@ -656,7 +656,7 @@ static class KeyboardSetup
 	}
 	void VerifySetup()
 	{
-		bool8                             Defined[(unsigned) FUNC_LAST + 1] = { false };
+		bool                             Defined[(unsigned) FUNC_LAST + 1] = { false };
 		map<int, Keydata>::const_iterator i;
 		for (i = keydata.begin(); i != keydata.end(); ++i)
 		{
@@ -863,7 +863,7 @@ KBSetup;
 
 extern "C"
 {
-void ProcessEvents(bool8 block)
+void ProcessEvents(bool block)
 {
 	while (block || XPending(GUI.display))
 	{
@@ -1053,7 +1053,7 @@ void ProcessEvents(bool8 block)
 
 void PutImage(int snes_width, int snes_height)
 {
-	bool8 done = false;
+	bool done = false;
 	int   width, height, cheight;
 
 	width   = snes_width;
@@ -1869,7 +1869,7 @@ bool PollAxis(uint32_t id, int16_t* value)
 	return false;
 }
 
-bool8 ContinueUpdate(int Width, int Height)
+bool ContinueUpdate(int Width, int Height)
 {
 	return true;
 }

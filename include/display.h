@@ -53,7 +53,7 @@ void        ExtraDisplayUsage();
 int         ParseDisplayArg(char**, int, int);
 void        SetTitle(const char*);
 void        InitInputDevices();
-void        ProcessEvents(bool8);
+void        ProcessEvents(bool);
 const char* SelectFilename(const char*, const char*, const char*, const char*);
 
 #endif

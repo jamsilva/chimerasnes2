@@ -187,14 +187,16 @@ void  ResetPPU();
 void  SoftResetPPU();
 void  SetPPU(uint8_t, uint16_t);
 uint8_t GetPPU(uint16_t);
-void  SetCPU(uint8_t, uint16_t);
-uint8_t GetCPU(uint16_t);
+void  CPUSet(uint8_t, uint16_t);
+uint8_t CPUGet(uint16_t);
 void  UpdateHVTimerPosition();
 void  CheckMissingHTimerPosition(int32_t);
 void  CheckMissingHTimerRange(int32_t, int32_t);
 void  CheckMissingHTimerHalt(int32_t, int32_t);
 void  FixColourBrightness();
 void  DoAutoJoypad();
+void  LatchCounters(bool8 force);
+void  TryGunLatch(bool8 force);
 
 typedef struct
 {
@@ -209,6 +211,11 @@ extern SnesModel  M2SNES;
 
 enum
 {
+	CPU_VERSION  = 0x02,
+	PPU1_VERSION = 0x01,
+	PPU2_VERSION = 0x03,
+	SA1_VERSION  = 0x21,
+
 	MAX_5C77_VERSION = 0x01,
 	MAX_5A22_VERSION = 0x02,
 	MAX_5C78_VERSION = 0x03

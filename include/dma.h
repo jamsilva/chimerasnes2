@@ -22,7 +22,8 @@ typedef struct
 	uint16_t Address;
 } SDMA;
 
-extern SDMA DMA[8];
+extern SDMA     DMA[8];
+extern uint8_t* HDMAMemPointers[8];
 
 void    StartHDMA();
 uint8_t DoHDMA(uint8_t byte);

@@ -171,7 +171,7 @@ bool8 GraphicsInit();
 void  GraphicsDeinit();
 bool8 InitUpdate();
 bool8 DeinitUpdate(int, int);
-bool8 ContinueUpdate(int, int);
+bool  ContinueUpdate(int, int);
 void  ReRefresh();
 void  SetPalette();
 void  SyncSpeed();

@@ -35,7 +35,7 @@ uint8_t CPUGetByte(uint32_t Address)
 		if (CPU.InDMAorHDMA && ((Address & 0xfe00) == 0x4000 || (Address & 0xffe0) == 0x4200 || (Address & 0xff80) == 0x4300))
 			return 0x00;
 
-		return GetCPU(Address & 0xffff);
+		return CPUGet(Address & 0xffff);
 	case MAP_PPU:
 		//$[00-3f|80-bf]:[2100-21ff]
 		if (CPU.InDMAorHDMA && (Address & 0xff00) == 0x2100) // new code
@@ -128,8 +128,8 @@ uint16_t CPUGetWord(uint32_t Address, wrap_t w)
 			return CPU.OpenBus | (CPUGetByte(Address + 1) << 8);
 		}
 
-		ret = GetCPU(Address & 0xffff);
-		return ret | (GetCPU((Address + 1) & 0xffff) << 8);
+		ret = CPUGet(Address & 0xffff);
+		return ret | (CPUGet((Address + 1) & 0xffff) << 8);
 	case MAP_PPU:
 		if (CPU.InDMAorHDMA)
 		{
@@ -217,7 +217,7 @@ void CPUSetByte(uint8_t Byte, uint32_t Address)
 	switch ((intptr_t) SetAddress)
 	{
 	case MAP_CPU:
-		SetCPU(Byte, Address & 0xffff);
+		CPUSet(Byte, Address & 0xffff);
 		return;
 	case MAP_PPU:
 		if (CPU.InDMAorHDMA && (Address & 0xff00) == 0x2100)
@@ -346,13 +346,13 @@ void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 	case MAP_CPU:
 		if (o)
 		{
-			SetCPU(Word >> 8, (Address + 1) & 0xffff);
-			SetCPU((uint8_t) Word, Address & 0xffff);
+			CPUSet(Word >> 8, (Address + 1) & 0xffff);
+			CPUSet((uint8_t) Word, Address & 0xffff);
 		}
 		else
 		{
-			SetCPU((uint8_t) Word, Address & 0xffff);
-			SetCPU(Word >> 8, (Address + 1) & 0xffff);
+			CPUSet((uint8_t) Word, Address & 0xffff);
+			CPUSet(Word >> 8, (Address + 1) & 0xffff);
 		}
 
 		return;

@@ -1559,9 +1559,9 @@ command_t GetCommandT(const char* name)
 	return (cmd);
 }
 
-const char** GetAllSnesCommands(void)
+const char** GetAllSnesCommands()
 {
-	return (command_names);
+	return command_names;
 }
 
 command_t GetMapping(uint32_t id)
