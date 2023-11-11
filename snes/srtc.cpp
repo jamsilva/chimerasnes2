@@ -27,34 +27,34 @@ static inline unsigned min(unsigned a, unsigned b)
 
 static SRTC srtcemu;
 
-void S9xInitSRTC(void)
+void InitSRTC()
 {
 	srtcemu.power();
 	memset(RTCData.reg, 0, 20);
 }
 
-void S9xResetSRTC(void)
+void ResetSRTC()
 {
 	srtcemu.reset();
 }
 
-void S9xSetSRTC(uint8 data, uint16 address)
+void SetSRTC(uint8_t data, uint16_t address)
 {
 	srtcemu.mmio_write(address, data);
 }
 
-uint8 S9xGetSRTC(uint16 address)
+uint8_t GetSRTC(uint16_t address)
 {
 	return (srtcemu.mmio_read(address));
 }
 
-void S9xSRTCPreSaveState(void)
+void SRTCPreSaveState()
 {
-	srtcsnap.rtc_mode  = (int32) srtcemu.rtc_mode;
-	srtcsnap.rtc_index = (int32) srtcemu.rtc_index;
+	srtcsnap.rtc_mode  = (int32_t) srtcemu.rtc_mode;
+	srtcsnap.rtc_index = (int32_t) srtcemu.rtc_index;
 }
 
-void S9xSRTCPostLoadState(int)
+void SRTCPostLoadState(int)
 {
 	srtcemu.rtc_mode  = (SRTC::RTC_Mode) srtcsnap.rtc_mode;
 	srtcemu.rtc_index = (signed) srtcsnap.rtc_index;
@@ -62,7 +62,7 @@ void S9xSRTCPostLoadState(int)
 	srtcemu.update_time();
 }
 
-void S9xSyncSRTC(time_t st)
+void SyncSRTC(time_t st)
 {
 	struct tm* rtc_time = localtime(&st);
 

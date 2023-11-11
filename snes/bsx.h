@@ -1,7 +1,7 @@
 #ifndef CHISNES_BSX_H_
 #define CHISNES_BSX_H_
 
-struct SBSX
+typedef struct
 {
 	bool8  dirty;         // Changed register values
 	bool8  dirty2;        // Changed register values
@@ -9,28 +9,28 @@ struct SBSX
 	bool8  flash_enable;  // Flash state
 	bool8  write_enable;  // ROM write protection
 	bool8  read_enable;   // Allow card vendor reading
-	uint32 flash_command; // Flash command
-	uint32 old_write;     // Previous flash write address
-	uint32 new_write;     // Current flash write address
-	uint8  out_index;
-	uint8  output[32];
-	uint8  PPU[32];
-	uint8  MMC[16];
-	uint8  prevMMC[16];
-	uint8  test2192[32];
-};
+	uint32_t flash_command; // Flash command
+	uint32_t old_write;     // Previous flash write address
+	uint32_t new_write;     // Current flash write address
+	uint8_t  out_index;
+	uint8_t  output[32];
+	uint8_t  PPU[32];
+	uint8_t  MMC[16];
+	uint8_t  prevMMC[16];
+	uint8_t  test2192[32];
+} SBSX;
 
-extern struct SBSX BSX;
+extern SBSX BSX;
 
-uint8  S9xGetBSX(uint32);
-void   S9xSetBSX(uint8, uint32);
-uint8  S9xGetBSXPPU(uint16);
-void   S9xSetBSXPPU(uint8, uint16);
-uint8* S9xGetBasePointerBSX(uint32);
-void   S9xInitBSX(void);
-void   S9xResetBSX(bool8 full);
-void   S9xBSXPostLoadState(void);
-void   S9xSyncBSXRTC(time_t);
+uint8_t  GetBSX(uint32_t);
+void   SetBSX(uint8_t, uint32_t);
+uint8_t  GetBSXPPU(uint16_t);
+void   SetBSXPPU(uint8_t, uint16_t);
+uint8_t* GetBasePointerBSX(uint32_t);
+void   InitBSX();
+void   ResetBSX(bool8 full);
+void   BSXPostLoadState();
+void   SyncBSXRTC(time_t);
 
 #define BSX_NO_INITIALIZED   0
 #define BSX_YES_INITIALIZED  1

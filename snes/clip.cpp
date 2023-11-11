@@ -1,7 +1,7 @@
 #include "chisnes.h"
 #include "memmap.h"
 
-static uint8 region_map[6][6] =
+static uint8_t region_map[6][6] =
 {
 	{ 0, 0x01, 0x03, 0x07, 0x0f, 0x1f },
 	{ 0,    0, 0x02, 0x06, 0x0e, 0x1e },
@@ -10,10 +10,10 @@ static uint8 region_map[6][6] =
 	{ 0,    0,    0,    0,    0, 0x10 }
 };
 
-static inline uint8 CalcWindowMask(int, uint8, uint8);
-static inline void  StoreWindowRegions(uint8, struct ClipData*, int, int16*, uint8*, bool8, bool8 s = FALSE);
+static inline uint8_t CalcWindowMask(int, uint8_t, uint8_t);
+static inline void  StoreWindowRegions(uint8_t, ClipData*, int, int16_t*, uint8_t*, bool8, bool8 s);
 
-static inline uint8 CalcWindowMask(int i, uint8 W1, uint8 W2)
+static inline uint8_t CalcWindowMask(int i, uint8_t W1, uint8_t W2)
 {
 	if (!PPU.ClipWindow1Enable[i])
 	{
@@ -62,7 +62,7 @@ static inline uint8 CalcWindowMask(int i, uint8 W1, uint8 W2)
 	return (0);
 }
 
-static inline void StoreWindowRegions(uint8 Mask, struct ClipData* Clip, int n_regions, int16* windows, uint8* drawing_modes, bool8 sub, bool8 StoreMode0)
+static inline void StoreWindowRegions(uint8_t Mask, ClipData* Clip, int n_regions, int16_t* windows, uint8_t* drawing_modes, bool8 sub, bool8 StoreMode0)
 {
 	int ct = 0;
 
@@ -92,10 +92,10 @@ static inline void StoreWindowRegions(uint8 Mask, struct ClipData* Clip, int n_r
 	Clip->Count = ct;
 }
 
-void S9xComputeClipWindows(void)
+void ComputeClipWindows()
 {
-	int16 windows[6]       = { 0, 256, 256, 256, 256, 256 };
-	uint8 drawing_modes[5] = { 0, 0, 0, 0, 0 };
+	int16_t windows[6]       = { 0, 256, 256, 256, 256, 256 };
+	uint8_t drawing_modes[5] = { 0, 0, 0, 0, 0 };
 	int   n_regions        = 1;
 	int   i, j;
 
@@ -156,7 +156,7 @@ void S9xComputeClipWindows(void)
 
 	// Get a bitmap of which regions correspond to each window.
 
-	uint8 W1, W2;
+	uint8_t W1, W2;
 
 	if (PPU.Window1Left <= PPU.Window1Right)
 	{
@@ -183,8 +183,8 @@ void S9xComputeClipWindows(void)
 	// Color Window affects the drawing mode for each region.
 	// Modes are: 3=Draw as normal, 2=clip color (math only), 1=no math (draw only), 0=nothing.
 
-	uint8 CW_color = 0, CW_math = 0;
-	uint8 CW = CalcWindowMask(5, W1, W2);
+	uint8_t CW_color = 0, CW_math = 0;
+	uint8_t CW = CalcWindowMask(5, W1, W2);
 
 	switch (Memory.FillRAM[0x2130] & 0xc0)
 	{
@@ -228,21 +228,21 @@ void S9xComputeClipWindows(void)
 
 	// Store backdrop clip window (draw everywhere color window allows)
 
-	StoreWindowRegions(0, &IPPU.Clip[0][5], n_regions, windows, drawing_modes, FALSE, TRUE);
-	StoreWindowRegions(0, &IPPU.Clip[1][5], n_regions, windows, drawing_modes, TRUE, TRUE);
+	StoreWindowRegions(0, &IPPU.Clip[0][5], n_regions, windows, drawing_modes, false, true);
+	StoreWindowRegions(0, &IPPU.Clip[1][5], n_regions, windows, drawing_modes, true, true);
 
 	// Store per-BG and OBJ clip windows
 
 	for (j = 0; j < 5; j++)
 	{
-		uint8 W = CalcWindowMask(j, W1, W2);
+		uint8_t W = CalcWindowMask(j, W1, W2);
 
 		for (int sub = 0; sub < 2; sub++)
 		{
 			if (Memory.FillRAM[sub + 0x212e] & (1 << j))
-				StoreWindowRegions(W, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub);
+				StoreWindowRegions(W, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub, false);
 			else
-				StoreWindowRegions(0, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub);
+				StoreWindowRegions(0, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub, false);
 		}
 	}
 }

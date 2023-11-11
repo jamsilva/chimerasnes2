@@ -3,39 +3,39 @@
 
 #define MAX_CHEATS 256
 
-struct SCheat
+typedef struct
 {
-	uint32 address;
-	uint8  byte;
-	uint8  saved_byte;
+	uint32_t address;
+	uint8_t  byte;
+	uint8_t  saved_byte;
 	bool8  enabled;
 	bool8  saved;
 	char   name[22];
-};
+} SCheat;
 
-struct SCheatData
+typedef struct
 {
-	struct SCheat c[MAX_CHEATS];
-	uint32        num_cheats;
-	uint8         CWRAM[0x20000];
-	uint8         CSRAM[0x10000];
-	uint8         CIRAM[0x2000];
-	uint8*        RAM;
-	uint8*        FillRAM;
-	uint8*        SRAM;
-	uint32        ALL_BITS[0x32000 >> 5];
-	uint8         CWatchRAM[0x32000];
-};
+	SCheat c[MAX_CHEATS];
+	uint32_t num_cheats;
+	uint8_t  CWRAM[0x20000];
+	uint8_t  CSRAM[0x10000];
+	uint8_t  CIRAM[0x2000];
+	uint8_t* RAM;
+	uint8_t* FillRAM;
+	uint8_t* SRAM;
+	uint32_t ALL_BITS[0x32000 >> 5];
+	uint8_t  CWatchRAM[0x32000];
+} SCheatData;
 
-struct Watch
+typedef struct
 {
-	bool   on;
+	bool8  on;
 	int    size;
 	int    format;
-	uint32 address;
+	uint32_t address;
 	char   buf[12];
 	char   desc[32];
-};
+} Watch;
 
 typedef enum
 {
@@ -45,7 +45,7 @@ typedef enum
 	S9X_GREATER_THAN_OR_EQUAL,
 	S9X_EQUAL,
 	S9X_NOT_EQUAL
-} S9xCheatComparisonType;
+} CheatComparisonType;
 
 typedef enum
 {
@@ -53,33 +53,33 @@ typedef enum
 	S9X_16_BITS,
 	S9X_24_BITS,
 	S9X_32_BITS
-} S9xCheatDataSize;
+} CheatDataSize;
 
 extern SCheatData Cheat;
 extern Watch      watches[16];
 
-void  S9xApplyCheat(uint32);
-void  S9xApplyCheats(void);
-void  S9xRemoveCheat(uint32);
-void  S9xRemoveCheats(void);
-void  S9xDeleteCheat(uint32);
-void  S9xDeleteCheats(void);
-void  S9xEnableCheat(uint32);
-void  S9xDisableCheat(uint32);
-void  S9xAddCheat(bool8, bool8, uint32, uint8);
-void  S9xInitCheatData(void);
-void  S9xInitWatchedAddress(void);
-bool8 S9xLoadCheatFile(const char*);
-bool8 S9xSaveCheatFile(const char*);
+void  ApplyCheat(uint32_t);
+void  ApplyCheats();
+void  RemoveCheat(uint32_t);
+void  RemoveCheats();
+void  DeleteCheat(uint32_t);
+void  DeleteCheats();
+void  EnableCheat(uint32_t);
+void  DisableCheat(uint32_t);
+void  AddCheat(bool8, bool8, uint32_t, uint8_t);
+void  InitCheatData();
+void  InitWatchedAddress();
+bool8 LoadCheatFile(const char*);
+bool8 SaveCheatFile(const char*);
 
-void S9xStartCheatSearch(SCheatData*);
-void S9xSearchForChange(SCheatData*, S9xCheatComparisonType, S9xCheatDataSize, bool8, bool8);
-void S9xSearchForValue(SCheatData*, S9xCheatComparisonType, S9xCheatDataSize, uint32, bool8, bool8);
-void S9xSearchForAddress(SCheatData*, S9xCheatComparisonType, S9xCheatDataSize, uint32, bool8);
-void S9xOutputCheatSearchResults(SCheatData*);
+void StartCheatSearch(SCheatData*);
+void SearchForChange(SCheatData*, CheatComparisonType, CheatDataSize, bool8, bool8);
+void SearchForValue(SCheatData*, CheatComparisonType, CheatDataSize, uint32_t, bool8, bool8);
+void SearchForAddress(SCheatData*, CheatComparisonType, CheatDataSize, uint32_t, bool8);
+void OutputCheatSearchResults(SCheatData*);
 
-const char* S9xGameGenieToRaw(const char*, uint32&, uint8&);
-const char* S9xProActionReplayToRaw(const char*, uint32&, uint8&);
-const char* S9xGoldFingerToRaw(const char*, uint32&, bool8&, uint8&, uint8 bytes[3]);
+const char* GameGenieToRaw(const char*, uint32_t*, uint8_t*);
+const char* ProActionReplayToRaw(const char*, uint32_t*, uint8_t*);
+const char* GoldFingerToRaw(const char*, uint32_t*, bool8*, uint8_t*, uint8_t bytes[3]);
 
 #endif

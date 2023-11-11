@@ -23,7 +23,7 @@
 #include <X11/cursorfont.h>
 
 GUIData       GUI;
-extern uint32 joypads[8];
+extern uint32_t joypads[8];
 
 void Scale8(int width, int height);
 void Scale16(int width, int height);
@@ -36,16 +36,16 @@ void Convert16To24Packed(int width, int height);
 void SetupImage();
 int  ErrorHandler(Display*, XErrorEvent*);
 
-uint8* ScreenBuf1   = NULL;
-uint8* ScreenBuffer = NULL;
+uint8_t* ScreenBuf1   = NULL;
+uint8_t* ScreenBuffer = NULL;
 
-uint8 S9xPalette[0x10000];
+uint8_t Palette[0x10000];
 
-uint8 snes9x_clear_change_log = 0;
-void  S9xDeinitDisplay()
+uint8_t snes9x_clear_change_log = 0;
+void  DeinitDisplay()
 {
-	S9xTextMode();
-	uint32 i;
+	TextMode();
+	uint32_t i;
 
 	for (i = 0; i < sizeof(GUI.to_free) / sizeof(GUI.to_free[0]); i++)
 		if (GUI.to_free[i])
@@ -69,12 +69,12 @@ void  S9xDeinitDisplay()
 	}
 }
 
-void S9xInitDisplay(int, char**)
+void InitDisplay(int, char**)
 {
 	GUI.FlipCounter   = 0;
 	GUI.NumFlipFrames = 1;
 
-	ScreenBuf1 = new uint8[EXT_PITCH * EXT_HEIGHT];
+	ScreenBuf1 = new uint8_t[EXT_PITCH * EXT_HEIGHT];
 
 	if (!ScreenBuf1)
 	{
@@ -83,7 +83,7 @@ void S9xInitDisplay(int, char**)
 	}
 
 	ScreenBuffer = ScreenBuf1 + EXT_OFFSET;
-	GFX.Screen   = (uint16*) ScreenBuffer;
+	GFX.Screen   = (uint16_t*) ScreenBuffer;
 	GFX.Pitch    = EXT_PITCH;
 
 	if (!(GUI.display = XOpenDisplay(NULL)))
@@ -137,28 +137,28 @@ supporting PseudoColor, TrueColor or GrayScale.\n");
 		default:
 		case 24:
 		case 8:
-			S9xSetRenderPixelFormat(RGB565);
+			SetRenderPixelFormat(RGB565);
 			break;
 		case 16:
 			if (GUI.red_size != GUI.green_size || GUI.blue_size != GUI.green_size)
 			{
 				// 565 format
 				if (GUI.GreenShift > GUI.BlueShift && GUI.GreenShift > GUI.RedShift)
-					S9xSetRenderPixelFormat(GBR565);
+					SetRenderPixelFormat(GBR565);
 				else if (GUI.RedShift > GUI.BlueShift)
-					S9xSetRenderPixelFormat(RGB565);
+					SetRenderPixelFormat(RGB565);
 				else
-					S9xSetRenderPixelFormat(BGR565);
+					SetRenderPixelFormat(BGR565);
 				break;
 			}
 			/* FALL ... */
 		case 15:
 			if (GUI.GreenShift > GUI.BlueShift && GUI.GreenShift > GUI.RedShift)
-				S9xSetRenderPixelFormat(GBR555);
+				SetRenderPixelFormat(GBR555);
 			else if (GUI.RedShift > GUI.BlueShift)
-				S9xSetRenderPixelFormat(RGB555);
+				SetRenderPixelFormat(RGB555);
 			else
-				S9xSetRenderPixelFormat(BGR555);
+				SetRenderPixelFormat(BGR555);
 			break;
 		}
 	}
@@ -353,9 +353,9 @@ void SetupImage()
 	if (image_height < IMAGE_HEIGHT)
 		image_height = IMAGE_HEIGHT;
 
-	GUI.image_needs_scaling = TRUE;
+	GUI.image_needs_scaling = true;
 
-	uint32 i;
+	uint32_t i;
 
 	for (i = 0; i < sizeof(GUI.to_free) / sizeof(GUI.to_free[0]); i++)
 		if (GUI.to_free[i])
@@ -376,10 +376,10 @@ void SetupImage()
 	int h = IMAGE_HEIGHT;
 
 	memset(ScreenBuf1, 0, EXT_PITCH * EXT_HEIGHT);
-	if ((uint8*) GUI.image->data != (uint8*) GFX.Screen)
+	if ((uint8_t*) GUI.image->data != (uint8_t*) GFX.Screen)
 		memset(GUI.image->data, 0, GUI.image->bytes_per_line * GUI.image->height);
 
-	GUI.image_date     = (uint8*) GUI.image->data;
+	GUI.image_date     = (uint8_t*) GUI.image->data;
 	GUI.bytes_per_line = GUI.image->bytes_per_line;
 }
 
@@ -388,78 +388,47 @@ int ErrorHandler(Display*, XErrorEvent*)
 	return (0);
 }
 
-void S9xSetTitle(const char* string)
+void SetTitle(const char* string)
 {
 	XmbSetWMProperties(GUI.display, GUI.window, string, NULL, __argv, __argc, NULL, NULL, NULL);
 	XFlush(GUI.display);
 }
 
-bool8 S9xReadMousePosition(int which1, int& x, int& y, uint32& buttons)
+bool8 ReadMousePosition(int which1, int& x, int& y, uint32_t& buttons)
 {
 	if (which1 == 0)
 	{
 		x       = GUI.mouse_x;
 		y       = GUI.mouse_y;
 		buttons = GUI.mouse_buttons;
-		return (TRUE);
+		return (true);
 	}
-	return (FALSE);
+	return (false);
 }
 
-bool8 S9xReadSuperScopePosition(int& x, int& y, uint32& buttons)
+bool8 ReadSuperScopePosition(int& x, int& y, uint32_t& buttons)
 {
 	x       = (int) ((GUI.mouse_x - GUI.box.x) * (256.0 / (double) GUI.box.width));
 	y       = (int) ((GUI.mouse_y - GUI.box.y) * (224.0 / (double) GUI.box.height));
 	buttons = (GUI.mouse_buttons & 3) | (GUI.superscope_turbo << 2) | (GUI.superscope_pause << 3);
 
-	return (TRUE);
+	return (true);
 }
 
-bool JustifierOffscreen()
-{
-	return (bool) (GUI.mouse_buttons & 2);
-}
-
-void JustifierButtons(uint32& justifiers)
-{
-	if (Settings.ControllerOption == SNES_JUSTIFIER_2)
-	{
-		if ((GUI.mouse_buttons & 1) || (GUI.mouse_buttons & 2))
-		{
-			justifiers |= 0x00200;
-		}
-		if (GUI.mouse_buttons & 4)
-		{
-			justifiers |= 0x00800;
-		}
-	}
-	else
-	{
-		if ((GUI.mouse_buttons & 1) || (GUI.mouse_buttons & 2))
-		{
-			justifiers |= 0x00100;
-		}
-		if (GUI.mouse_buttons & 4)
-		{
-			justifiers |= 0x00400;
-		}
-	}
-}
-
-static uint32 GetNormalSpeed()
+static uint32_t GetNormalSpeed()
 {
 	return Settings.PAL ? Settings.FrameTimePAL : Settings.FrameTimeNTSC;
 }
 
 static unsigned GetSpeedPercentage()
 {
-	const uint32 normalspeed = GetNormalSpeed();
+	const uint32_t normalspeed = GetNormalSpeed();
 	return normalspeed * 100 / Settings.FrameTime;
 }
 
 static void SetSpeedPercentage(unsigned p)
 {
-	const uint32 normalspeed = GetNormalSpeed();
+	const uint32_t normalspeed = GetNormalSpeed();
 	Settings.FrameTime       = normalspeed * 100 / p;
 }
 
@@ -583,7 +552,7 @@ static class KeyboardSetup
 	{
 		functiontype func;
 		unsigned     param;
-		bool         inited;
+		bool8         inited;
 		int          sym;
 		const char*  prefix;
 
@@ -681,14 +650,14 @@ static class KeyboardSetup
 	}
 	void VerifySetup()
 	{
-		bool8                             Defined[(unsigned) FUNC_LAST + 1] = { FALSE };
+		bool8                             Defined[(unsigned) FUNC_LAST + 1] = { false };
 		map<int, Keydata>::const_iterator i;
 		for (i = keydata.begin(); i != keydata.end(); ++i)
 		{
-			Defined[i->second.plain.func] = TRUE;
-			Defined[i->second.shift.func] = TRUE;
-			Defined[i->second.ctrl.func]  = TRUE;
-			Defined[i->second.alt.func]   = TRUE;
+			Defined[i->second.plain.func] = true;
+			Defined[i->second.shift.func] = true;
+			Defined[i->second.ctrl.func]  = true;
+			Defined[i->second.alt.func]   = true;
 		}
 		for (unsigned a = 0; a < sizeof(Defined); ++a)
 			if (a != FUNC_NONE && !Defined[a])
@@ -886,14 +855,14 @@ static class KeyboardSetup
 
 KBSetup;
 
-void S9xProcessEvents(bool8 block)
+void ProcessEvents(bool8 block)
 {
 	while (block || XPending(GUI.display))
 	{
 		XEvent event;
 
 		XNextEvent(GUI.display, &event);
-		block = FALSE;
+		block = false;
 		switch (event.type)
 		{
 		case KeyPress:
@@ -910,8 +879,8 @@ void S9xProcessEvents(bool8 block)
 			}
 			case KeyboardSetup::PLAYING_KEY:
 			{
-				uint16 word1 = (func.param) & 0xFFFF;
-				uint16 word2 = (func.param >> 16) & 0xFFFF;
+				uint16_t word1 = (func.param) & 0xFFFF;
+				uint16_t word2 = (func.param >> 16) & 0xFFFF;
 				if (event.type == KeyPress)
 				{
 					joypads[0] |= word1;
@@ -931,7 +900,7 @@ void S9xProcessEvents(bool8 block)
 				if (func.param > 8)
 					break;
 
-				S9xToggleSoundChannel(func.param);
+				ToggleSoundChannel(func.param);
 				break;
 			}
 			case KeyboardSetup::FRAMETIME_INC:
@@ -1002,14 +971,6 @@ void S9xProcessEvents(bool8 block)
 					break;
 				break;
 			}
-			case KeyboardSetup::TOGGLE_JOYSWAP:
-			{
-				if (event.type != KeyPress)
-					break;
-
-				S9xApplyCommand(S9xGetCommandT("SwapJoypads"), 1, 0);
-				break;
-			}
 			case KeyboardSetup::TOGGLE_GL_CUBE:
 			{
 				if (event.type != KeyPress)
@@ -1043,7 +1004,7 @@ void S9xProcessEvents(bool8 block)
 			{
 				if (event.type != KeyPress)
 					break;
-				S9xExit();
+				Exit();
 
 				break;
 			}
@@ -1068,30 +1029,30 @@ void S9xProcessEvents(bool8 block)
 			{
 				GUI.window_width     = event.xconfigure.width;
 				GUI.window_height    = event.xconfigure.height;
-				IPPU.RenderThisFrame = TRUE;
+				IPPU.RenderThisFrame = true;
 				SetupImage();
 			}
 			break;
 
 		case ClientMessage:
 			if (event.xclient.message_type == XInternAtom(GUI.display, "WM_PROTOCOLS", True) && event.xclient.data.l[0] == XInternAtom(GUI.display, "WM_DELETE_WINDOW", True))
-				S9xExit();
+				Exit();
 
 			break;
 		}
 	}
 }
 
-void S9xPutImage(int snes_width, int snes_height)
+void PutImage(int snes_width, int snes_height)
 {
-	bool8 done = FALSE;
+	bool8 done = false;
 	int   width, height, cheight;
 
 	width   = snes_width;
 	height  = snes_height;
 	cheight = (height > SNES_HEIGHT_EXTENDED) ? SNES_HEIGHT_EXTENDED * 2 : SNES_HEIGHT_EXTENDED;
 
-	GUI.output_screen = (uint8*) GFX.Screen;
+	GUI.output_screen = (uint8_t*) GFX.Screen;
 	GUI.output_pitch  = GFX.Pitch;
 	width             = snes_width;
 	height            = snes_height;
@@ -1110,7 +1071,7 @@ void S9xPutImage(int snes_width, int snes_height)
 
 	if ((GUI.ScreenDepth != 15 && GUI.ScreenDepth != 16) || (GUI.image_needs_scaling && GUI.interpolate != 5))
 	{
-		done = TRUE;
+		done = true;
 		switch (GUI.ScreenDepth)
 		{
 		case 8:
@@ -1189,13 +1150,13 @@ void S9xPutImage(int snes_width, int snes_height)
 		if (!GUI.superscope)
 		{
 			XDefineCursor(GUI.display, GUI.window, GUI.cross_hair_cursor);
-			GUI.superscope = TRUE;
+			GUI.superscope = true;
 		}
 	}
 	else if (GUI.superscope)
 	{
 		XDefineCursor(GUI.display, GUI.window, GUI.point_cursor);
-		GUI.superscope = FALSE;
+		GUI.superscope = false;
 	}
 	if (x >= 0 && y >= 0 && GUI.window_width && y < GUI.window_height)
 	{
@@ -1207,13 +1168,13 @@ void S9xPutImage(int snes_width, int snes_height)
 			// IPPU.PrevMouseY[0] = IPPU.PrevMouseY[1] = GUI.mouse_y;
 			if (!GUI.mod1_pressed)
 			{
-				GUI.mod1_pressed = TRUE;
+				GUI.mod1_pressed = true;
 				XDefineCursor(GUI.display, GUI.window, GUI.cross_hair_cursor);
 			}
 		}
 		else if (GUI.mod1_pressed)
 		{
-			GUI.mod1_pressed = FALSE;
+			GUI.mod1_pressed = false;
 			if (!GUI.superscope)
 			{
 				XDefineCursor(GUI.display, GUI.window, GUI.point_cursor);
@@ -1223,18 +1184,18 @@ void S9xPutImage(int snes_width, int snes_height)
 	}
 }
 
-void S9xSetPalette()
+void SetPalette()
 {
 	int i;
 
 	if (GUI.grayscale)
 	{
-		uint16 Brightness = IPPU.MaxBrightness;
+		uint16_t Brightness = IPPU.MaxBrightness;
 
 		for (i = 0; i < 256; i++)
 		{
 			GUI.colors[i].flags = DoRed | DoGreen | DoBlue;
-			GUI.colors[i].red = GUI.colors[i].green = GUI.colors[i].blue = (uint16) (((((PPU.CGDATA[i] >> 0) & 0x1F) * Brightness * 50) + (((PPU.CGDATA[i] >> 5) & 0x1F) * Brightness * 69) + (((PPU.CGDATA[i] >> 10) & 0x1F) * Brightness * 21)) * 1.40935);
+			GUI.colors[i].red = GUI.colors[i].green = GUI.colors[i].blue = (uint16_t) (((((PPU.CGDATA[i] >> 0) & 0x1F) * Brightness * 50) + (((PPU.CGDATA[i] >> 5) & 0x1F) * Brightness * 69) + (((PPU.CGDATA[i] >> 10) & 0x1F) * Brightness * 21)) * 1.40935);
 		}
 		XStoreColors(GUI.display, GUI.cmap, GUI.colors, 256);
 	}
@@ -1252,7 +1213,7 @@ void S9xSetPalette()
 	}
 }
 
-const char* S9xSelectFilename(const char* def, const char* dir1, const char* ext1, const char* title)
+const char* SelectFilename(const char* def, const char* dir1, const char* ext1, const char* title)
 {
 	static char path[PATH_MAX];
 	char        buffer[PATH_MAX];
@@ -1295,10 +1256,10 @@ const char* S9xSelectFilename(const char* def, const char* dir1, const char* ext
 
 void Scale8(int width, int height)
 {
-	uint32 x_error;
-	uint32 x_fraction;
-	uint32 y_error = 0;
-	uint32 y_fraction;
+	uint32_t x_error;
+	uint32_t x_fraction;
+	uint32_t y_error = 0;
+	uint32_t y_fraction;
 	int    yy = height - 1;
 
 	x_fraction = (width * 0x10000) / GUI.window_width;
@@ -1306,8 +1267,8 @@ void Scale8(int width, int height)
 
 	for (int y = GUI.window_height - 1; y >= 0; y--)
 	{
-		uint8* d = (uint8*) GUI.image_date + y * GUI.bytes_per_line + GUI.window_width - 1;
-		uint8* s = GUI.output_screen + yy * GUI.output_pitch + width - 1;
+		uint8_t* d = (uint8_t*) GUI.image_date + y * GUI.bytes_per_line + GUI.window_width - 1;
+		uint8_t* s = GUI.output_screen + yy * GUI.output_pitch + width - 1;
 		y_error += y_fraction;
 		while (y_error >= 0x10000)
 		{
@@ -1331,10 +1292,10 @@ void Scale8(int width, int height)
 
 void Scale16(int width, int height)
 {
-	uint32 x_error;
-	uint32 x_fraction;
-	uint32 y_error = 0;
-	uint32 y_fraction;
+	uint32_t x_error;
+	uint32_t x_fraction;
+	uint32_t y_error = 0;
+	uint32_t y_fraction;
 	int    yy = height - 1;
 
 	x_fraction = (width * 0x10000) / GUI.window_width;
@@ -1342,8 +1303,8 @@ void Scale16(int width, int height)
 
 	for (int y = GUI.window_height - 1; y >= 0; y--)
 	{
-		uint16* d = (uint16*) (GUI.image_date + y * GUI.bytes_per_line) + GUI.window_width - 1;
-		uint16* s = (uint16*) (GUI.output_screen + yy * GUI.output_pitch) + width - 1;
+		uint16_t* d = (uint16_t*) (GUI.image_date + y * GUI.bytes_per_line) + GUI.window_width - 1;
+		uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch) + width - 1;
 		y_error += y_fraction;
 		while (y_error >= 0x10000)
 		{
@@ -1367,19 +1328,19 @@ void Scale16(int width, int height)
 
 void Convert8To24(int width, int height)
 {
-	uint32 brightness = IPPU.MaxBrightness >> 1;
+	uint32_t brightness = IPPU.MaxBrightness >> 1;
 
 	if (!GUI.image_needs_scaling)
 	{
 		// Convert
 		for (int y = 0; y < height; y++)
 		{
-			uint32* d = (uint32*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8*  s = GUI.output_screen + y * GUI.output_pitch;
+			uint32_t* d = (uint32_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint8_t*  s = GUI.output_screen + y * GUI.output_pitch;
 
 			for (int x = 0; x < width; x++)
 			{
-				uint32 pixel = PPU.CGDATA[*s++];
+				uint32_t pixel = PPU.CGDATA[*s++];
 				*d++         = (((pixel & 0x1f) * brightness) << GUI.RedShift) | ((((pixel >> 5) & 0x1f) * brightness) << GUI.GreenShift) | ((((pixel >> 10) & 0x1f) * brightness) << GUI.BlueShift);
 			}
 		}
@@ -1387,10 +1348,10 @@ void Convert8To24(int width, int height)
 	else
 	{
 		// Scale and convert
-		uint32 x_error;
-		uint32 x_fraction;
-		uint32 y_error = 0;
-		uint32 y_fraction;
+		uint32_t x_error;
+		uint32_t x_fraction;
+		uint32_t y_error = 0;
+		uint32_t y_fraction;
 		int    yy = 0;
 
 		x_fraction = (width * 0x10000) / GUI.window_width;
@@ -1398,8 +1359,8 @@ void Convert8To24(int width, int height)
 
 		for (int y = 0; y < GUI.window_height; y++)
 		{
-			uint32* d = (uint32*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8*  s = GUI.output_screen + yy * GUI.output_pitch;
+			uint32_t* d = (uint32_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint8_t*  s = GUI.output_screen + yy * GUI.output_pitch;
 			y_error += y_fraction;
 			while (y_error >= 0x10000)
 			{
@@ -1409,7 +1370,7 @@ void Convert8To24(int width, int height)
 			x_error = 0;
 			for (int x = 0; x < GUI.window_width; x++)
 			{
-				uint32 pixel = PPU.CGDATA[*s];
+				uint32_t pixel = PPU.CGDATA[*s];
 				*d++         = (((pixel & 0x1f) * brightness) << GUI.RedShift) | ((((pixel >> 5) & 0x1f) * brightness) << GUI.GreenShift) | ((((pixel >> 10) & 0x1f) * brightness) << GUI.BlueShift);
 
 				x_error += x_fraction;
@@ -1430,12 +1391,12 @@ void Convert16To24(int width, int height)
 		// Convert
 		for (int y = 0; y < height; y++)
 		{
-			uint32* d = (uint32*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint16* s = (uint16*) (GUI.output_screen + y * GUI.output_pitch);
+			uint32_t* d = (uint32_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint16_t* s = (uint16_t*) (GUI.output_screen + y * GUI.output_pitch);
 
 			for (int x = 0; x < width; x++)
 			{
-				uint32 pixel = *s++;
+				uint32_t pixel = *s++;
 				*d++         = (((pixel >> 11) & 0x1f) << (GUI.RedShift + 3)) | (((pixel >> 6) & 0x1f) << (GUI.GreenShift + 3)) | ((pixel & 0x1f) << (GUI.BlueShift + 3));
 			}
 		}
@@ -1443,10 +1404,10 @@ void Convert16To24(int width, int height)
 	else
 	{
 		// Scale and convert
-		uint32 x_error;
-		uint32 x_fraction;
-		uint32 y_error = 0;
-		uint32 y_fraction;
+		uint32_t x_error;
+		uint32_t x_fraction;
+		uint32_t y_error = 0;
+		uint32_t y_fraction;
 		int    yy = 0;
 
 		x_fraction = (width * 0x10000) / GUI.window_width;
@@ -1454,8 +1415,8 @@ void Convert16To24(int width, int height)
 
 		for (int y = 0; y < GUI.window_height; y++)
 		{
-			uint32* d = (uint32*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint16* s = (uint16*) (GUI.output_screen + yy * GUI.output_pitch);
+			uint32_t* d = (uint32_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch);
 			y_error += y_fraction;
 			while (y_error >= 0x10000)
 			{
@@ -1465,7 +1426,7 @@ void Convert16To24(int width, int height)
 			x_error = 0;
 			for (int x = 0; x < GUI.window_width; x++)
 			{
-				uint32 pixel = *s;
+				uint32_t pixel = *s;
 				*d++         = (((pixel >> 11) & 0x1f) << (GUI.RedShift + 3)) | (((pixel >> 6) & 0x1f) << (GUI.GreenShift + 3)) | ((pixel & 0x1f) << (GUI.BlueShift + 3));
 
 				x_error += x_fraction;
@@ -1481,8 +1442,8 @@ void Convert16To24(int width, int height)
 
 void Convert8To24Packed(int width, int height)
 {
-	uint32 brightness = IPPU.MaxBrightness >> 1;
-	uint8  levels[32];
+	uint32_t brightness = IPPU.MaxBrightness >> 1;
+	uint8_t  levels[32];
 
 	for (int l = 0; l < 32; l++)
 		levels[l] = l * brightness;
@@ -1492,15 +1453,15 @@ void Convert8To24Packed(int width, int height)
 		// Convert
 		for (int y = 0; y < height; y++)
 		{
-			uint8* d = (uint8*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8* s = GUI.output_screen + y * GUI.output_pitch;
+			uint8_t* d = (uint8_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint8_t* s = GUI.output_screen + y * GUI.output_pitch;
 
 			if (GUI.RedShift < GUI.BlueShift)
 			{
 				// Order is RGB
 				for (int x = 0; x < width; x++)
 				{
-					uint16 pixel = PPU.CGDATA[*s++];
+					uint16_t pixel = PPU.CGDATA[*s++];
 					*d++         = levels[(pixel & 0x1f)];
 					*d++         = levels[((pixel >> 5) & 0x1f)];
 					*d++         = levels[((pixel >> 10) & 0x1f)];
@@ -1511,7 +1472,7 @@ void Convert8To24Packed(int width, int height)
 				// Order is BGR
 				for (int x = 0; x < width; x++)
 				{
-					uint16 pixel = PPU.CGDATA[*s++];
+					uint16_t pixel = PPU.CGDATA[*s++];
 					*d++         = levels[((pixel >> 10) & 0x1f)];
 					*d++         = levels[((pixel >> 5) & 0x1f)];
 					*d++         = levels[(pixel & 0x1f)];
@@ -1522,10 +1483,10 @@ void Convert8To24Packed(int width, int height)
 	else
 	{
 		// Scale and convert
-		uint32 x_error;
-		uint32 x_fraction;
-		uint32 y_error = 0;
-		uint32 y_fraction;
+		uint32_t x_error;
+		uint32_t x_fraction;
+		uint32_t y_error = 0;
+		uint32_t y_fraction;
 		int    yy = 0;
 
 		x_fraction = (width * 0x10000) / GUI.window_width;
@@ -1533,8 +1494,8 @@ void Convert8To24Packed(int width, int height)
 
 		for (int y = 0; y < GUI.window_height; y++)
 		{
-			uint8* d = (uint8*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8* s = GUI.output_screen + yy * GUI.output_pitch;
+			uint8_t* d = (uint8_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint8_t* s = GUI.output_screen + yy * GUI.output_pitch;
 			y_error += y_fraction;
 			while (y_error >= 0x10000)
 			{
@@ -1547,7 +1508,7 @@ void Convert8To24Packed(int width, int height)
 				// Order is RGB
 				for (int x = 0; x < GUI.window_width; x++)
 				{
-					uint16 pixel = PPU.CGDATA[*s];
+					uint16_t pixel = PPU.CGDATA[*s];
 					*d++         = levels[(pixel & 0x1f)];
 					*d++         = levels[((pixel >> 5) & 0x1f)];
 					*d++         = levels[((pixel >> 10) & 0x1f)];
@@ -1565,7 +1526,7 @@ void Convert8To24Packed(int width, int height)
 				// Order is BGR
 				for (int x = 0; x < GUI.window_width; x++)
 				{
-					uint16 pixel = PPU.CGDATA[*s];
+					uint16_t pixel = PPU.CGDATA[*s];
 					*d++         = levels[((pixel >> 10) & 0x1f)];
 					*d++         = levels[((pixel >> 5) & 0x1f)];
 					*d++         = levels[(pixel & 0x1f)];
@@ -1589,15 +1550,15 @@ void Convert16To24Packed(int width, int height)
 		// Convert
 		for (int y = 0; y < height; y++)
 		{
-			uint8*  d = (uint8*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint16* s = (uint16*) (GUI.output_screen + y * GUI.output_pitch);
+			uint8_t*  d = (uint8_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint16_t* s = (uint16_t*) (GUI.output_screen + y * GUI.output_pitch);
 
 			if (GUI.RedShift < GUI.BlueShift)
 			{
 				// Order is RGB
 				for (int x = 0; x < width; x++)
 				{
-					uint32 pixel = *s++;
+					uint32_t pixel = *s++;
 					*d++         = (pixel >> (11 - 3)) & 0xf8;
 					*d++         = (pixel >> (6 - 3)) & 0xf8;
 					*d++         = (pixel & 0x1f) << 3;
@@ -1608,7 +1569,7 @@ void Convert16To24Packed(int width, int height)
 				// Order is BGR
 				for (int x = 0; x < width; x++)
 				{
-					uint32 pixel = *s++;
+					uint32_t pixel = *s++;
 					*d++         = (pixel & 0x1f) << 3;
 					*d++         = (pixel >> (6 - 3)) & 0xf8;
 					*d++         = (pixel >> (11 - 3)) & 0xf8;
@@ -1619,10 +1580,10 @@ void Convert16To24Packed(int width, int height)
 	else
 	{
 		// Scale and convert
-		uint32 x_error;
-		uint32 x_fraction;
-		uint32 y_error = 0;
-		uint32 y_fraction;
+		uint32_t x_error;
+		uint32_t x_fraction;
+		uint32_t y_error = 0;
+		uint32_t y_fraction;
 		int    yy = 0;
 
 		x_fraction = (width * 0x10000) / GUI.window_width;
@@ -1630,8 +1591,8 @@ void Convert16To24Packed(int width, int height)
 
 		for (int y = 0; y < GUI.window_height; y++)
 		{
-			uint8*  d = (uint8*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint16* s = (uint16*) (GUI.output_screen + yy * GUI.output_pitch);
+			uint8_t*  d = (uint8_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch);
 			y_error += y_fraction;
 			while (y_error >= 0x10000)
 			{
@@ -1644,7 +1605,7 @@ void Convert16To24Packed(int width, int height)
 				// Order is RGB
 				for (int x = 0; x < GUI.window_width; x++)
 				{
-					uint32 pixel = *s;
+					uint32_t pixel = *s;
 					*d++         = (pixel >> (11 - 3)) & 0xf8;
 					*d++         = (pixel >> (6 - 3)) & 0xf8;
 					*d++         = (pixel & 0x1f) << 3;
@@ -1662,7 +1623,7 @@ void Convert16To24Packed(int width, int height)
 				// Order is BGR
 				for (int x = 0; x < GUI.window_width; x++)
 				{
-					uint32 pixel = *s;
+					uint32_t pixel = *s;
 					*d++         = (pixel & 0x1f) << 3;
 					*d++         = (pixel >> (6 - 3)) & 0xf8;
 					*d++         = (pixel >> (11 - 3)) & 0xf8;
@@ -1686,8 +1647,8 @@ void Convert16To8(int width, int height)
 		// Convert
 		for (int y = 0; y < height; y++)
 		{
-			uint8*  d = (uint8*) GUI.image_date + y * GUI.bytes_per_line;
-			uint16* s = (uint16*) (GUI.output_screen + y * GUI.output_pitch);
+			uint8_t*  d = (uint8_t*) GUI.image_date + y * GUI.bytes_per_line;
+			uint16_t* s = (uint16_t*) (GUI.output_screen + y * GUI.output_pitch);
 
 			for (int x = 0; x < width; x++)
 				*d++ = GUI.palette[*s++];
@@ -1696,10 +1657,10 @@ void Convert16To8(int width, int height)
 	else
 	{
 		// Scale and convert
-		uint32 x_error;
-		uint32 x_fraction;
-		uint32 y_error = 0;
-		uint32 y_fraction;
+		uint32_t x_error;
+		uint32_t x_fraction;
+		uint32_t y_error = 0;
+		uint32_t y_fraction;
 		int    yy = 0;
 
 		x_fraction = (width * 0x10000) / GUI.window_width;
@@ -1707,8 +1668,8 @@ void Convert16To8(int width, int height)
 
 		for (int y = 0; y < GUI.window_height; y++)
 		{
-			uint8*  d = (uint8*) GUI.image_date + y * GUI.bytes_per_line;
-			uint16* s = (uint16*) (GUI.output_screen + yy * GUI.output_pitch);
+			uint8_t*  d = (uint8_t*) GUI.image_date + y * GUI.bytes_per_line;
+			uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch);
 			y_error += y_fraction;
 			while (y_error >= 0x10000)
 			{
@@ -1733,7 +1694,7 @@ void Convert16To8(int width, int height)
 
 void Convert8To16(int width, int height)
 {
-	uint32 levels[32];
+	uint32_t levels[32];
 
 	for (int l = 0; l < 32; l++)
 		levels[l] = (l * IPPU.MaxBrightness) >> 4;
@@ -1743,12 +1704,12 @@ void Convert8To16(int width, int height)
 		// Convert
 		for (int y = 0; y < height; y++)
 		{
-			uint16* d = (uint16*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8*  s = GUI.output_screen + y * GUI.output_pitch;
+			uint16_t* d = (uint16_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint8_t*  s = GUI.output_screen + y * GUI.output_pitch;
 
 			for (int x = 0; x < width; x++)
 			{
-				uint32 pixel = PPU.CGDATA[*s++];
+				uint32_t pixel = PPU.CGDATA[*s++];
 				*d++         = (levels[pixel & 0x1f] << GUI.RedShift) | (levels[(pixel >> 5) & 0x1f] << GUI.GreenShift) | (levels[(pixel >> 10) & 0x1f] << GUI.BlueShift);
 			}
 		}
@@ -1756,10 +1717,10 @@ void Convert8To16(int width, int height)
 	else
 	{
 		// Scale and convert
-		uint32 x_error;
-		uint32 x_fraction;
-		uint32 y_error = 0;
-		uint32 y_fraction;
+		uint32_t x_error;
+		uint32_t x_fraction;
+		uint32_t y_error = 0;
+		uint32_t y_fraction;
 		int    yy = 0;
 
 		x_fraction = (width * 0x10000) / GUI.window_width;
@@ -1767,8 +1728,8 @@ void Convert8To16(int width, int height)
 
 		for (int y = 0; y < GUI.window_height; y++)
 		{
-			uint16* d = (uint16*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8*  s = GUI.output_screen + yy * GUI.output_pitch;
+			uint16_t* d = (uint16_t*) (GUI.image_date + y * GUI.bytes_per_line);
+			uint8_t*  s = GUI.output_screen + yy * GUI.output_pitch;
 			y_error += y_fraction;
 			while (y_error >= 0x10000)
 			{
@@ -1778,7 +1739,7 @@ void Convert8To16(int width, int height)
 			x_error = 0;
 			for (int x = 0; x < GUI.window_width; x++)
 			{
-				uint32 pixel = PPU.CGDATA[*s];
+				uint32_t pixel = PPU.CGDATA[*s];
 				*d++         = (levels[pixel & 0x1f] << GUI.RedShift) | (levels[(pixel >> 5) & 0x1f] << GUI.GreenShift) | (levels[(pixel >> 10) & 0x1f] << GUI.BlueShift);
 
 				x_error += x_fraction;
@@ -1792,27 +1753,27 @@ void Convert8To16(int width, int height)
 	}
 }
 
-void S9xTextMode()
+void TextMode()
 {
 	XAutoRepeatOn(GUI.display);
 }
 
-void S9xGraphicsMode()
+void GraphicsMode()
 {
 	// XAutoRepeatOff (GUI.display);
 }
 
-void S9xParseDisplayArg(char** argv, int& ind, int)
+int ParseDisplayArg(char** argv, int ind, int)
 {
 	if (strncasecmp(argv[ind], "-y", 2) == 0)
 	{
 		switch (argv[ind][2])
 		{
 		case 0:
-			GUI.interpolate = TRUE;
+			GUI.interpolate = true;
 			break;
 		case '1':
-			GUI.interpolate = TRUE;
+			GUI.interpolate = true;
 			break;
 		case '2':
 			GUI.interpolate = 2;
@@ -1833,10 +1794,10 @@ void S9xParseDisplayArg(char** argv, int& ind, int)
 		switch (argv[ind][12])
 		{
 		case 0:
-			GUI.interpolate = TRUE;
+			GUI.interpolate = true;
 			break;
 		case '1':
-			GUI.interpolate = TRUE;
+			GUI.interpolate = true;
 			break;
 		case '2':
 			GUI.interpolate = 2;
@@ -1854,23 +1815,25 @@ void S9xParseDisplayArg(char** argv, int& ind, int)
 	}
 	else if (strcasecmp(argv[ind], "-scale") == 0 || strcasecmp(argv[ind], "-sc") == 0)
 	{
-		GUI.scale = TRUE;
+		GUI.scale = true;
 	}
 	else
-		S9xUsage();
+		Usage();
+
+	return ind;
 }
 
-void S9xExtraUsage()
+void ExtraUsage()
 {
 }
 
 // MYO
-void S9xHandlePortCommand(s9xcommand_t cmd, int16 data1, int16 data2)
+void HandlePortCommand(command_t cmd, int16_t data1, int16_t data2)
 {
 	return;
 }
 
-const char* S9xStringInput(const char* message)
+const char* StringInput(const char* message)
 {
 	static char buffer[256];
 
@@ -1883,22 +1846,22 @@ const char* S9xStringInput(const char* message)
 	return (NULL);
 }
 
-bool S9xPollButton(uint32 id, bool* pressed)
+bool PollButton(uint32_t id, bool* pressed)
 {
-	return FALSE;
+	return false;
 }
 
-bool S9xPollPointer(uint32 id, int16* x, int16* y)
+bool PollPointer(uint32_t id, int16_t* x, int16_t* y)
 {
-	return FALSE;
+	return false;
 }
 
-bool S9xPollAxis(uint32 id, int16* value)
+bool PollAxis(uint32_t id, int16_t* value)
 {
-	return FALSE;
+	return false;
 }
 
-bool8 S9xContinueUpdate(int Width, int Height)
+bool8 ContinueUpdate(int Width, int Height)
 {
-	return TRUE;
+	return true;
 }

@@ -2,33 +2,33 @@
 #define CHISNES_CPUMACRO_H_
 
 #define rOP8(OP, ADDR, WRAP, FUNC)                    \
-	static void Op##OP(void)                          \
+	static void Op##OP()                          \
 	{                                                 \
-		uint8 val = OpenBus = S9xGetByte(ADDR(READ)); \
-		FUNC(val);                                    \
+		uint8_t val = OpenBus = GetByte(ADDR(READ)); \
+		FUNC##8(val);                                 \
 	}
 
 #define rOP16(OP, ADDR, WRAP, FUNC)                \
-	static void Op##OP(void)                       \
+	static void Op##OP()                       \
 	{                                              \
-		uint16 val = S9xGetWord(ADDR(READ), WRAP); \
-		OpenBus    = (uint8) (val >> 8);           \
-		FUNC(val);                                 \
+		uint16_t val = GetWord(ADDR(READ), WRAP); \
+		OpenBus    = (uint8_t) (val >> 8);           \
+		FUNC##16(val);                             \
 	}
 
 #define rOPC(OP, COND, ADDR, WRAP, FUNC)                  \
-	static void Op##OP(void)                              \
+	static void Op##OP()                              \
 	{                                                     \
 		if (Check##COND())                                \
 		{                                                 \
-			uint8 val = OpenBus = S9xGetByte(ADDR(READ)); \
-			FUNC(val);                                    \
+			uint8_t val = OpenBus = GetByte(ADDR(READ)); \
+			FUNC##16(val);                                \
 		}                                                 \
 		else                                              \
 		{                                                 \
-			uint16 val = S9xGetWord(ADDR(READ), WRAP);    \
-			OpenBus    = (uint8) (val >> 8);              \
-			FUNC(val);                                    \
+			uint16_t val = GetWord(ADDR(READ), WRAP);    \
+			OpenBus    = (uint8_t) (val >> 8);              \
+			FUNC##8(val);                                 \
 		}                                                 \
 	}
 
@@ -37,19 +37,19 @@
 #define rOPX(OP, ADDR, WRAP, FUNC) rOPC(OP, Index, ADDR, WRAP, FUNC)
 
 #define wOP8(OP, ADDR, WRAP, FUNC) \
-	static void Op##OP(void)       \
+	static void Op##OP()       \
 	{                              \
 		FUNC##8(ADDR(WRITE));      \
 	}
 
 #define wOP16(OP, ADDR, WRAP, FUNC)  \
-	static void Op##OP(void)         \
+	static void Op##OP()         \
 	{                                \
 		FUNC##16(ADDR(WRITE), WRAP); \
 	}
 
 #define wOPC(OP, COND, ADDR, WRAP, FUNC) \
-	static void Op##OP(void)             \
+	static void Op##OP()             \
 	{                                    \
 		if (Check##COND())               \
 			FUNC##8(ADDR(WRITE));        \
@@ -62,19 +62,19 @@
 #define wOPX(OP, ADDR, WRAP, FUNC) wOPC(OP, Index, ADDR, WRAP, FUNC)
 
 #define mOP8(OP, ADDR, WRAP, FUNC) \
-	static void Op##OP(void)       \
+	static void Op##OP()       \
 	{                              \
 		FUNC##8(ADDR(MODIFY));     \
 	}
 
 #define mOP16(OP, ADDR, WRAP, FUNC)   \
-	static void Op##OP(void)          \
+	static void Op##OP()          \
 	{                                 \
 		FUNC##16(ADDR(MODIFY), WRAP); \
 	}
 
 #define mOPC(OP, COND, ADDR, WRAP, FUNC)  \
-	static void Op##OP(void)              \
+	static void Op##OP()              \
 	{                                     \
 		if (Check##COND())                \
 			FUNC##8(ADDR(MODIFY));        \
@@ -91,7 +91,7 @@
 #endif
 
 #define bOP(OP, REL, COND, CHK, E, BC)                                      \
-	static void Op##OP(void)                                                \
+	static void Op##OP()                                                \
 	{                                                                       \
 		pair newPC;                                                         \
 		newPC.W = REL(JUMP);                                                \
@@ -102,7 +102,7 @@
 			if (E && Registers.PCh != newPC.B.h)                            \
 				AddCycles(ONE_CYCLE);                                       \
 			if ((Registers.PCw & ~MEMMAP_MASK) != (newPC.W & ~MEMMAP_MASK)) \
-				S9xSetPCBase(ICPU.ShiftedPB + newPC.W);                     \
+				SetPCBase(ICPU.ShiftedPB + newPC.W);                     \
 			else                                                            \
 				Registers.PCw = newPC.W;                                    \
 			CPUShutdown();                                                  \
@@ -110,30 +110,30 @@
 		bOPElse                                                             \
 	}
 
-static inline void SetZN(uint16 Work16)
+static inline void SetZN16(uint16_t Work16)
 {
-	ICPU._Zero     = Work16 != 0;
-	ICPU._Negative = (uint8) (Work16 >> 8);
+	ICPU.Zero     = Work16 != 0;
+	ICPU.Negative = (uint8_t) (Work16 >> 8);
 }
 
-static inline void SetZN(uint8 Work8)
+static inline void SetZN8(uint8_t Work8)
 {
-	ICPU._Zero     = Work8;
-	ICPU._Negative = Work8;
+	ICPU.Zero     = Work8;
+	ICPU.Negative = Work8;
 }
 
-static inline void ADC(uint16 Work16)
+static inline void ADC16(uint16_t Work16)
 {
 	if (CheckDecimal())
 	{
-		uint16 A1 = Registers.A.W & 0x000F;
-		uint16 A2 = Registers.A.W & 0x00F0;
-		uint16 A3 = Registers.A.W & 0x0F00;
-		uint32 A4 = Registers.A.W & 0xF000;
-		uint16 W1 = Work16 & 0x000F;
-		uint16 W2 = Work16 & 0x00F0;
-		uint16 W3 = Work16 & 0x0F00;
-		uint16 W4 = Work16 & 0xF000;
+		uint16_t A1 = Registers.A.W & 0x000F;
+		uint16_t A2 = Registers.A.W & 0x00F0;
+		uint16_t A3 = Registers.A.W & 0x0F00;
+		uint32_t A4 = Registers.A.W & 0xF000;
+		uint16_t W1 = Work16 & 0x000F;
+		uint16_t W2 = Work16 & 0x00F0;
+		uint16_t W3 = Work16 & 0x0F00;
+		uint16_t W4 = Work16 & 0xF000;
 
 		A1 += W1 + CheckCarry();
 		if (A1 > 0x0009)
@@ -169,7 +169,7 @@ static inline void ADC(uint16 Work16)
 		else
 			ClearCarry();
 
-		uint16 Ans16 = A4 | A3 | A2 | A1;
+		uint16_t Ans16 = A4 | A3 | A2 | A1;
 
 		if (~(Registers.A.W ^ Work16) & (Work16 ^ Ans16) & 0x8000)
 			SetOverflow();
@@ -177,32 +177,32 @@ static inline void ADC(uint16 Work16)
 			ClearOverflow();
 
 		Registers.A.W = Ans16;
-		SetZN(Registers.A.W);
+		SetZN16(Registers.A.W);
 	}
 	else
 	{
-		uint32 Ans32 = Registers.A.W + Work16 + CheckCarry();
+		uint32_t Ans32 = Registers.A.W + Work16 + CheckCarry();
 
-		ICPU._Carry = Ans32 >= 0x10000;
+		ICPU.Carry = Ans32 >= 0x10000;
 
-		if (~(Registers.A.W ^ Work16) & (Work16 ^ (uint16) Ans32) & 0x8000)
+		if (~(Registers.A.W ^ Work16) & (Work16 ^ (uint16_t) Ans32) & 0x8000)
 			SetOverflow();
 		else
 			ClearOverflow();
 
-		Registers.A.W = (uint16) Ans32;
-		SetZN(Registers.A.W);
+		Registers.A.W = (uint16_t) Ans32;
+		SetZN16(Registers.A.W);
 	}
 }
 
-static inline void ADC(uint8 Work8)
+static inline void ADC8(uint8_t Work8)
 {
 	if (CheckDecimal())
 	{
-		uint8  A1 = Registers.A.W & 0x0F;
-		uint16 A2 = Registers.A.W & 0xF0;
-		uint8  W1 = Work8 & 0x0F;
-		uint8  W2 = Work8 & 0xF0;
+		uint8_t  A1 = Registers.A.W & 0x0F;
+		uint16_t A2 = Registers.A.W & 0xF0;
+		uint8_t  W1 = Work8 & 0x0F;
+		uint8_t  W2 = Work8 & 0xF0;
 
 		A1 += W1 + CheckCarry();
 		if (A1 > 0x09)
@@ -222,7 +222,7 @@ static inline void ADC(uint8 Work8)
 		else
 			ClearCarry();
 
-		uint8 Ans8 = A2 | A1;
+		uint8_t Ans8 = A2 | A1;
 
 		if (~(Registers.AL ^ Work8) & (Work8 ^ Ans8) & 0x80)
 			SetOverflow();
@@ -230,302 +230,302 @@ static inline void ADC(uint8 Work8)
 			ClearOverflow();
 
 		Registers.AL = Ans8;
-		SetZN(Registers.AL);
+		SetZN8(Registers.AL);
 	}
 	else
 	{
-		uint16 Ans16 = Registers.AL + Work8 + CheckCarry();
+		uint16_t Ans16 = Registers.AL + Work8 + CheckCarry();
 
-		ICPU._Carry = Ans16 >= 0x100;
+		ICPU.Carry = Ans16 >= 0x100;
 
-		if (~(Registers.AL ^ Work8) & (Work8 ^ (uint8) Ans16) & 0x80)
+		if (~(Registers.AL ^ Work8) & (Work8 ^ (uint8_t) Ans16) & 0x80)
 			SetOverflow();
 		else
 			ClearOverflow();
 
-		Registers.AL = (uint8) Ans16;
-		SetZN(Registers.AL);
+		Registers.AL = (uint8_t) Ans16;
+		SetZN8(Registers.AL);
 	}
 }
 
-static inline void AND(uint16 Work16)
+static inline void AND16(uint16_t Work16)
 {
 	Registers.A.W &= Work16;
-	SetZN(Registers.A.W);
+	SetZN16(Registers.A.W);
 }
 
-static inline void AND(uint8 Work8)
+static inline void AND8(uint8_t Work8)
 {
 	Registers.AL &= Work8;
-	SetZN(Registers.AL);
+	SetZN8(Registers.AL);
 }
 
-static inline void ASL16(uint32 OpAddress, s9xwrap_t w)
+static inline void ASL16(uint32_t OpAddress, s9xwrap_t w)
 {
-	uint16 Work16 = S9xGetWord(OpAddress, w);
-	ICPU._Carry   = (Work16 & 0x8000) != 0;
+	uint16_t Work16 = GetWord(OpAddress, w);
+	ICPU.Carry   = (Work16 & 0x8000) != 0;
 	Work16 <<= 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetWord(Work16, OpAddress, w, WRITE_10);
+	SetWord(Work16, OpAddress, w, WRITE_10);
 	OpenBus = Work16 & 0xff;
-	SetZN(Work16);
+	SetZN16(Work16);
 }
 
-static inline void ASL8(uint32 OpAddress)
+static inline void ASL8(uint32_t OpAddress)
 {
-	uint8 Work8 = S9xGetByte(OpAddress);
-	ICPU._Carry = (Work8 & 0x80) != 0;
+	uint8_t Work8 = GetByte(OpAddress);
+	ICPU.Carry = (Work8 & 0x80) != 0;
 	Work8 <<= 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetByte(Work8, OpAddress);
+	SetByte(Work8, OpAddress);
 	OpenBus = Work8;
-	SetZN(Work8);
+	SetZN8(Work8);
 }
 
-static inline void BIT(uint16 Work16)
+static inline void BIT16(uint16_t Work16)
 {
-	ICPU._Overflow = (Work16 & 0x4000) != 0;
-	ICPU._Negative = (uint8) (Work16 >> 8);
-	ICPU._Zero     = (Work16 & Registers.A.W) != 0;
+	ICPU.Overflow = (Work16 & 0x4000) != 0;
+	ICPU.Negative = (uint8_t) (Work16 >> 8);
+	ICPU.Zero     = (Work16 & Registers.A.W) != 0;
 }
 
-static inline void BIT(uint8 Work8)
+static inline void BIT8(uint8_t Work8)
 {
-	ICPU._Overflow = (Work8 & 0x40) != 0;
-	ICPU._Negative = Work8;
-	ICPU._Zero     = Work8 & Registers.AL;
+	ICPU.Overflow = (Work8 & 0x40) != 0;
+	ICPU.Negative = Work8;
+	ICPU.Zero     = Work8 & Registers.AL;
 }
 
-static inline void CMP(uint16 val)
+static inline void CMP16(uint16_t val)
 {
-	int32 Int32 = (int32) Registers.A.W - (int32) val;
-	ICPU._Carry = Int32 >= 0;
-	SetZN((uint16) Int32);
+	int32_t Int32 = (int32_t) Registers.A.W - (int32_t) val;
+	ICPU.Carry = Int32 >= 0;
+	SetZN16((uint16_t) Int32);
 }
 
-static inline void CMP(uint8 val)
+static inline void CMP8(uint8_t val)
 {
-	int16 Int16 = (int16) Registers.AL - (int16) val;
-	ICPU._Carry = Int16 >= 0;
-	SetZN((uint8) Int16);
+	int16_t Int16 = (int16_t) Registers.AL - (int16_t) val;
+	ICPU.Carry = Int16 >= 0;
+	SetZN8((uint8_t) Int16);
 }
 
-static inline void CPX(uint16 val)
+static inline void CPX16(uint16_t val)
 {
-	int32 Int32 = (int32) Registers.X.W - (int32) val;
-	ICPU._Carry = Int32 >= 0;
-	SetZN((uint16) Int32);
+	int32_t Int32 = (int32_t) Registers.X.W - (int32_t) val;
+	ICPU.Carry = Int32 >= 0;
+	SetZN16((uint16_t) Int32);
 }
 
-static inline void CPX(uint8 val)
+static inline void CPX8(uint8_t val)
 {
-	int16 Int16 = (int16) Registers.XL - (int16) val;
-	ICPU._Carry = Int16 >= 0;
-	SetZN((uint8) Int16);
+	int16_t Int16 = (int16_t) Registers.XL - (int16_t) val;
+	ICPU.Carry = Int16 >= 0;
+	SetZN8((uint8_t) Int16);
 }
 
-static inline void CPY(uint16 val)
+static inline void CPY16(uint16_t val)
 {
-	int32 Int32 = (int32) Registers.Y.W - (int32) val;
-	ICPU._Carry = Int32 >= 0;
-	SetZN((uint16) Int32);
+	int32_t Int32 = (int32_t) Registers.Y.W - (int32_t) val;
+	ICPU.Carry = Int32 >= 0;
+	SetZN16((uint16_t) Int32);
 }
 
-static inline void CPY(uint8 val)
+static inline void CPY8(uint8_t val)
 {
-	int16 Int16 = (int16) Registers.YL - (int16) val;
-	ICPU._Carry = Int16 >= 0;
-	SetZN((uint8) Int16);
+	int16_t Int16 = (int16_t) Registers.YL - (int16_t) val;
+	ICPU.Carry = Int16 >= 0;
+	SetZN8((uint8_t) Int16);
 }
 
-static inline void DEC16(uint32 OpAddress, s9xwrap_t w)
+static inline void DEC16(uint32_t OpAddress, s9xwrap_t w)
 {
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
 #endif
-	uint16 Work16 = S9xGetWord(OpAddress, w) - 1;
+	uint16_t Work16 = GetWord(OpAddress, w) - 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetWord(Work16, OpAddress, w, WRITE_10);
+	SetWord(Work16, OpAddress, w, WRITE_10);
 	OpenBus = Work16 & 0xff;
-	SetZN(Work16);
+	SetZN16(Work16);
 }
 
-static inline void DEC8(uint32 OpAddress)
+static inline void DEC8(uint32_t OpAddress)
 {
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
 #endif
-	uint8 Work8 = S9xGetByte(OpAddress) - 1;
+	uint8_t Work8 = GetByte(OpAddress) - 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetByte(Work8, OpAddress);
+	SetByte(Work8, OpAddress);
 	OpenBus = Work8;
-	SetZN(Work8);
+	SetZN8(Work8);
 }
 
-static inline void EOR(uint16 val)
+static inline void EOR16(uint16_t val)
 {
 	Registers.A.W ^= val;
-	SetZN(Registers.A.W);
+	SetZN16(Registers.A.W);
 }
 
-static inline void EOR(uint8 val)
+static inline void EOR8(uint8_t val)
 {
 	Registers.AL ^= val;
-	SetZN(Registers.AL);
+	SetZN8(Registers.AL);
 }
 
-static inline void INC16(uint32 OpAddress, s9xwrap_t w)
+static inline void INC16(uint32_t OpAddress, s9xwrap_t w)
 {
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
 #endif
-	uint16 Work16 = S9xGetWord(OpAddress, w) + 1;
+	uint16_t Work16 = GetWord(OpAddress, w) + 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetWord(Work16, OpAddress, w, WRITE_10);
+	SetWord(Work16, OpAddress, w, WRITE_10);
 	OpenBus = Work16 & 0xff;
-	SetZN(Work16);
+	SetZN16(Work16);
 }
 
-static inline void INC8(uint32 OpAddress)
+static inline void INC8(uint32_t OpAddress)
 {
 #ifndef SA1_OPCODES
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
 #endif
-	uint8 Work8 = S9xGetByte(OpAddress) + 1;
+	uint8_t Work8 = GetByte(OpAddress) + 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetByte(Work8, OpAddress);
+	SetByte(Work8, OpAddress);
 	OpenBus = Work8;
-	SetZN(Work8);
+	SetZN8(Work8);
 }
 
-static inline void LDA(uint16 val)
+static inline void LDA16(uint16_t val)
 {
 	Registers.A.W = val;
-	SetZN(Registers.A.W);
+	SetZN16(Registers.A.W);
 }
 
-static inline void LDA(uint8 val)
+static inline void LDA8(uint8_t val)
 {
 	Registers.AL = val;
-	SetZN(Registers.AL);
+	SetZN8(Registers.AL);
 }
 
-static inline void LDX(uint16 val)
+static inline void LDX16(uint16_t val)
 {
 	Registers.X.W = val;
-	SetZN(Registers.X.W);
+	SetZN16(Registers.X.W);
 }
 
-static inline void LDX(uint8 val)
+static inline void LDX8(uint8_t val)
 {
 	Registers.XL = val;
-	SetZN(Registers.XL);
+	SetZN8(Registers.XL);
 }
 
-static inline void LDY(uint16 val)
+static inline void LDY16(uint16_t val)
 {
 	Registers.Y.W = val;
-	SetZN(Registers.Y.W);
+	SetZN16(Registers.Y.W);
 }
 
-static inline void LDY(uint8 val)
+static inline void LDY8(uint8_t val)
 {
 	Registers.YL = val;
-	SetZN(Registers.YL);
+	SetZN8(Registers.YL);
 }
 
-static inline void LSR16(uint32 OpAddress, s9xwrap_t w)
+static inline void LSR16(uint32_t OpAddress, s9xwrap_t w)
 {
-	uint16 Work16 = S9xGetWord(OpAddress, w);
-	ICPU._Carry   = Work16 & 1;
+	uint16_t Work16 = GetWord(OpAddress, w);
+	ICPU.Carry   = Work16 & 1;
 	Work16 >>= 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetWord(Work16, OpAddress, w, WRITE_10);
+	SetWord(Work16, OpAddress, w, WRITE_10);
 	OpenBus = Work16 & 0xff;
-	SetZN(Work16);
+	SetZN16(Work16);
 }
 
-static inline void LSR8(uint32 OpAddress)
+static inline void LSR8(uint32_t OpAddress)
 {
-	uint8 Work8 = S9xGetByte(OpAddress);
-	ICPU._Carry = Work8 & 1;
+	uint8_t Work8 = GetByte(OpAddress);
+	ICPU.Carry = Work8 & 1;
 	Work8 >>= 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetByte(Work8, OpAddress);
+	SetByte(Work8, OpAddress);
 	OpenBus = Work8;
-	SetZN(Work8);
+	SetZN8(Work8);
 }
 
-static inline void ORA(uint16 val)
+static inline void ORA16(uint16_t val)
 {
 	Registers.A.W |= val;
-	SetZN(Registers.A.W);
+	SetZN16(Registers.A.W);
 }
 
-static inline void ORA(uint8 val)
+static inline void ORA8(uint8_t val)
 {
 	Registers.AL |= val;
-	SetZN(Registers.AL);
+	SetZN8(Registers.AL);
 }
 
-static inline void ROL16(uint32 OpAddress, s9xwrap_t w)
+static inline void ROL16(uint32_t OpAddress, s9xwrap_t w)
 {
-	uint32 Work32 = (((uint32) S9xGetWord(OpAddress, w)) << 1) | CheckCarry();
-	ICPU._Carry   = Work32 >= 0x10000;
+	uint32_t Work32 = (((uint32_t) GetWord(OpAddress, w)) << 1) | CheckCarry();
+	ICPU.Carry   = Work32 >= 0x10000;
 	AddCycles(ONE_CYCLE);
-	S9xSetWord((uint16) Work32, OpAddress, w, WRITE_10);
+	SetWord((uint16_t) Work32, OpAddress, w, WRITE_10);
 	OpenBus = Work32 & 0xff;
-	SetZN((uint16) Work32);
+	SetZN16((uint16_t) Work32);
 }
 
-static inline void ROL8(uint32 OpAddress)
+static inline void ROL8(uint32_t OpAddress)
 {
-	uint16 Work16 = (((uint16) S9xGetByte(OpAddress)) << 1) | CheckCarry();
-	ICPU._Carry   = Work16 >= 0x100;
+	uint16_t Work16 = (((uint16_t) GetByte(OpAddress)) << 1) | CheckCarry();
+	ICPU.Carry   = Work16 >= 0x100;
 	AddCycles(ONE_CYCLE);
-	S9xSetByte((uint8) Work16, OpAddress);
+	SetByte((uint8_t) Work16, OpAddress);
 	OpenBus = Work16 & 0xff;
-	SetZN((uint8) Work16);
+	SetZN8((uint8_t) Work16);
 }
 
-static inline void ROR16(uint32 OpAddress, s9xwrap_t w)
+static inline void ROR16(uint32_t OpAddress, s9xwrap_t w)
 {
-	uint32 Work32 = ((uint32) S9xGetWord(OpAddress, w)) | (((uint32) CheckCarry()) << 16);
-	ICPU._Carry   = Work32 & 1;
+	uint32_t Work32 = ((uint32_t) GetWord(OpAddress, w)) | (((uint32_t) CheckCarry()) << 16);
+	ICPU.Carry   = Work32 & 1;
 	Work32 >>= 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetWord((uint16) Work32, OpAddress, w, WRITE_10);
+	SetWord((uint16_t) Work32, OpAddress, w, WRITE_10);
 	OpenBus = Work32 & 0xff;
-	SetZN((uint16) Work32);
+	SetZN16((uint16_t) Work32);
 }
 
-static inline void ROR8(uint32 OpAddress)
+static inline void ROR8(uint32_t OpAddress)
 {
-	uint16 Work16 = ((uint16) S9xGetByte(OpAddress)) | (((uint16) CheckCarry()) << 8);
-	ICPU._Carry   = Work16 & 1;
+	uint16_t Work16 = ((uint16_t) GetByte(OpAddress)) | (((uint16_t) CheckCarry()) << 8);
+	ICPU.Carry   = Work16 & 1;
 	Work16 >>= 1;
 	AddCycles(ONE_CYCLE);
-	S9xSetByte((uint8) Work16, OpAddress);
+	SetByte((uint8_t) Work16, OpAddress);
 	OpenBus = Work16 & 0xff;
-	SetZN((uint8) Work16);
+	SetZN8((uint8_t) Work16);
 }
 
-static inline void SBC(uint16 Work16)
+static inline void SBC16(uint16_t Work16)
 {
 	if (CheckDecimal())
 	{
-		uint16 A1 = Registers.A.W & 0x000F;
-		uint16 A2 = Registers.A.W & 0x00F0;
-		uint16 A3 = Registers.A.W & 0x0F00;
-		uint32 A4 = Registers.A.W & 0xF000;
-		uint16 W1 = Work16 & 0x000F;
-		uint16 W2 = Work16 & 0x00F0;
-		uint16 W3 = Work16 & 0x0F00;
-		uint16 W4 = Work16 & 0xF000;
+		uint16_t A1 = Registers.A.W & 0x000F;
+		uint16_t A2 = Registers.A.W & 0x00F0;
+		uint16_t A3 = Registers.A.W & 0x0F00;
+		uint32_t A4 = Registers.A.W & 0xF000;
+		uint16_t W1 = Work16 & 0x000F;
+		uint16_t W2 = Work16 & 0x00F0;
+		uint16_t W3 = Work16 & 0x0F00;
+		uint16_t W4 = Work16 & 0xF000;
 
 		A1 -= W1 + !CheckCarry();
 		A2 -= W2;
@@ -562,7 +562,7 @@ static inline void SBC(uint16 Work16)
 		else
 			SetCarry();
 
-		uint16 Ans16 = A4 | A3 | A2 | A1;
+		uint16_t Ans16 = A4 | A3 | A2 | A1;
 
 		if ((Registers.A.W ^ Work16) & (Registers.A.W ^ Ans16) & 0x8000)
 			SetOverflow();
@@ -570,32 +570,32 @@ static inline void SBC(uint16 Work16)
 			ClearOverflow();
 
 		Registers.A.W = Ans16;
-		SetZN(Registers.A.W);
+		SetZN16(Registers.A.W);
 	}
 	else
 	{
-		int32 Int32 = (int32) Registers.A.W - (int32) Work16 + (int32) CheckCarry() - 1;
+		int32_t Int32 = (int32_t) Registers.A.W - (int32_t) Work16 + (int32_t) CheckCarry() - 1;
 
-		ICPU._Carry = Int32 >= 0;
+		ICPU.Carry = Int32 >= 0;
 
-		if ((Registers.A.W ^ Work16) & (Registers.A.W ^ (uint16) Int32) & 0x8000)
+		if ((Registers.A.W ^ Work16) & (Registers.A.W ^ (uint16_t) Int32) & 0x8000)
 			SetOverflow();
 		else
 			ClearOverflow();
 
-		Registers.A.W = (uint16) Int32;
-		SetZN(Registers.A.W);
+		Registers.A.W = (uint16_t) Int32;
+		SetZN16(Registers.A.W);
 	}
 }
 
-static inline void SBC(uint8 Work8)
+static inline void SBC8(uint8_t Work8)
 {
 	if (CheckDecimal())
 	{
-		uint8  A1 = Registers.A.W & 0x0F;
-		uint16 A2 = Registers.A.W & 0xF0;
-		uint8  W1 = Work8 & 0x0F;
-		uint8  W2 = Work8 & 0xF0;
+		uint8_t  A1 = Registers.A.W & 0x0F;
+		uint16_t A2 = Registers.A.W & 0xF0;
+		uint8_t  W1 = Work8 & 0x0F;
+		uint8_t  W2 = Work8 & 0xF0;
 
 		A1 -= W1 + !CheckCarry();
 		A2 -= W2;
@@ -616,7 +616,7 @@ static inline void SBC(uint8 Work8)
 		else
 			SetCarry();
 
-		uint8 Ans8 = A2 | A1;
+		uint8_t Ans8 = A2 | A1;
 
 		if ((Registers.AL ^ Work8) & (Registers.AL ^ Ans8) & 0x80)
 			SetOverflow();
@@ -624,109 +624,109 @@ static inline void SBC(uint8 Work8)
 			ClearOverflow();
 
 		Registers.AL = Ans8;
-		SetZN(Registers.AL);
+		SetZN8(Registers.AL);
 	}
 	else
 	{
-		int16 Int16 = (int16) Registers.AL - (int16) Work8 + (int16) CheckCarry() - 1;
+		int16_t Int16 = (int16_t) Registers.AL - (int16_t) Work8 + (int16_t) CheckCarry() - 1;
 
-		ICPU._Carry = Int16 >= 0;
+		ICPU.Carry = Int16 >= 0;
 
-		if ((Registers.AL ^ Work8) & (Registers.AL ^ (uint8) Int16) & 0x80)
+		if ((Registers.AL ^ Work8) & (Registers.AL ^ (uint8_t) Int16) & 0x80)
 			SetOverflow();
 		else
 			ClearOverflow();
 
-		Registers.AL = (uint8) Int16;
-		SetZN(Registers.AL);
+		Registers.AL = (uint8_t) Int16;
+		SetZN8(Registers.AL);
 	}
 }
 
-static inline void STA16(uint32 OpAddress, enum s9xwrap_t w)
+static inline void STA16(uint32_t OpAddress, s9xwrap_t w)
 {
-	S9xSetWord(Registers.A.W, OpAddress, w);
+	SetWord(Registers.A.W, OpAddress, w, WRITE_01);
 	OpenBus = Registers.AH;
 }
 
-static inline void STA8(uint32 OpAddress)
+static inline void STA8(uint32_t OpAddress)
 {
-	S9xSetByte(Registers.AL, OpAddress);
+	SetByte(Registers.AL, OpAddress);
 	OpenBus = Registers.AL;
 }
 
-static inline void STX16(uint32 OpAddress, enum s9xwrap_t w)
+static inline void STX16(uint32_t OpAddress, s9xwrap_t w)
 {
-	S9xSetWord(Registers.X.W, OpAddress, w);
+	SetWord(Registers.X.W, OpAddress, w, WRITE_01);
 	OpenBus = Registers.XH;
 }
 
-static inline void STX8(uint32 OpAddress)
+static inline void STX8(uint32_t OpAddress)
 {
-	S9xSetByte(Registers.XL, OpAddress);
+	SetByte(Registers.XL, OpAddress);
 	OpenBus = Registers.XL;
 }
 
-static inline void STY16(uint32 OpAddress, enum s9xwrap_t w)
+static inline void STY16(uint32_t OpAddress, s9xwrap_t w)
 {
-	S9xSetWord(Registers.Y.W, OpAddress, w);
+	SetWord(Registers.Y.W, OpAddress, w, WRITE_01);
 	OpenBus = Registers.YH;
 }
 
-static inline void STY8(uint32 OpAddress)
+static inline void STY8(uint32_t OpAddress)
 {
-	S9xSetByte(Registers.YL, OpAddress);
+	SetByte(Registers.YL, OpAddress);
 	OpenBus = Registers.YL;
 }
 
-static inline void STZ16(uint32 OpAddress, enum s9xwrap_t w)
+static inline void STZ16(uint32_t OpAddress, s9xwrap_t w)
 {
-	S9xSetWord(0, OpAddress, w);
+	SetWord(0, OpAddress, w, WRITE_01);
 	OpenBus = 0;
 }
 
-static inline void STZ8(uint32 OpAddress)
+static inline void STZ8(uint32_t OpAddress)
 {
-	S9xSetByte(0, OpAddress);
+	SetByte(0, OpAddress);
 	OpenBus = 0;
 }
 
-static inline void TSB16(uint32 OpAddress, enum s9xwrap_t w)
+static inline void TSB16(uint32_t OpAddress, s9xwrap_t w)
 {
-	uint16 Work16 = S9xGetWord(OpAddress, w);
-	ICPU._Zero    = (Work16 & Registers.A.W) != 0;
+	uint16_t Work16 = GetWord(OpAddress, w);
+	ICPU.Zero    = (Work16 & Registers.A.W) != 0;
 	Work16 |= Registers.A.W;
 	AddCycles(ONE_CYCLE);
-	S9xSetWord(Work16, OpAddress, w, WRITE_10);
+	SetWord(Work16, OpAddress, w, WRITE_10);
 	OpenBus = Work16 & 0xff;
 }
 
-static inline void TSB8(uint32 OpAddress)
+static inline void TSB8(uint32_t OpAddress)
 {
-	uint8 Work8 = S9xGetByte(OpAddress);
-	ICPU._Zero  = Work8 & Registers.AL;
+	uint8_t Work8 = GetByte(OpAddress);
+	ICPU.Zero  = Work8 & Registers.AL;
 	Work8 |= Registers.AL;
 	AddCycles(ONE_CYCLE);
-	S9xSetByte(Work8, OpAddress);
+	SetByte(Work8, OpAddress);
 	OpenBus = Work8;
 }
 
-static inline void TRB16(uint32 OpAddress, enum s9xwrap_t w)
+static inline void TRB16(uint32_t OpAddress, s9xwrap_t w)
 {
-	uint16 Work16 = S9xGetWord(OpAddress, w);
-	ICPU._Zero    = (Work16 & Registers.A.W) != 0;
+	uint16_t Work16 = GetWord(OpAddress, w);
+	ICPU.Zero    = (Work16 & Registers.A.W) != 0;
 	Work16 &= ~Registers.A.W;
 	AddCycles(ONE_CYCLE);
-	S9xSetWord(Work16, OpAddress, w, WRITE_10);
+	SetWord(Work16, OpAddress, w, WRITE_10);
 	OpenBus = Work16 & 0xff;
 }
 
-static inline void TRB8(uint32 OpAddress)
+static inline void TRB8(uint32_t OpAddress)
 {
-	uint8 Work8 = S9xGetByte(OpAddress);
-	ICPU._Zero  = Work8 & Registers.AL;
+	uint8_t Work8 = GetByte(OpAddress);
+	ICPU.Zero  = Work8 & Registers.AL;
 	Work8 &= ~Registers.AL;
 	AddCycles(ONE_CYCLE);
-	S9xSetByte(Work8, OpAddress);
+	SetByte(Work8, OpAddress);
 	OpenBus = Work8;
 }
 

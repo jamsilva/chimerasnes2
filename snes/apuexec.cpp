@@ -27,14 +27,14 @@ static inline void APU_EXECUTE1()
 		return;
 	}
 
-	uint8 op = S9xAPUGetByte(APURegisters.PC);
-	smp_add_clocks(S9xAPUCycleLengths[op]);
-	(*S9xApuOpcodes[op])();
+	uint8_t op = APUGetByte(APURegisters.PC);
+	smp_add_clocks(APUCycleLengths[op]);
+	(*ApuOpcodes[op])();
 }
 
 static inline void APU_EXECUTE()
 {
-	if (IAPU.APUExecuting)
+	if (IAPU.Executing)
 	{
 		while (APU.Cycles < CPU.Cycles)
 			APU_EXECUTE1();
@@ -61,7 +61,7 @@ void t_sync_stage1(int t)
 
 	// timers_enabled & timers_disabled
 	if (!(IAPU.RAM[0xf0] & 0x08) || (IAPU.RAM[0xf0] & 0x01))
-		new_line = FALSE;
+		new_line = false;
 
 	bool8 old_line        = APU.t_current_line[t];
 	APU.t_current_line[t] = new_line;
@@ -80,7 +80,7 @@ void t_sync_stage1(int t)
 	IAPU.RAM[0xfd + t] = (IAPU.RAM[0xfd + t] + 1) & 0xf;
 }
 
-void smp_add_clocks(int32 clocks)
+void smp_add_clocks(int32_t clocks)
 {
 	int a = clocks * IAPU.OneCycle * SNES_CYCLES_PER_SCANLINE;
 	int b = SMP_ONE_CYCLE * Timings.H_Max_Master;
@@ -112,8 +112,8 @@ void smp_add_clocks(int32 clocks)
 	}
 
 	int   addc = IAPU.OneCycle * clocks * speed;
-	int64 x    = (int64) SNES_CYCLES_PER_SECOND * addc;
-	int64 y    = (int64) IAPU.MasterClock;
+	int64_t x    = (int64_t) SNES_CYCLES_PER_SECOND * addc;
+	int64_t y    = (int64_t) IAPU.MasterClock;
 
 	APU.Cycles += (x + APU.Cycles_err) / y;
 	APU.Cycles_err = (x + APU.Cycles_err) % y;
@@ -124,7 +124,7 @@ void smp_add_clocks(int32 clocks)
 			smpdsp_run();
 }
 
-void S9xAPUMainLoop()
+void APUMainLoop()
 {
 	if (APU.scpu_sync)
 		return;

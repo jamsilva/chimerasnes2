@@ -1,39 +1,31 @@
 #ifndef CHISNES_DMA_H_
 #define CHISNES_DMA_H_
 
-struct SDMA
+typedef struct
 {
 	bool8  ReverseTransfer; // new
 	bool8  HDMAIndirectAddressing;
 	bool8  UnusedBit43x0; // new
 	bool8  AAddressFixed;
 	bool8  AAddressDecrement;
-	uint8  TransferMode;
-	uint8  BAddress;
-	uint16 AAddress;
-	uint8  ABank;
-	uint16 DMACount_Or_HDMAIndirectAddress; // new
-	uint8  IndirectBank;
-	uint16 Address;
-	uint8  Repeat;
-	uint8  LineCount;
-	uint8  UnknownByte; // new
-	uint8  DoTransfer;  // new
+	uint8_t  TransferMode;
+	uint8_t  BAddress;
+	uint16_t AAddress;
+	uint8_t  ABank;
+	uint16_t DMACount_Or_HDMAIndirectAddress; // new
+	uint8_t  IndirectBank;
+	uint16_t Address;
+	uint8_t  Repeat;
+	uint8_t  LineCount;
+	uint8_t  UnknownByte; // new
+	uint8_t  DoTransfer;  // new
+} SDMA;
 
-	bool8  TransferDirection; // old
-	uint16 TransferBytes;     // old
-	uint16 IndirectAddress;   // old
-	uint8  FirstLine;         // old
-};
+extern SDMA DMA[8];
 
-#define TransferBytes   DMACount_Or_HDMAIndirectAddress
-#define IndirectAddress DMACount_Or_HDMAIndirectAddress
-
-extern struct SDMA DMA[8];
-
-bool8 S9xDoDMA(uint8);
-void  S9xStartHDMA(void);
-uint8 S9xDoHDMA(uint8);
-void  S9xResetDMA(void);
+bool8 DoDMA(uint8_t);
+void  StartHDMA();
+uint8_t DoHDMA(uint8_t);
+void  ResetDMA();
 
 #endif

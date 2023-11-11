@@ -14,35 +14,35 @@
 #include "obc1.h"
 #include "bsx.h"
 
-void S9xResetCPU()
+void ResetCPU()
 {
 	Registers.PB  = 0;
-	Registers.PCw = S9xGetWord(0xFFFC);
+	Registers.PCw = GetWord(0xfffc, WRAP_NONE);
 	Registers.D.W = 0;
 	Registers.DB  = 0;
 	Registers.SH  = 1;
-	Registers.SL  = 0xFF;
+	Registers.SL  = 0xff;
 	Registers.XH  = 0;
 	Registers.YH  = 0;
 	Registers.P.W = 0;
 
 	ICPU.ShiftedPB = 0;
 	ICPU.ShiftedDB = 0;
-	SetFlags(MemoryFlag | IndexFlag | IRQ | Emulation);
-	ClearFlags(Decimal);
+	SetFlags(MEMORY_FLAG | INDEX_FLAG | IRQ | EMULATION);
+	ClearFlags(DECIMAL);
 
-	S9xUnpackStatus();
+	UnpackStatus();
 
 	CPU.Flags               = 0;
-	CPU.BranchSkip          = FALSE;
-	CPU.IRQActive           = FALSE;
+	CPU.BranchSkip          = false;
+	CPU.IRQActive           = false;
 	CPU.IRQPending          = 0;
-	CPU.WaitingForInterrupt = FALSE;
+	CPU.WaitingForInterrupt = false;
 
-	CPU.InDMA                   = FALSE;
-	CPU.InHDMA                  = FALSE;
-	CPU.InDMAorHDMA             = FALSE;
-	CPU.InWRAMDMAorHDMA         = FALSE;
+	CPU.InDMA                   = false;
+	CPU.InHDMA                  = false;
+	CPU.InDMAorHDMA             = false;
+	CPU.InWRAMDMAorHDMA         = false;
 	CPU.HDMARanInDMA            = 0;
 	CPU.CurrentDMAorHDMAChannel = -1;
 
@@ -65,16 +65,16 @@ void S9xResetCPU()
 	CPU.MemSpeedx2   = SLOW_ONE_CYCLE * 2;
 	CPU.FastROMSpeed = SLOW_ONE_CYCLE;
 
-	ICPU.S9xOpcodes   = S9xOpcodesE1;
-	ICPU.S9xOpLengths = S9xOpLengthsM1X1;
+	ICPU.Opcodes   = OpcodesE1;
+	ICPU.OpLengths = OpLengthsM1X1;
 
-	ICPU.CPUExecuting = TRUE;
+	ICPU.Executing = true;
 
-	S9xSetPCBase(Registers.PCw);
+	SetPCBase(Registers.PCw);
 
-	CPU.SRAMModified  = FALSE;
+	CPU.SRAMModified  = false;
 
-	Timings.InterlaceField = FALSE;
+	Timings.InterlaceField = false;
 	Timings.H_Max          = Timings.H_Max_Master;
 	Timings.V_Max          = Timings.V_Max_Master;
 	Timings.NMITriggerPos  = 0xffff;
@@ -85,9 +85,9 @@ void S9xResetCPU()
 		Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v1;
 }
 
-void S9xReset(void)
+void Reset()
 {
-	bool8 full = TRUE;
+	bool8 full = true;
 
 	if (full)
 		memset(Memory.FillRAM, 0, 0x8000);
@@ -97,38 +97,36 @@ void S9xReset(void)
 	if (full)
 		memset(Memory.RAM, Settings.RAMInitialValue, 0x20000);
 
-	S9xResetCPU();
-	S9xResetPPU();
-	S9xResetDMA();
-	S9xResetAPU();
+	ResetCPU();
+	ResetPPU();
+	ResetDMA();
+	ResetAPU();
 
 	if ((Settings.Chip & DSP) == DSP)
-		S9xResetDSP();
+		ResetDSP();
 	else if (Settings.Chip == SA_1)
-		S9xSA1Init();
+		SA1Init();
 	else if ((Settings.Chip & GSU) == GSU)
-		S9xResetSuperFX();
+		ResetSuperFX();
 	else if ((Settings.Chip & SPC7110) == SPC7110)
-		S9xResetSPC7110();
+		ResetSPC7110();
 	else if (Settings.Chip == S_DD1)
-		S9xResetSDD1();
+		ResetSDD1();
 	else if (Settings.Chip == CX_4)
-		S9xInitC4();
+		InitCX4();
 	else if (Settings.Chip == OBC_1)
-		S9xResetOBC1();
-	else if (Settings.Chip == XBAND)
-		ResetXBAND(full);
+		ResetOBC1();
 	else if ((Settings.Chip & BS) == BS)
-		S9xResetBSX(full);
+		ResetBSX(full);
 	else if (Settings.Chip == S_RTC)
-		S9xResetSRTC();
+		ResetSRTC();
 
-	S9xInitCheatData();
+	InitCheatData();
 }
 
-void S9xSoftReset(void)
+void SoftReset()
 {
-	bool8 full = FALSE;
+	bool8 full = false;
 
 	if (full)
 		memset(Memory.FillRAM, 0, 0x8000);
@@ -138,38 +136,36 @@ void S9xSoftReset(void)
 	if (full)
 		memset(Memory.RAM, Settings.RAMInitialValue, 0x20000);
 
-	S9xResetCPU();
-	S9xSoftResetPPU();
-	S9xResetDMA();
-	S9xResetAPU();
+	ResetCPU();
+	SoftResetPPU();
+	ResetDMA();
+	ResetAPU();
 
 	if ((Settings.Chip & DSP) == DSP)
-		S9xResetDSP();
+		ResetDSP();
 	else if (Settings.Chip == SA_1)
-		S9xSA1Init();
+		SA1Init();
 	else if ((Settings.Chip & GSU) == GSU)
-		S9xResetSuperFX();
+		ResetSuperFX();
 	else if ((Settings.Chip & SPC7110) == SPC7110)
-		S9xResetSPC7110();
+		ResetSPC7110();
 	else if (Settings.Chip == S_DD1)
-		S9xResetSDD1();
+		ResetSDD1();
 	else if (Settings.Chip == CX_4)
-		S9xInitC4();
+		InitCX4();
 	else if (Settings.Chip == OBC_1)
-		S9xResetOBC1();
-	else if (Settings.Chip == XBAND)
-		ResetXBAND(full);
+		ResetOBC1();
 	else if ((Settings.Chip & BS) == BS)
-		S9xResetBSX(full);
+		ResetBSX(full);
 	else if (Settings.Chip == S_RTC)
-		S9xResetSRTC();
+		ResetSRTC();
 
-	S9xInitCheatData();
+	InitCheatData();
 }
 
-void S9xSetHCycles(int32 H_MaxTimingHack, int32 HDMATimingHack, bool8 OldTiming)
+void SetHCycles(int32_t H_MaxTimingHack, int32_t HDMATimingHack, bool8 OldTiming)
 {
 	Timings.HDMAStart   = SNES_HDMA_START_HC + HDMATimingHack - 100;
 	Timings.HBlankStart = SNES_HBLANK_START_HC + Timings.HDMAStart - SNES_HDMA_START_HC;
-	S9xSetAPUTimerCounter();
+	SetAPUTimerCounter();
 }

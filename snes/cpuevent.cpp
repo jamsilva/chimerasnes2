@@ -6,33 +6,33 @@
 #include "apu.h"
 #include "fxemu.h"
 
-void S9xSetIRQ(uint32 source)
+void SetIRQSource(uint32_t source)
 {
 	CPU.IRQActive |= source;
 	CPU.Flags |= IRQ_FLAG;
 	CPU.IRQPending = Timings.IRQPendCount;
 
-	if (CheckFlag(IRQ) && CPU.WaitingForInterrupt)
+	if (CheckIRQ() && CPU.WaitingForInterrupt)
 	{
 		// Force IRQ to trigger immediately after WAI -
 		// Final Fantasy Mystic Quest crashes without this.
 		CPU.IRQPending          = 0;
-		CPU.WaitingForInterrupt = FALSE;
+		CPU.WaitingForInterrupt = false;
 		Registers.PCw++;
 	}
 }
 
-void S9xClearIRQ(uint32 source)
+void ClearIRQSource(uint32_t source)
 {
 	CPU.IRQActive &= ~source;
 	if (!CPU.IRQActive)
 		CPU.Flags &= ~IRQ_FLAG;
 }
 
-static inline void S9xReschedule(void)
+static inline void Reschedule()
 {
-	uint8 next = 0;
-	int32 hpos = 0;
+	uint8_t next = 0;
+	int32_t hpos = 0;
 
 	switch (CPU.WhichEvent)
 	{
@@ -73,9 +73,9 @@ static inline void S9xReschedule(void)
 		break;
 	}
 
-	if (PPU.HTimerEnabled && ((int32) PPU.HTimerPosition > CPU.NextEvent) && ((int32) PPU.HTimerPosition < hpos) && (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPU.V_Counter == PPU.IRQVBeamPos)))
+	if (PPU.HTimerEnabled && ((int32_t) PPU.HTimerPosition > CPU.NextEvent) && ((int32_t) PPU.HTimerPosition < hpos) && (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPU.V_Counter == PPU.IRQVBeamPos)))
 	{
-		hpos = (int32) PPU.HTimerPosition;
+		hpos = (int32_t) PPU.HTimerPosition;
 
 		switch (next)
 		{
@@ -109,21 +109,21 @@ static inline void S9xReschedule(void)
 	CPU.WhichEvent = next;
 }
 
-void S9xDoHEventProcessing()
+void DoHEventProcessing()
 {
 	CPU.WaitCounter = 1;
 
 	switch (CPU.WhichEvent)
 	{
 	case HC_HBLANK_START_EVENT:
-		S9xCheckMissingHTimerPosition(Timings.HBlankStart);
+		CheckMissingHTimerPosition(Timings.HBlankStart);
 		break;
 
 	case HC_HDMA_START_EVENT:
-		S9xCheckMissingHTimerPosition(Timings.HDMAStart);
+		CheckMissingHTimerPosition(Timings.HDMAStart);
 
 		if (PPU.HDMA && CPU.V_Counter <= PPU.ScreenHeight)
-			PPU.HDMA = S9xDoHDMA(PPU.HDMA);
+			PPU.HDMA = DoHDMA(PPU.HDMA);
 
 		break;
 
@@ -131,9 +131,9 @@ void S9xDoHEventProcessing()
 		if ((Settings.Chip & GSU) == GSU)
 		{
 			if (!SuperFX.oneLineDone)
-				S9xSuperFXExec();
+				SuperFXExec();
 
-			SuperFX.oneLineDone = FALSE;
+			SuperFX.oneLineDone = false;
 		}
 
 		CPU.Cycles -= Timings.H_Max;
@@ -143,19 +143,19 @@ void S9xDoHEventProcessing()
 		if ((Timings.NMITriggerPos != 0xffff) && (Timings.NMITriggerPos >= Timings.H_Max))
 			Timings.NMITriggerPos -= Timings.H_Max;
 
-		S9xCheckMissingHTimerPosition(CPU.NextEvent);
+		CheckMissingHTimerPosition(CPU.NextEvent);
 		CPU.V_Counter++;
 
 		if (CPU.V_Counter == FIRST_VISIBLE_LINE)
 		{
-			S9xStartScreenRefresh();
+			StartScreenRefresh();
 		}
 		else if (CPU.V_Counter == PPU.ScreenHeight + FIRST_VISIBLE_LINE)
 		{
-			S9xEndScreenRefresh();
+			EndScreenRefresh();
 			// Start of V-blank
 			PPU.HDMA = 0;
-			// Bits 7 and 6 of $4212 are computed when read in S9xGetPPU.
+			// Bits 7 and 6 of $4212 are computed when read in GetPPU.
 			IPPU.MaxBrightness = PPU.Brightness;
 			PPU.ForcedBlanking = (Memory.FillRAM[0x2100] >> 7) & 1;
 
@@ -163,13 +163,13 @@ void S9xDoHEventProcessing()
 			{
 				PPU.OAMAddr = PPU.SavedOAMAddr;
 				{
-					uint8 tmp = 0;
+					uint8_t tmp = 0;
 					if (PPU.OAMPriorityRotation)
 						tmp = (PPU.OAMAddr & 0xFE) >> 1;
 					if ((PPU.OAMFlip & 1) || PPU.FirstSprite != tmp)
 					{
 						PPU.FirstSprite = tmp;
-						IPPU.OBJChanged = TRUE;
+						IPPU.OBJChanged = true;
 					}
 				}
 				PPU.OAMFlip = 0;
@@ -179,7 +179,7 @@ void S9xDoHEventProcessing()
 			if (Memory.FillRAM[0x4200] & 0x80)
 			{
 				// FIXME: triggered at HC=6, checked just before the final CPU cycle,
-				// then, when to call S9xOpcode_NMI()?
+				// then, when to call Opcode_NMI()?
 				CPU.Flags |= NMI_FLAG;
 				Timings.NMITriggerPos = 6 + 6;
 			}
@@ -187,7 +187,7 @@ void S9xDoHEventProcessing()
 		else if (CPU.V_Counter == PPU.ScreenHeight + 3)
 		{
 			if (Memory.FillRAM[0x4200] & 1)
-				S9xDoAutoJoypad();
+				DoAutoJoypad();
 		}
 		else if (CPU.V_Counter >= Timings.V_Max)
 		{
@@ -206,7 +206,7 @@ void S9xDoHEventProcessing()
 			else
 				Timings.V_Max = Timings.V_Max_Master; // 262 (NTSC), 312?(PAL)
 
-			Memory.FillRAM[0x213f] = ((uint8) Timings.InterlaceField << 7) | (Memory.FillRAM[0x213f] & 0x7f);
+			Memory.FillRAM[0x213f] = ((uint8_t) Timings.InterlaceField << 7) | (Memory.FillRAM[0x213f] & 0x7f);
 			PPU.RangeTimeOver      = 0;
 
 			// FIXME: reading $4210 will wait 2 cycles, then perform reading, then wait 4 more cycles.
@@ -217,7 +217,7 @@ void S9xDoHEventProcessing()
 			ICPU.Frame++;
 			PPU.HVBeamCounterLatched = 0;
 			CPU.Flags |= SCAN_KEYS_FLAG;
-			S9xSyncSpeed();
+			SyncSpeed();
 		}
 
 		// From byuu:
@@ -246,27 +246,27 @@ void S9xDoHEventProcessing()
 
 		EXT.Clock += Timings.H_Max;
 
-		S9xCheckMissingHTimerPosition(0);
-		S9xSetVIRQ(CPU.V_Counter);
+		CheckMissingHTimerPosition(0);
+		SetVIRQ(CPU.V_Counter);
 
 		CPU.NextEvent = -1;
 		// ICPU.Scanline++;
 		break;
 
 	case HC_HDMA_INIT_EVENT:
-		S9xCheckMissingHTimerPosition(Timings.HDMAInit);
+		CheckMissingHTimerPosition(Timings.HDMAInit);
 		if (CPU.V_Counter == 0)
-			S9xStartHDMA();
+			StartHDMA();
 		break;
 
 	case HC_RENDER_EVENT:
-		S9xCheckMissingHTimerPosition(Timings.RenderPos);
+		CheckMissingHTimerPosition(Timings.RenderPos);
 		if (CPU.V_Counter >= FIRST_VISIBLE_LINE && CPU.V_Counter < PPU.ScreenHeight + FIRST_VISIBLE_LINE)
-			RenderLine((uint8) (CPU.V_Counter - FIRST_VISIBLE_LINE));
+			RenderLine((uint8_t) (CPU.V_Counter - FIRST_VISIBLE_LINE));
 		break;
 
 	case HC_WRAM_REFRESH_EVENT:
-		S9xCheckMissingHTimerRange(Timings.WRAMRefreshPos, SNES_WRAM_REFRESH_CYCLES);
+		CheckMissingHTimerRange(Timings.WRAMRefreshPos, SNES_WRAM_REFRESH_CYCLES);
 		if (!CPU.InDMAorHDMA)
 			CPU.Cycles += SNES_WRAM_REFRESH_CYCLES;
 		break;
@@ -277,8 +277,8 @@ void S9xDoHEventProcessing()
 	case HC_IRQ_7_9_EVENT:
 	case HC_IRQ_9_A_EVENT:
 	case HC_IRQ_A_1_EVENT:
-		S9xCheckMissingHTimerPosition(PPU.HTimerPosition);
+		CheckMissingHTimerPosition(PPU.HTimerPosition);
 		break;
 	}
-	S9xReschedule();
+	Reschedule();
 }

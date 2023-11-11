@@ -3,31 +3,31 @@
 #include "fxinst.h"
 #include "fxemu.h"
 
-static void   FxReset(struct FxInfo_s*);
-static void   fx_readRegisterSpace(void);
-static void   fx_writeRegisterSpace(void);
-static void   fx_updateRamBank(uint8);
-static void   fx_dirtySCBR(void);
-static bool8  fx_checkStartAddress(void);
-static uint32 FxEmulate(uint32);
-static void   FxCacheWriteAccess(uint16);
-static void   FxFlushCache(void);
+static void   FxReset(FxInfo_s*);
+static void   fx_readRegisterSpace();
+static void   fx_writeRegisterSpace();
+static void   fx_updateRamBank(uint8_t);
+static void   fx_dirtySCBR();
+static bool8  fx_checkStartAddress();
+static uint32_t FxEmulate(uint32_t);
+static void   FxCacheWriteAccess(uint16_t);
+static void   FxFlushCache();
 
-void S9xInitSuperFX(void)
+void InitSuperFX()
 {
-	memset((uint8*) &FxRegs, 0, sizeof(struct FxRegs_s));
+	memset((uint8_t*) &FxRegs, 0, sizeof(FxRegs_s));
 }
 
-void S9xResetSuperFX(void)
+void ResetSuperFX()
 {
 	// FIXME: Snes9x can't execute CPU and SuperFX at a time. Don't ask me what is 0.417 :P
-	SuperFX.speedPerLine = (uint32) (0.417 * 10.5e6 * ((1.0 / (float) Memory.ROMFramesPerSecond) / ((float) (Timings.V_Max))));
-	SuperFX.oneLineDone  = FALSE;
+	SuperFX.speedPerLine = (uint32_t) (0.417 * 10.5e6 * ((1.0 / (float) Memory.ROMFramesPerSecond) / ((float) (Timings.V_Max))));
+	SuperFX.oneLineDone  = false;
 	SuperFX.vFlags       = 0;
 	FxReset(&SuperFX);
 }
 
-void S9xSetSuperFX(uint8 byte, uint16 address)
+void SetSuperFX(uint8_t byte, uint16_t address)
 {
 	switch (address)
 	{
@@ -39,8 +39,8 @@ void S9xSetSuperFX(uint8 byte, uint16 address)
 			{
 				if (!SuperFX.oneLineDone)
 				{
-					S9xSuperFXExec();
-					SuperFX.oneLineDone = TRUE;
+					SuperFXExec();
+					SuperFX.oneLineDone = true;
 				}
 			}
 			else
@@ -101,8 +101,8 @@ void S9xSetSuperFX(uint8 byte, uint16 address)
 		Memory.FillRAM[0x3000 + GSU_SFR] |= FLG_G;
 		if (!SuperFX.oneLineDone)
 		{
-			S9xSuperFXExec();
-			SuperFX.oneLineDone = TRUE;
+			SuperFXExec();
+			SuperFX.oneLineDone = true;
 		}
 
 		break;
@@ -116,38 +116,38 @@ void S9xSetSuperFX(uint8 byte, uint16 address)
 	}
 }
 
-uint8 S9xGetSuperFX(uint16 address)
+uint8_t GetSuperFX(uint16_t address)
 {
-	uint8 byte;
+	uint8_t byte;
 
 	byte = Memory.FillRAM[address];
 	if (address == 0x3030)
 		CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
 	if (address == 0x3031)
 	{
-		S9xClearIRQ(GSU_IRQ_SOURCE);
+		ClearIRQSource(GSU_IRQ_SOURCE);
 		Memory.FillRAM[0x3031] = byte & 0x7f;
 	}
 
 	return (byte);
 }
 
-void S9xSuperFXExec(void)
+void SuperFXExec()
 {
 	if ((Memory.FillRAM[0x3000 + GSU_SFR] & FLG_G) && (Memory.FillRAM[0x3000 + GSU_SCMR] & 0x18) == 0x18)
 	{
 		FxEmulate((Memory.FillRAM[0x3000 + GSU_CLSR] & 1) ? SuperFX.speedPerLine * 2 : SuperFX.speedPerLine);
 
-		uint16 GSUStatus = Memory.FillRAM[0x3000 + GSU_SFR] | (Memory.FillRAM[0x3000 + GSU_SFR + 1] << 8);
+		uint16_t GSUStatus = Memory.FillRAM[0x3000 + GSU_SFR] | (Memory.FillRAM[0x3000 + GSU_SFR + 1] << 8);
 		if ((GSUStatus & (FLG_G | FLG_IRQ)) == FLG_IRQ)
-			S9xSetIRQ(GSU_IRQ_SOURCE);
+			SetIRQSource(GSU_IRQ_SOURCE);
 	}
 }
 
-static void FxReset(struct FxInfo_s* psFxInfo)
+static void FxReset(FxInfo_s* psFxInfo)
 {
 	// Clear all internal variables
-	memset((uint8*) &FxRegs, 0, sizeof(struct FxRegs_s));
+	memset((uint8_t*) &FxRegs, 0, sizeof(FxRegs_s));
 
 	// Set default registers
 	FxRegs.pvSreg = FxRegs.pvDreg = &R0;
@@ -174,7 +174,7 @@ static void FxReset(struct FxInfo_s* psFxInfo)
 	// Make ROM bank table
 	for (int i = 0; i < 256; i++)
 	{
-		uint32 b = i & 0x7f;
+		uint32_t b = i & 0x7f;
 
 		if (b >= 0x40)
 		{
@@ -208,12 +208,12 @@ static void FxReset(struct FxInfo_s* psFxInfo)
 	fx_readRegisterSpace();
 }
 
-static void fx_readRegisterSpace(void)
+static void fx_readRegisterSpace()
 {
-	static uint32 avHeight[] = { 128, 160, 192, 256 };
-	static uint32 avMult[]   = { 16, 32, 32, 64 };
+	static uint32_t avHeight[] = { 128, 160, 192, 256 };
+	static uint32_t avMult[]   = { 16, 32, 32, 64 };
 
-	uint8* p;
+	uint8_t* p;
 	int    n;
 
 	FxRegs.vErrorCode = 0;
@@ -223,18 +223,18 @@ static void fx_readRegisterSpace(void)
 	for (int i = 0; i < 16; i++)
 	{
 		FxRegs.avReg[i] = *p++;
-		FxRegs.avReg[i] += ((uint32) (*p++)) << 8;
+		FxRegs.avReg[i] += ((uint32_t) (*p++)) << 8;
 	}
 
 	// Update other registers
 	p              = FxRegs.pvRegisters;
-	FxRegs.vStatusReg = (uint32) p[GSU_SFR];
-	FxRegs.vStatusReg |= ((uint32) p[GSU_SFR + 1]) << 8;
-	FxRegs.vPrgBankReg   = (uint32) p[GSU_PBR];
-	FxRegs.vRomBankReg   = (uint32) p[GSU_ROMBR];
-	FxRegs.vRamBankReg   = ((uint32) p[GSU_RAMBR]) & (FX_RAM_BANKS - 1);
-	FxRegs.vCacheBaseReg = (uint32) p[GSU_CBR];
-	FxRegs.vCacheBaseReg |= ((uint32) p[GSU_CBR + 1]) << 8;
+	FxRegs.vStatusReg = (uint32_t) p[GSU_SFR];
+	FxRegs.vStatusReg |= ((uint32_t) p[GSU_SFR + 1]) << 8;
+	FxRegs.vPrgBankReg   = (uint32_t) p[GSU_PBR];
+	FxRegs.vRomBankReg   = (uint32_t) p[GSU_ROMBR];
+	FxRegs.vRamBankReg   = ((uint32_t) p[GSU_RAMBR]) & (FX_RAM_BANKS - 1);
+	FxRegs.vCacheBaseReg = (uint32_t) p[GSU_CBR];
+	FxRegs.vCacheBaseReg |= ((uint32_t) p[GSU_CBR + 1]) << 8;
 
 	// Update status variables
 	FxRegs.vZero     = !(FxRegs.vStatusReg & FLG_Z);
@@ -278,15 +278,15 @@ static void fx_readRegisterSpace(void)
 	// fx_backupCache();
 }
 
-static void fx_writeRegisterSpace(void)
+static void fx_writeRegisterSpace()
 {
-	uint8* p;
+	uint8_t* p;
 
 	p = FxRegs.pvRegisters;
 	for (int i = 0; i < 16; i++)
 	{
-		*p++ = (uint8)  FxRegs.avReg[i];
-		*p++ = (uint8) (FxRegs.avReg[i] >> 8);
+		*p++ = (uint8_t) FxRegs.avReg[i];
+		*p++ = (uint8_t) (FxRegs.avReg[i] >> 8);
 	}
 
 	// Update status register
@@ -311,64 +311,64 @@ static void fx_writeRegisterSpace(void)
 		CF(CY);
 
 	p              = FxRegs.pvRegisters;
-	p[GSU_SFR]     = (uint8)  FxRegs.vStatusReg;
-	p[GSU_SFR + 1] = (uint8) (FxRegs.vStatusReg >> 8);
-	p[GSU_PBR]     = (uint8)  FxRegs.vPrgBankReg;
-	p[GSU_ROMBR]   = (uint8)  FxRegs.vRomBankReg;
-	p[GSU_RAMBR]   = (uint8)  FxRegs.vRamBankReg;
-	p[GSU_CBR]     = (uint8)  FxRegs.vCacheBaseReg;
-	p[GSU_CBR + 1] = (uint8) (FxRegs.vCacheBaseReg >> 8);
+	p[GSU_SFR]     = (uint8_t) FxRegs.vStatusReg;
+	p[GSU_SFR + 1] = (uint8_t) (FxRegs.vStatusReg >> 8);
+	p[GSU_PBR]     = (uint8_t) FxRegs.vPrgBankReg;
+	p[GSU_ROMBR]   = (uint8_t) FxRegs.vRomBankReg;
+	p[GSU_RAMBR]   = (uint8_t) FxRegs.vRamBankReg;
+	p[GSU_CBR]     = (uint8_t) FxRegs.vCacheBaseReg;
+	p[GSU_CBR + 1] = (uint8_t) (FxRegs.vCacheBaseReg >> 8);
 
 	// fx_restoreCache();
 }
 
 // Update RamBankReg and RAM Bank pointer
-static void fx_updateRamBank(uint8 byte)
+static void fx_updateRamBank(uint8_t byte)
 {
 	// Update BankReg and Bank pointer
-	FxRegs.vRamBankReg = (uint32) byte & (FX_RAM_BANKS - 1);
+	FxRegs.vRamBankReg = (uint32_t) byte & (FX_RAM_BANKS - 1);
 	FxRegs.pvRamBank   = FxRegs.apvRamBank[byte & 0x3];
 }
 
 // SCBR write seen. We need to update our cached screen pointers
-static void fx_dirtySCBR(void)
+static void fx_dirtySCBR()
 {
-	FxRegs.vSCBRDirty = TRUE;
+	FxRegs.vSCBRDirty = true;
 }
 
-static bool8 fx_checkStartAddress(void)
+static bool8 fx_checkStartAddress()
 {
 	// Check if we start inside the cache
 	if (FxRegs.bCacheActive && R15 >= FxRegs.vCacheBaseReg && R15 < (FxRegs.vCacheBaseReg + 512))
-		return (TRUE);
+		return (true);
 
 	/*
 	// Check if we're in an unused area
 	if (FxRegs.vPrgBankReg < 0x40 && R15 < 0x8000)
-	    return (FALSE);
+	    return (false);
 	*/
 
 	if (FxRegs.vPrgBankReg >= 0x60 && FxRegs.vPrgBankReg <= 0x6f)
-		return (FALSE);
+		return (false);
 
 	if (FxRegs.vPrgBankReg >= 0x74)
-		return (FALSE);
+		return (false);
 
 	// Check if we're in RAM and the RAN flag is not set
 	if (FxRegs.vPrgBankReg >= 0x70 && FxRegs.vPrgBankReg <= 0x73 && !(SCMR & (1 << 3)))
-		return (FALSE);
+		return (false);
 
 	// If not, we're in ROM, so check if the RON flag is set
 	if (!(SCMR & (1 << 4)))
-		return (FALSE);
+		return (false);
 
-	return (TRUE);
+	return (true);
 }
 
 // Execute until the next stop instruction
-static uint32 FxEmulate(uint32 nInstructions)
+static uint32_t FxEmulate(uint32_t nInstructions)
 {
-	uint32 vCount;
+	uint32_t vCount;
 
 	// Read registers and initialize GSU session
 	fx_readRegisterSpace();
@@ -406,11 +406,11 @@ static uint32 FxEmulate(uint32 nInstructions)
 		return (vCount);
 }
 
-void fx_computeScreenPointers(void)
+void fx_computeScreenPointers()
 {
 	if (FxRegs.vMode != FxRegs.vPrevMode || FxRegs.vPrevScreenHeight != FxRegs.vScreenHeight || FxRegs.vSCBRDirty)
 	{
-		FxRegs.vSCBRDirty = FALSE;
+		FxRegs.vSCBRDirty = false;
 
 		// Make a list of pointers to the start of each screen column
 		switch (FxRegs.vScreenHeight)
@@ -558,21 +558,21 @@ void fx_computeScreenPointers(void)
 }
 
 // Write access to the cache
-static void FxCacheWriteAccess(uint16 vAddress)
+static void FxCacheWriteAccess(uint16_t vAddress)
 {
 	if ((vAddress & 0x00f) == 0x00f)
 		FxRegs.vCacheFlags |= 1 << ((vAddress & 0x1f0) >> 4);
 }
 
-static void FxFlushCache(void)
+static void FxFlushCache()
 {
 	FxRegs.vCacheFlags   = 0;
 	FxRegs.vCacheBaseReg = 0;
-	FxRegs.bCacheActive  = FALSE;
+	FxRegs.bCacheActive  = false;
 }
 
-void fx_flushCache(void)
+void fx_flushCache()
 {
 	FxRegs.vCacheFlags  = 0;
-	FxRegs.bCacheActive = FALSE;
+	FxRegs.bCacheActive = false;
 }

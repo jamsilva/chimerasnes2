@@ -12,48 +12,46 @@ enum s9x_getdirtype
 	SCREENSHOT_DIR,
 	SPC_DIR,
 	CHEAT_DIR,
-	IPS_DIR,
 	BIOS_DIR,
 	LOG_DIR,
 	LAST_DIR,
 	BINDUMP_DIR // uosnes added
 };
 
-void  S9xUsage(void);
-char* S9xParseArgs(char**, int);
-void  S9xLoadConfigFiles(char**, int);
+void  Usage();
+char* ParseArgs(char**, int);
+void  LoadConfigFiles(char**, int);
 
 // Routines the port has to implement even if it doesn't use them
 
-void        S9xPutImage(int, int);
-void        S9xInitDisplay(int, char**);
-void        S9xDeinitDisplay(void);
-void        S9xTextMode(void);
-void        S9xGraphicsMode(void);
-void        S9xSetPalette(void);
-void        S9xToggleSoundChannel(int);
-bool8       S9xOpenSnapshotFile(const char*, bool8, STREAM*);
-void        S9xCloseSnapshotFile(STREAM);
-const char* S9xStringInput(const char*);
-const char* S9xGetDirectory(enum s9x_getdirtype);
-const char* S9xGetFilename(const char*, enum s9x_getdirtype);
-const char* S9xGetFilenameInc(const char*, enum s9x_getdirtype);
-const char* S9xGetFilenameIncNumExt(); // uosnes
-const char* S9xChooseFilename(bool8);
-const char* S9xBasename(const char*);
+void        PutImage(int, int);
+void        InitDisplay(int, char**);
+void        DeinitDisplay();
+void        TextMode();
+void        GraphicsMode();
+void        SetPalette();
+void        ToggleSoundChannel(int);
+bool8       OpenSnapshotFile(const char*, bool8, STREAM*);
+void        CloseSnapshotFile(STREAM);
+const char* StringInput(const char*);
+const char* GetDirectory(enum s9x_getdirtype);
+const char* GetFilename(const char*, enum s9x_getdirtype);
+const char* GetFilenameInc(const char*, enum s9x_getdirtype);
+const char* ChooseFilename(bool8);
+const char* Basename(const char*);
 
 // Routines the port has to implement if it uses command-line
 
-void S9xExtraUsage(void);
-void S9xParseArg(char**, int&, int);
+void ExtraUsage();
+int ParseArg(char**, int, int);
 
 // Routines the port may implement as needed
 
-void        S9xExtraDisplayUsage(void);
-void        S9xParseDisplayArg(char**, int&, int);
-void        S9xSetTitle(const char*);
-void        S9xInitInputDevices(void);
-void        S9xProcessEvents(bool8);
-const char* S9xSelectFilename(const char*, const char*, const char*, const char*);
+void        ExtraDisplayUsage();
+int         ParseDisplayArg(char**, int, int);
+void        SetTitle(const char*);
+void        InitInputDevices();
+void        ProcessEvents(bool8);
+const char* SelectFilename(const char*, const char*, const char*, const char*);
 
 #endif

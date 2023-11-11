@@ -2,16 +2,16 @@
 #include "memmap.h"
 #include "cheats.h"
 
-static uint8 S9xGetByteFree(uint32);
-static void  S9xSetByteFree(uint8, uint32);
+static uint8_t GetByteFree(uint32_t);
+static void  SetByteFree(uint8_t, uint32_t);
 
-static uint8 S9xGetByteFree(uint32 address)
+static uint8_t GetByteFree(uint32_t address)
 {
-	uint32 Cycles      = CPU.Cycles;
-	uint32 WaitAddress = CPU.WaitAddress;
-	uint8  byte;
+	uint32_t Cycles      = CPU.Cycles;
+	uint32_t WaitAddress = CPU.WaitAddress;
+	uint8_t  byte;
 
-	byte = S9xGetByte(address);
+	byte = GetByte(address);
 
 	CPU.WaitAddress = WaitAddress;
 	CPU.Cycles      = Cycles;
@@ -19,31 +19,31 @@ static uint8 S9xGetByteFree(uint32 address)
 	return (byte);
 }
 
-static void S9xSetByteFree(uint8 byte, uint32 address)
+static void SetByteFree(uint8_t byte, uint32_t address)
 {
-	uint32 Cycles      = CPU.Cycles;
-	uint32 WaitAddress = CPU.WaitAddress;
+	uint32_t Cycles      = CPU.Cycles;
+	uint32_t WaitAddress = CPU.WaitAddress;
 
-	S9xSetByte(byte, address);
+	SetByte(byte, address);
 
 	CPU.WaitAddress = WaitAddress;
 	CPU.Cycles      = Cycles;
 }
 
-void S9xInitWatchedAddress(void)
+void InitWatchedAddress()
 {
 	for (unsigned int i = 0; i < sizeof(watches) / sizeof(watches[0]); i++)
 		watches[i].on = false;
 }
 
-void S9xInitCheatData(void)
+void InitCheatData()
 {
 	Cheat.RAM     = Memory.RAM;
 	Cheat.SRAM    = Memory.SRAM;
 	Cheat.FillRAM = Memory.FillRAM;
 }
 
-void S9xAddCheat(bool8 enable, bool8 save_current_value, uint32 address, uint8 byte)
+void AddCheat(bool8 enable, bool8 save_current_value, uint32_t address, uint8_t byte)
 {
 	if (Cheat.num_cheats < sizeof(Cheat.c) / sizeof(Cheat.c[0]))
 	{
@@ -53,20 +53,20 @@ void S9xAddCheat(bool8 enable, bool8 save_current_value, uint32 address, uint8 b
 
 		if (save_current_value)
 		{
-			Cheat.c[Cheat.num_cheats].saved_byte = S9xGetByteFree(address);
-			Cheat.c[Cheat.num_cheats].saved      = TRUE;
+			Cheat.c[Cheat.num_cheats].saved_byte = GetByteFree(address);
+			Cheat.c[Cheat.num_cheats].saved      = true;
 		}
 
 		Cheat.num_cheats++;
 	}
 }
 
-void S9xDeleteCheat(uint32 which1)
+void DeleteCheat(uint32_t which1)
 {
 	if (which1 < Cheat.num_cheats)
 	{
 		if (Cheat.c[which1].enabled)
-			S9xRemoveCheat(which1);
+			RemoveCheat(which1);
 
 		memmove(&Cheat.c[which1], &Cheat.c[which1 + 1], sizeof(Cheat.c[0]) * (Cheat.num_cheats - which1 - 1));
 
@@ -74,92 +74,92 @@ void S9xDeleteCheat(uint32 which1)
 	}
 }
 
-void S9xDeleteCheats(void)
+void DeleteCheats()
 {
-	S9xRemoveCheats();
+	RemoveCheats();
 	Cheat.num_cheats = 0;
 }
 
-void S9xRemoveCheat(uint32 which1)
+void RemoveCheat(uint32_t which1)
 {
 	if (Cheat.c[which1].saved)
 	{
-		uint32 address = Cheat.c[which1].address;
+		uint32_t address = Cheat.c[which1].address;
 
 		int    block = (address & 0xffffff) >> MEMMAP_SHIFT;
-		uint8* ptr   = Memory.Map[block];
+		uint8_t* ptr   = Memory.Map[block];
 
-		if (ptr >= (uint8*) CMemory::MAP_LAST)
+		if (ptr >= (uint8_t*) MAP_LAST)
 			*(ptr + (address & 0xffff)) = Cheat.c[which1].saved_byte;
 		else
-			S9xSetByteFree(Cheat.c[which1].saved_byte, address);
+			SetByteFree(Cheat.c[which1].saved_byte, address);
 	}
 }
 
-void S9xRemoveCheats(void)
+void RemoveCheats()
 {
-	for (uint32 i = 0; i < Cheat.num_cheats; i++)
+	for (uint32_t i = 0; i < Cheat.num_cheats; i++)
 		if (Cheat.c[i].enabled)
-			S9xRemoveCheat(i);
+			RemoveCheat(i);
 }
 
-void S9xEnableCheat(uint32 which1)
+void EnableCheat(uint32_t which1)
 {
 	if (which1 < Cheat.num_cheats && !Cheat.c[which1].enabled)
 	{
-		Cheat.c[which1].enabled = TRUE;
-		S9xApplyCheat(which1);
+		Cheat.c[which1].enabled = true;
+		ApplyCheat(which1);
 	}
 }
 
-void S9xDisableCheat(uint32 which1)
+void DisableCheat(uint32_t which1)
 {
 	if (which1 < Cheat.num_cheats && Cheat.c[which1].enabled)
 	{
-		S9xRemoveCheat(which1);
-		Cheat.c[which1].enabled = FALSE;
+		RemoveCheat(which1);
+		Cheat.c[which1].enabled = false;
 	}
 }
 
-void S9xApplyCheat(uint32 which1)
+void ApplyCheat(uint32_t which1)
 {
-	uint32 address = Cheat.c[which1].address;
+	uint32_t address = Cheat.c[which1].address;
 
 	if (!Cheat.c[which1].saved)
 	{
-		Cheat.c[which1].saved_byte = S9xGetByteFree(address);
-		Cheat.c[which1].saved      = TRUE;
+		Cheat.c[which1].saved_byte = GetByteFree(address);
+		Cheat.c[which1].saved      = true;
 	}
 
 	int    block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8* ptr   = Memory.Map[block];
+	uint8_t* ptr   = Memory.Map[block];
 
-	if (ptr >= (uint8*) CMemory::MAP_LAST)
+	if (ptr >= (uint8_t*) MAP_LAST)
 		*(ptr + (address & 0xffff)) = Cheat.c[which1].byte;
 	else
-		S9xSetByteFree(Cheat.c[which1].byte, address);
+		SetByteFree(Cheat.c[which1].byte, address);
 }
 
-void S9xApplyCheats(void)
+void ApplyCheats()
 {
 	if (Settings.ApplyCheats)
 	{
-		for (uint32 i = 0; i < Cheat.num_cheats; i++)
+		for (uint32_t i = 0; i < Cheat.num_cheats; i++)
 			if (Cheat.c[i].enabled)
-				S9xApplyCheat(i);
+				ApplyCheat(i);
 	}
 }
 
-bool8 S9xLoadCheatFile(const char* filename)
+bool8 LoadCheatFile(const char* filename)
 {
 	FILE* fs;
-	uint8 data[28];
+	uint8_t data[28];
 
 	Cheat.num_cheats = 0;
 
 	fs = fopen(filename, "rb");
 	if (!fs)
-		return (FALSE);
+		return (false);
 
 	while (fread((void*) data, 1, 28, fs) == 28)
 	{
@@ -174,25 +174,25 @@ bool8 S9xLoadCheatFile(const char* filename)
 
 	fclose(fs);
 
-	return (TRUE);
+	return (true);
 }
 
-bool8 S9xSaveCheatFile(const char* filename)
+bool8 SaveCheatFile(const char* filename)
 {
 	if (Cheat.num_cheats == 0)
 	{
 		remove(filename);
-		return (TRUE);
+		return (true);
 	}
 
 	FILE* fs;
-	uint8 data[28];
+	uint8_t data[28];
 
 	fs = fopen(filename, "wb");
 	if (!fs)
-		return (FALSE);
+		return (false);
 
-	for (uint32 i = 0; i < Cheat.num_cheats; i++)
+	for (uint32_t i = 0; i < Cheat.num_cheats; i++)
 	{
 		memset(data, 0, 28);
 
@@ -209,9 +209,9 @@ bool8 S9xSaveCheatFile(const char* filename)
 			data[0] |= 8;
 
 		data[1] = Cheat.c[i].byte;
-		data[2] = (uint8) (Cheat.c[i].address >> 0);
-		data[3] = (uint8) (Cheat.c[i].address >> 8);
-		data[4] = (uint8) (Cheat.c[i].address >> 16);
+		data[2] = (uint8_t) (Cheat.c[i].address >> 0);
+		data[3] = (uint8_t) (Cheat.c[i].address >> 8);
+		data[4] = (uint8_t) (Cheat.c[i].address >> 16);
 		data[5] = Cheat.c[i].saved_byte;
 
 		memmove(&data[8], Cheat.c[i].name, 19);
@@ -219,7 +219,7 @@ bool8 S9xSaveCheatFile(const char* filename)
 		if (fwrite(data, 28, 1, fs) != 1)
 		{
 			fclose(fs);
-			return (FALSE);
+			return (false);
 		}
 	}
 

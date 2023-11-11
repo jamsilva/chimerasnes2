@@ -1,36 +1,36 @@
 #ifndef CHISNES_SPC700_H_
 #define CHISNES_SPC700_H_
 
-#define Carry          1
-#define Zero           2
-#define Interrupt      4
-#define HalfCarry      8
-#define BreakFlag      16
-#define DirectPageFlag 32
-#define Overflow       64
-#define Negative       128
+#define APU_CARRY          1
+#define APU_ZERO           2
+#define APU_INTERRUPT      4
+#define APU_HALF_CARRY      8
+#define APU_BREAK      16
+#define APU_DIRECT_PAGE 32
+#define APU_OVERFLOW       64
+#define APU_NEGATIVE       128
 
-#define APUClearCarry()      (IAPU._Carry = 0)
-#define APUSetCarry()        (IAPU._Carry = 1)
-#define APUSetInterrupt()    (APURegisters.P |= Interrupt)
-#define APUClearInterrupt()  (APURegisters.P &= ~Interrupt)
-#define APUSetHalfCarry()    (APURegisters.P |= HalfCarry)
-#define APUClearHalfCarry()  (APURegisters.P &= ~HalfCarry)
-#define APUSetBreak()        (APURegisters.P |= BreakFlag)
-#define APUClearBreak()      (APURegisters.P &= ~BreakFlag)
-#define APUSetDirectPage()   (APURegisters.P |= DirectPageFlag)
-#define APUClearDirectPage() (APURegisters.P &= ~DirectPageFlag)
-#define APUSetOverflow()     (IAPU._Overflow = 1)
-#define APUClearOverflow()   (IAPU._Overflow = 0)
+#define APUClearCarry()      (IAPU.Carry = 0)
+#define APUSetCarry()        (IAPU.Carry = 1)
+#define APUSetInterrupt()    (APURegisters.P |= APU_INTERRUPT)
+#define APUClearInterrupt()  (APURegisters.P &= ~APU_INTERRUPT)
+#define APUSetHalfCarry()    (APURegisters.P |= APU_HALF_CARRY)
+#define APUClearHalfCarry()  (APURegisters.P &= ~APU_HALF_CARRY)
+#define APUSetBreak()        (APURegisters.P |= APU_BREAK)
+#define APUClearBreak()      (APURegisters.P &= ~APU_BREAK)
+#define APUSetDirectPage()   (APURegisters.P |= APU_DIRECT_PAGE)
+#define APUClearDirectPage() (APURegisters.P &= ~APU_DIRECT_PAGE)
+#define APUSetOverflow()     (IAPU.Overflow = 1)
+#define APUClearOverflow()   (IAPU.Overflow = 0)
 
-#define APUCheckZero()       (IAPU._Zero == 0)
-#define APUCheckCarry()      (IAPU._Carry)
-#define APUCheckInterrupt()  (APURegisters.P & Interrupt)
-#define APUCheckHalfCarry()  (APURegisters.P & HalfCarry)
-#define APUCheckBreak()      (APURegisters.P & BreakFlag)
-#define APUCheckDirectPage() (APURegisters.P & DirectPageFlag)
-#define APUCheckOverflow()   (IAPU._Overflow)
-#define APUCheckNegative()   (IAPU._Zero & 0x80)
+#define APUCheckZero()       (IAPU.Zero == 0)
+#define APUCheckCarry()      (IAPU.Carry)
+#define APUCheckInterrupt()  (APURegisters.P & APU_INTERRUPT)
+#define APUCheckHalfCarry()  (APURegisters.P & APU_HALF_CARRY)
+#define APUCheckBreak()      (APURegisters.P & APU_BREAK)
+#define APUCheckDirectPage() (APURegisters.P & APU_DIRECT_PAGE)
+#define APUCheckOverflow()   (IAPU.Overflow)
+#define APUCheckNegative()   (IAPU.Zero & 0x80)
 
 #define APUClearFlags(f) (APURegisters.P &= ~(f))
 #define APUSetFlags(f)   (APURegisters.P |= (f))
@@ -41,27 +41,27 @@ typedef union
 #ifdef LSB_FIRST
 	struct
 	{
-		uint8 A, Y;
+		uint8_t A, Y;
 	} B;
 #else
 	struct
 	{
-		uint8 Y, A;
+		uint8_t Y, A;
 	} B;
 #endif
-	uint16 W;
+	uint16_t W;
 } YAndA;
 
-struct SAPURegisters
+typedef struct
 {
-	uint8  P;
+	uint8_t  P;
 	YAndA  YA;
-	uint8  X;
-	uint8  S;
-	uint16 PC;
-};
+	uint8_t  X;
+	uint8_t  S;
+	uint16_t PC;
+} SAPURegisters;
 
-extern struct SAPURegisters APURegisters;
+extern SAPURegisters APURegisters;
 
 #define ONE_APU_CYCLE 21
 

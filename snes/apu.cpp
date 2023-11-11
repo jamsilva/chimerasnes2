@@ -5,7 +5,7 @@
 #include "soundux.h"
 #include "snesapu.h"
 
-uint8 APUROM[64] =
+uint8_t APUROM[64] =
 {
 	0xCD, 0xEF, 0xBD, 0xE8, 0x00, 0xC6, 0x1D, 0xD0,
 	0xFC, 0x8F, 0xAA, 0xF4, 0x8F, 0xBB, 0xF5, 0x78,
@@ -17,19 +17,19 @@ uint8 APUROM[64] =
 	0x5D, 0xD0, 0xDB, 0x1F, 0x00, 0x00, 0xC0, 0xFF
 };
 
-bool8 S9xInitAPU()
+bool8 InitAPU()
 {
-	IAPU.RAM = (uint8*) malloc(0x10000);
+	IAPU.RAM = (uint8_t*) malloc(0x10000);
 
 	if (!IAPU.RAM || !InitAPUDSP())
 	{
-		S9xDeinitAPU();
-		return (FALSE);
+		DeinitAPU();
+		return (false);
 	}
-	return (TRUE);
+	return (true);
 }
 
-void S9xDeinitAPU()
+void DeinitAPU()
 {
 	if (IAPU.RAM)
 	{
@@ -39,13 +39,13 @@ void S9xDeinitAPU()
 	DeinitAPUDSP();
 }
 
-void S9xResetAPU()
+void ResetAPU()
 {
 	int i;
 
-	Settings.APUEnabled = TRUE;
+	Settings.APUEnabled = true;
 
-	memset(IAPU.RAM, Settings.APURAMInitialValue, 0x10000);
+	memset(IAPU.RAM, 0, 0x10000);
 
 	memset(APU.OutPorts, 0, 4);
 
@@ -72,14 +72,14 @@ void S9xResetAPU()
 	APURegisters.S      = 0xef;
 	APURegisters.P      = 0x02;
 
-	S9xAPUUnpackStatus();
+	APUUnpackStatus();
 
-	IAPU.APUExecuting = Settings.APUEnabled;
+	IAPU.Executing = Settings.APUEnabled;
 
 	EXT.NextAPUTimerPos     = APU.Cycles;
 	EXT.APUTimerCounter_err = 0;
 
-	S9xSetAPUTimerCounter();
+	SetAPUTimerCounter();
 
 	EXT.t64Cnt = 0;
 
@@ -88,31 +88,31 @@ void S9xResetAPU()
 
 	IAPU.RAM[0xf0] = 0x0A; // timers_enabled & ram_writable
 
-	APU.ShowROM    = TRUE;
+	APU.ShowROM    = true;
 	IAPU.RAM[0xf1] = 0x80;
 
 	for (i = 0; i < 3; i++)
 	{
-		APU.TimerEnabled[i]      = FALSE;
+		APU.TimerEnabled[i]      = false;
 		APU.TimerValueWritten[i] = 0;
 		APU.TimerTarget[i]       = 0;
 		APU.Timer[i]             = 0;
 	}
 
 	// soundux.cpp SoundData
-	S9xResetSound();
+	ResetSound();
 
 	// SNESAPU
 	ResetAPUDSP();
 }
 
-void S9xSetAPUCycle(int32 onecycle)
+void SetAPUCycle(int32_t onecycle)
 {
 	IAPU.OneCycle  = onecycle;
 	IAPU.TwoCycles = onecycle * 2;
 }
 
-void S9xSetAPUControl(uint8 byte)
+void SetAPUControl(uint8_t byte)
 {
 	if ((byte & 1) != 0 && !APU.TimerEnabled[0])
 	{
@@ -152,20 +152,20 @@ void S9xSetAPUControl(uint8 byte)
 	}
 
 	if (byte & 0x80)
-		APU.ShowROM = TRUE;
+		APU.ShowROM = true;
 	else
-		APU.ShowROM = FALSE;
+		APU.ShowROM = false;
 }
 
-void S9xSetAPUTimerCounter()
+void SetAPUTimerCounter()
 {
-	EXT.APUTimerCounter = (long) ((((uint64) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) * Timings.H_Max_Master) / (SNES_CYCLES_PER_SCANLINE * RATE_64K));
+	EXT.APUTimerCounter = (long) ((((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) * Timings.H_Max_Master) / (SNES_CYCLES_PER_SCANLINE * RATE_64K));
 	return;
 }
 
-uint8 S9xGetAPUDSP(uint8 reg)
+uint8_t GetAPUDSP(uint8_t reg)
 {
-	uint8 byte;
+	uint8_t byte;
 
 	switch (reg)
 	{

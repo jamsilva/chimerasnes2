@@ -20,55 +20,55 @@
 typedef struct
 {
 	// Waveform --------
-	uint16 bCur; //-> current block
-	uint8  bHdr; // Block Header for current block
-	uint8  mFlg; // Mixing flags (see MixF)
+	uint16_t bCur; //-> current block
+	uint8_t  bHdr; // Block Header for current block
+	uint8_t  mFlg; // Mixing flags (see MixF)
 
 	// Envelope --------
-	uint8 eMode; //[3-0] Current mode (see EnvM)
+	uint8_t eMode; //[3-0] Current mode (see EnvM)
 	//[6-4] ADSR mode to switch into from Gain
 	//[7]   Envelope is idle
-	uint8  eRIdx; // Index in RateTab (0-31)
-	uint32 eRate; // Rate of envelope adjustment (16.16)
-	uint32 eDec;  // Pitch Decimal (.16)
-	int32  eVal;  // Current envelope value
-	int32  eAdj;  // Amount to adjust envelope height
-	int32  eDest; // Envelope Destination
+	uint8_t  eRIdx; // Index in RateTab (0-31)
+	uint32_t eRate; // Rate of envelope adjustment (16.16)
+	uint32_t eDec;  // Pitch DECIMAL (.16)
+	int32_t  eVal;  // Current envelope value
+	int32_t  eAdj;  // Amount to adjust envelope height
+	int32_t  eDest; // Envelope Destination
 
 	// Samples ---------
-	int16 sBuf[32]; // 32 + 32 bytes for decompressed sample blocks
-	int8  sIdx;     //-> current sample in sBuf
-	int32 sP1;      // Last sample decompressed (prev1)
-	int32 sP2;      // Second to last sample (prev2)
+	int16_t sBuf[32]; // 32 + 32 bytes for decompressed sample blocks
+	int8_t  sIdx;     //-> current sample in sBuf
+	int32_t sP1;      // Last sample decompressed (prev1)
+	int32_t sP2;      // Second to last sample (prev2)
 
 	// Mixing ----------
-	int32  mChnL;    // Channel Volume (-24.7)
-	int32  mChnR;    // "  "
-	uint32 mOrgP;    // Original pitch rate converted from the DSP (16.16)
-	uint32 mOrgRate; // Pitch Rate before modulation (16.16)
-	uint32 mRate;    // Pitch Rate after modulation (16.16)
-	uint32 mDec;     // Pitch Decimal (.16) (used as delta for interpolation)
-	int32  mOut;     // Last sample output before chn vol (used for pitch mod)
+	int32_t  mChnL;    // Channel Volume (-24.7)
+	int32_t  mChnR;    // "  "
+	uint32_t mOrgP;    // Original pitch rate converted from the DSP (16.16)
+	uint32_t mOrgRate; // Pitch Rate before modulation (16.16)
+	uint32_t mRate;    // Pitch Rate after modulation (16.16)
+	uint32_t mDec;     // Pitch DECIMAL (.16) (used as delta for interpolation)
+	int32_t  mOut;     // Last sample output before chn vol (used for pitch mod)
 } VoiceMix;
 
 extern VoiceMix mix[8]; // Mixing structures for each voice
-extern int16    Loop[];
-extern uint8    firCur;
+extern int16_t    Loop[];
+extern uint8_t    firCur;
 
 bool8 InitAPUDSP();
 void  DeinitAPUDSP();
 void  ResetAPUDSP();
-void  SetAPUDSPOpt(int chn, int bits, int32 rate, int opts);
+void  SetAPUDSPOpt(int chn, int bits, int32_t rate, int opts);
 void  StoreAPUDSP();
 void  RestoreAPUDSP();
 void  RestoreSPCFile();
-void  SetAPUDSPAmp(int32 amp);
-void  EmuAPUDSP(uint8* pBuf, int32 num);
-void  S9xSetAPUDSP(uint8 address, uint8 data);
+void  SetAPUDSPAmp(int32_t amp);
+void  EmuAPUDSP(uint8_t* pBuf, int32_t num);
+void  SetAPUDSP(uint8_t address, uint8_t data);
 void  smpdsp_run();
-void  ClearSamples(void);
+void  ClearSamples();
 void  SetBufferSize(int ms);
-void  WriteSamples0(int32 l, int32 r);
-void  WriteSamples(int32 l, int32 r);
+void  WriteSamples0(int32_t l, int32_t r);
+void  WriteSamples(int32_t l, int32_t r);
 
 #endif

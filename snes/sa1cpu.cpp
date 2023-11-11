@@ -5,22 +5,22 @@
 #define ICPU                         SA1
 #define Registers                    SA1Registers
 #define OpenBus                      SA1OpenBus
-#define S9xGetByte                   S9xSA1GetByte
-#define S9xGetWord                   S9xSA1GetWord
-#define S9xSetByte                   S9xSA1SetByte
-#define S9xSetWord                   S9xSA1SetWord
-#define S9xSetPCBase                 S9xSA1SetPCBase
-#define S9xOpcodesM1X1               S9xSA1OpcodesM1X1
-#define S9xOpcodesM1X0               S9xSA1OpcodesM1X0
-#define S9xOpcodesM0X1               S9xSA1OpcodesM0X1
-#define S9xOpcodesM0X0               S9xSA1OpcodesM0X0
-#define S9xOpcodesE1                 S9xSA1OpcodesE1
-#define S9xOpcodesSlow               S9xSA1OpcodesSlow
-#define S9xOpcode_IRQ                S9xSA1Opcode_IRQ
-#define S9xOpcode_NMI                S9xSA1Opcode_NMI
-#define S9xUnpackStatus              S9xSA1UnpackStatus
-#define S9xPackStatus                S9xSA1PackStatus
-#define S9xFixCycles                 S9xSA1FixCycles
+#define GetByte                   SA1GetByte
+#define GetWord                   SA1GetWord
+#define SetByte                   SA1SetByte
+#define SetWord                   SA1SetWord
+#define SetPCBase                 SA1SetPCBase
+#define OpcodesM1X1               SA1OpcodesM1X1
+#define OpcodesM1X0               SA1OpcodesM1X0
+#define OpcodesM0X1               SA1OpcodesM0X1
+#define OpcodesM0X0               SA1OpcodesM0X0
+#define OpcodesE1                 SA1OpcodesE1
+#define OpcodesSlow               SA1OpcodesSlow
+#define Opcode_IRQ                SA1Opcode_IRQ
+#define Opcode_NMI                SA1Opcode_NMI
+#define UnpackStatus              SA1UnpackStatus
+#define PackStatus                SA1PackStatus
+#define FixCycles                 SA1FixCycles
 #define Immediate8                   SA1Immediate8
 #define Immediate16                  SA1Immediate16
 #define Relative                     SA1Relative
@@ -71,7 +71,7 @@
 
 #include "cpuops.cpp"
 
-void S9xSA1MainLoop(void)
+void SA1MainLoop()
 {
 	for (int i = 0; i < 3 && SA1.Executing; i++)
 	{
@@ -81,12 +81,12 @@ void S9xSA1MainLoop(void)
 			{
 				if (SA1.WaitingForInterrupt)
 				{
-					SA1.WaitingForInterrupt = FALSE;
+					SA1.WaitingForInterrupt = false;
 					SA1Registers.PCw++;
 				}
 
-				if (!SA1CheckFlag(IRQ))
-					S9xSA1Opcode_IRQ();
+				if (!SA1CheckIRQ())
+					SA1Opcode_IRQ();
 			}
 			else
 				SA1.Flags &= ~IRQ_FLAG;
@@ -94,29 +94,29 @@ void S9xSA1MainLoop(void)
 
 		SA1.PBPCAtOpcodeStart = SA1Registers.PBPC;
 
-		uint8            Op;
-		struct SOpcodes* Opcodes;
+		uint8_t     Op;
+		SOpcodes* Opcodes;
 
 		if (SA1.PCBase)
 		{
 			SA1OpenBus = Op = SA1.PCBase[Registers.PCw];
-			Opcodes         = SA1.S9xOpcodes;
+			Opcodes         = SA1.Opcodes;
 		}
 		else
 		{
-			Op      = S9xSA1GetByte(Registers.PBPC);
-			Opcodes = S9xOpcodesSlow;
+			Op      = SA1GetByte(Registers.PBPC);
+			Opcodes = OpcodesSlow;
 		}
 
-		if ((SA1Registers.PCw & MEMMAP_MASK) + SA1.S9xOpLengths[Op] >= MEMMAP_BLOCK_SIZE)
+		if ((SA1Registers.PCw & MEMMAP_MASK) + SA1.OpLengths[Op] >= MEMMAP_BLOCK_SIZE)
 		{
-			uint32 oldPC = SA1Registers.PBPC;
-			S9xSA1SetPCBase(SA1Registers.PBPC);
+			uint32_t oldPC = SA1Registers.PBPC;
+			SA1SetPCBase(SA1Registers.PBPC);
 			SA1Registers.PBPC = oldPC;
-			Opcodes           = S9xSA1OpcodesSlow;
+			Opcodes           = SA1OpcodesSlow;
 		}
 
 		Registers.PCw++;
-		(*Opcodes[Op].S9xOpcode)();
+		(*Opcodes[Op].Opcode)();
 	}
 }

@@ -20,8 +20,8 @@
 #define SNES_WIDTH           256
 #define SNES_HEIGHT          224
 #define SNES_HEIGHT_EXTENDED 239
-#define MAX_SNES_WIDTH       (SNES_WIDTH * 2)
-#define MAX_SNES_HEIGHT      (SNES_HEIGHT_EXTENDED * 2)
+#define MAX_SNES_WIDTH       (SNES_WIDTH << 1)
+#define MAX_SNES_HEIGHT      (SNES_HEIGHT_EXTENDED << 1)
 #define IMAGE_WIDTH          MAX_SNES_WIDTH
 #define IMAGE_HEIGHT         MAX_SNES_HEIGHT
 
@@ -147,47 +147,47 @@ enum
 #define ROM_NAME_LEN   23
 #define AUTO_FRAMERATE 200
 
-struct SCPUState
+typedef struct
 {
-	int32  Cycles;
-	int32  PrevCycles;
-	int32  V_Counter;
-	uint32 Flags;
-	uint8* PCBase;
+	int32_t  Cycles;
+	int32_t  PrevCycles;
+	int32_t  V_Counter;
+	uint32_t Flags;
+	uint8_t* PCBase;
 	bool8  BranchSkip; // old
 	bool8  IRQActive;
-	int32  IRQPending;
-	int32  MemSpeed;
-	int32  MemSpeedx2;
-	int32  FastROMSpeed;
+	int32_t  IRQPending;
+	int32_t  MemSpeed;
+	int32_t  MemSpeedx2;
+	int32_t  FastROMSpeed;
 	bool8  InDMA;
 	bool8  InHDMA;
 	bool8  InDMAorHDMA;
 	bool8  InWRAMDMAorHDMA;
-	uint8  HDMARanInDMA;
-	int32  CurrentDMAorHDMAChannel;
-	uint8  WhichEvent;
-	int32  NextEvent;
+	uint8_t  HDMARanInDMA;
+	int32_t  CurrentDMAorHDMAChannel;
+	uint8_t  WhichEvent;
+	int32_t  NextEvent;
 	bool8  WaitingForInterrupt;
-	uint32 WaitAddress;
-	uint32 WaitCounter;
-	uint32 PBPCAtOpcodeStart;
+	uint32_t WaitAddress;
+	uint32_t WaitCounter;
+	uint32_t PBPCAtOpcodeStart;
 	bool8  SRAMModified;
 	bool8  ssmp_sync;
-};
+} SCPUState;
 
-struct SEXTState
+typedef struct
 {
-	uint32 Clock;
-	uint32 t64Cnt;
+	uint32_t Clock;
+	uint32_t t64Cnt;
 	long   NMICycleCount;
-	int32  IRQCycleCount;
+	int32_t  IRQCycleCount;
 	long   SA1NMICycleCount;
 	long   SA1IRQCycleCount;
 	long   NextAPUTimerPos;
 	long   APUTimerCounter;
-	uint32 APUTimerCounter_err;
-};
+	uint32_t APUTimerCounter_err;
+} SEXTState;
 
 #define HBLANK_START_EVENT  0
 #define HBLANK_END_EVENT    1
@@ -213,24 +213,24 @@ enum
 	HC_IRQ_A_1_EVENT      = 12
 };
 
-struct STimings
+typedef struct
 {
-	int32 H_Max_Master;
-	int32 H_Max;
-	int32 V_Max_Master;
-	int32 V_Max;
-	int32 HBlankStart;
-	int32 HBlankEnd;
-	int32 HDMAInit;
-	int32 HDMAStart;
-	int32 NMITriggerPos;
-	int32 WRAMRefreshPos;
-	int32 RenderPos;
+	int32_t H_Max_Master;
+	int32_t H_Max;
+	int32_t V_Max_Master;
+	int32_t V_Max;
+	int32_t HBlankStart;
+	int32_t HBlankEnd;
+	int32_t HDMAInit;
+	int32_t HDMAStart;
+	int32_t NMITriggerPos;
+	int32_t WRAMRefreshPos;
+	int32_t RenderPos;
 	bool8 InterlaceField;
-	int32 DMACPUSync;   // The cycles to synchronize DMA and CPU. Snes9x cannot emulate correctly.
-	int32 NMIDMADelay;  // The delay of NMI trigger after DMA transfers. Snes9x cannot emulate correctly.
-	int32 IRQPendCount; // This value is just a hack, because Snes9x cannot emulate any events in an opcode.
-};
+	int32_t DMACPUSync;   // The cycles to synchronize DMA and CPU. Snes9x cannot emulate correctly.
+	int32_t NMIDMADelay;  // The delay of NMI trigger after DMA transfers. Snes9x cannot emulate correctly.
+	int32_t IRQPendCount; // This value is just a hack, because Snes9x cannot emulate any events in an opcode.
+} STimings;
 
 enum
 {
@@ -280,40 +280,34 @@ enum
 	NUMCHIPS   = 0xff
 };
 
-struct SSettings
+typedef struct
 {
-	uint8 Chip;
-	bool8 MouseMaster;
-	bool8 SuperScopeMaster;
-	bool8 JustifierMaster;
-	bool8 MultiPlayer5Master;
-
+	uint8_t Chip;
 	int ControllerOption; // uosnes
 
 	bool8  PAL;
-	uint32 FrameTimePAL;
-	uint32 FrameTimeNTSC;
-	uint32 FrameTime;
+	uint32_t FrameTimePAL;
+	uint32_t FrameTimeNTSC;
+	uint32_t FrameTime;
 
-	uint32 SoundPlaybackRate;
-	uint32 SoundInputRate;
+	uint32_t SoundPlaybackRate;
+	uint32_t SoundInputRate;
 	bool8  Mute;
 
 	bool8 Multi;
 	char  CartAName[PATH_MAX + 1];
 	char  CartBName[PATH_MAX + 1];
 
-	bool8 Shutdown;
 	bool8 BlockInvalidVRAMAccess;
-	int32 HDMATimingHack;
-	int32 H_MaxTimingHack;  // uosnes
+	int32_t HDMATimingHack;
+	int32_t H_MaxTimingHack;  // uosnes
 	bool8 Paused;
 
 	bool8 ApplyCheats;
 
 	/* CPU options */
 	bool8 APUEnabled;
-	uint8 SoundSkipMethod;
+	uint8_t SoundSkipMethod;
 
 	/* Joystick options */
 	bool8 JoystickEnabled;
@@ -324,39 +318,17 @@ struct SSettings
 	int   SoundMixInterval;
 	bool8 DisableMasterVolume;
 
-	uint8 APURAMInitialValue;
-	uint8 APURAMInitialValueMaster;
-	uint8 APURAMInitialValues[2];
+	uint8_t SRAMInitialValue;
+	uint8_t RAMInitialValue;
+} SSettings;
 
-	uint8 SRAMInitialValue;
-	uint8 SRAMInitialValueMaster;
-	uint8 SRAMInitialValues[4];
+void Exit();
+void LoadDefaultSettings(); // old
 
-	uint8 RAMInitialValue;
-	uint8 RAMInitialValueMaster;
-	uint8 RAMInitialValues[2];
-};
-
-enum
-{
-	PAUSE_TOGGLE_FULL_SCREEN = (1 << 1),
-	PAUSE_EXIT               = (1 << 2),
-	PAUSE_MENU               = (1 << 3),
-	PAUSE_INACTIVE_WINDOW    = (1 << 4),
-	PAUSE_WINDOW_ICONISED    = (1 << 5),
-	PAUSE_RESTORE_GUI        = (1 << 6),
-	PAUSE_FREEZE_FILE        = (1 << 7)
-};
-
-void S9xSetPause(uint32);
-void S9xClearPause(uint32);
-void S9xExit(void);
-void S9xLoadDefaultSettings(); // old
-
-extern struct SSettings      Settings;
-extern struct SSettings      DefaultSettings; // old
-extern struct SCPUState      CPU;
-extern struct SEXTState      EXT; // old
-extern struct STimings       Timings;
+extern SSettings Settings;
+extern SSettings DefaultSettings; // old
+extern SCPUState CPU;
+extern SEXTState EXT; // old
+extern STimings  Timings;
 
 #endif

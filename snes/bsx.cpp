@@ -4,34 +4,22 @@
 
 #define BIOS_SIZE  0x100000
 #define FLASH_SIZE 0x100000
-#define PSRAM_SIZE 0x80000
-
-#define Map        Memory.Map
-#define BlockIsRAM Memory.BlockIsRAM
-#define BlockIsROM Memory.BlockIsROM
-#define RAM        Memory.RAM
-#define SRAM       Memory.SRAM
-#define PSRAM      Memory.BSRAM
-#define BIOSROM    Memory.BIOSROM
-#define MAP_BSX    Memory.MAP_BSX
-#define MAP_CPU    Memory.MAP_CPU
-#define MAP_PPU    Memory.MAP_PPU
-#define MAP_NONE   Memory.MAP_NONE
+#define BSRAM_SIZE 0x80000
 
 #define BSXPPUBASE 0x2180
 
-struct SBSX_RTC
+typedef struct
 {
 	int hours;
 	int minutes;
 	int seconds;
 	int ticks;
-};
+} SBSX_RTC;
 
-static struct SBSX_RTC BSX_RTC;
+static SBSX_RTC BSX_RTC;
 
 // flash card vendor information
-static const uint8 flashcard[20] =
+static const uint8_t flashcard[20] =
 {
 	0x4D, 0x00, 0x50, 0x00,	// vendor id
 	0x00, 0x00,				// ?
@@ -41,7 +29,7 @@ static const uint8 flashcard[20] =
 	0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
 
-static const uint8 init2192[32] = // FIXME
+static const uint8_t init2192[32] = // FIXME
 {
 	00, 00, 00, 00, 00,		// unknown
 	01, 01, 00, 00, 00,
@@ -54,27 +42,27 @@ static const uint8 init2192[32] = // FIXME
 };
 
 static bool8  FlashMode;
-static uint32 FlashSize;
-static uint8 *MapROM, *FlashROM;
+static uint32_t FlashSize;
+static uint8_t *MapROM, *FlashROM;
 
-static void  BSX_Map_SNES(void);
-static void  BSX_Map_LoROM(void);
-static void  BSX_Map_HiROM(void);
-static void  BSX_Map_MMC(void);
-static void  BSX_Map_FlashIO(void);
-static void  BSX_Map_SRAM(void);
-static void  BSX_Map_PSRAM(void);
-static void  BSX_Map_BIOS(void);
-static void  BSX_Map_RAM(void);
-static void  BSX_Map_Dirty(void);
-static void  BSX_Map(void);
-static void  BSX_Set_Bypass_FlashIO(uint16, uint8);
-static uint8 BSX_Get_Bypass_FlashIO(uint16);
-static bool8 BSX_LoadBIOS(void);
-static void  map_psram_mirror_sub(uint32);
+static void  BSX_Map_SNES();
+static void  BSX_Map_LoROM();
+static void  BSX_Map_HiROM();
+static void  BSX_Map_MMC();
+static void  BSX_Map_FlashIO();
+static void  BSX_Map_SRAM();
+static void  BSX_Map_BSRAM();
+static void  BSX_Map_BIOS();
+static void  BSX_Map_RAM();
+static void  BSX_Map_Dirty();
+static void  BSX_Map();
+static void  BSX_Set_Bypass_FlashIO(uint16_t, uint8_t);
+static uint8_t BSX_Get_Bypass_FlashIO(uint16_t);
+static bool8 BSX_LoadBIOS();
+static void  map_psram_mirror_sub(uint32_t);
 static int   is_bsx(unsigned char*);
 
-static void BSX_Map_SNES(void)
+static void BSX_Map_SNES()
 {
 	// These maps will be partially overwritten
 
@@ -83,21 +71,21 @@ static void BSX_Map_SNES(void)
 	// Banks 00->3F and 80->BF
 	for (c = 0; c < 0x400; c += 16)
 	{
-		Map[c + 0] = Map[c + 0x800] = RAM;
-		Map[c + 1] = Map[c + 0x801] = RAM;
-		BlockIsRAM[c + 0] = BlockIsRAM[c + 0x800] = TRUE;
-		BlockIsRAM[c + 1] = BlockIsRAM[c + 0x801] = TRUE;
+		Memory.Map[c + 0] = Memory.Map[c + 0x800] = Memory.RAM;
+		Memory.Map[c + 1] = Memory.Map[c + 0x801] = Memory.RAM;
+		Memory.BlockIsRAM[c + 0] = Memory.BlockIsRAM[c + 0x800] = true;
+		Memory.BlockIsRAM[c + 1] = Memory.BlockIsRAM[c + 0x801] = true;
 
-		Map[c + 2] = Map[c + 0x802] = (uint8*) MAP_PPU;
-		Map[c + 3] = Map[c + 0x803] = (uint8*) MAP_PPU;
-		Map[c + 4] = Map[c + 0x804] = (uint8*) MAP_CPU;
-		Map[c + 5] = Map[c + 0x805] = (uint8*) MAP_CPU;
-		Map[c + 6] = Map[c + 0x806] = (uint8*) MAP_NONE;
-		Map[c + 7] = Map[c + 0x807] = (uint8*) MAP_NONE;
+		Memory.Map[c + 2] = Memory.Map[c + 0x802] = (uint8_t*) MAP_PPU;
+		Memory.Map[c + 3] = Memory.Map[c + 0x803] = (uint8_t*) MAP_PPU;
+		Memory.Map[c + 4] = Memory.Map[c + 0x804] = (uint8_t*) MAP_CPU;
+		Memory.Map[c + 5] = Memory.Map[c + 0x805] = (uint8_t*) MAP_CPU;
+		Memory.Map[c + 6] = Memory.Map[c + 0x806] = (uint8_t*) MAP_NONE;
+		Memory.Map[c + 7] = Memory.Map[c + 0x807] = (uint8_t*) MAP_NONE;
 	}
 }
 
-static void BSX_Map_LoROM(void)
+static void BSX_Map_LoROM()
 {
 	// These maps will be partially overwritten
 
@@ -108,9 +96,9 @@ static void BSX_Map_LoROM(void)
 	{
 		for (i = c + 8; i < c + 16; i++)
 		{
-			Map[i] = Map[i + 0x800] = &MapROM[(c << 11) % FlashSize] - 0x8000;
-			BlockIsRAM[i] = BlockIsRAM[i + 0x800] = BSX.write_enable;
-			BlockIsROM[i] = BlockIsROM[i + 0x800] = !BSX.write_enable;
+			Memory.Map[i] = Memory.Map[i + 0x800] = &MapROM[(c << 11) % FlashSize] - 0x8000;
+			Memory.BlockIsRAM[i] = Memory.BlockIsRAM[i + 0x800] = BSX.write_enable;
+			Memory.BlockIsROM[i] = Memory.BlockIsROM[i + 0x800] = !BSX.write_enable;
 		}
 	}
 
@@ -118,20 +106,20 @@ static void BSX_Map_LoROM(void)
 	for (c = 0; c < 0x400; c += 16)
 	{
 		for (i = c; i < c + 8; i++)
-			Map[i + 0x400] = Map[i + 0xC00] = &MapROM[(c << 11) % FlashSize];
+			Memory.Map[i + 0x400] = Memory.Map[i + 0xC00] = &MapROM[(c << 11) % FlashSize];
 
 		for (i = c + 8; i < c + 16; i++)
-			Map[i + 0x400] = Map[i + 0xC00] = &MapROM[(c << 11) % FlashSize] - 0x8000;
+			Memory.Map[i + 0x400] = Memory.Map[i + 0xC00] = &MapROM[(c << 11) % FlashSize] - 0x8000;
 
 		for (i = c; i < c + 16; i++)
 		{
-			BlockIsRAM[i + 0x400] = BlockIsRAM[i + 0xC00] = BSX.write_enable;
-			BlockIsROM[i + 0x400] = BlockIsROM[i + 0xC00] = !BSX.write_enable;
+			Memory.BlockIsRAM[i + 0x400] = Memory.BlockIsRAM[i + 0xC00] = BSX.write_enable;
+			Memory.BlockIsROM[i + 0x400] = Memory.BlockIsROM[i + 0xC00] = !BSX.write_enable;
 		}
 	}
 }
 
-static void BSX_Map_HiROM(void)
+static void BSX_Map_HiROM()
 {
 	// These maps will be partially overwritten
 
@@ -142,9 +130,9 @@ static void BSX_Map_HiROM(void)
 	{
 		for (i = c + 8; i < c + 16; i++)
 		{
-			Map[i] = Map[i + 0x800] = &MapROM[(c << 12) % FlashSize];
-			BlockIsRAM[i] = BlockIsRAM[i + 0x800] = BSX.write_enable;
-			BlockIsROM[i] = BlockIsROM[i + 0x800] = !BSX.write_enable;
+			Memory.Map[i] = Memory.Map[i + 0x800] = &MapROM[(c << 12) % FlashSize];
+			Memory.BlockIsRAM[i] = Memory.BlockIsRAM[i + 0x800] = BSX.write_enable;
+			Memory.BlockIsROM[i] = Memory.BlockIsROM[i + 0x800] = !BSX.write_enable;
 		}
 	}
 
@@ -153,26 +141,26 @@ static void BSX_Map_HiROM(void)
 	{
 		for (i = c; i < c + 16; i++)
 		{
-			Map[i + 0x400] = Map[i + 0xC00] = &MapROM[(c << 12) % FlashSize];
-			BlockIsRAM[i + 0x400] = BlockIsRAM[i + 0xC00] = BSX.write_enable;
-			BlockIsROM[i + 0x400] = BlockIsROM[i + 0xC00] = !BSX.write_enable;
+			Memory.Map[i + 0x400] = Memory.Map[i + 0xC00] = &MapROM[(c << 12) % FlashSize];
+			Memory.BlockIsRAM[i + 0x400] = Memory.BlockIsRAM[i + 0xC00] = BSX.write_enable;
+			Memory.BlockIsROM[i + 0x400] = Memory.BlockIsROM[i + 0xC00] = !BSX.write_enable;
 		}
 	}
 }
 
-static void BSX_Map_MMC(void)
+static void BSX_Map_MMC()
 {
 	int c;
 
 	// Banks 01->0E:5000-5FFF
 	for (c = 0x010; c < 0x0F0; c += 16)
 	{
-		Map[c + 5]        = (uint8*) MAP_BSX;
-		BlockIsRAM[c + 5] = BlockIsROM[c + 5] = FALSE;
+		Memory.Map[c + 5]        = (uint8_t*) MAP_BSX;
+		Memory.BlockIsRAM[c + 5] = Memory.BlockIsROM[c + 5] = false;
 	}
 }
 
-static void BSX_Map_FlashIO(void)
+static void BSX_Map_FlashIO()
 {
 	int c;
 
@@ -181,27 +169,27 @@ static void BSX_Map_FlashIO(void)
 		// Bank C0:0000, 2AAA, 5555, FF00-FF1F
 		for (c = 0; c < 16; c++)
 		{
-			Map[c + 0xC00]        = (uint8*) MAP_BSX;
-			BlockIsRAM[c + 0xC00] = TRUE;
-			BlockIsROM[c + 0xC00] = FALSE;
+			Memory.Map[c + 0xC00]        = (uint8_t*) MAP_BSX;
+			Memory.BlockIsRAM[c + 0xC00] = true;
+			Memory.BlockIsROM[c + 0xC00] = false;
 		}
 	}
 }
 
-static void BSX_Map_SRAM(void)
+static void BSX_Map_SRAM()
 {
 	int c;
 
 	// Banks 10->17:5000-5FFF
 	for (c = 0x100; c < 0x180; c += 16)
 	{
-		Map[c + 5]        = (uint8*) SRAM + ((c & 0x70) << 8) - 0x5000;
-		BlockIsRAM[c + 5] = TRUE;
-		BlockIsROM[c + 5] = FALSE;
+		Memory.Map[c + 5]        = (uint8_t*) Memory.SRAM + ((c & 0x70) << 8) - 0x5000;
+		Memory.BlockIsRAM[c + 5] = true;
+		Memory.BlockIsROM[c + 5] = false;
 	}
 }
 
-static void map_psram_mirror_sub(uint32 bank)
+static void map_psram_mirror_sub(uint32_t bank)
 {
 	int i, c;
 
@@ -213,9 +201,9 @@ static void map_psram_mirror_sub(uint32 bank)
 		{
 			for (i = c; i < c + 16; i++)
 			{
-				Map[i + bank]        = &PSRAM[(c << 12) % PSRAM_SIZE];
-				BlockIsRAM[i + bank] = TRUE;
-				BlockIsROM[i + bank] = FALSE;
+				Memory.Map[i + bank]        = &Memory.BSRAM[(c << 12) % BSRAM_SIZE];
+				Memory.BlockIsRAM[i + bank] = true;
+				Memory.BlockIsROM[i + bank] = false;
 			}
 		}
 	}
@@ -224,21 +212,21 @@ static void map_psram_mirror_sub(uint32 bank)
 		for (c = 0; c < 0x100; c += 16)
 		{
 			for (i = c; i < c + 8; i++)
-				Map[i + bank] = &PSRAM[(c << 11) % PSRAM_SIZE];
+				Memory.Map[i + bank] = &Memory.BSRAM[(c << 11) % BSRAM_SIZE];
 
 			for (i = c + 8; i < c + 16; i++)
-				Map[i + bank] = &PSRAM[(c << 11) % PSRAM_SIZE] - 0x8000;
+				Memory.Map[i + bank] = &Memory.BSRAM[(c << 11) % BSRAM_SIZE] - 0x8000;
 
 			for (i = c; i < c + 16; i++)
 			{
-				BlockIsRAM[i + bank] = TRUE;
-				BlockIsROM[i + bank] = FALSE;
+				Memory.BlockIsRAM[i + bank] = true;
+				Memory.BlockIsROM[i + bank] = false;
 			}
 		}
 	}
 }
 
-static void BSX_Map_PSRAM(void)
+static void BSX_Map_BSRAM()
 {
 	int c;
 
@@ -246,20 +234,20 @@ static void BSX_Map_PSRAM(void)
 	// FIXME: could be toggled by $03
 	for (c = 0; c < 0x80; c++)
 	{
-		Map[c + 0x700]        = &PSRAM[((c & 0x70) << 12) % PSRAM_SIZE];
-		BlockIsRAM[c + 0x700] = TRUE;
-		BlockIsROM[c + 0x700] = FALSE;
+		Memory.Map[c + 0x700]        = &Memory.BSRAM[((c & 0x70) << 12) % BSRAM_SIZE];
+		Memory.BlockIsRAM[c + 0x700] = true;
+		Memory.BlockIsROM[c + 0x700] = false;
 	}
 
 	// Banks 20->3F:6000-7FFF mirrors 70->77:6000-7FFF
 	for (c = 0x200; c < 0x400; c += 16)
 	{
-		Map[c + 6]        = &PSRAM[((c & 0x70) << 12) % PSRAM_SIZE];
-		Map[c + 7]        = &PSRAM[((c & 0x70) << 12) % PSRAM_SIZE];
-		BlockIsRAM[c + 6] = TRUE;
-		BlockIsRAM[c + 7] = TRUE;
-		BlockIsROM[c + 6] = FALSE;
-		BlockIsROM[c + 7] = FALSE;
+		Memory.Map[c + 6]        = &Memory.BSRAM[((c & 0x70) << 12) % BSRAM_SIZE];
+		Memory.Map[c + 7]        = &Memory.BSRAM[((c & 0x70) << 12) % BSRAM_SIZE];
+		Memory.BlockIsRAM[c + 6] = true;
+		Memory.BlockIsRAM[c + 7] = true;
+		Memory.BlockIsROM[c + 6] = false;
+		Memory.BlockIsROM[c + 7] = false;
 	}
 
 	if (!BSX.MMC[0x05])
@@ -276,7 +264,7 @@ static void BSX_Map_PSRAM(void)
 		map_psram_mirror_sub(0x60);
 }
 
-static void BSX_Map_BIOS(void)
+static void BSX_Map_BIOS()
 {
 	int i, c;
 
@@ -287,9 +275,9 @@ static void BSX_Map_BIOS(void)
 		{
 			for (i = c + 8; i < c + 16; i++)
 			{
-				Map[i]        = &BIOSROM[(c << 11) % BIOS_SIZE] - 0x8000;
-				BlockIsRAM[i] = FALSE;
-				BlockIsROM[i] = TRUE;
+				Memory.Map[i]        = &Memory.BIOSROM[(c << 11) % BIOS_SIZE] - 0x8000;
+				Memory.BlockIsRAM[i] = false;
+				Memory.BlockIsROM[i] = true;
 			}
 		}
 	}
@@ -301,31 +289,31 @@ static void BSX_Map_BIOS(void)
 		{
 			for (i = c + 8; i < c + 16; i++)
 			{
-				Map[i + 0x800]        = &BIOSROM[(c << 11) % BIOS_SIZE] - 0x8000;
-				BlockIsRAM[i + 0x800] = FALSE;
-				BlockIsROM[i + 0x800] = TRUE;
+				Memory.Map[i + 0x800]        = &Memory.BIOSROM[(c << 11) % BIOS_SIZE] - 0x8000;
+				Memory.BlockIsRAM[i + 0x800] = false;
+				Memory.BlockIsROM[i + 0x800] = true;
 			}
 		}
 	}
 }
 
-static void BSX_Map_RAM(void)
+static void BSX_Map_RAM()
 {
 	int c;
 
 	// Banks 7E->7F
 	for (c = 0; c < 16; c++)
 	{
-		Map[c + 0x7E0]        = RAM;
-		Map[c + 0x7F0]        = RAM + 0x10000;
-		BlockIsRAM[c + 0x7E0] = TRUE;
-		BlockIsRAM[c + 0x7F0] = TRUE;
-		BlockIsROM[c + 0x7E0] = FALSE;
-		BlockIsROM[c + 0x7F0] = FALSE;
+		Memory.Map[c + 0x7E0]        = Memory.RAM;
+		Memory.Map[c + 0x7F0]        = Memory.RAM + 0x10000;
+		Memory.BlockIsRAM[c + 0x7E0] = true;
+		Memory.BlockIsRAM[c + 0x7F0] = true;
+		Memory.BlockIsROM[c + 0x7E0] = false;
+		Memory.BlockIsROM[c + 0x7F0] = false;
 	}
 }
 
-static void BSX_Map_Dirty(void)
+static void BSX_Map_Dirty()
 {
 	// for the quick bank change
 
@@ -338,9 +326,9 @@ static void BSX_Map_Dirty(void)
 		{
 			for (i = c + 8; i < c + 16; i++)
 			{
-				Map[i] = Map[i + 0x800] = &MapROM[(c << 12) % FlashSize];
-				BlockIsRAM[i] = BlockIsRAM[i + 0x800] = BSX.write_enable;
-				BlockIsROM[i] = BlockIsROM[i + 0x800] = !BSX.write_enable;
+				Memory.Map[i] = Memory.Map[i + 0x800] = &MapROM[(c << 12) % FlashSize];
+				Memory.BlockIsRAM[i] = Memory.BlockIsRAM[i + 0x800] = BSX.write_enable;
+				Memory.BlockIsROM[i] = Memory.BlockIsROM[i + 0x800] = !BSX.write_enable;
 			}
 		}
 	}
@@ -350,15 +338,15 @@ static void BSX_Map_Dirty(void)
 		{
 			for (i = c + 8; i < c + 16; i++)
 			{
-				Map[i] = Map[i + 0x800] = &MapROM[(c << 11) % FlashSize] - 0x8000;
-				BlockIsRAM[i] = BlockIsRAM[i + 0x800] = BSX.write_enable;
-				BlockIsROM[i] = BlockIsROM[i + 0x800] = !BSX.write_enable;
+				Memory.Map[i] = Memory.Map[i + 0x800] = &MapROM[(c << 11) % FlashSize] - 0x8000;
+				Memory.BlockIsRAM[i] = Memory.BlockIsRAM[i + 0x800] = BSX.write_enable;
+				Memory.BlockIsROM[i] = Memory.BlockIsROM[i + 0x800] = !BSX.write_enable;
 			}
 		}
 	}
 }
 
-static void BSX_Map(void)
+static void BSX_Map()
 {
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
@@ -372,16 +360,16 @@ static void BSX_Map(void)
 		BSX_Map_Dirty();
 		BSX_Map_BIOS();
 
-		BSX.dirty2 = FALSE;
+		BSX.dirty2 = false;
 
-		Memory.map_WriteProtectROM();
+		map_WriteProtectROM();
 		return;
 	}
 
 	if (BSX.MMC[0x01])
 	{
-		MapROM    = PSRAM;
-		FlashSize = PSRAM_SIZE;
+		MapROM    = Memory.BSRAM;
+		FlashSize = BSRAM_SIZE;
 	}
 	else
 	{
@@ -396,7 +384,7 @@ static void BSX_Map(void)
 	else
 		BSX_Map_LoROM();
 
-	BSX_Map_PSRAM();
+	BSX_Map_BSRAM();
 	BSX_Map_SRAM();
 	BSX_Map_RAM();
 
@@ -405,13 +393,13 @@ static void BSX_Map(void)
 	BSX_Map_MMC();
 
 	// Monitor new register changes
-	BSX.dirty  = FALSE;
-	BSX.dirty2 = FALSE;
+	BSX.dirty  = false;
+	BSX.dirty2 = false;
 
-	Memory.map_WriteProtectROM();
+	map_WriteProtectROM();
 }
 
-static uint8 BSX_Get_Bypass_FlashIO(uint16 offset)
+static uint8_t BSX_Get_Bypass_FlashIO(uint16_t offset)
 {
 	if (BSX.MMC[0x02])
 		return (MapROM[offset]);
@@ -424,7 +412,7 @@ static uint8 BSX_Get_Bypass_FlashIO(uint16 offset)
 	}
 }
 
-static void BSX_Set_Bypass_FlashIO(uint16 offset, uint8 byte)
+static void BSX_Set_Bypass_FlashIO(uint16_t offset, uint8_t byte)
 {
 	if (BSX.MMC[0x02])
 		MapROM[offset] = byte;
@@ -437,11 +425,11 @@ static void BSX_Set_Bypass_FlashIO(uint16 offset, uint8 byte)
 	}
 }
 
-uint8 S9xGetBSX(uint32 address)
+uint8_t GetBSX(uint32_t address)
 {
-	uint8  bank   = (address >> 16) & 0xFF;
-	uint16 offset = address & 0xFFFF;
-	uint8  t      = 0;
+	uint8_t  bank   = (address >> 16) & 0xFF;
+	uint16_t offset = address & 0xFFFF;
+	uint8_t  t      = 0;
 
 	// MMC
 	if ((bank >= 0x01 && bank <= 0x0E) && (offset == 0x5000))
@@ -486,10 +474,10 @@ uint8 S9xGetBSX(uint32 address)
 	return (t);
 }
 
-void S9xSetBSX(uint8 byte, uint32 address)
+void SetBSX(uint8_t byte, uint32_t address)
 {
-	uint8  bank   = (address >> 16) & 0xFF;
-	uint16 offset = address & 0xFFFF;
+	uint8_t  bank   = (address >> 16) & 0xFF;
+	uint16_t offset = address & 0xFFFF;
 
 	// MMC
 	if ((bank >= 0x01 && bank <= 0x0E) && (offset == 0x5000))
@@ -510,7 +498,7 @@ void S9xSetBSX(uint8 byte, uint32 address)
 			if (BSX.MMC[bank] != byte)
 			{
 				BSX.MMC[bank] = byte;
-				BSX.dirty     = TRUE;
+				BSX.dirty     = true;
 			}
 			break;
 
@@ -519,7 +507,7 @@ void S9xSetBSX(uint8 byte, uint32 address)
 			if (BSX.MMC[bank] != byte)
 			{
 				BSX.MMC[bank] = byte;
-				BSX.dirty2    = TRUE;
+				BSX.dirty2    = true;
 			}
 			break;
 
@@ -557,8 +545,8 @@ void S9xSetBSX(uint8 byte, uint32 address)
 			if ((BSX.flash_command & 0xFFFF) == 0x38D0)
 			{
 				// retrieve information about the flash card
-				BSX.flash_enable = TRUE;
-				BSX.read_enable  = TRUE;
+				BSX.flash_enable = true;
+				BSX.read_enable  = true;
 			}
 			break;
 
@@ -575,23 +563,23 @@ void S9xSetBSX(uint8 byte, uint32 address)
 			{
 			case 0xAA55F0:
 				// turn off flash i/o
-				BSX.flash_enable = FALSE;
-				BSX.write_enable = FALSE;
-				BSX.read_enable  = FALSE;
+				BSX.flash_enable = false;
+				BSX.write_enable = false;
+				BSX.read_enable  = false;
 				break;
 
 			case 0xAA55A0:
 				// enable writing to flash
 				BSX.old_write    = 0;
 				BSX.new_write    = 0;
-				BSX.flash_enable = TRUE;
-				BSX.write_enable = TRUE;
+				BSX.flash_enable = true;
+				BSX.write_enable = true;
 				BSX_Map();
 				break;
 
 			case 0xAA5570:
 				// turn on write-protection
-				BSX.write_enable = FALSE;
+				BSX.write_enable = false;
 				BSX_Map();
 				break;
 
@@ -606,19 +594,19 @@ void S9xSetBSX(uint8 byte, uint32 address)
 	}
 }
 
-uint8 S9xGetBSXPPU(uint16 address)
+uint8_t GetBSXPPU(uint16_t address)
 {
-	uint8 t;
+	uint8_t t;
 
 	// known read registers
 	switch (address)
 	{
-		// Test register low? (r/w)
+	// Test register low? (r/w)
 	case 0x2188:
 		t = BSX.PPU[0x2188 - BSXPPUBASE];
 		break;
 
-		// Test register high? (r/w)
+	// Test register high? (r/w)
 	case 0x2189:
 		t = BSX.PPU[0x2189 - BSXPPUBASE];
 		break;
@@ -723,17 +711,17 @@ uint8 S9xGetBSXPPU(uint16 address)
 	return (t);
 }
 
-void S9xSetBSXPPU(uint8 byte, uint16 address)
+void SetBSXPPU(uint8_t byte, uint16_t address)
 {
 	// known write registers
 	switch (address)
 	{
-		// Test register low? (r/w)
+	// Test register low? (r/w)
 	case 0x2188:
 		BSX.PPU[0x2188 - BSXPPUBASE] = byte;
 		break;
 
-		// Test register high? (r/w)
+	// Test register high? (r/w)
 	case 0x2189:
 		BSX.PPU[0x2189 - BSXPPUBASE] = byte;
 		break;
@@ -803,15 +791,15 @@ void S9xSetBSXPPU(uint8 byte, uint16 address)
 	}
 }
 
-uint8* S9xGetBasePointerBSX(uint32 address)
+uint8_t* GetBasePointerBSX(uint32_t address)
 {
 	return (MapROM);
 }
 
-static bool8 BSX_LoadBIOS(void)
+static bool8 BSX_LoadBIOS()
 {
 	FILE* fp;
-	bool8 r = FALSE;
+	bool8 r = false;
 
 	fp = fopen(Memory.BSXBIOSROMFileName, "rb");
 
@@ -819,38 +807,38 @@ static bool8 BSX_LoadBIOS(void)
 	{
 		size_t size;
 
-		size = fread((void*) BIOSROM, 1, BIOS_SIZE + 0x200, fp);
+		size = fread((void*) Memory.BIOSROM, 1, BIOS_SIZE + 0x200, fp);
 		fclose(fp);
 		if (size == BIOS_SIZE)
-			r = TRUE;
+			r = true;
 		else if (size == BIOS_SIZE + 0x200)
 		{
-			memmove(&BIOSROM[0], &BIOSROM[0x200], BIOS_SIZE);
-			memset(&BIOSROM[BIOS_SIZE], 0, 0x200);
-			r = TRUE;
+			memmove(&Memory.BIOSROM[0], &Memory.BIOSROM[0x200], BIOS_SIZE);
+			memset(&Memory.BIOSROM[BIOS_SIZE], 0, 0x200);
+			r = true;
 		}
 	}
 
 	return (r);
 }
 
-void S9xInitBSX(void)
+void InitBSX()
 {
 	if (!memcmp(&Memory.ROM[0x7FC0], "Satellaview BS-X     ", 21))
 	{
 		// BS-X itself
 
 		Settings.Chip = BSFW;
-		Memory.LoROM  = TRUE;
-		Memory.HiROM  = FALSE;
+		Memory.LoROM  = true;
+		Memory.HiROM  = false;
 
-		memmove(BIOSROM, Memory.ROM, BIOS_SIZE);
-		Memory.calc_ofs = BIOSROM - Memory.ROM;
+		memmove(Memory.BIOSROM, Memory.ROM, BIOS_SIZE);
+		Memory.calc_ofs = Memory.BIOSROM - Memory.ROM;
 
-		FlashMode = FALSE;
+		FlashMode = false;
 		FlashSize = FLASH_SIZE;
 
-		BSX.bootup = TRUE;
+		BSX.bootup = true;
 	}
 	else
 	{
@@ -862,14 +850,14 @@ void S9xInitBSX(void)
 		/* BS Zooっと麻雀 ロム認識*/
 		if ((strncmp((char*) &Memory.ROM[0xffc0], "Ｚｏｏっと麻雀！", 16) == 0) || (strncmp((char*) &Memory.ROM[0xffc0], "Zooっと麻雀!IVT", 15) == 0))
 		{
-			r1 = FALSE;
-			r2 = TRUE;
+			r1 = false;
+			r2 = true;
 		}
 		/* 再BS探偵倶楽部 ロム認識*/
 		else if (strncmp((char*) &Memory.ROM[0xffc0], "再BS探偵倶楽部", 14) == 0)
 		{
-			r1 = FALSE;
-			r2 = TRUE;
+			r1 = false;
+			r2 = true;
 		}
 
 		if (r1 | r2)
@@ -877,13 +865,13 @@ void S9xInitBSX(void)
 			// BS games
 			Settings.Chip = BS;
 
-			Memory.LoROM = r1 ? TRUE : FALSE;
-			Memory.HiROM = r2 ? TRUE : FALSE;
+			Memory.LoROM = r1 ? true : false;
+			Memory.HiROM = r2 ? true : false;
 
-			uint8* header = r1 ? Memory.ROM + 0x7FC0 : Memory.ROM + 0xFFC0;
+			uint8_t* header = r1 ? Memory.ROM + 0x7FC0 : Memory.ROM + 0xFFC0;
 
-			FlashMode = (header[0x18] & 0xEF) == 0x20 ? FALSE : TRUE;
-			FlashSize = (header[0x19] & 0x20) ? PSRAM_SIZE : FLASH_SIZE;
+			FlashMode = (header[0x18] & 0xEF) == 0x20 ? false : true;
+			FlashSize = (header[0x19] & 0x20) ? BSRAM_SIZE : FLASH_SIZE;
 
 			// fix memory pack position bits
 			int mps = 0;
@@ -896,7 +884,7 @@ void S9xInitBSX(void)
 			Memory.BSXMemoryPack = Memory.CalculatedSize;
 
 			if (!BSX_LoadBIOS())
-				memset(BIOSROM, 0, BIOS_SIZE);
+				memset(Memory.BIOSROM, 0, BIOS_SIZE);
 		}
 	}
 
@@ -920,33 +908,33 @@ void S9xInitBSX(void)
 	}
 }
 
-void S9xResetBSX(bool8 full)
+void ResetBSX(bool8 full)
 {
 	if (Settings.Chip == BSFW)
 		memset(Memory.ROM, 0, FLASH_SIZE);
 
 	if (Memory.BSXMemoryPack == 0)
 	{
-		FlashMode = FALSE;
+		FlashMode = false;
 		FlashSize = FLASH_SIZE;
 
-		BSX.bootup = TRUE;
+		BSX.bootup = true;
 	}
 	else
 	{
-		uint8* header = Memory.LoROM ? Memory.ROM + 0x7FC0 : Memory.ROM + 0xFFC0;
+		uint8_t* header = Memory.LoROM ? Memory.ROM + 0x7FC0 : Memory.ROM + 0xFFC0;
 
-		FlashMode = (header[0x18] & 0xEF) == 0x20 ? FALSE : TRUE;
-		FlashSize = (header[0x19] & 0x20) ? PSRAM_SIZE : FLASH_SIZE;
+		FlashMode = (header[0x18] & 0xEF) == 0x20 ? false : true;
+		FlashSize = (header[0x19] & 0x20) ? BSRAM_SIZE : FLASH_SIZE;
 
 		BSX.bootup = (full && Memory.BSXInitialized == BSX_YES_INITIALIZED);
 
-		if (memcmp(&BIOSROM[0x7FC0], "Satellaview BS-X     ", 21))
-			BSX.bootup = FALSE;
+		if (memcmp(&Memory.BIOSROM[0x7FC0], "Satellaview BS-X     ", 21))
+			BSX.bootup = false;
 
 		if (BSX.bootup)
 		{
-			FlashMode = FALSE;
+			FlashMode = false;
 			FlashSize = FLASH_SIZE;
 		}
 	}
@@ -958,11 +946,11 @@ void S9xResetBSX(bool8 full)
 	memset(BSX.MMC, 0, sizeof(BSX.MMC));
 	memset(BSX.prevMMC, 0, sizeof(BSX.prevMMC));
 
-	BSX.dirty         = FALSE;
-	BSX.dirty2        = FALSE;
-	BSX.flash_enable  = FALSE;
-	BSX.write_enable  = FALSE;
-	BSX.read_enable   = FALSE;
+	BSX.dirty         = false;
+	BSX.dirty2        = false;
+	BSX.flash_enable  = false;
+	BSX.write_enable  = false;
+	BSX.read_enable   = false;
 	BSX.flash_command = 0;
 	BSX.old_write     = 0;
 	BSX.new_write     = 0;
@@ -978,9 +966,9 @@ void S9xResetBSX(bool8 full)
 		BSX.MMC[0x02] = FlashMode ? 0x80 : 0;
 
 		// per bios: run from psram or flash card
-		if (FlashSize == PSRAM_SIZE)
+		if (FlashSize == BSRAM_SIZE)
 		{
-			memcpy(PSRAM, FlashROM, PSRAM_SIZE);
+			memcpy(Memory.BSRAM, FlashROM, BSRAM_SIZE);
 
 			BSX.MMC[0x01] = 0x80;
 			BSX.MMC[0x03] = 0x80;
@@ -1001,15 +989,15 @@ void S9xResetBSX(bool8 full)
 	BSX_Map();
 
 	// memmap was changed
-	Registers.PCw = S9xGetWord(0xFFFC);
-	S9xSetPCBase(Registers.PCw);
+	Registers.PCw = GetWord(0xFFFC, WRAP_NONE);
+	SetPCBase(Registers.PCw);
 
 	Memory.BSXInitialized = BSX_YES_INITIALIZED;
 }
 
-void S9xBSXPostLoadState(void)
+void BSXPostLoadState()
 {
-	uint8 temp[16], temp1[16];
+	uint8_t temp[16], temp1[16];
 	bool8 pd1, pd2;
 
 	pd1 = BSX.dirty;
@@ -1021,8 +1009,8 @@ void S9xBSXPostLoadState(void)
 	memcpy(BSX.MMC, BSX.prevMMC, sizeof(BSX.MMC));
 
 	// force remap all
-	BSX.dirty  = TRUE;
-	BSX.dirty2 = TRUE;
+	BSX.dirty  = true;
+	BSX.dirty2 = true;
 
 	BSX_Map();
 
@@ -1038,7 +1026,7 @@ void S9xBSXPostLoadState(void)
 	BSX_RTC.hours   = BSX.test2192[12];
 }
 
-static bool valid_normal_bank(unsigned char bankbyte)
+static bool8 valid_normal_bank(unsigned char bankbyte)
 {
 	switch (bankbyte)
 	{
@@ -1046,11 +1034,11 @@ static bool valid_normal_bank(unsigned char bankbyte)
 	case 33:
 	case 48:
 	case 49:
-		return (true);
+		return true;
 		break;
 	}
 
-	return (false);
+	return false;
 }
 
 static int is_bsx(unsigned char* p)
@@ -1069,7 +1057,7 @@ static int is_bsx(unsigned char* p)
 	return (0);
 }
 
-void S9xSyncBSXRTC(time_t st)
+void SyncBSXRTC(time_t st)
 {
 	struct tm* tmr = localtime(&st);
 

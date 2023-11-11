@@ -4,10 +4,10 @@
 
 static int line; // line counter
 
-uint8 S9xGetST018(uint32 Address)
+uint8_t GetST018(uint32_t Address)
 {
-	uint8  t       = 0;
-	uint16 address = (uint16) Address & 0xFFFF;
+	uint8_t  t       = 0;
+	uint16_t address = (uint16_t) Address & 0xFFFF;
 
 	line++;
 
@@ -17,7 +17,7 @@ uint8 S9xGetST018(uint32 Address)
 	{
 		if (ST018.out_count)
 		{
-			t = (uint8) ST018.output[ST018.out_index];
+			t = (uint8_t) ST018.output[ST018.out_index];
 			ST018.out_index++;
 			if (ST018.out_count == ST018.out_index)
 				ST018.out_count = 0;
@@ -32,10 +32,10 @@ uint8 S9xGetST018(uint32 Address)
 	return (t);
 }
 
-void S9xSetST018(uint8 Byte, uint32 Address)
+void SetST018(uint8_t Byte, uint32_t Address)
 {
-	static bool reset   = false;
-	uint16      address = (uint16) Address & 0xFFFF;
+	static bool8 reset   = false;
+	uint16_t      address = (uint16_t) Address & 0xFFFF;
 
 	line++;
 
@@ -68,15 +68,15 @@ void S9xSetST018(uint8 Byte, uint32 Address)
 
 			switch (ST018.command & 0xFFFFFF)
 			{
-				case 0x0100:
-					ST018.in_count = 0;
-					break;
-				case 0xFF00:
-					ST018.in_count = 0;
-					break;
-				default:
-					ST018.waiting4command = true;
-					break;
+			case 0x0100:
+				ST018.in_count = 0;
+				break;
+			case 0xFF00:
+				ST018.in_count = 0;
+				break;
+			default:
+				ST018.waiting4command = true;
+				break;
 			}
 		}
 		else if (ST018.waiting4command)

@@ -62,12 +62,11 @@ static const char dirNames[13][32] = { "",           // DEFAULT_DIR
 	                                   "screenshot", // SCREENSHOT_DIR
 	                                   "spc",        // SPC_DIR
 	                                   "cheat",      // CHEAT_DIR
-	                                   "patch",      // IPS_DIR
 	                                   "bios",       // BIOS_DIR
 	                                   "log",        // LOG_DIR
 	                                   "" };
 
-uint32 joypads[8] = { 0 };
+uint32_t joypads[8] = { 0 };
 
 int NumControllers = 8;
 
@@ -82,7 +81,7 @@ void InitJoysticks();
 void ReadJoysticks();
 
 void  InitTimer();
-void* S9xProcessSound(void*);
+void* ProcessSound(void*);
 
 void OutOfMemory()
 {
@@ -90,72 +89,72 @@ void OutOfMemory()
 	    stderr,
 	    "Snes9X: Memory allocation failure -"
 	    " not enough RAM/virtual memory available.\n"
-	    "S9xExiting...\n");
-	Memory.Deinit();
-	S9xDeinitAPU();
+	    "Exiting...\n");
+	DeinitMemory();
+	DeinitAPU();
 
 	exit(1);
 }
 
-void S9xParseArg(char** argv, int& i, int argc)
+int ParseArg(char** argv, int i, int argc)
 {
 	if (strcmp(argv[i], "-j") == 0 || strcasecmp(argv[i], "-nojoy") == 0)
-		Settings.JoystickEnabled = FALSE;
+		Settings.JoystickEnabled = false;
 	else if (strcasecmp(argv[i], "-joydev1") == 0)
 	{
 		if (i + 1 < argc)
 			js_device[0] = argv[++i];
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joydev2") == 0)
 	{
 		if (i + 1 < argc)
 			js_device[1] = argv[++i];
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joydev3") == 0)
 	{
 		if (i + 1 < argc)
 			js_device[2] = argv[++i];
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joydev4") == 0)
 	{
 		if (i + 1 < argc)
 			js_device[3] = argv[++i];
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joydev5") == 0)
 	{
 		if (i + 1 < argc)
 			js_device[4] = argv[++i];
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joydev6") == 0)
 	{
 		if (i + 1 < argc)
 			js_device[5] = argv[++i];
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joydev7") == 0)
 	{
 		if (i + 1 < argc)
 			js_device[6] = argv[++i];
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joydev8") == 0)
 	{
 		if (i + 1 < argc)
 			js_device[7] = argv[++i];
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joymap1") == 0)
 	{
@@ -184,7 +183,7 @@ void S9xParseArg(char** argv, int& i, int argc)
 				js_map_button[0][t] = SNES_SELECT_MASK;
 		}
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joymap2") == 0)
 	{
@@ -213,7 +212,7 @@ void S9xParseArg(char** argv, int& i, int argc)
 				js_map_button[1][t] = SNES_SELECT_MASK;
 		}
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joymap3") == 0)
 	{
@@ -242,7 +241,7 @@ void S9xParseArg(char** argv, int& i, int argc)
 				js_map_button[2][t] = SNES_SELECT_MASK;
 		}
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joymap4") == 0)
 	{
@@ -271,7 +270,7 @@ void S9xParseArg(char** argv, int& i, int argc)
 				js_map_button[3][t] = SNES_SELECT_MASK;
 		}
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joymap5") == 0)
 	{
@@ -300,7 +299,7 @@ void S9xParseArg(char** argv, int& i, int argc)
 				js_map_button[4][t] = SNES_SELECT_MASK;
 		}
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joymap6") == 0)
 	{
@@ -329,7 +328,7 @@ void S9xParseArg(char** argv, int& i, int argc)
 				js_map_button[5][t] = SNES_SELECT_MASK;
 		}
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joymap7") == 0)
 	{
@@ -358,7 +357,7 @@ void S9xParseArg(char** argv, int& i, int argc)
 				js_map_button[6][t] = SNES_SELECT_MASK;
 		}
 		else
-			S9xUsage();
+			Usage();
 	}
 	else if (strcasecmp(argv[i], "-joymap8") == 0)
 	{
@@ -387,7 +386,7 @@ void S9xParseArg(char** argv, int& i, int argc)
 				js_map_button[7][t] = SNES_SELECT_MASK;
 		}
 		else
-			S9xUsage();
+			Usage();
 	}
 	else
 	    if (strcasecmp(argv[i], "-b") == 0 || strcasecmp(argv[i], "-bs") == 0 || strcasecmp(argv[i], "-buffersize") == 0)
@@ -395,10 +394,12 @@ void S9xParseArg(char** argv, int& i, int argc)
 		if (i + 1 < argc)
 			Settings.SoundBufferSize = atoi(argv[++i]);
 		else
-			S9xUsage();
+			Usage();
 	}
 	else
-		S9xParseDisplayArg(argv, i, argc);
+		i = ParseDisplayArg(argv, i, argc);
+
+	return i;
 }
 
 #include "cheats.h"
@@ -426,53 +427,53 @@ int main(int argc, char** argv)
 	setlocale(LC_ALL, "");
 
 	if (argc < 2)
-		S9xUsage();
+		Usage();
 
 	snprintf(default_dir, PATH_MAX + 1, "%s%s%s", getenv("HOME"), SLASH_STR, ".uosnes");
 
+	LoadDefaultOptions();
 	LoadDefaultSettings();
-	S9xLoadDefaultSettings();
 
-	Settings.JoystickEnabled     = TRUE;
+	Settings.JoystickEnabled     = true;
 	Settings.SoundPlaybackRate   = 4; // 32000Hz
 	Settings.SoundBufferSize     = 0;
-	Settings.APUEnabled          = TRUE;
+	Settings.APUEnabled          = true;
 	Settings.FrameTimePAL        = 19997;
 	Settings.FrameTimeNTSC       = 16639;
 	Settings.FrameTime           = Settings.FrameTimeNTSC;
-	Settings.DisableMasterVolume = FALSE;
-	Settings.ApplyCheats         = FALSE;
+	Settings.DisableMasterVolume = false;
+	Settings.ApplyCheats         = false;
 
 	GUI.FilterMethod = 0;
 
-	rom_filename = S9xParseArgs(argv, argc);
+	rom_filename = ParseArgs(argv, argc);
 
-	S9xUnmapAllControls();
-	S9xSetupDefaultKeymap();
+	UnmapAllControls();
+	SetupDefaultKeymap();
 	ChangeInputDevice();
 
-	if (!Memory.Init() || !S9xInitAPU())
+	if (!InitMemory() || !InitAPU())
 		OutOfMemory();
 
-	S9xSetRenderPixelFormat(RGB565);
+	SetRenderPixelFormat(RGB565);
 
-	S9xInitDisplay(argc, argv);
-	if (!S9xGraphicsInit())
+	InitDisplay(argc, argv);
+	if (!GraphicsInit())
 		OutOfMemory();
 
-	S9xInitSound(Settings.SoundPlaybackRate, TRUE, Settings.SoundBufferSize);
+	InitSound(Settings.SoundPlaybackRate, true, Settings.SoundBufferSize);
 
 	if (!Settings.APUEnabled)
-		S9xSetSoundMute(TRUE);
+		SetSoundMute(true);
 
-	S9xInitInputDevices();
+	InitInputDevices();
 
-	uint32 saved_flags = CPU.Flags;
-	bool8  loaded      = FALSE;
+	uint32_t saved_flags = CPU.Flags;
+	bool8  loaded      = false;
 
 	if (rom_filename)
 	{
-		loaded = Memory.LoadROM(rom_filename);
+		loaded = LoadROM(rom_filename);
 
 		if (!loaded && rom_filename[0])
 		{
@@ -480,14 +481,14 @@ int main(int argc, char** argv)
 			char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
 
 			_splitpath(rom_filename, drive, dir, fname, ext);
-			snprintf(s, PATH_MAX + 1, "%s%s%s", S9xGetDirectory(ROM_DIR), SLASH_STR, fname);
+			snprintf(s, PATH_MAX + 1, "%s%s%s", GetDirectory(ROM_DIR), SLASH_STR, fname);
 			if (ext[0] && (strlen(s) <= PATH_MAX - 1 - strlen(ext)))
 			{
 				strcat(s, ".");
 				strcat(s, ext);
 			}
 
-			loaded = Memory.LoadROM(s);
+			loaded = LoadROM(s);
 		}
 	}
 
@@ -497,14 +498,14 @@ int main(int argc, char** argv)
 		exit(1);
 	}
 
-	Memory.LoadSRAM(S9xGetFilename(".srm", SRAM_DIR));
-	S9xLoadCheatFile(S9xGetFilename(".cht", CHEAT_DIR));
+	LoadSRAM(GetFilename(".srm", SRAM_DIR));
+	LoadCheatFile(GetFilename(".cht", CHEAT_DIR));
 
 	CPU.Flags              = saved_flags;
 
-	S9xTextMode();
+	TextMode();
 
-	S9xGraphicsMode();
+	GraphicsMode();
 
 	size_t inbytesleft, outbytesleft;
 	char * inbuf_p, *outbuf_p;
@@ -524,61 +525,61 @@ int main(int argc, char** argv)
 	else
 		romname[0] = 0;
 
-	uint32 JoypadSkip = 0;
+	uint32_t JoypadSkip = 0;
 
 	InitTimer();
 	if (!Settings.APUEnabled)
-		S9xSetSoundMute(FALSE);
+		SetSoundMute(false);
 
 	while (1)
 	{
 		if (Settings.Paused)
 		{
-			S9xSetSoundMute(TRUE);
+			SetSoundMute(true);
 		}
 
 		if (Settings.Paused)
 		{
-			S9xProcessEvents(FALSE);
+			ProcessEvents(false);
 			usleep(100000);
 		}
 
 		if (Settings.JoystickEnabled && (JoypadSkip++ & 1) == 0)
 			ReadJoysticks();
-		S9xProcessEvents(FALSE);
+		ProcessEvents(false);
 		ProcessInput();
 
 		if (!Settings.Paused)
 		{
-			S9xSetSoundMute(FALSE);
+			SetSoundMute(false);
 		}
 
 		if (!Settings.Paused)
 		{
-			S9xMainLoop();
+			MainLoop();
 		}
 	}
 	return (0);
 }
 
-void S9xAutoSaveSRAM()
+void AutoSaveSRAM()
 {
-	Memory.SaveSRAM(S9xGetFilename(".srm", SRAM_DIR));
+	SaveSRAM(GetFilename(".srm", SRAM_DIR));
 }
 
-void S9xExit()
+void Exit()
 {
-	S9xSetSoundMute(TRUE);
-	S9xGraphicsDeinit();
-	S9xDeinitDisplay();
-	Memory.SaveSRAM(S9xGetFilename(".srm", SRAM_DIR));
-	S9xSaveCheatFile(S9xGetFilename(".cht", CHEAT_DIR));
-	Memory.Deinit();
-	S9xDeinitAPU();
+	SetSoundMute(true);
+	GraphicsDeinit();
+	DeinitDisplay();
+	SaveSRAM(GetFilename(".srm", SRAM_DIR));
+	SaveCheatFile(GetFilename(".cht", CHEAT_DIR));
+	DeinitMemory();
+	DeinitAPU();
 	exit(0);
 }
 
-void S9xInitInputDevices()
+void InitInputDevices()
 {
 	InitJoysticks();
 }
@@ -711,7 +712,7 @@ void ReadJoysticks()
 	#endif
 }
 
-const char* S9xGetDirectory(enum s9x_getdirtype dirtype)
+const char* GetDirectory(enum s9x_getdirtype dirtype)
 {
 	static char s[PATH_MAX + 1];
 
@@ -755,18 +756,18 @@ const char* S9xGetDirectory(enum s9x_getdirtype dirtype)
 	return (s);
 }
 
-const char* S9xGetFilename(const char* ex, enum s9x_getdirtype dirtype)
+const char* GetFilename(const char* ex, enum s9x_getdirtype dirtype)
 {
 	static char s[PATH_MAX + 1];
 	char        drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
 
 	_splitpath(Memory.ROMFilename, drive, dir, fname, ext);
-	snprintf(s, PATH_MAX + 1, "%s%s%s%s", S9xGetDirectory(dirtype), SLASH_STR, fname, ex);
+	snprintf(s, PATH_MAX + 1, "%s%s%s%s", GetDirectory(dirtype), SLASH_STR, fname, ex);
 
 	return (s);
 }
 
-const char* S9xGetFilenameInc(const char* ex, enum s9x_getdirtype dirtype)
+const char* GetFilenameInc(const char* ex, enum s9x_getdirtype dirtype)
 {
 	static char s[PATH_MAX + 1];
 	char        drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
@@ -776,7 +777,7 @@ const char* S9xGetFilenameInc(const char* ex, enum s9x_getdirtype dirtype)
 	struct stat  buf;
 
 	_splitpath(Memory.ROMFilename, drive, dir, fname, ext);
-	d = S9xGetDirectory(dirtype);
+	d = GetDirectory(dirtype);
 
 	do
 		snprintf(s, PATH_MAX + 1, "%s%s%s.%03d%s", d, SLASH_STR, fname, i++, ex);
@@ -785,7 +786,7 @@ const char* S9xGetFilenameInc(const char* ex, enum s9x_getdirtype dirtype)
 	return (s);
 }
 
-const char* S9xBasename(const char* f)
+const char* Basename(const char* f)
 {
 	const char* p;
 
@@ -795,7 +796,7 @@ const char* S9xBasename(const char* f)
 	return (f);
 }
 
-const char* S9xChooseFilename(bool8 read_only)
+const char* ChooseFilename(bool8 read_only)
 {
 	char s[PATH_MAX + 1];
 	char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
@@ -807,33 +808,14 @@ const char* S9xChooseFilename(bool8 read_only)
 	snprintf(s, PATH_MAX + 1, "%s.frz", fname);
 	sprintf(title, "%s snapshot filename", read_only ? "Select load" : "Choose save");
 
-	S9xSetSoundMute(TRUE);
-	filename = S9xSelectFilename(s, S9xGetDirectory(SNAPSHOT_DIR), "frz", title);
-	S9xSetSoundMute(FALSE);
+	SetSoundMute(true);
+	filename = SelectFilename(s, GetDirectory(SNAPSHOT_DIR), "frz", title);
+	SetSoundMute(false);
 
 	return (filename);
 }
 
-const char* S9xChooseMovieFilename(bool8 read_only)
-{
-	char s[PATH_MAX + 1];
-	char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-
-	const char* filename;
-	char        title[64];
-
-	_splitpath(Memory.ROMFilename, drive, dir, fname, ext);
-	snprintf(s, PATH_MAX + 1, "%s.smv", fname);
-	sprintf(title, "Choose movie %s filename", read_only ? "playback" : "record");
-
-	S9xSetSoundMute(TRUE);
-	filename = S9xSelectFilename(s, S9xGetDirectory(HOME_DIR), "smv", title);
-	S9xSetSoundMute(FALSE);
-
-	return (filename);
-}
-
-bool8 S9xOpenSnapshotFile(const char* filename, bool8 read_only, STREAM* file)
+bool8 OpenSnapshotFile(const char* filename, bool8 read_only, STREAM* file)
 {
 	char s[PATH_MAX + 1];
 	char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
@@ -846,36 +828,31 @@ bool8 S9xOpenSnapshotFile(const char* filename, bool8 read_only, STREAM* file)
 		s[PATH_MAX] = 0;
 	}
 	else
-		snprintf(s, PATH_MAX + 1, "%s%s%s", S9xGetDirectory(SNAPSHOT_DIR), SLASH_STR, fname);
+		snprintf(s, PATH_MAX + 1, "%s%s%s", GetDirectory(SNAPSHOT_DIR), SLASH_STR, fname);
 
 	if (!*ext && strlen(s) <= PATH_MAX - 4)
 		strcat(s, ".frz");
 
 	if ((*file = OPEN_STREAM(s, read_only ? "rb" : "wb")))
-		return (TRUE);
+		return (true);
 
-	return (FALSE);
+	return (false);
 }
 
-void S9xCloseSnapshotFile(STREAM file)
+void CloseSnapshotFile(STREAM file)
 {
 	CLOSE_STREAM(file);
 }
 
-const char* S9xGetFilenameIncNumExt() // uosnes
+bool8 InitUpdate()
 {
-	return NULL;
+	return (true);
 }
 
-bool8 S9xInitUpdate()
+bool8 DeinitUpdate(int Width, int Height)
 {
-	return (TRUE);
-}
-
-bool8 S9xDeinitUpdate(int Width, int Height)
-{
-	S9xPutImage(Width, Height);
-	return (TRUE);
+	PutImage(Width, Height);
+	return (true);
 }
 
 static unsigned long now()
@@ -960,19 +937,19 @@ void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext
 	}
 }
 
-void S9xToggleSoundChannel(int c)
+void ToggleSoundChannel(int c)
 {
 	if (c == 8)
 		so.sound_switch = 255;
 	else
 		so.sound_switch ^= 1 << c;
-	S9xSetSoundControl(so.sound_switch);
+	SetSoundControl(so.sound_switch);
 }
 
 static void SoundTrigger()
 {
 	if (Settings.APUEnabled && !so.mute_sound)
-		S9xProcessSound(NULL);
+		ProcessSound(NULL);
 }
 
 void StopTimer()
@@ -1006,17 +983,17 @@ void InitTimer()
 		perror("setitimer");
 }
 
-void S9xSyncSpeed()
+void SyncSpeed()
 {
 	if (IPPU.RenderThisFrame && !(GFX.DoInterlace && GFX.InterlaceFrame == 0))
-		S9xDeinitUpdate(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
+		DeinitUpdate(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
 
 	/* Check events */
 
 	static struct timeval next1 = { 0, 0 };
 	struct timeval        now;
 
-	S9xProcessEvents(FALSE);
+	ProcessEvents(false);
 
 	while (gettimeofday(&now, NULL) < 0)
 		;
@@ -1069,7 +1046,7 @@ void S9xSyncSpeed()
 		// fprintf(stderr, "<%u>", timeleft);
 		usleep(timeleft);
 
-		S9xProcessEvents(FALSE);
+		ProcessEvents(false);
 
 		while (gettimeofday(&now, NULL) < 0)
 			;
@@ -1105,7 +1082,7 @@ static int Rates[7] = { 0, 8000, 11025, 22050, 32000, 44100, 48000 };
 
 static int BufferSizes[7] = { 0, 256, 256, 512, 512, 1024, 1024 };
 
-bool8 S9xOpenSoundDevice(int mode, bool8 stereo, int buffer_size)
+bool8 OpenSoundDevice(int mode, bool8 stereo, int buffer_size)
 {
   /* Linux version (OSS) */
   int J, K;
@@ -1113,7 +1090,7 @@ bool8 S9xOpenSoundDevice(int mode, bool8 stereo, int buffer_size)
   if ((so.sound_fd = open ("/dev/dsp", O_WRONLY)) < 0)
     {
       perror ("/dev/dsp");
-      return (FALSE);
+		return (false);
     }
 
   //Test and check back to http://snes9x.com/forum/topic.asp?TOPIC_ID=8512
@@ -1122,23 +1099,23 @@ bool8 S9xOpenSoundDevice(int mode, bool8 stereo, int buffer_size)
   if (ioctl (so.sound_fd, SNDCTL_DSP_SETFMT, &J) < 0)
     {
       perror ("ioctl SNDCTL_DSP_SETFMT");
-      return (FALSE);
+		return (false);
     }
 
 	if (ioctl(so.sound_fd, SNDCTL_DSP_STEREO, &stereo) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_STEREO");
-		return (FALSE);
+		return (false);
 	}
 
 	so.playback_rate = Rates[mode & 0x07];
 	if (ioctl(so.sound_fd, SNDCTL_DSP_SPEED, &so.playback_rate) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_SPEED");
-		return (FALSE);
+		return (false);
 	}
 
-	S9xSetPlaybackRate(so.playback_rate);
+	SetPlaybackRate(so.playback_rate);
 	// SetBufferSize (BufferSizes[mode & 7] / (Rates[mode & 0x07] / 1000));
 
 	if (buffer_size == 0)
@@ -1154,29 +1131,29 @@ bool8 S9xOpenSoundDevice(int mode, bool8 stereo, int buffer_size)
 	if (ioctl(so.sound_fd, SNDCTL_DSP_SETFRAGMENT, &J) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_SETFRAGMENT");
-		return (FALSE);
+		return (false);
 	}
 	ioctl(so.sound_fd, SNDCTL_DSP_GETBLKSIZE, &so.buffer_size);
 
-	return (TRUE);
+	return (true);
 }
 
-static uint8 Buf[MAX_BUFFER_SIZE];
+static uint8_t Buf[MAX_BUFFER_SIZE];
 
-static volatile bool8 block_signal         = FALSE;
-static volatile bool8 block_generate_sound = FALSE;
-static volatile bool8 pending_signal       = FALSE;
+static volatile bool8 block_signal         = false;
+static volatile bool8 block_generate_sound = false;
+static volatile bool8 pending_signal       = false;
 
-void WriteSamples(int32 l, int32 r)
+void WriteSamples(int32_t l, int32_t r)
 {
 	WriteSamples0(l, r);
 }
 
-void S9xGenerateSound()
+void GenerateSound()
 {
 }
 
-void* S9xProcessSound(void*)
+void* ProcessSound(void*)
 {
 	/* If threads in use, this is to loop indefinitely */
 	/* If not, this will be called by timer */
@@ -1197,7 +1174,7 @@ void* S9xProcessSound(void*)
 	sample_count >>= 1;
 
 	unsigned byte_offset = so.play_position;
-	S9xMixSamplesO(Buf, sample_count, byte_offset & SOUND_BUFFER_SIZE_MASK);
+	MixSamplesO(Buf, sample_count, byte_offset & SOUND_BUFFER_SIZE_MASK);
 
 	unsigned bytes_to_write = sample_count;
 	bytes_to_write <<= 1;
@@ -1232,9 +1209,9 @@ void* S9xProcessSound(void*)
 	return (NULL);
 }
 
-static uint32 JoyReadCount;
+static uint32_t JoyReadCount;
 
-uint32 S9xReadJoypad(int which)
+uint32_t ReadJoypad(int which)
 {
 	if (which > 7)
 		return 0;
@@ -1247,9 +1224,9 @@ uint32 S9xReadJoypad(int which)
 	return ((Settings.JoystickConnected[which] ? 0x80000000 : 0) | joypads[which]);
 }
 
-uint32 S9xReadPseudoPointer()
+uint32_t ReadPseudoPointer()
 {
-	uint32 j = 0;
+	uint32_t j = 0;
 	// j |= FunctionCodeStates[MF_LG2_UP] ? 0x800 : 0;
 	// j |= FunctionCodeStates[MF_LG2_DOWN] ? 0x400 : 0;
 	// j |= FunctionCodeStates[MF_LG2_LEFT] ? 0x200 : 0;

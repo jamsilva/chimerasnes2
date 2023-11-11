@@ -68,10 +68,10 @@ typedef struct
 	int    noise_gen;
 	bool8  mute_sound;
 	bool8  encoded;
-	int32  samples_mixed_so_far;
-	int32  play_position;
-	uint64 err_counter;
-	uint32 err_rate;
+	int32_t  samples_mixed_so_far;
+	int32_t  play_position;
+	uint64_t err_counter;
+	uint32_t err_rate;
 } SoundStatus;
 
 extern SoundStatus so;
@@ -82,9 +82,9 @@ typedef struct
 	int               type;
 	short             volume_left;
 	short             volume_right;
-	uint32            hertz;
-	uint32            frequency;
-	uint32            count;
+	uint32_t            hertz;
+	uint32_t            frequency;
+	uint32_t            count;
 	bool8             loop;
 	unsigned char     Filter;
 	int               envx;
@@ -100,21 +100,21 @@ typedef struct
 	unsigned long     release_rate;
 	unsigned long     sustain_level;
 	signed short      sample;
-	int16             decoded[16];
+	int16_t             decoded[16];
 	signed short      previous16[2];
 	signed short*     block;
-	uint16            sample_number;
+	uint16_t            sample_number;
 	bool8             last_block;
 	bool8             needs_decode;
-	uint32            block_pointer;
-	uint32            sample_pointer;
-	int32*            echo_buf_ptr;
+	uint32_t            block_pointer;
+	uint32_t            sample_pointer;
+	int32_t*            echo_buf_ptr;
 	int               mode;
-	int32             envxx;
+	int32_t             envxx;
 	signed short      next_sample;
-	int32             interpolate;
-	int32             previous[2];
-	int32  chkMode;
+	int32_t             interpolate;
+	int32_t             previous[2];
+	int32_t  chkMode;
 } Channel;
 
 typedef struct
@@ -139,15 +139,15 @@ typedef struct
 
 extern SSoundData SoundData;
 
-void  S9xSetSoundControl(int sound_switch);
-int   S9xGetSoundControl();
-bool8 S9xSetSoundMute(bool8 mute);
-void  S9xSetFilterCoefficient(int tap, int8 value);
-void  S9xResetSound();
-void  S9xMixSamples(uint8* buffer, int sample_count);
-void  S9xMixSamplesO(uint8* buffer, int sample_count, int byte_offset);
-void  S9xGenerateSound();
-bool8 S9xOpenSoundDevice(int, bool8, int);
-void  S9xSetPlaybackRate(uint32 rate);
+void  SetSoundControl(int sound_switch);
+int   GetSoundControl();
+bool8 SetSoundMute(bool8 mute);
+void  SetFilterCoefficient(int tap, int8_t value);
+void  ResetSound();
+void  MixSamples(uint8_t* buffer, int sample_count);
+void  MixSamplesO(uint8_t* buffer, int sample_count, int byte_offset);
+void  GenerateSound();
+bool8 OpenSoundDevice(int, bool8, int);
+void  SetPlaybackRate(uint32_t rate);
 
 #endif

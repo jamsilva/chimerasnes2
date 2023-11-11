@@ -11,7 +11,7 @@ AM_CCASFLAGS =\
 
 libsnes_a_SOURCES =\
  chisnes.cpp\
- c4.cpp\
+ cx4.cpp\
  dsp.cpp\
  dsp1.cpp\
  dsp2.cpp\
@@ -49,9 +49,10 @@ libsnes_a_SOURCES =\
  bsx.cpp\
  cpuexec.cpp\
  cpuops.cpp\
- sa1cpu.cpp
+ sa1cpu.cpp\
+ resampler.cpp
 
 libsnes_a_SOURCES += fxemu.cpp fxinst.cpp
 
-libsnes_a_SOURCES += c4emu.cpp
+libsnes_a_SOURCES += cx4emu.cpp
 

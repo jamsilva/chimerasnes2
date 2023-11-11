@@ -1,19 +1,19 @@
 #ifndef CHISNES_OBC1_H_
 #define CHISNES_OBC1_H_
 
-struct SOBC1
+typedef struct
 {
-	uint16 address;
-	uint16 basePtr;
-	uint16 shift;
-};
+	uint16_t address;
+	uint16_t basePtr;
+	uint16_t shift;
+} SOBC1;
 
-extern struct SOBC1 OBC1;
+extern SOBC1 OBC1;
 
-void   S9xSetOBC1(uint8, uint16);
-uint8  S9xGetOBC1(uint16);
-void   S9xResetOBC1(void);
-uint8* S9xGetBasePointerOBC1(uint16);
-uint8* S9xGetMemPointerOBC1(uint16);
+void   SetOBC1(uint8_t, uint16_t);
+uint8_t  GetOBC1(uint16_t);
+void   ResetOBC1();
+uint8_t* GetBasePointerOBC1(uint16_t);
+uint8_t* GetMemPointerOBC1(uint16_t);
 
 #endif

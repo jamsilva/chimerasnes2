@@ -3,121 +3,135 @@
 
 #include "spc700.h"
 
-struct SIAPU
+typedef struct
 {
-	uint8* RAM;
-	bool8  APUExecuting;
-	uint8  _Carry;
-	uint8  _Zero;
-	uint8  _Overflow;
-	uint32 TimerErrorCounter;
-	uint32 Scanline;
-	int32  MasterClock;
-	int32  OneCycle;
-	int32  TwoCycles;
-};
+	uint8_t* RAM;
+	bool8  Executing;
+	uint8_t  Carry;
+	uint8_t  Zero;
+	uint8_t  Overflow;
+	uint32_t TimerErrorCounter;
+	uint32_t Scanline;
+	int32_t  MasterClock;
+	int32_t  OneCycle;
+	int32_t  TwoCycles;
+} SIAPU;
 
-struct SAPU
+typedef struct
 {
-	int32  Cycles;
-	uint32 Cycles_err;
-	uint32 t_ticks_err;
-	int32  t_ticks[3];
+	int32_t  Cycles;
+	uint32_t Cycles_err;
+	uint32_t t_ticks_err;
+	int32_t  t_ticks[3];
 	bool8  t_stage1_ticks[3];
 	bool8  t_current_line[3];
-	int32  t64kCycles;
-	uint32 t64kCycles_err;
+	int32_t  t64kCycles;
+	uint32_t t64kCycles_err;
 	bool8  ShowROM;
-	uint8  Flags;
-	uint8  KeyedChannels;
-	uint8  OutPorts[4];
-	uint8  DSP[0x80];
-	uint8  ExtraRAM[64];
-	uint16 Timer[3];
-	uint16 TimerTarget[3];
+	uint8_t  Flags;
+	uint8_t  KeyedChannels;
+	uint8_t  OutPorts[4];
+	uint8_t  DSP[0x80];
+	uint8_t  ExtraRAM[64];
+	uint16_t Timer[3];
+	uint16_t TimerTarget[3];
 	bool8  TimerEnabled[3];
 	bool8  TimerValueWritten[3];
 	bool8  scpu_sync;
-};
+} SAPU;
 
-extern struct SAPU  APU;
-extern struct SIAPU IAPU;
-extern uint8        APUROM[64];
+extern SAPU  APU;
+extern SIAPU IAPU;
+extern uint8_t APUROM[64];
 
-static inline void S9xAPUUnpackStatus()
+static inline void APUUnpackStatus()
 {
-	IAPU._Zero     = ((APURegisters.P & Zero) == 0) | (APURegisters.P & Negative);
-	IAPU._Carry    = (APURegisters.P & Carry);
-	IAPU._Overflow = (APURegisters.P & Overflow) >> 6;
+	IAPU.Zero     = (!(APURegisters.P & APU_ZERO)) | (APURegisters.P & APU_NEGATIVE);
+	IAPU.Carry    = (APURegisters.P & APU_CARRY);
+	IAPU.Overflow = (APURegisters.P & APU_OVERFLOW) >> 6;
 }
 
-static inline void S9xAPUPackStatus()
+static inline void APUPackStatus()
 {
-	APURegisters.P &= ~(Zero | Negative | Carry | Overflow);
-	APURegisters.P |= IAPU._Carry | ((IAPU._Zero == 0) << 1) | (IAPU._Zero & 0x80) | (IAPU._Overflow << 6);
+	APURegisters.P &= ~(APU_ZERO | APU_NEGATIVE | APU_CARRY | APU_OVERFLOW);
+	APURegisters.P |= IAPU.Carry | ((!IAPU.Zero) << 1) | (IAPU.Zero & 0x80) | (IAPU.Overflow << 6);
 }
 
-void  S9xResetAPU();
-bool8 S9xInitAPU();
-void  S9xSetAPUCycle(int32 onecycle);
-void  S9xDeinitAPU();
-void  S9xDecacheSamples();
-int   S9xAPUOPrint(char* buffer, uint16 Address);
-void  S9xSetAPUControl(uint8 byte);
-uint8 S9xGetAPUDSP(uint8 reg);
-void  S9xAPUMainLoop();
-void  S9xSetAPUTimerCounter();
-bool8 S9xInitSound(int quality, bool8 stereo, int buffer_size);
-void  S9xOpenCloseSoundTracingFile(bool8);
-void  S9xPrintAPUState();
+void  ResetAPU();
+bool8 InitAPU();
+void  SetAPUCycle(int32_t onecycle);
+void  DeinitAPU();
+void  DecacheSamples();
+int   APUOPrint(char* buffer, uint16_t Address);
+void  SetAPUControl(uint8_t byte);
+uint8_t GetAPUDSP(uint8_t reg);
+void  APUMainLoop();
+void  SetAPUTimerCounter();
+bool8 InitSound(int quality, bool8 stereo, int buffer_size);
+void  OpenCloseSoundTracingFile(bool8);
+void  PrintAPUState();
 
-void smp_add_clocks(int32 clocks);
+void smp_add_clocks(int32_t clocks);
 void t_sync_stage1(int t);
 
-extern int32 S9xAPUCycleLengths[256];
-extern void (*S9xApuOpcodes[256])();
+extern int32_t APUCycleLengths[256];
+extern void (*ApuOpcodes[256])();
 
-#define APU_VOL_LEFT  0x00
-#define APU_VOL_RIGHT 0x01
-#define APU_P_LOW     0x02
-#define APU_P_HIGH    0x03
-#define APU_SRCN      0x04
-#define APU_ADSR1     0x05
-#define APU_ADSR2     0x06
-#define APU_GAIN      0x07
-#define APU_ENVX      0x08
-#define APU_OUTX      0x09
+enum
+{
+	APU_VOL_LEFT  = 0x00,
+	APU_VOL_RIGHT = 0x01,
+	APU_P_LOW     = 0x02,
+	APU_P_HIGH    = 0x03,
+	APU_SRCN      = 0x04,
+	APU_ADSR1     = 0x05,
+	APU_ADSR2     = 0x06,
+	APU_GAIN      = 0x07,
+	APU_ENVX      = 0x08,
+	APU_OUTX      = 0x09
+};
 
-#define APU_MVOL_LEFT  0x0c
-#define APU_MVOL_RIGHT 0x1c
-#define APU_EVOL_LEFT  0x2c
-#define APU_EVOL_RIGHT 0x3c
-#define APU_KON        0x4c
-#define APU_KOFF       0x5c
-#define APU_FLG        0x6c
-#define APU_ENDX       0x7c
+enum
+{
+	APU_MVOL_LEFT  = 0x0c,
+	APU_MVOL_RIGHT = 0x1c,
+	APU_EVOL_LEFT  = 0x2c,
+	APU_EVOL_RIGHT = 0x3c,
+	APU_KON        = 0x4c,
+	APU_KOFF       = 0x5c,
+	APU_FLG        = 0x6c,
+	APU_ENDX       = 0x7c
+};
 
-#define APU_EFB  0x0d
-#define APU_PMON 0x2d
-#define APU_NON  0x3d
-#define APU_EON  0x4d
-#define APU_DIR  0x5d
-#define APU_ESA  0x6d
-#define APU_EDL  0x7d
+enum
+{
+	APU_EFB  = 0x0d,
+	APU_PMON = 0x2d,
+	APU_NON  = 0x3d,
+	APU_EON  = 0x4d,
+	APU_DIR  = 0x5d,
+	APU_ESA  = 0x6d,
+	APU_EDL  = 0x7d,
+};
 
-#define APU_C0 0x0f
-#define APU_C1 0x1f
-#define APU_C2 0x2f
-#define APU_C3 0x3f
-#define APU_C4 0x4f
-#define APU_C5 0x5f
-#define APU_C6 0x6f
-#define APU_C7 0x7f
+enum
+{
+	APU_C0 = 0x0f,
+	APU_C1 = 0x1f,
+	APU_C2 = 0x2f,
+	APU_C3 = 0x3f,
+	APU_C4 = 0x4f,
+	APU_C5 = 0x5f,
+	APU_C6 = 0x6f,
+	APU_C7 = 0x7f
+};
 
-#define APU_SOFT_RESET    0x80
-#define APU_MUTE          0x40
-#define APU_ECHO_DISABLED 0x20
+enum
+{
+	APU_SOFT_RESET    = 0x80,
+	APU_MUTE          = 0x40,
+	APU_ECHO_DISABLED = 0x20
+};
 
 #define FREQUENCY_MASK 0x3fff
-
 #endif

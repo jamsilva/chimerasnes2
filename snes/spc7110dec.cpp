@@ -1,6 +1,6 @@
 #ifdef CHISNES_SPC7110EMU_CPP_
 
-uint8 SPC7110Decomp::read()
+uint8_t SPC7110Decomp::read()
 {
 	if (decomp_buffer_length == 0)
 	{
@@ -21,20 +21,20 @@ uint8 SPC7110Decomp::read()
 		}
 	}
 
-	uint8 data = decomp_buffer[decomp_buffer_rdoffset++];
+	uint8_t data = decomp_buffer[decomp_buffer_rdoffset++];
 	decomp_buffer_rdoffset &= decomp_buffer_size - 1;
 	decomp_buffer_length--;
 	return data;
 }
 
-void SPC7110Decomp::write(uint8 data)
+void SPC7110Decomp::write(uint8_t data)
 {
 	decomp_buffer[decomp_buffer_wroffset++] = data;
 	decomp_buffer_wroffset &= decomp_buffer_size - 1;
 	decomp_buffer_length++;
 }
 
-uint8 SPC7110Decomp::dataread()
+uint8_t SPC7110Decomp::dataread()
 {
 	unsigned size = memory_cartrom_size() - 0x100000;
 	while (decomp_offset >= size)
@@ -78,9 +78,9 @@ void SPC7110Decomp::init(unsigned mode, unsigned offset, unsigned index)
 
 //
 
-void SPC7110Decomp::mode0(bool init)
+void SPC7110Decomp::mode0(bool8 init)
 {
-	static uint8 val, in, span;
+	static uint8_t val, in, span;
 	static int   out, inverts, lps, in_count;
 
 	if (init == true)
@@ -98,8 +98,8 @@ void SPC7110Decomp::mode0(bool init)
 		for (unsigned bit = 0; bit < 8; bit++)
 		{
 			// get context
-			uint8 mask = (1 << (bit & 3)) - 1;
-			uint8 con  = mask + ((inverts & mask) ^ (lps & mask));
+			uint8_t mask = (1 << (bit & 3)) - 1;
+			uint8_t con  = mask + ((inverts & mask) ^ (lps & mask));
 			if (bit > 3)
 				con += 15;
 
@@ -158,10 +158,10 @@ void SPC7110Decomp::mode0(bool init)
 	}
 }
 
-void SPC7110Decomp::mode1(bool init)
+void SPC7110Decomp::mode1(bool8 init)
 {
 	static unsigned pixelorder[4], realorder[4];
-	static uint8    in, val, span;
+	static uint8_t    in, val, span;
 	static int      out, inverts, lps, in_count;
 
 	if (init == true)
@@ -288,11 +288,11 @@ void SPC7110Decomp::mode1(bool init)
 	}
 }
 
-void SPC7110Decomp::mode2(bool init)
+void SPC7110Decomp::mode2(bool8 init)
 {
 	static unsigned pixelorder[16], realorder[16];
-	static uint8    bitplanebuffer[16], buffer_index;
-	static uint8    in, val, span;
+	static uint8_t    bitplanebuffer[16], buffer_index;
+	static uint8_t    in, val, span;
 	static int      out0, out1, inverts, lps, in_count;
 
 	if (init == true)
@@ -432,7 +432,7 @@ void SPC7110Decomp::mode2(bool init)
 	}
 }
 
-const uint8 SPC7110Decomp::evolution_table[53][4] = {
+const uint8_t SPC7110Decomp::evolution_table[53][4] = {
 	//{ prob, nextlps, nextmps, toggle invert },
 
 	{ 0x5a, 1, 1, 1 },   { 0x25, 6, 2, 0 },   { 0x11, 8, 3, 0 },   { 0x08, 10, 4, 0 },  { 0x03, 12, 5, 0 },  { 0x01, 15, 5, 0 },
@@ -446,7 +446,7 @@ const uint8 SPC7110Decomp::evolution_table[53][4] = {
 	{ 0x56, 47, 48, 1 }, { 0x4f, 47, 49, 0 }, { 0x47, 48, 50, 0 }, { 0x41, 49, 51, 0 }, { 0x3c, 50, 52, 0 }, { 0x37, 51, 43, 0 },
 };
 
-const uint8 SPC7110Decomp::mode2_context_table[32][2] = {
+const uint8_t SPC7110Decomp::mode2_context_table[32][2] = {
 	//{ next 0, next 1 },
 
 	{ 1, 2 },
@@ -460,19 +460,19 @@ const uint8 SPC7110Decomp::mode2_context_table[32][2] = {
 	{ 31, 31 },
 };
 
-uint8 SPC7110Decomp::probability(unsigned n)
+uint8_t SPC7110Decomp::probability(unsigned n)
 {
 	return evolution_table[context[n].index][0];
 }
-uint8 SPC7110Decomp::next_lps(unsigned n)
+uint8_t SPC7110Decomp::next_lps(unsigned n)
 {
 	return evolution_table[context[n].index][1];
 }
-uint8 SPC7110Decomp::next_mps(unsigned n)
+uint8_t SPC7110Decomp::next_mps(unsigned n)
 {
 	return evolution_table[context[n].index][2];
 }
-bool SPC7110Decomp::toggle_invert(unsigned n)
+bool8 SPC7110Decomp::toggle_invert(unsigned n)
 {
 	return evolution_table[context[n].index][3];
 }

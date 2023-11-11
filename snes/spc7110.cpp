@@ -20,40 +20,40 @@
 
 SPC7110C s7emu;
 
-static void SetSPC7110SRAMMap(uint8);
+static void SetSPC7110SRAMMap(uint8_t);
 
-void S9xInitSPC7110(void)
+void InitSPC7110()
 {
 	s7emu.power();
 	memset(RTCData.reg, 0, 20);
 }
 
-void S9xResetSPC7110(void)
+void ResetSPC7110()
 {
 	s7emu.reset();
 }
 
-static void SetSPC7110SRAMMap(uint8 newstate)
+static void SetSPC7110SRAMMap(uint8_t newstate)
 {
 	if (newstate & 0x80)
 	{
-		Memory.Map[0x006] = (uint8*) Memory.MAP_HIROM_SRAM;
-		Memory.Map[0x007] = (uint8*) Memory.MAP_HIROM_SRAM;
-		Memory.Map[0x306] = (uint8*) Memory.MAP_HIROM_SRAM;
-		Memory.Map[0x307] = (uint8*) Memory.MAP_HIROM_SRAM;
+		Memory.Map[0x006] = (uint8_t*) MAP_HIROM_SRAM;
+		Memory.Map[0x007] = (uint8_t*) MAP_HIROM_SRAM;
+		Memory.Map[0x306] = (uint8_t*) MAP_HIROM_SRAM;
+		Memory.Map[0x307] = (uint8_t*) MAP_HIROM_SRAM;
 	}
 	else
 	{
-		Memory.Map[0x006] = (uint8*) Memory.MAP_RONLY_SRAM;
-		Memory.Map[0x007] = (uint8*) Memory.MAP_RONLY_SRAM;
-		Memory.Map[0x306] = (uint8*) Memory.MAP_RONLY_SRAM;
-		Memory.Map[0x307] = (uint8*) Memory.MAP_RONLY_SRAM;
+		Memory.Map[0x006] = (uint8_t*) MAP_RONLY_SRAM;
+		Memory.Map[0x007] = (uint8_t*) MAP_RONLY_SRAM;
+		Memory.Map[0x306] = (uint8_t*) MAP_RONLY_SRAM;
+		Memory.Map[0x307] = (uint8_t*) MAP_RONLY_SRAM;
 	}
 }
 
-uint8* S9xGetBasePointerSPC7110(uint32 address)
+uint8_t* GetBasePointerSPC7110(uint32_t address)
 {
-	uint32 i;
+	uint32_t i;
 
 	switch (address & 0xf00000)
 	{
@@ -79,9 +79,9 @@ uint8* S9xGetBasePointerSPC7110(uint32 address)
 	return (&Memory.ROM[i]);
 }
 
-uint8 S9xGetSPC7110Byte(uint32 address)
+uint8_t GetSPC7110Byte(uint32_t address)
 {
-	uint32 i;
+	uint32_t i;
 
 	switch (address & 0xf00000)
 	{
@@ -107,7 +107,7 @@ uint8 S9xGetSPC7110Byte(uint32 address)
 	return (Memory.ROM[i]);
 }
 
-uint8 S9xGetSPC7110(uint16 address)
+uint8_t GetSPC7110(uint16_t address)
 {
 	if (Settings.Chip != SPC7110RTC && address > 0x483f)
 		return (OpenBus);
@@ -115,7 +115,7 @@ uint8 S9xGetSPC7110(uint16 address)
 	return (s7emu.mmio_read(address));
 }
 
-void S9xSetSPC7110(uint8 byte, uint16 address)
+void SetSPC7110(uint8_t byte, uint16_t address)
 {
 	if (Settings.Chip != SPC7110RTC && address > 0x483f)
 		return;
@@ -126,7 +126,7 @@ void S9xSetSPC7110(uint8 byte, uint16 address)
 	s7emu.mmio_write(address, byte);
 }
 
-void S9xSPC7110PreSaveState(void)
+void SPC7110PreSaveState()
 {
 	s7snap.r4801 = s7emu.r4801;
 	s7snap.r4802 = s7emu.r4802;
@@ -152,8 +152,8 @@ void S9xSPC7110PreSaveState(void)
 
 	s7snap.r481x = s7emu.r481x;
 
-	s7snap.r4814_latch = s7emu.r4814_latch ? TRUE : FALSE;
-	s7snap.r4815_latch = s7emu.r4815_latch ? TRUE : FALSE;
+	s7snap.r4814_latch = s7emu.r4814_latch ? true : false;
+	s7snap.r4815_latch = s7emu.r4815_latch ? true : false;
 
 	s7snap.r4820 = s7emu.r4820;
 	s7snap.r4821 = s7emu.r4821;
@@ -178,27 +178,27 @@ void S9xSPC7110PreSaveState(void)
 	s7snap.r4833 = s7emu.r4833;
 	s7snap.r4834 = s7emu.r4834;
 
-	s7snap.dx_offset = (uint32) s7emu.dx_offset;
-	s7snap.ex_offset = (uint32) s7emu.ex_offset;
-	s7snap.fx_offset = (uint32) s7emu.fx_offset;
+	s7snap.dx_offset = (uint32_t) s7emu.dx_offset;
+	s7snap.ex_offset = (uint32_t) s7emu.ex_offset;
+	s7snap.fx_offset = (uint32_t) s7emu.fx_offset;
 
 	s7snap.r4840 = s7emu.r4840;
 	s7snap.r4841 = s7emu.r4841;
 	s7snap.r4842 = s7emu.r4842;
 
-	s7snap.rtc_state = (int32) s7emu.rtc_state;
-	s7snap.rtc_mode  = (int32) s7emu.rtc_mode;
-	s7snap.rtc_index = (uint32) s7emu.rtc_index;
+	s7snap.rtc_state = (int32_t) s7emu.rtc_state;
+	s7snap.rtc_mode  = (int32_t) s7emu.rtc_mode;
+	s7snap.rtc_index = (uint32_t) s7emu.rtc_index;
 
-	s7snap.decomp_mode   = (uint32) s7emu.decomp.decomp_mode;
-	s7snap.decomp_offset = (uint32) s7emu.decomp.decomp_offset;
+	s7snap.decomp_mode   = (uint32_t) s7emu.decomp.decomp_mode;
+	s7snap.decomp_offset = (uint32_t) s7emu.decomp.decomp_offset;
 
 	for (int i = 0; i < SPC7110_DECOMP_BUFFER_SIZE; i++)
 		s7snap.decomp_buffer[i] = s7emu.decomp.decomp_buffer[i];
 
-	s7snap.decomp_buffer_rdoffset = (uint32) s7emu.decomp.decomp_buffer_rdoffset;
-	s7snap.decomp_buffer_wroffset = (uint32) s7emu.decomp.decomp_buffer_wroffset;
-	s7snap.decomp_buffer_length   = (uint32) s7emu.decomp.decomp_buffer_length;
+	s7snap.decomp_buffer_rdoffset = (uint32_t) s7emu.decomp.decomp_buffer_rdoffset;
+	s7snap.decomp_buffer_wroffset = (uint32_t) s7emu.decomp.decomp_buffer_wroffset;
+	s7snap.decomp_buffer_length   = (uint32_t) s7emu.decomp.decomp_buffer_length;
 
 	for (int i = 0; i < 32; i++)
 	{
@@ -207,7 +207,7 @@ void S9xSPC7110PreSaveState(void)
 	}
 }
 
-void S9xSPC7110PostLoadState(int version)
+void SPC7110PostLoadState(int version)
 {
 	s7emu.r4801 = s7snap.r4801;
 	s7emu.r4802 = s7snap.r4802;
@@ -290,7 +290,7 @@ void S9xSPC7110PostLoadState(int version)
 	s7emu.update_time(0);
 }
 
-void S9xSyncSPC7110RTC(time_t st)
+void SyncSPC7110RTC(time_t st)
 {
 	struct tm* rtc_time = localtime(&st);
 

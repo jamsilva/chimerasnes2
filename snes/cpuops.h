@@ -1,11 +1,11 @@
 #ifndef CHISNES_CPUOPS_H_
 #define CHISNES_CPUOPS_H_
 
-void S9xOpcode_NMI(void);
-void S9xOpcode_IRQ(void);
+void Opcode_NMI();
+void Opcode_IRQ();
 
 #define CHECK_FOR_IRQ()                                           \
-	if (CPU.IRQActive && !CheckFlag(IRQ) && !Settings.DisableIRQ) \
-	S9xOpcode_IRQ()
+	if (CPU.IRQActive && !CheckIRQ() && !Settings.DisableIRQ) \
+	Opcode_IRQ()
 
 #endif

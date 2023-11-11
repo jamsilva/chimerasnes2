@@ -3,9 +3,9 @@
 
 #include "snesapu.h"
 
-static inline uint8 APU_GETBYTE(uint16 addr)
+static inline uint8_t APU_GETBYTE(uint16_t addr)
 {
-	uint8 r;
+	uint8_t r;
 	switch (addr)
 	{
 	case 0xf0: // TEST -- write-only register
@@ -22,7 +22,7 @@ static inline uint8 APU_GETBYTE(uint16 addr)
 
 	case 0xf3: // DSPDATA
 		// 0x80-0xff are read-only mirrors of 0x00-0x7f
-		r = S9xGetAPUDSP(IAPU.RAM[0xf2] & 0x7f);
+		r = GetAPUDSP(IAPU.RAM[0xf2] & 0x7f);
 		break;
 
 	case 0xf4: // CPUIO0
@@ -59,17 +59,17 @@ static inline uint8 APU_GETBYTE(uint16 addr)
 	return r;
 }
 
-static inline uint8 S9xAPUGetByte(uint16 Address)
+static inline uint8_t APUGetByte(uint16_t Address)
 {
 	return APU_GETBYTE(Address);
 }
 
-static inline uint8 S9xAPUGetByteDP(uint8 Address)
+static inline uint8_t APUGetByteDP(uint8_t Address)
 {
 	return APU_GETBYTE((APUCheckDirectPage() ? 0x100 : 0) + Address);
 }
 
-static inline void APU_SETBYTE(uint8 data, uint16 addr)
+static inline void APU_SETBYTE(uint8_t data, uint16_t addr)
 {
 	switch (addr)
 	{
@@ -83,7 +83,7 @@ static inline void APU_SETBYTE(uint8 data, uint16 addr)
 		break;
 
 	case 0xf1: // CONTROL
-		S9xSetAPUControl(data);
+		SetAPUControl(data);
 		IAPU.RAM[addr] = data;
 		break;
 
@@ -94,7 +94,7 @@ static inline void APU_SETBYTE(uint8 data, uint16 addr)
 	case 0xf3: // DSPDATA
 		// 0x80-0xff is a read-only mirror of 0x00-0x7f
 		if (!(IAPU.RAM[0xf2] & 0x80))
-			S9xSetAPUDSP(IAPU.RAM[0xf2] & 0x7f, data);
+			SetAPUDSP(IAPU.RAM[0xf2] & 0x7f, data);
 		IAPU.RAM[addr] = data;
 		break;
 
@@ -133,12 +133,12 @@ static inline void APU_SETBYTE(uint8 data, uint16 addr)
 	}
 }
 
-static inline void S9xAPUSetByte(uint8 byte, uint16 Address)
+static inline void APUSetByte(uint8_t byte, uint16_t Address)
 {
 	APU_SETBYTE(byte, Address);
 }
 
-static inline void S9xAPUSetByteDP(uint8 byte, uint8 Address)
+static inline void APUSetByteDP(uint8_t byte, uint8_t Address)
 {
 	APU_SETBYTE(byte, (APUCheckDirectPage() ? 0x100 : 0) + Address);
 }

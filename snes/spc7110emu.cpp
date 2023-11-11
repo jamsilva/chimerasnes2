@@ -121,7 +121,7 @@ void SPC7110C::update_time(int offset)
 	if (diff > std::numeric_limits<time_t>::max() / 2)
 		diff = 0; // compensate for underflow
 
-	bool update = true;
+	bool8 update = true;
 	if (memory_cartrtc_read(13) & 1)
 		update = false; // do not update if CR0 timer disable flag is set
 	if (memory_cartrtc_read(15) & 3)
@@ -161,7 +161,7 @@ void SPC7110C::update_time(int offset)
 			unsigned days = months[month % 12];
 			if (days == 28)
 			{
-				bool leapyear = false;
+				bool8 leapyear = false;
 				if ((year % 4) == 0)
 				{
 					leapyear = true;
@@ -208,7 +208,7 @@ void SPC7110C::update_time(int offset)
 	memory_cartrtc_write(19, current_time >> 24);
 }
 
-uint8 SPC7110C::mmio_read(unsigned addr)
+uint8_t SPC7110C::mmio_read(unsigned addr)
 {
 	addr &= 0xffff;
 
@@ -220,7 +220,7 @@ uint8 SPC7110C::mmio_read(unsigned addr)
 
 	case 0x4800:
 	{
-		uint16 counter = (r4809 + (r480a << 8));
+		uint16_t counter = (r4809 + (r480a << 8));
 		counter--;
 		r4809 = counter;
 		r480a = counter >> 8;
@@ -250,7 +250,7 @@ uint8 SPC7110C::mmio_read(unsigned addr)
 		return r480b;
 	case 0x480c:
 	{
-		uint8 status = r480c;
+		uint8_t status = r480c;
 		r480c &= 0x7f;
 		return status;
 	}
@@ -267,7 +267,7 @@ uint8 SPC7110C::mmio_read(unsigned addr)
 		unsigned addr   = data_pointer();
 		unsigned adjust = data_adjust();
 		if (r4818 & 8)
-			adjust = (int16) adjust; // 16-bit sign extend
+			adjust = (int16_t) adjust; // 16-bit sign extend
 
 		unsigned adjustaddr = addr;
 		if (r4818 & 2)
@@ -276,12 +276,12 @@ uint8 SPC7110C::mmio_read(unsigned addr)
 			set_data_adjust(adjust + 1);
 		}
 
-		uint8 data = memory_cartrom_read(datarom_addr(adjustaddr));
+		uint8_t data = memory_cartrom_read(datarom_addr(adjustaddr));
 		if (!(r4818 & 2))
 		{
 			unsigned increment = (r4818 & 1) ? data_increment() : 1;
 			if (r4818 & 4)
-				increment = (int16) increment; // 16-bit sign extend
+				increment = (int16_t) increment; // 16-bit sign extend
 
 			if ((r4818 & 16) == 0)
 			{
@@ -319,9 +319,9 @@ uint8 SPC7110C::mmio_read(unsigned addr)
 		unsigned addr   = data_pointer();
 		unsigned adjust = data_adjust();
 		if (r4818 & 8)
-			adjust = (int16) adjust; // 16-bit sign extend
+			adjust = (int16_t) adjust; // 16-bit sign extend
 
-		uint8 data = memory_cartrom_read(datarom_addr(addr + adjust));
+		uint8_t data = memory_cartrom_read(datarom_addr(addr + adjust));
 		if ((r4818 & 0x60) == 0x60)
 		{
 			if ((r4818 & 16) == 0)
@@ -373,7 +373,7 @@ uint8 SPC7110C::mmio_read(unsigned addr)
 		return r482e;
 	case 0x482f:
 	{
-		uint8 status = r482f;
+		uint8_t status = r482f;
 		r482f &= 0x7f;
 		return status;
 	}
@@ -405,13 +405,13 @@ uint8 SPC7110C::mmio_read(unsigned addr)
 			return 0x00;
 
 		r4842      = 0x80;
-		uint8 data = memory_cartrtc_read(rtc_index);
+		uint8_t data = memory_cartrtc_read(rtc_index);
 		rtc_index  = (rtc_index + 1) & 15;
 		return data;
 	}
 	case 0x4842:
 	{
-		uint8 status = r4842;
+		uint8_t status = r4842;
 		r4842 &= 0x7f;
 		return status;
 	}
@@ -420,7 +420,7 @@ uint8 SPC7110C::mmio_read(unsigned addr)
 	return cpu_regs_mdr;
 }
 
-void SPC7110C::mmio_write(unsigned addr, uint8 data)
+void SPC7110C::mmio_write(unsigned addr, uint8_t data)
 {
 	addr &= 0xffff;
 
@@ -508,14 +508,14 @@ void SPC7110C::mmio_write(unsigned addr, uint8 data)
 		{
 			unsigned increment = data_adjust() & 0xff;
 			if (r4818 & 8)
-				increment = (int8) increment; // 8-bit sign extend
+				increment = (int8_t) increment; // 8-bit sign extend
 			set_data_pointer(data_pointer() + increment);
 		}
 		else if ((r4818 & 0x60) == 0x40)
 		{
 			unsigned increment = data_adjust();
 			if (r4818 & 8)
-				increment = (int16) increment; // 16-bit sign extend
+				increment = (int16_t) increment; // 16-bit sign extend
 			set_data_pointer(data_pointer() + increment);
 		}
 	}
@@ -535,14 +535,14 @@ void SPC7110C::mmio_write(unsigned addr, uint8 data)
 		{
 			unsigned increment = data_adjust() & 0xff;
 			if (r4818 & 8)
-				increment = (int8) increment; // 8-bit sign extend
+				increment = (int8_t) increment; // 8-bit sign extend
 			set_data_pointer(data_pointer() + increment);
 		}
 		else if ((r4818 & 0x60) == 0x40)
 		{
 			unsigned increment = data_adjust();
 			if (r4818 & 8)
-				increment = (int16) increment; // 16-bit sign extend
+				increment = (int16_t) increment; // 16-bit sign extend
 			set_data_pointer(data_pointer() + increment);
 		}
 	}
@@ -589,8 +589,8 @@ void SPC7110C::mmio_write(unsigned addr, uint8 data)
 		if (r482e & 1)
 		{
 			// signed 16-bit x 16-bit multiplication
-			int16 r0 = (int16) (r4824 + (r4825 << 8));
-			int16 r1 = (int16) (r4820 + (r4821 << 8));
+			int16_t r0 = (int16_t) (r4824 + (r4825 << 8));
+			int16_t r1 = (int16_t) (r4820 + (r4821 << 8));
 
 			signed result = r0 * r1;
 			r4828         = result;
@@ -601,8 +601,8 @@ void SPC7110C::mmio_write(unsigned addr, uint8 data)
 		else
 		{
 			// unsigned 16-bit x 16-bit multiplication
-			uint16 r0 = (uint16) (r4824 + (r4825 << 8));
-			uint16 r1 = (uint16) (r4820 + (r4821 << 8));
+			uint16_t r0 = (uint16_t) (r4824 + (r4825 << 8));
+			uint16_t r1 = (uint16_t) (r4820 + (r4821 << 8));
 
 			unsigned result = r0 * r1;
 			r4828           = result;
@@ -624,16 +624,16 @@ void SPC7110C::mmio_write(unsigned addr, uint8 data)
 		if (r482e & 1)
 		{
 			// signed 32-bit x 16-bit division
-			int32 dividend = (int32) (r4820 + (r4821 << 8) + (r4822 << 16) + (r4823 << 24));
-			int16 divisor  = (int16) (r4826 + (r4827 << 8));
+			int32_t dividend = (int32_t) (r4820 + (r4821 << 8) + (r4822 << 16) + (r4823 << 24));
+			int16_t divisor  = (int16_t) (r4826 + (r4827 << 8));
 
-			int32 quotient;
-			int16 remainder;
+			int32_t quotient;
+			int16_t remainder;
 
 			if (divisor)
 			{
-				quotient  = (int32) (dividend / divisor);
-				remainder = (int32) (dividend % divisor);
+				quotient  = (int32_t) (dividend / divisor);
+				remainder = (int32_t) (dividend % divisor);
 			}
 			else
 			{
@@ -653,16 +653,16 @@ void SPC7110C::mmio_write(unsigned addr, uint8 data)
 		else
 		{
 			// unsigned 32-bit x 16-bit division
-			uint32 dividend = (uint32) (r4820 + (r4821 << 8) + (r4822 << 16) + (r4823 << 24));
-			uint16 divisor  = (uint16) (r4826 + (r4827 << 8));
+			uint32_t dividend = (uint32_t) (r4820 + (r4821 << 8) + (r4822 << 16) + (r4823 << 24));
+			uint16_t divisor  = (uint16_t) (r4826 + (r4827 << 8));
 
-			uint32 quotient;
-			uint16 remainder;
+			uint32_t quotient;
+			uint16_t remainder;
 
 			if (divisor)
 			{
-				quotient  = (uint32) (dividend / divisor);
-				remainder = (uint16) (dividend % divisor);
+				quotient  = (uint32_t) (dividend / divisor);
+				remainder = (uint16_t) (dividend % divisor);
 			}
 			else
 			{

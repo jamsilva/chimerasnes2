@@ -25,7 +25,6 @@ typedef struct
 	bool8 DisplayScreenBufferAll;
 
 	// condition
-	bool8 MovieRecording;
 	bool8 toggle;
 
 	// directory
@@ -63,7 +62,7 @@ typedef struct
 	const char* option;
 } Scs;
 
-START_EXTERN_C void read_config();
+void read_config();
 void                read_port_config();
 void                write_port_config();
 extern const char   version_string[];
@@ -74,6 +73,5 @@ extern Scs          cs;
 extern int          SoundRates[];
 extern int    __argc;
 extern char** __argv;
-void LoadDefaultSettings();
-END_EXTERN_C
+void LoadDefaultOptions();
 #endif /* _UOSNES_H_ */

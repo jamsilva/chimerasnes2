@@ -1,14 +1,15 @@
 #ifndef _RENDER_H
 #define _RENDER_H
 
-struct SSurface
+typedef struct
 {
-	uint8* Surface;
-	uint32 Pitch;
-	uint32 Width;
-	uint32 Height;
-};
-typedef struct tagRECT
+	uint8_t* Surface;
+	uint32_t Pitch;
+	uint32_t Width;
+	uint32_t Height;
+} SSurface;
+
+typedef struct
 {
 	long left;
 	long top;
@@ -18,7 +19,6 @@ typedef struct tagRECT
 
 typedef void (*TRenderMethod)(SSurface* Src, SSurface* Dst, RECT* srcRect, RECT* dstRect);
 
-void                 SelectRenderMethod(int FilterMethod, int srcWidth, int srcHeight, int dstWidth, int dstHeight, int& imageWidth, int& imageHeight);
 void                 ResetRenderMethod();
 bool8                RenderInit(int filtermethod, int screendepth, int redshift, int greenshift, int blueshift);
 void                 RenderDeinit();

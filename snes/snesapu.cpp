@@ -14,7 +14,7 @@ typedef long double f80;
 const static struct
 {
 	int   o;
-	uint8 m;
+	uint8_t m;
 } chs[8] = { { 0x00, 0x01 }, { 0x10, 0x02 }, { 0x20, 0x04 }, { 0x30, 0x08 }, { 0x40, 0x10 }, { 0x50, 0x20 }, { 0x60, 0x40 }, { 0x70, 0x80 } };
 
 #undef M_PIl
@@ -94,66 +94,129 @@ static inline signed sclamp16(signed x)
 ***********************************************************************/
 
 static int   brrTab[256];
-static int16 gaussTab[1024];
-static int16 cubicTab[1024];
-static int16 sincTab[2048];
+static int16_t gaussTab[1024];
 
-#ifdef SA_SNESINT
-	#include "gausspre.h"
-#endif
+static const int16_t gaussPre[1024] =
+{
+	    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,//s0
+	   16,   16,   16,   16,   16,   16,   16,   16,   16,   16,   16,   32,   32,   32,   32,   32,
+	   32,   32,   48,   48,   48,   48,   48,   64,   64,   64,   64,   64,   80,   80,   80,   80,
+	   96,   96,   96,   96,  112,  112,  112,  128,  128,  128,  144,  144,  144,  160,  160,  160,
+	  176,  176,  176,  192,  192,  208,  208,  224,  224,  240,  240,  240,  256,  256,  272,  272,
+	  288,  304,  304,  320,  320,  336,  336,  352,  368,  368,  384,  384,  400,  416,  432,  432,
+	  448,  464,  464,  480,  496,  512,  512,  528,  544,  560,  576,  576,  592,  608,  624,  640,
+	  656,  672,  688,  704,  720,  736,  752,  768,  784,  800,  816,  832,  848,  864,  880,  896,
+	  928,  944,  960,  976,  992, 1024, 1040, 1056, 1072, 1104, 1120, 1136, 1168, 1184, 1216, 1232,
+	 1248, 1280, 1296, 1328, 1344, 1376, 1392, 1424, 1440, 1472, 1504, 1520, 1552, 1584, 1600, 1632,
+	 1664, 1696, 1712, 1744, 1776, 1808, 1840, 1872, 1888, 1920, 1952, 1984, 2016, 2048, 2080, 2112,
+	 2144, 2192, 2224, 2256, 2288, 2320, 2352, 2400, 2432, 2464, 2496, 2544, 2576, 2608, 2656, 2688,
+	 2736, 2768, 2800, 2848, 2880, 2928, 2976, 3008, 3056, 3088, 3136, 3184, 3216, 3264, 3312, 3360,
+	 3392, 3440, 3488, 3536, 3584, 3632, 3680, 3728, 3776, 3824, 3872, 3920, 3968, 4016, 4064, 4112,
+	 4160, 4208, 4272, 4320, 4368, 4416, 4480, 4528, 4576, 4640, 4688, 4752, 4800, 4864, 4912, 4976,
+	 5024, 5088, 5136, 5200, 5248, 5312, 5376, 5424, 5488, 5552, 5616, 5664, 5728, 5792, 5856, 5920,//e0
+	 5984, 6048, 6096, 6160, 6224, 6288, 6352, 6416, 6480, 6560, 6624, 6688, 6752, 6816, 6880, 6944,//s1
+	 7024, 7088, 7152, 7216, 7296, 7360, 7424, 7504, 7568, 7632, 7712, 7776, 7856, 7920, 7984, 8064,
+	 8128, 8208, 8272, 8352, 8432, 8496, 8576, 8640, 8720, 8800, 8864, 8944, 9008, 9088, 9168, 9232,
+	 9312, 9392, 9472, 9536, 9616, 9696, 9776, 9840, 9920,10000,10080,10160,10240,10304,10384,10464,
+	10544,10624,10704,10784,10848,10928,11008,11088,11168,11248,11328,11408,11488,11568,11648,11712,
+	11792,11872,11952,12032,12112,12192,12272,12352,12432,12512,12592,12672,12752,12832,12896,12976,
+	13056,13136,13216,13296,13376,13456,13536,13616,13680,13760,13840,13920,14000,14080,14144,14224,
+	14304,14384,14464,14528,14608,14688,14768,14832,14912,14992,15056,15136,15216,15280,15360,15440,
+	15504,15584,15648,15728,15808,15872,15952,16016,16080,16160,16224,16304,16368,16432,16512,16576,
+	16640,16720,16784,16848,16912,16976,17056,17120,17184,17248,17312,17376,17440,17504,17568,17632,
+	17696,17744,17808,17872,17936,18000,18048,18112,18176,18224,18288,18336,18400,18448,18512,18560,
+	18624,18672,18720,18784,18832,18880,18928,18976,19040,19088,19136,19184,19232,19280,19312,19360,
+	19408,19456,19504,19536,19584,19632,19664,19712,19744,19792,19824,19856,19904,19936,19968,20016,
+	20048,20080,20112,20144,20176,20208,20240,20272,20304,20320,20352,20384,20400,20432,20464,20480,
+	20512,20528,20544,20576,20592,20608,20640,20656,20672,20688,20704,20720,20736,20752,20752,20768,
+	20784,20800,20800,20816,20832,20832,20848,20848,20848,20864,20864,20864,20864,20864,20880,20880,//e1
+	20880,20880,20864,20864,20864,20864,20864,20848,20848,20848,20832,20832,20816,20800,20800,20784,//s2
+	20768,20752,20752,20736,20720,20704,20688,20672,20656,20640,20608,20592,20576,20544,20528,20512,
+	20480,20464,20432,20400,20384,20352,20320,20304,20272,20240,20208,20176,20144,20112,20080,20048,
+	20016,19968,19936,19904,19856,19824,19792,19744,19712,19664,19632,19584,19536,19504,19456,19408,
+	19360,19312,19280,19232,19184,19136,19088,19040,18976,18928,18880,18832,18784,18720,18672,18624,
+	18560,18512,18448,18400,18336,18288,18224,18176,18112,18048,18000,17936,17872,17808,17744,17696,
+	17632,17568,17504,17440,17376,17312,17248,17184,17120,17056,16976,16912,16848,16784,16720,16640,
+	16576,16512,16432,16368,16304,16224,16160,16080,16016,15952,15872,15808,15728,15648,15584,15504,
+	15440,15360,15280,15216,15136,15056,14992,14912,14832,14768,14688,14608,14528,14464,14384,14304,
+	14224,14144,14080,14000,13920,13840,13760,13680,13616,13536,13456,13376,13296,13216,13136,13056,
+	12976,12896,12832,12752,12672,12592,12512,12432,12352,12272,12192,12112,12032,11952,11872,11792,
+	11712,11648,11568,11488,11408,11328,11248,11168,11088,11008,10928,10848,10784,10704,10624,10544,
+	10464,10384,10304,10240,10160,10080,10000, 9920, 9840, 9776, 9696, 9616, 9536, 9472, 9392, 9312,
+	 9232, 9168, 9088, 9008, 8944, 8864, 8800, 8720, 8640, 8576, 8496, 8432, 8352, 8272, 8208, 8128,
+	 8064, 7984, 7920, 7856, 7776, 7712, 7632, 7568, 7504, 7424, 7360, 7296, 7216, 7152, 7088, 7024,
+	 6944, 6880, 6816, 6752, 6688, 6624, 6560, 6480, 6416, 6352, 6288, 6224, 6160, 6096, 6048, 5984,//e2
+	 5920, 5856, 5792, 5728, 5664, 5616, 5552, 5488, 5424, 5376, 5312, 5248, 5200, 5136, 5088, 5024,//s3
+	 4976, 4912, 4864, 4800, 4752, 4688, 4640, 4576, 4528, 4480, 4416, 4368, 4320, 4272, 4208, 4160,
+	 4112, 4064, 4016, 3968, 3920, 3872, 3824, 3776, 3728, 3680, 3632, 3584, 3536, 3488, 3440, 3392,
+	 3360, 3312, 3264, 3216, 3184, 3136, 3088, 3056, 3008, 2976, 2928, 2880, 2848, 2800, 2768, 2736,
+	 2688, 2656, 2608, 2576, 2544, 2496, 2464, 2432, 2400, 2352, 2320, 2288, 2256, 2224, 2192, 2144,
+	 2112, 2080, 2048, 2016, 1984, 1952, 1920, 1888, 1872, 1840, 1808, 1776, 1744, 1712, 1696, 1664,
+	 1632, 1600, 1584, 1552, 1520, 1504, 1472, 1440, 1424, 1392, 1376, 1344, 1328, 1296, 1280, 1248,
+	 1232, 1216, 1184, 1168, 1136, 1120, 1104, 1072, 1056, 1040, 1024,  992,  976,  960,  944,  928,
+	  896,  880,  864,  848,  832,  816,  800,  784,  768,  752,  736,  720,  704,  688,  672,  656,
+	  640,  624,  608,  592,  576,  576,  560,  544,  528,  512,  512,  496,  480,  464,  464,  448,
+	  432,  432,  416,  400,  384,  384,  368,  368,  352,  336,  336,  320,  320,  304,  304,  288,
+	  272,  272,  256,  256,  240,  240,  240,  224,  224,  208,  208,  192,  192,  176,  176,  176,
+	  160,  160,  160,  144,  144,  144,  128,  128,  128,  112,  112,  112,   96,   96,   96,   96,
+	   80,   80,   80,   80,   64,   64,   64,   64,   64,   48,   48,   48,   48,   48,   32,   32,
+	   32,   32,   32,   32,   32,   16,   16,   16,   16,   16,   16,   16,   16,   16,   16,   16,
+	    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0//e3
+};
 
 // Register write handler prototypes
-static void RADSR1(int, uint8);
-static void RADSR2(int, uint8);
-static void REDl(int, uint8);
-static void REFB(int, uint8);
-static void REFBM(int, uint8);
-static void REVolL(int, uint8);
-static void REVolLM(int, uint8);
-static void REVolR(int, uint8);
-static void REVolRM(int, uint8);
-static void RNOn(int, uint8);
-static void RFCI(int, uint8);
-static void RFlg(int, uint8);
-static void RESA(int, uint8);
-static void RGain(int, uint8);
-static void RKOn(int, uint8);
-static void RKOf(int, uint8);
-static void RDir(int, uint8);
-static void RMVolL(int, uint8);
-static void RMVolLM(int, uint8);
-static void RMVolR(int, uint8);
-static void RMVolRM(int, uint8);
-static void RNull(int, uint8);
-static void RPMOn(int, uint8);
-static void RPitch(int, uint8);
-static void RSrcn(int, uint8);
-static void RVolL(int, uint8);
-static void RVolLM(int, uint8);
-static void RVolR(int, uint8);
-static void RVolRM(int, uint8);
-static void REndX(int, uint8);
+static void RADSR1(int, uint8_t);
+static void RADSR2(int, uint8_t);
+static void REDl(int, uint8_t);
+static void REFB(int, uint8_t);
+static void REFBM(int, uint8_t);
+static void REVolL(int, uint8_t);
+static void REVolLM(int, uint8_t);
+static void REVolR(int, uint8_t);
+static void REVolRM(int, uint8_t);
+static void RNOn(int, uint8_t);
+static void RFCI(int, uint8_t);
+static void RFlg(int, uint8_t);
+static void RESA(int, uint8_t);
+static void RGain(int, uint8_t);
+static void RKOn(int, uint8_t);
+static void RKOf(int, uint8_t);
+static void RDir(int, uint8_t);
+static void RMVolL(int, uint8_t);
+static void RMVolLM(int, uint8_t);
+static void RMVolR(int, uint8_t);
+static void RMVolRM(int, uint8_t);
+static void RNull(int, uint8_t);
+static void RPMOn(int, uint8_t);
+static void RPitch(int, uint8_t);
+static void RSrcn(int, uint8_t);
+static void RVolL(int, uint8_t);
+static void RVolLM(int, uint8_t);
+static void RVolR(int, uint8_t);
+static void RVolRM(int, uint8_t);
+static void REndX(int, uint8_t);
 
 // Jump table for DSP register writes (see DSPIn)
-static void (*dspRegs[0x80])(int, uint8) = { RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RMVolL, REFB, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RMVolR, RNull, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, REVolL, RPMOn, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, REVolR, RNOn, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RKOn, RNull, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RKOf, RDir, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RFlg, RESA, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, REndX, REDl, RNull, RFCI };
+static void (*dspRegs[0x80])(int, uint8_t) = { RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RMVolL, REFB, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RMVolR, RNull, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, REVolL, RPMOn, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, REVolR, RNOn, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RKOn, RNull, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RKOf, RDir, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, RFlg, RESA, RNull, RFCI, RVolL, RVolR, RPitch, RPitch, RSrcn, RADSR1, RADSR2, RGain, RNull, RNull, RNull, RNull, REndX, REDl, RNull, RFCI };
 
 // Registers that require special handling for output type
-static void (*dspRegsI[8])(int, uint8) = { // Integer
+static void (*dspRegsI[8])(int, uint8_t) = { // Integer
 	RVolL, RVolR, RMVolL, RMVolR, REVolL, REVolR, REFB, RFCI
 };
 
-static void (*dspRegsM[8])(int, uint8) = { // Monaural
+static void (*dspRegsM[8])(int, uint8_t) = { // Monaural
 	RVolLM, RVolRM, RMVolLM, RMVolRM, REVolLM, REVolRM, REFBM, RFCI
 };
 
 // Frequency table -------------------------
-const static uint32 freqTab[32] = { 0,    2048, 1536, 1280, // Number of samples between updates.  Used to determine
+const static uint32_t freqTab[32] = { 0,    2048, 1536, 1280, // Number of samples between updates.  Used to determine
 	                                1024, 768,  640,        // envelope rates and noise frequencies
 	                                512,  384,  320,  256,  192, 160, 128, 96, 80, 64, 48, 40, 32, 24, 20, 16, 12, 10, 8, 6, 5, 4, 3, 2, 1 };
 
-const static uint16 rate_table[32] = { 0x0000, 0x000F, 0x0014, 0x0018, 0x001E, 0x0028, 0x0030, 0x003C, 0x0050, 0x0060, 0x0078, 0x00A0, 0x00C0, 0x00F0, 0x0140, 0x0180, 0x01E0, 0x0280, 0x0300, 0x03C0, 0x0500, 0x0600, 0x0780, 0x0A00, 0x0C00, 0x0F00, 0x1400, 0x1800, 0x1E00, 0x2800, 0x3C00, 0x7800 };
+const static uint16_t rate_table[32] = { 0x0000, 0x000F, 0x0014, 0x0018, 0x001E, 0x0028, 0x0030, 0x003C, 0x0050, 0x0060, 0x0078, 0x00A0, 0x00C0, 0x00F0, 0x0140, 0x0180, 0x01E0, 0x0280, 0x0300, 0x03C0, 0x0500, 0x0600, 0x0780, 0x0A00, 0x0C00, 0x0F00, 0x1400, 0x1800, 0x1E00, 0x2800, 0x3C00, 0x7800 };
 
-const int16 gaussian_table[512] = {
+const int16_t gaussian_table[512] =
+{
 	0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
 	1,    1,    1,    1,    1,    1,    1,    1,    1,    1,    1,    2,    2,    2,    2,    2,
 	2,    2,    3,    3,    3,    3,    3,    4,    4,    4,    4,    4,    5,    5,    5,    5,
@@ -189,100 +252,101 @@ const int16 gaussian_table[512] = {
 };
 
 // -----------------------------------------
-static uint8* pAPURAM;       // -> APU RAM
-static uint8  src_buffer[9]; // Temporary
+static uint8_t* pAPURAM;       // -> APU RAM
+static uint8_t  src_buffer[9]; // Temporary
 
 // Mixing ----------------------------------
 VoiceMix          mix[8];      // Mixing settings for each voice and waveform playback
-static uint8      voiceKon;    // Voices that are currently being key on, == APU.KeyedChannels
-static uint8      voiceKoff;   //
-static uint32     rateTab[32]; // Update Rate Table
-static Resampler* resampler = NULL;
+static uint8_t      voiceKon;    // Voices that are currently being key on, == APU.KeyedChannels
+static uint8_t      voiceKoff;   //
+static uint32_t     rateTab[32]; // Update Rate Table
+static Resampler  resampler;
 static int        lag;
 
 // DSP Options ----------------------
-static int8   dspChn;   // Number of channels being output
-static int8   dspSize;  // Size of samples in bytes
-static int32  dspRate;  // Output sample rate
-static int32  realRate; // Real output sample rate, not emulated rate
-static uint32 pitchAdj; // Amount to adjust pitch rates [16.16]
-static uint8  dspOpts;  // Option flags passed to SetDSPOpt
+static int8_t   dspChn;   // Number of channels being output
+static int8_t   dspSize;  // Size of samples in bytes
+static int32_t  dspRate;  // Output sample rate
+static int32_t  realRate; // Real output sample rate, not emulated rate
+static uint32_t pitchAdj; // Amount to adjust pitch rates [16.16]
+static uint8_t  dspOpts;  // Option flags passed to SetDSPOpt
 
 // Prototypes for functions that will go in dspDecmp
-static inline void UnpckSrc(uint8, uint16&, int16*, int32&, int32&);
+static inline void UnpckSrc(uint8_t, uint16_t&, int16_t*, int32_t&, int32_t&);
 
 // Volume ----------------------------------
-static int32 volAdj;   // Amount to adjust main volumes [-15.16]
-static int32 volMainL; // Main volume
-static int32 volMainR;
-static int32 volEchoL; // Echo volume
-static int32 volEchoR;
+static int32_t volAdj;   // Amount to adjust main volumes [-15.16]
+static int32_t volMainL; // Main volume
+static int32_t volMainR;
+static int32_t volEchoL; // Echo volume
+static int32_t volEchoR;
 
 // Echo ------------------------------------
-static uint32 echoStart; // Echo Start Address
-static uint32 echoDel;   // Size of delay (in bytes)
-static uint32 echoCur;   // Current sample in echo area
-static int32  echoFB;    // Echo feedback
+static uint32_t echoStart; // Echo Start Address
+static uint32_t echoDel;   // Size of delay (in bytes)
+static uint32_t echoCur;   // Current sample in echo area
+static int32_t  echoFB;    // Echo feedback
 
 // Noise -----------------------------------
-static int16 noise_ctr;
-static int16 noise_rate;
+static int16_t noise_ctr;
+static int16_t noise_rate;
 static int   noise;
 
 // Echo filtering --------------------------
-uint8        firCur;  // Index of the first sample to feed into the filter
-static uint8 disEcho; // 0 if echo is enabled
+uint8_t        firCur;  // Index of the first sample to feed into the filter
+static uint8_t disEcho; // 0 if echo is enabled
 
 // Storage buffers -------------------------
-int16        Loop[FIRBUF];
-int8         FilterTaps[8];
+int16_t        Loop[FIRBUF];
+int8_t         FilterTaps[8];
 
 // Other
-static uint32      dsp_counter;
+static uint32_t      dsp_counter;
 static SSoundData* sd;
 static Channel*    channel[NUM_CHANNELS];
 
 // Used for converting envelope mode flags to Snes9x's enum
-static int SAtoS9xEMode[256];
+static int SAtoEMode[256];
 
 /***********************************************************************
   Code
 ***********************************************************************/
 
-static inline uint8 DSP_GET_BYTE(uint16 addr)
+static inline uint8_t DSP_GET_BYTE(uint16_t addr)
 {
 	return pAPURAM[addr];
 }
 
-static inline uint16 DSP_GET_WORD(uint16 addr)
+static inline uint16_t DSP_GET_WORD(uint16_t addr)
 {
 	return (DSP_GET_BYTE(addr) | (DSP_GET_BYTE(addr + 1) << 8));
 }
 
-static inline void DSP_SET_BYTE(uint16 addr, uint8 data)
+static inline void DSP_SET_BYTE(uint16_t addr, uint8_t data)
 {
 	if (addr >= 0xf0 && addr <= 0xff)
 		return;
+
 	pAPURAM[addr] = data;
 }
 
-static inline void DSP_SET_WORD(uint16 addr, uint16 data)
+static inline void DSP_SET_WORD(uint16_t addr, uint16_t data)
 {
 	DSP_SET_BYTE(addr, data);
 	DSP_SET_BYTE(addr + 1, data >> 8);
 }
 
-static inline uint16 DSP_GET_SRC(int i)
+static inline uint16_t DSP_GET_SRC(int i)
 {
 	return DSP_GET_WORD((APU.DSP[APU_DIR] << 8) + (APU.DSP[chs[i].o + APU_SRCN] << 2));
 }
 
-static inline uint16 DSP_GET_SRC_LOOP(int i)
+static inline uint16_t DSP_GET_SRC_LOOP(int i)
 {
 	return DSP_GET_WORD((APU.DSP[APU_DIR] << 8) + (APU.DSP[chs[i].o + APU_SRCN] << 2) + 2);
 }
 
-static inline uint8* DSP_GET_SRC_P(uint16 addr)
+static inline uint8_t* DSP_GET_SRC_P(uint16_t addr)
 {
 	if (addr <= (0x10000 - 9))
 		return &pAPURAM[addr];
@@ -293,7 +357,7 @@ static inline uint8* DSP_GET_SRC_P(uint16 addr)
 	return src_buffer;
 }
 
-static inline uint16 DSP_GET_PITCH(int i)
+static inline uint16_t DSP_GET_PITCH(int i)
 {
 	return ((APU.DSP[chs[i].o + APU_P_HIGH] << 8) | APU.DSP[chs[i].o + APU_P_LOW]) & FREQUENCY_MASK;
 }
@@ -306,7 +370,7 @@ static inline void StartSrc(int ch)
 	mix[ch].mFlg &= ~MFLG_END;
 
 	// Initialize interpolation
-	memset(&mix[ch].sBuf[0x10], 0, sizeof(int16) * 16);
+	memset(&mix[ch].sBuf[0x10], 0, sizeof(int16_t) * 16);
 
 	mix[ch].bCur = DSP_GET_SRC(ch);
 	mix[ch].sIdx = -9;
@@ -358,7 +422,7 @@ static inline void SetNoiseHertz()
 // #define APU_ADSR1 0x05
 // #define APU_ADSR2 0x06
 // #define APU_GAIN 0x07
-static inline void InitReg(int reg, uint8 val)
+static inline void InitReg(int reg, uint8_t val)
 {
 	APU.DSP[reg] = val;
 	int i        = ((reg) &0x70) >> 4;
@@ -404,16 +468,15 @@ bool8 InitAPUDSP()
 	for (i = 0; i < 13; i++)
 	{
 		for (c = 0; c < 16; c++)
-			brrTab[(i << 4) + c] = (int) ((int16) (c << 12) >> 12) << i >> 1;
+			brrTab[(i << 4) + c] = (int) ((int16_t) (c << 12) >> 12) << i >> 1;
 	}
 	// range 13-15
 	for (i = 13; i < 16; i++)
 	{
 		for (c = 0; c < 16; c++)
-			brrTab[(i << 4) + c] = (int) ((int16) (c << 12) >> 12) & ~0x7ff;
+			brrTab[(i << 4) + c] = (int) ((int16_t) (c << 12) >> 12) & ~0x7ff;
 	}
 
-#ifdef SA_SNESINT
 	// Interleave Gaussian table ---------------
 	for (i = 0; i < 256; i++)
 	{
@@ -422,163 +485,47 @@ bool8 InitAPUDSP()
 		gaussTab[(i << 2) + 1] = gaussPre[i + 512];
 		gaussTab[(i << 2) + 0] = gaussPre[i + 768];
 	}
-#else
-	// Build a look-up table based on the Gaussian curve.
-	// The table is built from the following equation:
-	//
-	//                   2
-	//             (x/pi)
-	//           - -------
-	//  y = A * e     2
-	//
-	//        ____
-	//      \| 2pi * o
-	//  A = ----------
-	//          n
-	//
-	// o is the mean value (2^15)
-	// n is the number of points to interpolate between (4)
-	f80 _512pi = (f80) 512.0 / M_PIl;
-	f32 fpA    = (f32) ((sqrt(M_PIl * 2) * 32768) / 4);
 
+	// Create SAtoEMode table
 	for (i = 0; i < 256; i++)
-	{
-		f80 x;
-		x                      = (f80) ((-512 + i) + 0) / _512pi;
-		gaussTab[(i << 2) + 3] = (int16) (exp(-(x * x * 0.5)) * fpA);
+		SAtoEMode[i] = SOUND_SILENT;
+	SAtoEMode[E_IDLE]   = SOUND_SILENT;
+	SAtoEMode[E_ATT]    = SOUND_ATTACK;
+	SAtoEMode[E_DECAY]  = SOUND_DECAY;
+	SAtoEMode[E_SUST]   = SOUND_SUSTAIN;
+	SAtoEMode[E_REL]    = SOUND_RELEASE;
+	SAtoEMode[E_DIRECT] = SOUND_GAIN;
+	SAtoEMode[E_INC]    = SOUND_INCREASE_LINEAR;
+	SAtoEMode[E_BENT]   = SOUND_INCREASE_BENT_LINE;
+	SAtoEMode[E_DEC]    = SOUND_DECREASE_LINEAR;
+	SAtoEMode[E_EXP]    = SOUND_DECREASE_EXPONENTIAL;
 
-		x                      = (f80) ((-512 + i) + 256) / _512pi;
-		gaussTab[(i << 2) + 2] = (int16) (exp(-(x * x * 0.5)) * fpA);
+	SAtoEMode[E_ATT | E_IDLE]   = SOUND_GAIN;
+	SAtoEMode[E_DECAY | E_IDLE] = SOUND_GAIN;
+	SAtoEMode[E_SUST | E_IDLE]  = SOUND_GAIN;
 
-		x                      = (f80) ((-512 + i) + 512) / _512pi;
-		gaussTab[(i << 2) + 1] = (int16) (exp(-(x * x * 0.5)) * fpA);
+	SAtoEMode[E_DEC | E_IDLE]  = SOUND_GAIN;
+	SAtoEMode[E_EXP | E_IDLE]  = SOUND_GAIN;
+	SAtoEMode[E_INC | E_IDLE]  = SOUND_GAIN;
+	SAtoEMode[E_BENT | E_IDLE] = SOUND_GAIN;
 
-		x                      = (f80) ((-512 + i) + 768) / _512pi;
-		gaussTab[(i << 2) + 0] = (int16) (exp(-(x * x * 0.5)) * fpA);
-	}
-#endif
+	SAtoEMode[E_REL | E_IDLE] = SOUND_GAIN;
 
-	// Build a look-up table to calculate a cubic spline with only four integer multiplies.
-	// The table is built from the following equation, simplified for s:
-	//
-	//  y = ax^3 + bx^2 + cx + d
-	//
-	//      3 (s[0] - s[1]) - s[-1] + s[2]
-	//  a = ------------------------------
-	//                    2
-	//
-	//                       5 s[0] + s[2]
-	//  b = 2 s[1] + s[-1] - -------------
-	//                             2
-	//
-	//      s[1] - s[-1]
-	//  c = ------------
-	//           2
-	//
-	//  d = s[0]
-	//
-	// y is the return sample
-	// x is the delta from current sample
-	// s is a four sample array with [0] being the current sample
-	f80 x1, x2, x3;
-	for (i = 0; i < 256; i++)
-	{
-		// x1=(n/256)  x2=(n/256)^2  x3=(n/256)^3
-		x1 = (f80) i / (f80) 256.0;
-		x2 = x1 * x1;
-		x3 = x2 * x1;
-
-		// s[-1] *= -.5(x^3) + (x^2) - .5x ------
-		cubicTab[(i << 2) + 0] = (int16) (((f80) -0.5 * x1 + x2 + (f80) -0.5 * x3) * 32767.0);
-
-		// s[0] *= 1.5(x^3) - 2.5(x^2) + 1 ------
-		cubicTab[(i << 2) + 1] = (int16) (((f80) -2.5 * x2 + (f80) 1.5 * x3 + 1.0) * 32767.0);
-
-		// s[1] *= -1.5(x^3) + 2(x^2) + .5x -----
-		cubicTab[(i << 2) + 2] = (int16) (((f80) 0.5 * x1 + x2 + x2 + (f80) -1.5 * x3) * 32767.0);
-
-		// s[2] *= .5(x^3) - .5(x^2) ------------
-		cubicTab[(i << 2) + 3] = (int16) (((f80) -0.5 * x2 + (f80) 0.5 * x3) * 32767.0);
-	}
-
-	// Build a look-up table for 8-point sinc interpolation with a Hann window
-	//
-	//   sin((n/2)pi x)
-	//   -------------- * (0.5 + 0.5cos(pi x))
-	//     (n/2)pi x
-	//
-	// n is the number of points of interpolation (8)
-
-	// Set first row to 0 0 0 1 0 0 0 0
-	sincTab[0] = sincTab[1] = sincTab[2] = sincTab[3] = 0;
-	sincTab[4] = sincTab[5] = sincTab[6] = sincTab[7] = 0;
-	sincTab[3]                                        = 32767;
-
-	int32 a = -769;
-	for (i = 8; i < 2048; a -= 0x801, i += 8)
-	{
-		for (c = 0; c < 8; a += 256, c++)
-		{
-			f80 x = (f80) a * ((f80) 1.0 / 256.0) * M_PIl;
-			x     = (f80) sin(x) / x;
-
-			f80 w = (f80) a * ((f80) 1.0 / 1024.0) * M_PIl;
-			w     = ((f80) 1.0 + cos(w)) * 0.5;
-
-			sincTab[i + c] = (int16) (x * w * 32768.0);
-		}
-	}
-
-	// Create SAtoS9xEMode table
-	for (i = 0; i < 256; i++)
-		SAtoS9xEMode[i] = SOUND_SILENT;
-	SAtoS9xEMode[E_IDLE]   = SOUND_SILENT;
-	SAtoS9xEMode[E_ATT]    = SOUND_ATTACK;
-	SAtoS9xEMode[E_DECAY]  = SOUND_DECAY;
-	SAtoS9xEMode[E_SUST]   = SOUND_SUSTAIN;
-	SAtoS9xEMode[E_REL]    = SOUND_RELEASE;
-	SAtoS9xEMode[E_DIRECT] = SOUND_GAIN;
-	SAtoS9xEMode[E_INC]    = SOUND_INCREASE_LINEAR;
-	SAtoS9xEMode[E_BENT]   = SOUND_INCREASE_BENT_LINE;
-	SAtoS9xEMode[E_DEC]    = SOUND_DECREASE_LINEAR;
-	SAtoS9xEMode[E_EXP]    = SOUND_DECREASE_EXPONENTIAL;
-
-	SAtoS9xEMode[E_ATT | E_IDLE]   = SOUND_GAIN;
-	SAtoS9xEMode[E_DECAY | E_IDLE] = SOUND_GAIN;
-	SAtoS9xEMode[E_SUST | E_IDLE]  = SOUND_GAIN;
-
-	SAtoS9xEMode[E_DEC | E_IDLE]  = SOUND_GAIN;
-	SAtoS9xEMode[E_EXP | E_IDLE]  = SOUND_GAIN;
-	SAtoS9xEMode[E_INC | E_IDLE]  = SOUND_GAIN;
-	SAtoS9xEMode[E_BENT | E_IDLE] = SOUND_GAIN;
-
-	SAtoS9xEMode[E_REL | E_IDLE] = SOUND_GAIN;
-
-	if (!resampler)
-	{
-		resampler = new Resampler(SYNCBUF * 2);
-		if (!resampler)
-			return FALSE;
-	}
-
+	resampler_init(&resampler, SYNCBUF << 1);
 	SetAPUDSPOpt(2, 16, SNES_SAMPLE_RATE, 0);
 
-	return TRUE;
+	return true;
 }
 
 void DeinitAPUDSP()
 {
-	if (resampler)
-	{
-		delete resampler;
-		resampler = NULL;
-	}
+	resampler_deinit(&resampler);
 }
 
-void SetAPUDSPOpt(int numChn, int bits, int32 rate, int opts)
+void SetAPUDSPOpt(int numChn, int bits, int32_t rate, int opts)
 {
 	int   i;
-	bool8 fixVol = FALSE;
+	bool8 fixVol = false;
 
 	//=========================================
 	// Verify parameters
@@ -625,13 +572,13 @@ void SetAPUDSPOpt(int numChn, int bits, int32 rate, int opts)
 
 	// Reverse stereo
 	if ((dspOpts & DSP_REVERSE) ^ (opts & DSP_REVERSE)) // Did reverse flag change?
-		fixVol = TRUE;
+		fixVol = true;
 
 	// Disable echo ----------------------------
 	disEcho = (disEcho & ~DSP_NOECHO) | (opts & DSP_NOECHO);
 
 	// Save option flags
-	dspOpts = (uint8) opts;
+	dspOpts = (uint8_t) opts;
 
 	SetAPUDSPAmp(FIXED_POINT * Options.VolumeLevel);
 
@@ -647,22 +594,22 @@ void SetAPUDSPOpt(int numChn, int bits, int32 rate, int opts)
 
 		pitchAdj = FIXED_POINT << 4;
 
-		uint64 r, rr;
+		uint64_t r, rr;
 
-		r          = (uint64) 0x1000 * pitchAdj;
+		r          = (uint64_t) 0x1000 * pitchAdj;
 		rateTab[0] = 0;
 		for (i = 1; i < 32; i++)
 		{
 			rr         = r / freqTab[i];
-			rateTab[i] = (uint32) ((rr >> FIXED_POINT_SHIFT) + ((rr & FIXED_POINT_REMAINDER) ? 1 : 0));
+			rateTab[i] = (uint32_t) ((rr >> FIXED_POINT_SHIFT) + ((rr & FIXED_POINT_REMAINDER) ? 1 : 0));
 		}
 
 		// Adjust voice rates
 		for (i = 0; i < 7; i++)
 		{
 			mix[i].mOrgP    = DSP_GET_PITCH(i);
-			r               = (uint64) mix[i].mOrgP * pitchAdj;
-			mix[i].mOrgRate = (uint32) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
+			r               = (uint64_t) mix[i].mOrgP * pitchAdj;
+			mix[i].mOrgRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
 			mix[i].mRate    = mix[i].mOrgRate;
 			mix[i].mDec     = 0;
 			mix[i].eRate    = rateTab[mix[i].eRIdx];
@@ -670,7 +617,7 @@ void SetAPUDSPOpt(int numChn, int bits, int32 rate, int opts)
 		}
 
 		double time_ratio = (double) RATE_64K / (dspRate * 2);
-		resampler->time_ratio(time_ratio);
+		resampler_time_ratio(&resampler, time_ratio);
 	}
 
 	//=========================================
@@ -683,7 +630,7 @@ void SetAPUDSPOpt(int numChn, int bits, int32 rate, int opts)
 	if (numChn != dspChn)
 	{
 		dspChn = numChn;
-		fixVol = TRUE;
+		fixVol = true;
 	}
 
 	//=========================================
@@ -691,7 +638,7 @@ void SetAPUDSPOpt(int numChn, int bits, int32 rate, int opts)
 	if (fixVol)
 	{
 		// Setup registers
-		void (**regs)(int, uint8);
+		void (**regs)(int, uint8_t);
 		regs = dspChn == 1 ? dspRegsM : dspRegsI;
 
 		if (!(dspOpts & DSP_REVERSE))
@@ -740,7 +687,7 @@ void SetAPUDSPOpt(int numChn, int bits, int32 rate, int opts)
 	}
 }
 
-void ResetAPUDSP(void)
+void ResetAPUDSP()
 {
 	int i;
 
@@ -784,7 +731,7 @@ void ResetAPUDSP(void)
 		mix[i].eDec = 0;
 
 		// Samples
-		memset(mix[i].sBuf, 0, sizeof(int16) * 32);
+		memset(mix[i].sBuf, 0, sizeof(int16_t) * 32);
 		mix[i].sIdx = 0;
 		mix[i].sP1  = 0;
 		mix[i].sP2  = 0;
@@ -815,8 +762,8 @@ void ResetAPUDSP(void)
 	echoFB    = 0;
 
 	// Echo filter
-	memset(Loop, 0, sizeof(int16) * FIRBUF); // Erase filter memory
-	memset(FilterTaps, 0, sizeof(int8) * 8); // Reset filter coefficients
+	memset(Loop, 0, sizeof(int16_t) * FIRBUF); // Erase filter memory
+	memset(FilterTaps, 0, sizeof(int8_t) * 8); // Reset filter coefficients
 
 	// Reset filter variables
 	firCur = 0;
@@ -832,12 +779,12 @@ void StoreAPUDSP()
 
 	APU.KeyedChannels = voiceKon;
 
-	sd->master_volume_left  = (short) (int8) APU.DSP[APU_MVOL_LEFT];
-	sd->master_volume_right = (short) (int8) APU.DSP[APU_MVOL_RIGHT];
-	sd->echo_volume_left    = (short) (int8) APU.DSP[APU_EVOL_LEFT];
-	sd->echo_volume_right   = (short) (int8) APU.DSP[APU_EVOL_RIGHT];
+	sd->master_volume_left  = (short) (int8_t) APU.DSP[APU_MVOL_LEFT];
+	sd->master_volume_right = (short) (int8_t) APU.DSP[APU_MVOL_RIGHT];
+	sd->echo_volume_left    = (short) (int8_t) APU.DSP[APU_EVOL_LEFT];
+	sd->echo_volume_right   = (short) (int8_t) APU.DSP[APU_EVOL_RIGHT];
 	sd->echo_enable         = APU.DSP[APU_EON];
-	sd->echo_feedback       = (int) (int8) APU.DSP[APU_EFB];
+	sd->echo_feedback       = (int) (int8_t) APU.DSP[APU_EFB];
 
 	sd->echo_buffer_size = (512 * (APU.DSP[APU_EDL] & 0x0f) * SNES_SAMPLE_RATE) / SNES_SAMPLE_RATE;
 	sd->echo_buffer_size <<= 1;
@@ -849,14 +796,14 @@ void StoreAPUDSP()
 	sd->pitch_mod           = APU.DSP[APU_PMON];
 
 	// no_filter
-	S9xSetFilterCoefficient(0, (int) (signed char) APU.DSP[APU_C0]);
+	SetFilterCoefficient(0, (int) (signed char) APU.DSP[APU_C0]);
 
 	sd->master_volume[0] = sd->master_volume_left;
 	sd->master_volume[1] = sd->master_volume_right;
 	sd->echo_volume[0]   = sd->echo_volume_left;
 	sd->echo_volume[1]   = sd->echo_volume_right;
 
-	uint32 freq, f;
+	uint32_t freq, f;
 
 	freq = freqTab[APU.DSP[APU_FLG] & 0x1f];
 	if (freq > 0)
@@ -869,7 +816,7 @@ void StoreAPUDSP()
 
 	for (i = 0; i < 8; i++)
 	{
-		int32 eVal;
+		int32_t eVal;
 
 		if (mix[i].mFlg & MFLG_OFF)
 		{ // Channel is inactive
@@ -878,7 +825,7 @@ void StoreAPUDSP()
 		}
 		else
 		{
-			channel[i]->state = SAtoS9xEMode[mix[i].eMode];
+			channel[i]->state = SAtoEMode[mix[i].eMode];
 			if (mix[i].mFlg & MFLG_KOFF) // Key off state
 				channel[i]->mode = MODE_RELEASE;
 			else
@@ -915,10 +862,10 @@ void StoreAPUDSP()
 		}
 
 		channel[i]->type         = (APU.DSP[APU_NON] & chs[i].m) ? SOUND_NOISE : SOUND_SAMPLE;
-		channel[i]->volume_left  = (short) (int8) APU.DSP[chs[i].o + APU_VOL_LEFT];
-		channel[i]->volume_right = (short) (int8) APU.DSP[chs[i].o + APU_VOL_RIGHT];
-		channel[i]->hertz        = ((uint32) DSP_GET_PITCH(i) * SNES_SAMPLE_RATE) >> 12;
-		channel[i]->frequency    = (uint32) (((int64) (channel[i]->type == SOUND_NOISE ? sd->noise_hertz : channel[i]->hertz) * FIXED_POINT) / SNES_SAMPLE_RATE);
+		channel[i]->volume_left  = (short) (int8_t) APU.DSP[chs[i].o + APU_VOL_LEFT];
+		channel[i]->volume_right = (short) (int8_t) APU.DSP[chs[i].o + APU_VOL_RIGHT];
+		channel[i]->hertz        = ((uint32_t) DSP_GET_PITCH(i) * SNES_SAMPLE_RATE) >> 12;
+		channel[i]->frequency    = (uint32_t) (((int64_t) (channel[i]->type == SOUND_NOISE ? sd->noise_hertz : channel[i]->hertz) * FIXED_POINT) / SNES_SAMPLE_RATE);
 
 		channel[i]->count = 0;
 
@@ -992,17 +939,17 @@ void StoreAPUDSP()
 
 		if (mix[i].sIdx >= 0)
 		{
-			memcpy(channel[i]->decoded, &mix[i].sBuf[mix[i].sIdx & 0x10], sizeof(int16) * 16);
+			memcpy(channel[i]->decoded, &mix[i].sBuf[mix[i].sIdx & 0x10], sizeof(int16_t) * 16);
 			channel[i]->sample         = mix[i].sBuf[mix[i].sIdx];
 			channel[i]->next_sample    = mix[i].sBuf[mix[i].sIdx + 1];
-			channel[i]->sample_pointer = (uint32) (mix[i].sIdx & 0x0f);
+			channel[i]->sample_pointer = (uint32_t) (mix[i].sIdx & 0x0f);
 		}
 		else
 		{
-			memset(channel[i]->decoded, 0, sizeof(int16) * 16);
+			memset(channel[i]->decoded, 0, sizeof(int16_t) * 16);
 			channel[i]->sample         = 0;
 			channel[i]->next_sample    = 0;
-			channel[i]->sample_pointer = (uint32) (mix[i].sIdx & 0xff);
+			channel[i]->sample_pointer = (uint32_t) (mix[i].sIdx & 0xff);
 		}
 
 		channel[i]->Filter     = mix[i].bHdr;
@@ -1015,8 +962,8 @@ void StoreAPUDSP()
 		channel[i]->previous16[1] = (signed short) mix[i].sP2;
 		channel[i]->block         = (signed short*) &channel[i]->decoded[channel[i]->sample_pointer];
 		channel[i]->sample_number = APU.DSP[chs[i].o + APU_SRCN];
-		channel[i]->needs_decode  = FALSE;
-		channel[i]->block_pointer = (uint32) mix[i].bCur;
+		channel[i]->needs_decode  = false;
+		channel[i]->block_pointer = (uint32_t) mix[i].bCur;
 
 		channel[i]->echo_buf_ptr = NULL;
 
@@ -1027,7 +974,7 @@ void StoreAPUDSP()
 	pAPURAM[0xf3] = APU.DSP[pAPURAM[0xf2] & 0x7f];
 }
 
-static const uint8 S9xtoSAEMode[10] = {
+static const uint8_t toSAEMode[10] = {
 	E_IDLE,   // SOUND_SILENT
 	E_ATT,    // SOUND_ATTACK
 	E_DECAY,  // SOUND_DECAY
@@ -1050,19 +997,19 @@ void RestoreAPUDSP()
 
 	for (i = 0; i < 8; i++)
 	{
-		mix[i].bCur = (uint16) (channel[i]->block_pointer & 0xffff);
-		mix[i].bHdr = (uint8) channel[i]->Filter;
-		memset(&mix[i].sBuf[0x10], 0, sizeof(int16) * 16);
-		memcpy(mix[i].sBuf, channel[i]->decoded, sizeof(int16) * 16);
-		mix[i].sP1 = (int32) channel[i]->previous16[0];
-		mix[i].sP2 = (int32) channel[i]->previous16[1];
+		mix[i].bCur = (uint16_t) (channel[i]->block_pointer & 0xffff);
+		mix[i].bHdr = (uint8_t) channel[i]->Filter;
+		memset(&mix[i].sBuf[0x10], 0, sizeof(int16_t) * 16);
+		memcpy(mix[i].sBuf, channel[i]->decoded, sizeof(int16_t) * 16);
+		mix[i].sP1 = (int32_t) channel[i]->previous16[0];
+		mix[i].sP2 = (int32_t) channel[i]->previous16[1];
 
 		if (channel[i]->sample_pointer <= 255 && channel[i]->sample_pointer >= 247)
-			mix[i].sIdx = (int8) (channel[i]->sample_pointer & 0xff);
+			mix[i].sIdx = (int8_t) (channel[i]->sample_pointer & 0xff);
 		else
-			mix[i].sIdx = (int8) (channel[i]->sample_pointer & 0x0f);
+			mix[i].sIdx = (int8_t) (channel[i]->sample_pointer & 0x0f);
 
-		uint8 mFlg = ((mix[i].mFlg & MFLG_MUTE) | ((channel[i]->last_block && !channel[i]->loop) ? MFLG_END : 0) | (channel[i]->state == SOUND_SILENT ? MFLG_OFF : 0) | (channel[i]->mode == MODE_RELEASE ? MFLG_KOFF : 0));
+		uint8_t mFlg = ((mix[i].mFlg & MFLG_MUTE) | ((channel[i]->last_block && !channel[i]->loop) ? MFLG_END : 0) | (channel[i]->state == SOUND_SILENT ? MFLG_OFF : 0) | (channel[i]->mode == MODE_RELEASE ? MFLG_KOFF : 0));
 
 		if (mFlg & MFLG_OFF)
 			mFlg &= ~(MFLG_KOFF | MFLG_END);
@@ -1073,7 +1020,7 @@ void RestoreAPUDSP()
 		InitReg(chs[i].o + APU_VOL_RIGHT, APU.DSP[chs[i].o + APU_VOL_RIGHT]);
 		InitReg(chs[i].o + APU_P_LOW, APU.DSP[chs[i].o + APU_P_LOW]);
 
-		mix[i].eMode = S9xtoSAEMode[channel[i]->state];
+		mix[i].eMode = toSAEMode[channel[i]->state];
 
 		// Default to release mode settings
 		mix[i].eRIdx = 31;
@@ -1084,7 +1031,7 @@ void RestoreAPUDSP()
 		mix[i].eVal  = channel[i]->envx << E_SHIFT;
 		InitReg(chs[i].o + APU_ADSR1, APU.DSP[chs[i].o + APU_ADSR1]);
 
-		mix[i].mOut = (int32) (int8) APU.DSP[chs[i].o + APU_OUTX] << 8;
+		mix[i].mOut = (int32_t) (int8_t) APU.DSP[chs[i].o + APU_OUTX] << 8;
 		mix[i].mDec = 0;
 	}
 	// Setup global paramaters
@@ -1094,7 +1041,7 @@ void RestoreAPUDSP()
 	InitReg(APU_EVOL_RIGHT, APU.DSP[APU_EVOL_RIGHT]);
 
 	// Don't "APU_SOFT_RESET"
-	uint8 flg = APU.DSP[APU_FLG];
+	uint8_t flg = APU.DSP[APU_FLG];
 	RFlg((APU_FLG & 0x70) >> 4, flg & ~APU_SOFT_RESET);
 	APU.DSP[APU_FLG] = flg;
 
@@ -1113,7 +1060,7 @@ void RestoreSPCFile()
 	for (i = 0; i < 8; i++)
 	{
 		mix[i].eVal = APU.DSP[chs[i].o + APU_ENVX] << E_SHIFT;
-		// mix[i].mOut = (int32)(int8)APU.DSP[chs[i].o + APU_OUTX] << 8;
+		// mix[i].mOut = (int32_t)(int8_t)APU.DSP[chs[i].o + APU_OUTX] << 8;
 	}
 
 	// Setup global paramaters
@@ -1123,7 +1070,7 @@ void RestoreSPCFile()
 	InitReg(APU_EVOL_RIGHT, APU.DSP[APU_EVOL_RIGHT]);
 
 	// Don't "APU_SOFT_RESET"
-	uint8 flg = APU.DSP[APU_FLG];
+	uint8_t flg = APU.DSP[APU_FLG];
 	RFlg((APU_FLG & 0x70) >> 4, flg & ~APU_SOFT_RESET);
 	APU.DSP[APU_FLG] = flg;
 
@@ -1139,7 +1086,7 @@ void RestoreSPCFile()
 }
 
 // DSP Pre-Amplification Level
-void SetAPUDSPAmp(int32 amp)
+void SetAPUDSPAmp(int32_t amp)
 {
 	volAdj = amp;
 
@@ -1167,8 +1114,8 @@ static inline void ChgSus(int i)
 
 static inline void ChgDec(int i)
 {
-	uint8 sl    = APU.DSP[chs[i].o + APU_ADSR2] >> 5;
-	int32 eDest = (int32) (sl + 1) * D_EXP;
+	uint8_t sl    = APU.DSP[chs[i].o + APU_ADSR2] >> 5;
+	int32_t eDest = (int32_t) (sl + 1) * D_EXP;
 	if (sl == 7 || mix[i].eVal <= eDest)
 	{
 		ChgSus(i);
@@ -1183,7 +1130,7 @@ static inline void ChgDec(int i)
 
 static inline void ChgAtt(int i)
 {
-	uint8 ar = APU.DSP[chs[i].o + APU_ADSR1] & 0x0f;
+	uint8_t ar = APU.DSP[chs[i].o + APU_ADSR1] & 0x0f;
 
 	if (mix[i].eVal >= D_ATTACK)
 	{
@@ -1226,7 +1173,7 @@ static inline void ChgGain(int i)
 		mix[i].eRIdx = 0;
 		mix[i].eRate = rateTab[mix[i].eRIdx];
 		mix[i].eAdj  = A_EXP;
-		mix[i].eVal = mix[i].eDest = (int32) (APU.DSP[chs[i].o + APU_GAIN] & 0x7f) * A_GAIN;
+		mix[i].eVal = mix[i].eDest = (int32_t) (APU.DSP[chs[i].o + APU_GAIN] & 0x7f) * A_GAIN;
 		return;
 	}
 
@@ -1409,7 +1356,7 @@ static inline void CalcEnv(int i)
 {
 	if (!(mix[i].eMode & E_IDLE))
 	{
-		uint32 e = (mix[i].eDec += mix[i].eRate) >> FIXED_POINT_SHIFT;
+		uint32_t e = (mix[i].eDec += mix[i].eRate) >> FIXED_POINT_SHIFT;
 		mix[i].eDec &= FIXED_POINT_REMAINDER;
 		for (; e; e--)
 		{
@@ -1444,9 +1391,9 @@ static inline void ChgRelease(int ch)
 static inline void ProcessSrc(int i)
 {
 	// Waveform Resizing
-	int8 sc = (int8) ((mix[i].mDec += mix[i].mRate) >> FIXED_POINT_SHIFT);
+	int8_t sc = (int8_t) ((mix[i].mDec += mix[i].mRate) >> FIXED_POINT_SHIFT);
 	mix[i].mDec &= FIXED_POINT_REMAINDER;
-	int8 sIdx = mix[i].sIdx + sc;
+	int8_t sIdx = mix[i].sIdx + sc;
 
 	if (sIdx < 0)
 	{
@@ -1456,9 +1403,9 @@ static inline void ProcessSrc(int i)
 
 	sIdx &= 0x1f;
 
-	bool8 firstblk = FALSE;
+	bool8 firstblk = false;
 	if (mix[i].sIdx < 0)
-		firstblk = TRUE;
+		firstblk = true;
 
 	// It needs next 16 samples?
 	if (firstblk || ((mix[i].sIdx ^ sIdx) & 0x10))
@@ -1471,7 +1418,7 @@ static inline void ProcessSrc(int i)
 }
 
 // DSP Data Port
-void S9xSetAPUDSP(uint8 address, uint8 data)
+void SetAPUDSP(uint8_t address, uint8_t data)
 {
 	// Writes to 80-FFh have no effect (reads are mirrored from lower mem)
 	if (address & 0x80)
@@ -1504,41 +1451,41 @@ void S9xSetAPUDSP(uint8 address, uint8 data)
 ***********************************************************************/
 
 // Channel volume
-static void RVolL(int i, uint8 val)
+static void RVolL(int i, uint8_t val)
 {
-	mix[i].mChnL = (int32) (int8) val;
+	mix[i].mChnL = (int32_t) (int8_t) val;
 }
 
-static void RVolLM(int i, uint8 val)
+static void RVolLM(int i, uint8_t val)
 {
-	mix[i].mChnL = (int32) ABS((int8) val);
+	mix[i].mChnL = (int32_t) ABS((int8_t) val);
 }
 
-static void RVolR(int i, uint8 val)
+static void RVolR(int i, uint8_t val)
 {
-	mix[i].mChnR = (int32) (int8) val;
+	mix[i].mChnR = (int32_t) (int8_t) val;
 }
 
-static void RVolRM(int i, uint8 val)
+static void RVolRM(int i, uint8_t val)
 {
-	mix[i].mChnR = (int32) ABS((int8) val);
+	mix[i].mChnR = (int32_t) ABS((int8_t) val);
 }
 
 // Pitch
-static void RPitch(int i, uint8)
+static void RPitch(int i, uint8_t)
 {
 	mix[i].mOrgP    = DSP_GET_PITCH(i);
-	uint64 r        = (uint64) mix[i].mOrgP * pitchAdj;
-	mix[i].mOrgRate = (uint32) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
+	uint64_t r        = (uint64_t) mix[i].mOrgP * pitchAdj;
+	mix[i].mOrgRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
 }
 
-static void RSrcn(int, uint8)
+static void RSrcn(int, uint8_t)
 {
 	/* Do nothing */
 }
 
 // Envelope
-static void RADSR1(int i, uint8 val)
+static void RADSR1(int i, uint8_t val)
 {
 	// MFLG_OFF was checked in InitReg()
 	if (mix[i].mFlg & MFLG_KOFF)
@@ -1550,7 +1497,7 @@ static void RADSR1(int i, uint8 val)
 		ChgGain(i);
 }
 
-static void RADSR2(int i, uint8 val)
+static void RADSR2(int i, uint8_t val)
 {
 	// MFLG_OFF was checked in InitReg()
 	if ((mix[i].mFlg & MFLG_KOFF) || !(APU.DSP[chs[i].o + APU_ADSR1] & 0x80))
@@ -1558,7 +1505,7 @@ static void RADSR2(int i, uint8 val)
 	ChgADSR(i);
 }
 
-static void RGain(int i, uint8)
+static void RGain(int i, uint8_t)
 {
 	// MFLG_OFF was checked in InitReg()
 	if ((mix[i].mFlg & MFLG_KOFF) || (APU.DSP[chs[i].o + APU_ADSR1] & 0x80))
@@ -1567,107 +1514,107 @@ static void RGain(int i, uint8)
 }
 
 // Main volumes
-static void RMVolL(int, uint8 val)
+static void RMVolL(int, uint8_t val)
 {
 	if (Settings.DisableMasterVolume)
 		val = 127;
-	volMainL = ((int32) (int8) val * volAdj) >> FIXED_POINT_SHIFT;
+	volMainL = ((int32_t) (int8_t) val * volAdj) >> FIXED_POINT_SHIFT;
 }
 
-static void RMVolLM(int, uint8 val)
-{
-	if (Settings.DisableMasterVolume)
-		val = 127;
-	// Multiply by 1/2 sqrt 2 to help average
-	volMainL = (int32) (((int64) ABS((int8) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16));
-}
-
-static void RMVolR(int, uint8 val)
-{
-	if (Settings.DisableMasterVolume)
-		val = 127;
-	volMainR = ((int32) (int8) val * volAdj) >> FIXED_POINT_SHIFT;
-}
-
-static void RMVolRM(int, uint8 val)
+static void RMVolLM(int, uint8_t val)
 {
 	if (Settings.DisableMasterVolume)
 		val = 127;
 	// Multiply by 1/2 sqrt 2 to help average
-	volMainR = (int32) (((int64) ABS((int8) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16));
+	volMainL = (int32_t) (((int64_t) ABS((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16));
 }
 
-static void REVolL(int, uint8 val)
+static void RMVolR(int, uint8_t val)
 {
-	volEchoL = ((int32) (int8) val * volAdj) >> FIXED_POINT_SHIFT;
+	if (Settings.DisableMasterVolume)
+		val = 127;
+	volMainR = ((int32_t) (int8_t) val * volAdj) >> FIXED_POINT_SHIFT;
 }
 
-static void REVolLM(int, uint8 val)
+static void RMVolRM(int, uint8_t val)
+{
+	if (Settings.DisableMasterVolume)
+		val = 127;
+	// Multiply by 1/2 sqrt 2 to help average
+	volMainR = (int32_t) (((int64_t) ABS((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16));
+}
+
+static void REVolL(int, uint8_t val)
+{
+	volEchoL = ((int32_t) (int8_t) val * volAdj) >> FIXED_POINT_SHIFT;
+}
+
+static void REVolLM(int, uint8_t val)
 {
 	// Multiply by 1/2 sqrt 2 to help average
-	volEchoL = (int32) (((int64) ABS((int8) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16));
+	volEchoL = (int32_t) (((int64_t) ABS((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16));
 }
 
-static void REVolR(int, uint8 val)
+static void REVolR(int, uint8_t val)
 {
-	volEchoR = ((int32) (int8) val * volAdj) >> FIXED_POINT_SHIFT;
+	volEchoR = ((int32_t) (int8_t) val * volAdj) >> FIXED_POINT_SHIFT;
 }
 
-static void REVolRM(int, uint8 val)
+static void REVolRM(int, uint8_t val)
 {
 	// Multiply by 1/2 sqrt 2 to help average
-	volEchoR = (int32) (((int64) ABS((int8) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16));
+	volEchoR = (int32_t) (((int64_t) ABS((int8_t) val) * 46341 * volAdj) >> (FIXED_POINT_SHIFT + 16));
 }
 
 // Echo settings
-static void REFB(int, uint8 val)
+static void REFB(int, uint8_t val)
 {
-	echoFB = (int32) (int8) val;
+	echoFB = (int32_t) (int8_t) val;
 }
 
-static void REFBM(int, uint8 val)
+static void REFBM(int, uint8_t val)
 {
-	echoFB = (int32) (int8) val;
+	echoFB = (int32_t) (int8_t) val;
 }
 
-static void REDl(int, uint8 val)
+static void REDl(int, uint8_t val)
 {
 	val &= 0x0f;
 	if (val == 0)
 		echoDel = 2;
 	else
-		echoDel = ((uint32) (val << 4) * 32) << 1;
+		echoDel = ((uint32_t) (val << 4) * 32) << 1;
 }
 
-static void RFCI(int i, uint8 val)
+static void RFCI(int i, uint8_t val)
 {
-	FilterTaps[i] = (int8) val;
+	FilterTaps[i] = (int8_t) val;
 }
 
 // Key On/Off
-static void RKOn(int idx, uint8 val)
+static void RKOn(int idx, uint8_t val)
 {
 	voiceKon = val;
 }
 
-static void RKOf(int, uint8 val)
+static void RKOf(int, uint8_t val)
 {
 	voiceKoff = val;
 }
 
-static void RDir(int, uint8)
+static void RDir(int, uint8_t)
 {
 }
 
-static void RPMOn(int, uint8)
+static void RPMOn(int, uint8_t)
 {
 }
 
-static void RNOn(int, uint8)
+static void RNOn(int, uint8_t)
 {
 }
 
-static void RFlg(int, uint8 al)
+static void RFlg(int, uint8_t al)
 {
 	// Disable echo
 	disEcho          = (disEcho & ~APU_ECHO_DISABLED) | (al & APU_ECHO_DISABLED);
@@ -1675,18 +1622,18 @@ static void RFlg(int, uint8 al)
 	SetNoiseHertz();
 }
 
-static void RESA(int, uint8 val)
+static void RESA(int, uint8_t val)
 {
 	echoStart = (val * 64) << 1;
 }
 
-static void REndX(int, uint8)
+static void REndX(int, uint8_t)
 {
 	APU.DSP[APU_ENDX] = 0;
 }
 
 // Null register
-static void RNull(int, uint8)
+static void RNull(int, uint8_t)
 {
 	/* Do nothing */
 }
@@ -1715,80 +1662,33 @@ static inline void NoiseGen()
 // previously believed.
 static inline void PitchMod(int i)
 {
-	int32 t = ((mix[i - 1].mOut + 32768) * mix[i].mOrgP) >> 15;
+	int32_t t = ((mix[i - 1].mOut + 32768) * mix[i].mOrgP) >> 15;
 
 	if (t > 0x3FFF)
 		t = 0x3FFF;
 	else if (t < 0)
 		t = 0;
 
-	uint64 r     = (uint64) t * pitchAdj;
-	mix[i].mRate = (uint32) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
+	uint64_t r     = (uint64_t) t * pitchAdj;
+	mix[i].mRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
 }
 
-static inline int32 GetCurSample(int ch, int InterpolatedSound)
+static inline int32_t GetCurSample(int ch, int InterpolatedSound)
 {
 	if (mix[ch].sIdx < 0)
 		return 0;
 
-	switch (InterpolatedSound)
-	{
-	case INT_LINEAR:
-	{
-		// Linear Interpolation
-		int16 ps = mix[ch].sBuf[(mix[ch].sIdx - 1) & 0x1f];
-		return (int32) ((((((int32) mix[ch].sBuf[mix[ch].sIdx] - ps) >> 1) * (int32) mix[ch].mDec) >> 15) + ps);
-	}
-
-	case INT_CUBIC:
-	{
-		// Cubic Interpolation
-		int mDec = (mix[ch].mDec >> 8) << 2;
-		int32 cursample = (int32) (int16) ((((int32) mix[ch].sBuf[(mix[ch].sIdx - 3) & 0x1f] * cubicTab[mDec + 0]) >> 16)	//d0
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 2) & 0x1f] * cubicTab[mDec + 1]) >> 16)	//d1
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 1) & 0x1f] * cubicTab[mDec + 2]) >> 16)	//d2
-					   + (((int32) mix[ch].sBuf[mix[ch].sIdx] * cubicTab[mDec + 3]) >> 16));	//d3
-		cursample += cursample;
-		return cursample;
-	}
-
-	case INT_GAUSS:
-	{
-		// Gaussian Interpolation
-		int mDec = (mix[ch].mDec >> 8) << 2;
-		int32 cursample = (int32) (int16) ((((int32) mix[ch].sBuf[(mix[ch].sIdx - 3) & 0x1f] * gaussTab[mDec + 0]) >> 16)	//d0
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 2) & 0x1f] * gaussTab[mDec + 1]) >> 16)	//d1
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 1) & 0x1f] * gaussTab[mDec + 2]) >> 16)	//d2
-					   + (((int32) mix[ch].sBuf[mix[ch].sIdx] * gaussTab[mDec + 3]) >> 16));	//d3
-		cursample += cursample;
-		return cursample;
-	}
-
-	case INT_SINC:
-	{
-		// ﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄﾄ
-		//	8-point Sinc Interpolation
-		//
-		//	Ideally the sinc function sould be used as low-pass filter when the playback rate exceeds the
-		//	output rate.
-		int mDec = (mix[ch].mDec >> 5) & ~7;
-		int32 cursample = (int32) (int16) ((((int32) mix[ch].sBuf[(mix[ch].sIdx - 7) & 0x1f] * sincTab[mDec + 0]) >> 16)	//d0
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 6) & 0x1f] * sincTab[mDec + 1]) >> 16)	//d1
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 5) & 0x1f] * sincTab[mDec + 2]) >> 16)	//d2
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 4) & 0x1f] * sincTab[mDec + 3]) >> 16)	//d3
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 3) & 0x1f] * sincTab[mDec + 4]) >> 16)	//d4
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 2) & 0x1f] * sincTab[mDec + 5]) >> 16)	//d5
-					   + (((int32) mix[ch].sBuf[(mix[ch].sIdx - 1) & 0x1f] * sincTab[mDec + 6]) >> 16)	//d6
-					   + (((int32) mix[ch].sBuf[mix[ch].sIdx] * sincTab[mDec + 7]) >> 16));	//d7
-		cursample += cursample;
-		return cursample;
-	}
-	}
-	// case INT_NONE:
-	return (int32) mix[ch].sBuf[mix[ch].sIdx];
+	// Gaussian Interpolation
+	int mDec = (mix[ch].mDec >> 8) << 2;
+	int32_t cursample = (int32_t) (int16_t) ((((int32_t) mix[ch].sBuf[(mix[ch].sIdx - 3) & 0x1f] * gaussTab[mDec + 0]) >> 16)	//d0
+					+ (((int32_t) mix[ch].sBuf[(mix[ch].sIdx - 2) & 0x1f] * gaussTab[mDec + 1]) >> 16)	//d1
+					+ (((int32_t) mix[ch].sBuf[(mix[ch].sIdx - 1) & 0x1f] * gaussTab[mDec + 2]) >> 16)	//d2
+					+ (((int32_t) mix[ch].sBuf[mix[ch].sIdx] * gaussTab[mDec + 3]) >> 16));	//d3
+	cursample += cursample;
+	return cursample;
 }
 
-static inline int32 ProcessSample(int ch)
+static inline int32_t ProcessSample(int ch)
 {
 	// Pitch Modulation
 	if (APU.DSP[APU_PMON] & ~APU.DSP[APU_NON] & ~chs[0].m & chs[ch].m)
@@ -1799,19 +1699,19 @@ static inline int32 ProcessSample(int ch)
 	// Waveform Resizing
 	ProcessSrc(ch);
 
-	int32 eVal = mix[ch].eVal;
+	int32_t eVal = mix[ch].eVal;
 
 	if (eVal > D_ATTACK)
 		eVal = D_ATTACK;
 	else if (eVal < D_MIN)
 		eVal = D_MIN;
 
-	int32 cursample;
+	int32_t cursample;
 
 	if (!(APU.DSP[APU_NON] & chs[ch].m))
 		mix[ch].mOut = cursample = ((GetCurSample(ch, INT_GAUSS) * eVal) >> (E_SHIFT + 7)) & ~1;
 	else
-		mix[ch].mOut = cursample = (((int) ((int16) (noise << 1)) * eVal) >> (E_SHIFT + 7)) & ~1;
+		mix[ch].mOut = cursample = (((int) ((int16_t) (noise << 1)) * eVal) >> (E_SHIFT + 7)) & ~1;
 
 	return cursample;
 }
@@ -1841,13 +1741,13 @@ static inline int32 ProcessSample(int ch)
 // this method really only works if the output rate is a multiple of 32k.  In order to get accurate
 // results, some sort of interpolation method needs to be introduced.  I went the cheap route and used
 // linear interpolation.
-static inline void FIRFilter(int32& l, int32& r)
+static inline void FIRFilter(int32_t& l, int32_t& r)
 {
 	l = 0;
 	r = 0;
 
 	// Reset decimal overflow, so filtering is consistant
-	uint8 fi = firCur;
+	uint8_t fi = firCur;
 
 	for (int i = 0; i < 8; i++)
 	{
@@ -1857,10 +1757,10 @@ static inline void FIRFilter(int32& l, int32& r)
 	}
 }
 
-static inline void ECHOFilter(int32& l, int32& r, int32 ll, int32 rr)
+static inline void ECHOFilter(int32_t& l, int32_t& r, int32_t ll, int32_t rr)
 {
-	Loop[firCur + 0] = (int16) DSP_GET_WORD((echoStart + echoCur + 0) << 1) >> 1;
-	Loop[firCur + 1] = (int16) DSP_GET_WORD((echoStart + echoCur + 1) << 1) >> 1;
+	Loop[firCur + 0] = (int16_t) DSP_GET_WORD((echoStart + echoCur + 0) << 1) >> 1;
+	Loop[firCur + 1] = (int16_t) DSP_GET_WORD((echoStart + echoCur + 1) << 1) >> 1;
 
 	// Filter echo
 	FIRFilter(l, r);
@@ -1877,14 +1777,14 @@ static inline void ECHOFilter(int32& l, int32& r, int32 ll, int32 rr)
 	echoCur = (echoCur + 2) % echoDel;
 }
 
-void ClearSamples(void)
+void ClearSamples()
 {
-	resampler->clear();
+	resampler_clear(&resampler);
 }
 
 void SetBufferSize(int ms)
 {
-	resampler->resize(65 * ms * 2);
+	resampler_resize(&resampler, 65 * ms * 2);
 }
 
 //**************************************************************************************************
@@ -1892,26 +1792,28 @@ void SetBufferSize(int ms)
 //
 // Emulates the DSP of the SNES
 //
-void EmuAPUDSP(uint8* pBuf, int32 num)
+void EmuAPUDSP(uint8_t* pBuf, int32_t num)
 {
-	static int16 s[SYNCBUF * 2];
+	static int16_t s[SYNCBUF * 2];
 
-	if (resampler->avail() >= (num << 1) + lag)
+	if (resampler_avail(&resampler) >= (num << 1) + lag)
 	{
-		resampler->read(s, (num << 1));
+		resampler_read(&resampler, s, (num << 1));
+
 		if (lag != 0)
 			lag = 0;
 	}
 	else
 	{
-		memset(s, 0, num * sizeof(int16) * 2);
+		memset(s, 0, num * sizeof(int16_t) * 2);
+
 		if (lag == 0)
-			lag = (num << 1) - resampler->avail();
+			lag = (num << 1) - resampler_avail(&resampler);
 	}
 
 	for (int cnt = 0; cnt < num; cnt++, pBuf += (dspSize * dspChn))
 	{
-		int16 l, r;
+		int16_t l, r;
 
 		// Render sound buffer
 		switch (dspChn)
@@ -1920,19 +1822,19 @@ void EmuAPUDSP(uint8* pBuf, int32 num)
 			switch (dspSize)
 			{
 			case 1: // 8bit
-				l = (int16) (((((int32) s[(cnt << 1) + 0] + s[(cnt << 1) + 1]) * 181) >> 16) + 128);
+				l = (int16_t) (((((int32_t) s[(cnt << 1) + 0] + s[(cnt << 1) + 1]) * 181) >> 16) + 128);
 
 				if (l < 0)
 					l = 0;
 				else if (l > 255)
 					l = 255;
 
-				pBuf[0] = (uint8) l;
+				pBuf[0] = (uint8_t) l;
 				break;
 
 			case 2: // 16bit
-				l                  = (int16) ((((int32) s[(cnt << 1) + 0] + s[(cnt << 1) + 1]) * 181) >> 8);
-				((int16*) pBuf)[0] = l;
+				l                  = (int16_t) ((((int32_t) s[(cnt << 1) + 0] + s[(cnt << 1) + 1]) * 181) >> 8);
+				((int16_t*) pBuf)[0] = l;
 				break;
 			}
 			break;
@@ -1941,8 +1843,8 @@ void EmuAPUDSP(uint8* pBuf, int32 num)
 			switch (dspSize)
 			{
 			case 1:                                                     // 8bit
-				l = (int16) (((int32) s[(cnt << 1) + 0] + 32768) >> 8); // Unsign sample
-				r = (int16) (((int32) s[(cnt << 1) + 1] + 32768) >> 8); // Unsign sample
+				l = (int16_t) (((int32_t) s[(cnt << 1) + 0] + 32768) >> 8); // Unsign sample
+				r = (int16_t) (((int32_t) s[(cnt << 1) + 1] + 32768) >> 8); // Unsign sample
 
 				if (l < 0)
 					l = 0;
@@ -1954,13 +1856,13 @@ void EmuAPUDSP(uint8* pBuf, int32 num)
 				else if (r > 255)
 					r = 255;
 
-				pBuf[0] = (uint8) l;
-				pBuf[1] = (uint8) r;
+				pBuf[0] = (uint8_t) l;
+				pBuf[1] = (uint8_t) r;
 				break;
 
 			case 2: // 16bit
-				((int16*) pBuf)[0] = s[(cnt << 1) + 0];
-				((int16*) pBuf)[1] = s[(cnt << 1) + 1];
+				((int16_t*) pBuf)[0] = s[(cnt << 1) + 0];
+				((int16_t*) pBuf)[1] = s[(cnt << 1) + 1];
 				break;
 			}
 			break;
@@ -2010,12 +1912,12 @@ void smpdsp_run()
 	NoiseGen();
 
 	// Erase current samples
-	int32 MixSampleL = 0, MixSampleR = 0;
-	int32 EchoSampleL = 0, EchoSampleR = 0;
+	int32_t MixSampleL = 0, MixSampleR = 0;
+	int32_t EchoSampleL = 0, EchoSampleR = 0;
 
 	for (int ch = 0; ch < 8; ch++)
 	{
-		int32 cursample = ProcessSample(ch);
+		int32_t cursample = ProcessSample(ch);
 
 		// Is the current voice active?
 		if (!(mix[ch].mFlg & MFLG_OFF))
@@ -2039,7 +1941,7 @@ void smpdsp_run()
 		else
 			mix[ch].mOut = 0;
 
-		int32 eVal = mix[ch].eVal >> E_SHIFT;
+		int32_t eVal = mix[ch].eVal >> E_SHIFT;
 
 		if (eVal > 0x7f)
 			eVal = 0x7f;
@@ -2050,7 +1952,7 @@ void smpdsp_run()
 		APU.DSP[chs[ch].o + APU_OUTX] = mix[ch].mOut >> 8;
 	} // for(i = 0; i < 8; i++)
 
-	int32 l, r;
+	int32_t l, r;
 	ECHOFilter(l, r, EchoSampleL, EchoSampleR);
 
 	if (!(APU.DSP[APU_FLG] & APU_MUTE)) // Is the DSP not muted?
@@ -2074,12 +1976,12 @@ void smpdsp_run()
 	WriteSamples(MixSampleL, MixSampleR);
 }
 
-void WriteSamples0(int32 l, int32 r)
+void WriteSamples0(int32_t l, int32_t r)
 {
-	int16 s[2];
+	int16_t s[2];
 	s[0] = sclamp16(l);
 	s[1] = sclamp16(r);
-	resampler->push(s, 2);
+	resampler_push(&resampler, s, 2);
 }
 
 // Decompress Sound Source
@@ -2115,9 +2017,9 @@ static inline int UnpckSrcFilter(int f, int p1, int p2)
 	return 0;
 }
 
-static void UnpckSrc(uint8 blk_hdr, uint16& xsample_blk, int16* output_buf, int32& smp_1, int32& smp_2)
+static void UnpckSrc(uint8_t blk_hdr, uint16_t& xsample_blk, int16_t* output_buf, int32_t& smp_1, int32_t& smp_2)
 {
-	uint8* sample_blk = DSP_GET_SRC_P(xsample_blk);
+	uint8_t* sample_blk = DSP_GET_SRC_P(xsample_blk);
 	xsample_blk += 9;
 
 	// skip header
@@ -2129,11 +2031,11 @@ static void UnpckSrc(uint8 blk_hdr, uint16& xsample_blk, int16* output_buf, int3
 	for (int i = 0; i < 8; i++)
 	{
 		smp_2         = BRR_row[sample_blk[0] >> 4] + UnpckSrcFilter(f, smp_1, smp_2);
-		smp_2         = (int16) (sclamp16(smp_2) << 1);
+		smp_2         = (int16_t) (sclamp16(smp_2) << 1);
 		output_buf[0] = smp_2;
 
 		smp_1         = BRR_row[sample_blk[0] & 0x0f] + UnpckSrcFilter(f, smp_2, smp_1);
-		smp_1         = (int16) (sclamp16(smp_1) << 1);
+		smp_1         = (int16_t) (sclamp16(smp_1) << 1);
 		output_buf[1] = smp_1;
 
 		sample_blk++;

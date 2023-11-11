@@ -1,23 +1,23 @@
 #include "chisnes.h"
 #include "memmap.h"
 
-static void DSP2_Op01(void);
-static void DSP2_Op03(void);
-static void DSP2_Op05(void);
-static void DSP2_Op06(void);
-static void DSP2_Op09(void);
-static void DSP2_Op0D(void);
+static void DSP2_Op01();
+static void DSP2_Op03();
+static void DSP2_Op05();
+static void DSP2_Op06();
+static void DSP2_Op09();
+static void DSP2_Op0D();
 
 // convert bitmap to bitplane tile
-static void DSP2_Op01(void)
+static void DSP2_Op01()
 {
 	// Op01 size is always 32 bytes input and output
 	// The hardware does strange things if you vary the size
 
-	uint8  c0, c1, c2, c3;
-	uint8* p1  = DSP2.parameters;
-	uint8* p2a = DSP2.output;
-	uint8* p2b = DSP2.output + 16; // halfway
+	uint8_t  c0, c1, c2, c3;
+	uint8_t* p1  = DSP2.parameters;
+	uint8_t* p2a = DSP2.output;
+	uint8_t* p2b = DSP2.output + 16; // halfway
 
 	// Process 8 blocks of 4 bytes each
 
@@ -28,52 +28,24 @@ static void DSP2_Op01(void)
 		c2 = *p1++;
 		c3 = *p1++;
 
-		*p2a++ = (c0 & 0x10) << 3 |
-		         (c0 & 0x01) << 6 |
-		         (c1 & 0x10) << 1 |
-		         (c1 & 0x01) << 4 |
-		         (c2 & 0x10) >> 1 |
-		         (c2 & 0x01) << 2 |
-		         (c3 & 0x10) >> 3 |
-		         (c3 & 0x01);
+		*p2a++ = (c0 & 0x10) << 3 | (c0 & 0x01) << 6 | (c1 & 0x10) << 1 | (c1 & 0x01) << 4 | (c2 & 0x10) >> 1 | (c2 & 0x01) << 2 | (c3 & 0x10) >> 3 | (c3 & 0x01);
 
-		*p2a++ = (c0 & 0x20) << 2 |
-		         (c0 & 0x02) << 5 |
-		         (c1 & 0x20)      |
-		         (c1 & 0x02) << 3 |
-		         (c2 & 0x20) >> 2 |
-		         (c2 & 0x02) << 1 |
-		         (c3 & 0x20) >> 4 |
-		         (c3 & 0x02) >> 1;
+		*p2a++ = (c0 & 0x20) << 2 | (c0 & 0x02) << 5 | (c1 & 0x20) | (c1 & 0x02) << 3 | (c2 & 0x20) >> 2 | (c2 & 0x02) << 1 | (c3 & 0x20) >> 4 | (c3 & 0x02) >> 1;
 
-		*p2b++ = (c0 & 0x40) << 1 |
-		         (c0 & 0x04) << 4 |
-		         (c1 & 0x40) >> 1 |
-		         (c1 & 0x04) << 2 |
-		         (c2 & 0x40) >> 3 |
-		         (c2 & 0x04)      |
-		         (c3 & 0x40) >> 5 |
-		         (c3 & 0x04) >> 2;
+		*p2b++ = (c0 & 0x40) << 1 | (c0 & 0x04) << 4 | (c1 & 0x40) >> 1 | (c1 & 0x04) << 2 | (c2 & 0x40) >> 3 | (c2 & 0x04) | (c3 & 0x40) >> 5 | (c3 & 0x04) >> 2;
 
-		*p2b++ = (c0 & 0x80)      |
-		         (c0 & 0x08) << 3 |
-		         (c1 & 0x80) >> 2 |
-		         (c1 & 0x08) << 1 |
-		         (c2 & 0x80) >> 4 |
-		         (c2 & 0x08) >> 1 |
-		         (c3 & 0x80) >> 6 |
-		         (c3 & 0x08) >> 3;
+		*p2b++ = (c0 & 0x80) | (c0 & 0x08) << 3 | (c1 & 0x80) >> 2 | (c1 & 0x08) << 1 | (c2 & 0x80) >> 4 | (c2 & 0x08) >> 1 | (c3 & 0x80) >> 6 | (c3 & 0x08) >> 3;
 	}
 }
 
 // set transparent color
-static void DSP2_Op03(void)
+static void DSP2_Op03()
 {
 	DSP2.Op05Transparent = DSP2.parameters[0];
 }
 
 // replace bitmap using transparent color
-static void DSP2_Op05(void)
+static void DSP2_Op05()
 {
 	// Overlay bitmap with transparency.
 	// Input:
@@ -100,15 +72,15 @@ static void DSP2_Op05(void)
 	// size = 0.  I don't think it's worth implementing this quirk unless it's
 	// proven necessary.
 
-	uint8  color;
-	uint8  c1, c2;
-	uint8* p1 = DSP2.parameters;
-	uint8* p2 = DSP2.parameters + DSP2.Op05Len;
-	uint8* p3 = DSP2.output;
+	uint8_t  color;
+	uint8_t  c1, c2;
+	uint8_t* p1 = DSP2.parameters;
+	uint8_t* p2 = DSP2.parameters + DSP2.Op05Len;
+	uint8_t* p3 = DSP2.output;
 
 	color = DSP2.Op05Transparent & 0x0f;
 
-	for (int32 n = 0; n < DSP2.Op05Len; n++)
+	for (int32_t n = 0; n < DSP2.Op05Len; n++)
 	{
 		c1    = *p1++;
 		c2    = *p2++;
@@ -117,23 +89,23 @@ static void DSP2_Op05(void)
 }
 
 // reverse bitmap
-static void DSP2_Op06(void)
+static void DSP2_Op06()
 {
 	// Input:
 	//    size
 	//    bitmap
 
-	for (int32 i = 0, j = DSP2.Op06Len - 1; i < DSP2.Op06Len; i++, j--)
+	for (int32_t i = 0, j = DSP2.Op06Len - 1; i < DSP2.Op06Len; i++, j--)
 		DSP2.output[j] = (DSP2.parameters[i] << 4) | (DSP2.parameters[i] >> 4);
 }
 
 // multiply
-static void DSP2_Op09(void)
+static void DSP2_Op09()
 {
 	DSP2.Op09Word1 = DSP2.parameters[0] | (DSP2.parameters[1] << 8);
 	DSP2.Op09Word2 = DSP2.parameters[2] | (DSP2.parameters[3] << 8);
 
-	uint32 temp    = DSP2.Op09Word1 * DSP2.Op09Word2;
+	uint32_t temp    = DSP2.Op09Word1 * DSP2.Op09Word2;
 	DSP2.output[0] = temp & 0xFF;
 	DSP2.output[1] = (temp >> 8) & 0xFF;
 	DSP2.output[2] = (temp >> 16) & 0xFF;
@@ -141,7 +113,7 @@ static void DSP2_Op09(void)
 }
 
 // scale bitmap
-static void DSP2_Op0D(void)
+static void DSP2_Op0D()
 {
 	// Overload's algorithm
 
@@ -151,10 +123,10 @@ static void DSP2_Op0D(void)
 	// So far I haven't seen Dungeon Master use it.
 	// If it does we can adjust the parameters and code to work with it
 
-	int32 pixel_offset;
-	uint8 pixelarray[512];
+	int32_t pixel_offset;
+	uint8_t pixelarray[512];
 
-	for (int32 i = 0; i < DSP2.Op0DOutLen * 2; i++)
+	for (int32_t i = 0; i < DSP2.Op0DOutLen * 2; i++)
 	{
 		pixel_offset = (i * DSP2.Op0DInLen) / DSP2.Op0DOutLen;
 
@@ -164,11 +136,11 @@ static void DSP2_Op0D(void)
 			pixelarray[i] = DSP2.parameters[pixel_offset >> 1] & 0x0f;
 	}
 
-	for (int32 i = 0; i < DSP2.Op0DOutLen; i++)
+	for (int32_t i = 0; i < DSP2.Op0DOutLen; i++)
 		DSP2.output[i] = (pixelarray[i << 1] << 4) | pixelarray[(i << 1) + 1];
 }
 
-void DSP2SetByte(uint8 byte, uint16 address)
+void DSP2SetByte(uint8_t byte, uint16_t address)
 {
 	if ((address & 0xf000) == 0x6000 || (address >= 0x8000 && address < 0xc000))
 	{
@@ -176,7 +148,7 @@ void DSP2SetByte(uint8 byte, uint16 address)
 		{
 			DSP2.command         = byte;
 			DSP2.in_index        = 0;
-			DSP2.waiting4command = FALSE;
+			DSP2.waiting4command = false;
 
 			switch (byte)
 			{
@@ -212,7 +184,7 @@ void DSP2SetByte(uint8 byte, uint16 address)
 
 		if (DSP2.in_count == DSP2.in_index)
 		{
-			DSP2.waiting4command = TRUE;
+			DSP2.waiting4command = true;
 			DSP2.out_index       = 0;
 
 			switch (DSP2.command)
@@ -229,7 +201,7 @@ void DSP2SetByte(uint8 byte, uint16 address)
 			case 0x05:
 				if (DSP2.Op05HasLen)
 				{
-					DSP2.Op05HasLen = FALSE;
+					DSP2.Op05HasLen = false;
 					DSP2.out_count  = DSP2.Op05Len;
 					DSP2_Op05();
 				}
@@ -238,9 +210,9 @@ void DSP2SetByte(uint8 byte, uint16 address)
 					DSP2.Op05Len    = DSP2.parameters[0];
 					DSP2.in_index   = 0;
 					DSP2.in_count   = 2 * DSP2.Op05Len;
-					DSP2.Op05HasLen = TRUE;
+					DSP2.Op05HasLen = true;
 					if (byte)
-						DSP2.waiting4command = FALSE;
+						DSP2.waiting4command = false;
 				}
 
 				break;
@@ -248,7 +220,7 @@ void DSP2SetByte(uint8 byte, uint16 address)
 			case 0x06:
 				if (DSP2.Op06HasLen)
 				{
-					DSP2.Op06HasLen = FALSE;
+					DSP2.Op06HasLen = false;
 					DSP2.out_count  = DSP2.Op06Len;
 					DSP2_Op06();
 				}
@@ -257,9 +229,9 @@ void DSP2SetByte(uint8 byte, uint16 address)
 					DSP2.Op06Len    = DSP2.parameters[0];
 					DSP2.in_index   = 0;
 					DSP2.in_count   = DSP2.Op06Len;
-					DSP2.Op06HasLen = TRUE;
+					DSP2.Op06HasLen = true;
 					if (byte)
-						DSP2.waiting4command = FALSE;
+						DSP2.waiting4command = false;
 				}
 
 				break;
@@ -272,7 +244,7 @@ void DSP2SetByte(uint8 byte, uint16 address)
 			case 0x0D:
 				if (DSP2.Op0DHasLen)
 				{
-					DSP2.Op0DHasLen = FALSE;
+					DSP2.Op0DHasLen = false;
 					DSP2.out_count  = DSP2.Op0DOutLen;
 					DSP2_Op0D();
 				}
@@ -282,9 +254,9 @@ void DSP2SetByte(uint8 byte, uint16 address)
 					DSP2.Op0DOutLen = DSP2.parameters[1];
 					DSP2.in_index   = 0;
 					DSP2.in_count   = (DSP2.Op0DInLen + 1) >> 1;
-					DSP2.Op0DHasLen = TRUE;
+					DSP2.Op0DHasLen = true;
 					if (byte)
-						DSP2.waiting4command = FALSE;
+						DSP2.waiting4command = false;
 				}
 
 				break;
@@ -297,15 +269,15 @@ void DSP2SetByte(uint8 byte, uint16 address)
 	}
 }
 
-uint8 DSP2GetByte(uint16 address)
+uint8_t DSP2GetByte(uint16_t address)
 {
-	uint8 t;
+	uint8_t t;
 
 	if ((address & 0xf000) == 0x6000 || (address >= 0x8000 && address < 0xc000))
 	{
 		if (DSP2.out_count)
 		{
-			t = (uint8) DSP2.output[DSP2.out_index];
+			t = (uint8_t) DSP2.output[DSP2.out_index];
 			DSP2.out_index++;
 			if (DSP2.out_count == DSP2.out_index)
 				DSP2.out_count = 0;

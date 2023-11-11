@@ -32,14 +32,14 @@ int SoundRates[6] = { 8000, 11025, 22050, 32000, 44100, 48000 };
 int    __argc;
 char** __argv;
 
-void LoadDefaultSettings()
+void LoadDefaultOptions()
 {
 	memset(&Options, 0, sizeof(Options));
 	memset(&DefaultOptions, 0, sizeof(DefaultOptions));
 
 	DefaultOptions.JPenvFlag   = 0;
 	DefaultOptions.VolumeLevel = 1;
-	DefaultOptions.inactive_x  = FALSE;
+	DefaultOptions.inactive_x  = false;
 
 	// Sound
 	DefaultOptions.SoundRate = 3;
@@ -48,29 +48,28 @@ void LoadDefaultSettings()
 
 	// screenshot
 	DefaultOptions.SaveImagefileFormat         = 0;
-	DefaultOptions.ReduceTheColorTo256         = FALSE;
-	DefaultOptions.ReduceTheColorTo256IfWithin = TRUE;
-	DefaultOptions.ImagefileHiresStretch       = TRUE;
-	DefaultOptions.RLEcompression256bitmap     = FALSE;
+	DefaultOptions.ReduceTheColorTo256         = false;
+	DefaultOptions.ReduceTheColorTo256IfWithin = true;
+	DefaultOptions.ImagefileHiresStretch       = true;
+	DefaultOptions.RLEcompression256bitmap     = false;
 
 	// SNES debug settings
-	DefaultOptions.DisplayScreenBufferAll = FALSE;
+	DefaultOptions.DisplayScreenBufferAll = false;
 
 	// condition
-	DefaultOptions.MovieRecording = FALSE;
-	DefaultOptions.toggle         = FALSE;
+	DefaultOptions.toggle         = false;
 
 	// clock
 	DefaultOptions.ClockDiff = 0;
 
 	// other
-	DefaultOptions.LoadLastImageStartup = FALSE;
-	DefaultOptions.TurboShotEnable      = TRUE;
+	DefaultOptions.LoadLastImageStartup = false;
+	DefaultOptions.TurboShotEnable      = true;
 
 	strcpy(DefaultOptions.HomeDirectory, "~/.uosnes");
 
 	strcpy(DefaultOptions.LastHomeDirectory, DefaultOptions.HomeDirectory);
-	DefaultOptions.HomeDirectoryMoved = FALSE;
+	DefaultOptions.HomeDirectoryMoved = false;
 
 	strcpy(DefaultOptions.BinaryDumpDirectory, DefaultOptions.HomeDirectory);
 

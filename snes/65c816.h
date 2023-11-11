@@ -1,99 +1,6 @@
 #ifndef CHISNES_65C816_H_
 #define CHISNES_65C816_H_
 
-#define Carry      1
-#define Zero       2
-#define IRQ        4
-#define Decimal    8
-#define IndexFlag  16
-#define MemoryFlag 32
-#define Overflow   64
-#define Negative   128
-#define Emulation  256
-
-#define SetCarry()      (ICPU._Carry = 1)
-#define ClearCarry()    (ICPU._Carry = 0)
-#define SetZero()       (ICPU._Zero = 0)
-#define ClearZero()     (ICPU._Zero = 1)
-#define SetIRQ()        (Registers.PL |= IRQ)
-#define ClearIRQ()      (Registers.PL &= ~IRQ)
-#define SetDecimal()    (Registers.PL |= Decimal)
-#define ClearDecimal()  (Registers.PL &= ~Decimal)
-#define SetIndex()      (Registers.PL |= IndexFlag)
-#define ClearIndex()    (Registers.PL &= ~IndexFlag)
-#define SetMemory()     (Registers.PL |= MemoryFlag)
-#define ClearMemory()   (Registers.PL &= ~MemoryFlag)
-#define SetOverflow()   (ICPU._Overflow = 1)
-#define ClearOverflow() (ICPU._Overflow = 0)
-#define SetNegative()   (ICPU._Negative = 0x80)
-#define ClearNegative() (ICPU._Negative = 0)
-
-#define CheckCarry()     (ICPU._Carry)
-#define CheckZero()      (ICPU._Zero == 0)
-#define CheckIRQ()       (Registers.PL & IRQ)
-#define CheckDecimal()   (Registers.PL & Decimal)
-#define CheckIndex()     (Registers.PL & IndexFlag)
-#define CheckMemory()    (Registers.PL & MemoryFlag)
-#define CheckOverflow()  (ICPU._Overflow)
-#define CheckNegative()  (ICPU._Negative & 0x80)
-#define CheckEmulation() (Registers.P.W & Emulation)
-
-#define SetFlags(f)   (Registers.P.W |= (f))
-#define ClearFlags(f) (Registers.P.W &= ~(f))
-#define CheckFlag(f)  (Registers.PL & (f))
-
-typedef union
-{
-#ifdef LSB_FIRST
-	struct
-	{
-		uint8 l, h;
-	} B;
-#else
-	struct
-	{
-		uint8 h, l;
-	} B;
-#endif
-	uint16 W;
-} pair;
-
-typedef union
-{
-#ifdef LSB_FIRST
-	struct
-	{
-		uint8 xPCl, xPCh, xPB, z;
-	} B;
-	struct
-	{
-		uint16 xPC, d;
-	} W;
-#else
-	struct
-	{
-		uint8 z, xPB, xPCh, xPCl;
-	} B;
-	struct
-	{
-		uint16 d, xPC;
-	} W;
-#endif
-	uint32 xPBPC;
-} PC_t;
-
-struct SRegisters
-{
-	uint8 DB;
-	pair  P;
-	pair  A;
-	pair  D;
-	pair  S;
-	pair  X;
-	pair  Y;
-	PC_t  PC;
-};
-
 #define AL   A.B.l
 #define AH   A.B.h
 #define XL   X.B.l
@@ -112,6 +19,101 @@ struct SRegisters
 #define PCl  PC.B.xPCl
 #define PB   PC.B.xPB
 
-extern struct SRegisters Registers;
+enum
+{
+	CARRY       = 1 << 0,
+	ZERO        = 1 << 1,
+	IRQ         = 1 << 2,
+	DECIMAL     = 1 << 3,
+	INDEX_FLAG  = 1 << 4,
+	MEMORY_FLAG = 1 << 5,
+	OVERFLOW    = 1 << 6,
+	NEGATIVE    = 1 << 7,
+	EMULATION   = 1 << 8
+};
+
+#define CheckCarry()     (ICPU.Carry)
+#define SetCarry()       (ICPU.Carry = 1)
+#define ClearCarry()     (ICPU.Carry = 0)
+#define CheckZero()      (ICPU.Zero == 0)
+#define SetZero()        (ICPU.Zero = 0)
+#define ClearZero()      (ICPU.Zero = 1)
+#define CheckIRQ()       (Registers.PL &   IRQ)
+#define SetIRQ()         (Registers.PL |=  IRQ)
+#define ClearIRQ()       (Registers.PL &= ~IRQ)
+#define CheckDecimal()   (Registers.PL &   DECIMAL)
+#define SetDecimal()     (Registers.PL |=  DECIMAL)
+#define ClearDecimal()   (Registers.PL &= ~DECIMAL)
+#define CheckIndex()     (Registers.PL &   INDEX_FLAG)
+#define SetIndex()       (Registers.PL |=  INDEX_FLAG)
+#define ClearIndex()     (Registers.PL &= ~INDEX_FLAG)
+#define SetMemory()      (Registers.PL |=  MEMORY_FLAG)
+#define CheckMemory()    (Registers.PL &   MEMORY_FLAG)
+#define ClearMemory()    (Registers.PL &= ~MEMORY_FLAG)
+#define CheckOverflow()  (ICPU.Overflow)
+#define SetOverflow()    (ICPU.Overflow = 1)
+#define ClearOverflow()  (ICPU.Overflow = 0)
+#define CheckNegative()  (ICPU.Negative & 0x80)
+#define SetNegative()    (ICPU.Negative = 0x80)
+#define ClearNegative()  (ICPU.Negative = 0)
+#define SetFlags(f)      (Registers.P.W |=  (f))
+#define ClearFlags(f)    (Registers.P.W &= ~(f))
+#define CheckEmulation() (Registers.P.W & EMULATION)
+
+#define CheckFlag(f)  (Registers.PL & (f))
+
+typedef union
+{
+#ifdef LSB_FIRST
+	struct
+	{
+		uint8_t l, h;
+	} B;
+#else
+	struct
+	{
+		uint8_t h, l;
+	} B;
+#endif
+	uint16_t W;
+} pair;
+
+typedef union
+{
+#ifdef LSB_FIRST
+	struct
+	{
+		uint8_t xPCl, xPCh, xPB, z;
+	} B;
+	struct
+	{
+		uint16_t xPC, d;
+	} W;
+#else
+	struct
+	{
+		uint8_t z, xPB, xPCh, xPCl;
+	} B;
+	struct
+	{
+		uint16_t d, xPC;
+	} W;
+#endif
+	uint32_t xPBPC;
+} PC_t;
+
+typedef struct
+{
+	uint8_t DB;
+	pair  A;
+	pair  D;
+	pair  P;
+	pair  S;
+	pair  X;
+	pair  Y;
+	PC_t  PC;
+} SRegisters;
+
+extern SRegisters Registers;
 
 #endif

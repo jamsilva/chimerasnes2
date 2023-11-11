@@ -3,101 +3,101 @@
 
 #include "ppu.h"
 
-struct SOpcodes
+typedef struct
 {
-	void (*S9xOpcode)(void);
-};
+	void (*Opcode)();
+} SOpcodes;
 
-struct SICPU
+typedef struct
 {
-	struct SOpcodes* S9xOpcodes;
-	uint8*           S9xOpLengths;
-	uint8            _Carry;
-	uint8            _Zero;
-	uint8            _Negative;
-	uint8            _Overflow;
-	bool8            CPUExecuting;
-	uint32           ShiftedPB;
-	uint32           ShiftedDB;
-	uint32           Frame;
-	uint32           FrameAdvanceCount;
-};
+	SOpcodes* Opcodes;
+	uint8_t*           OpLengths;
+	uint8_t            Carry;
+	uint8_t            Zero;
+	uint8_t            Negative;
+	uint8_t            Overflow;
+	bool8            Executing;
+	uint32_t           ShiftedPB;
+	uint32_t           ShiftedDB;
+	uint32_t           Frame;
+	uint32_t           FrameAdvanceCount;
+} SICPU;
 
-extern struct SICPU ICPU;
+extern SICPU ICPU;
 
-extern struct SOpcodes S9xOpcodesE1[256];
-extern struct SOpcodes S9xOpcodesM1X1[256];
-extern struct SOpcodes S9xOpcodesM1X0[256];
-extern struct SOpcodes S9xOpcodesM0X1[256];
-extern struct SOpcodes S9xOpcodesM0X0[256];
-extern struct SOpcodes S9xOpcodesSlow[256];
-extern uint8           S9xOpLengthsM1X1[256];
-extern uint8           S9xOpLengthsM1X0[256];
-extern uint8           S9xOpLengthsM0X1[256];
-extern uint8           S9xOpLengthsM0X0[256];
+extern SOpcodes OpcodesE1[256];
+extern SOpcodes OpcodesM1X1[256];
+extern SOpcodes OpcodesM1X0[256];
+extern SOpcodes OpcodesM0X1[256];
+extern SOpcodes OpcodesM0X0[256];
+extern SOpcodes OpcodesSlow[256];
+extern uint8_t           OpLengthsM1X1[256];
+extern uint8_t           OpLengthsM1X0[256];
+extern uint8_t           OpLengthsM0X1[256];
+extern uint8_t           OpLengthsM0X0[256];
 
-void S9xMainLoop(void);
-void S9xReset(void);
-void S9xSoftReset(void);
-void S9xSetHCycles(int32 H_MaxTimingHack, int32 HDMATimingHack, bool8 OldTiming); // uosnes
-void S9xDoHEventProcessing(void);
-void S9xClearIRQ(uint32);
-void S9xSetIRQ(uint32);
+void MainLoop();
+void Reset();
+void SoftReset();
+void SetHCycles(int32_t H_MaxTimingHack, int32_t HDMATimingHack, bool8 OldTiming); // uosnes
+void DoHEventProcessing();
+void ClearIRQSource(uint32_t);
+void SetIRQSource(uint32_t);
 void scpu_sync();
 
-static inline void S9xUnpackStatus(void)
+static inline void UnpackStatus()
 {
-	ICPU._Zero     = (Registers.PL & Zero) == 0;
-	ICPU._Negative = (Registers.PL & Negative);
-	ICPU._Carry    = (Registers.PL & Carry);
-	ICPU._Overflow = (Registers.PL & Overflow) >> 6;
+	ICPU.Zero     = (Registers.PL & ZERO) == 0;
+	ICPU.Negative = (Registers.PL & NEGATIVE);
+	ICPU.Carry    = (Registers.PL & CARRY);
+	ICPU.Overflow = (Registers.PL & OVERFLOW) >> 6;
 }
 
-static inline void S9xPackStatus(void)
+static inline void PackStatus()
 {
-	Registers.PL &= ~(Zero | Negative | Carry | Overflow);
-	Registers.PL |= ICPU._Carry | ((ICPU._Zero == 0) << 1) | (ICPU._Negative & 0x80) | (ICPU._Overflow << 6);
+	Registers.PL &= ~(ZERO | NEGATIVE | CARRY | OVERFLOW);
+	Registers.PL |= ICPU.Carry | ((ICPU.Zero == 0) << 1) | (ICPU.Negative & 0x80) | (ICPU.Overflow << 6);
 }
 
-static inline void S9xFixCycles(void)
+static inline void FixCycles()
 {
 	if (CheckEmulation())
 	{
-		ICPU.S9xOpcodes   = S9xOpcodesE1;
-		ICPU.S9xOpLengths = S9xOpLengthsM1X1;
+		ICPU.Opcodes   = OpcodesE1;
+		ICPU.OpLengths = OpLengthsM1X1;
 	}
 	else if (CheckMemory())
 	{
 		if (CheckIndex())
 		{
-			ICPU.S9xOpcodes   = S9xOpcodesM1X1;
-			ICPU.S9xOpLengths = S9xOpLengthsM1X1;
+			ICPU.Opcodes   = OpcodesM1X1;
+			ICPU.OpLengths = OpLengthsM1X1;
 		}
 		else
 		{
-			ICPU.S9xOpcodes   = S9xOpcodesM1X0;
-			ICPU.S9xOpLengths = S9xOpLengthsM1X0;
+			ICPU.Opcodes   = OpcodesM1X0;
+			ICPU.OpLengths = OpLengthsM1X0;
 		}
 	}
 	else
 	{
 		if (CheckIndex())
 		{
-			ICPU.S9xOpcodes   = S9xOpcodesM0X1;
-			ICPU.S9xOpLengths = S9xOpLengthsM0X1;
+			ICPU.Opcodes   = OpcodesM0X1;
+			ICPU.OpLengths = OpLengthsM0X1;
 		}
 		else
 		{
-			ICPU.S9xOpcodes   = S9xOpcodesM0X0;
-			ICPU.S9xOpLengths = S9xOpLengthsM0X0;
+			ICPU.Opcodes   = OpcodesM0X0;
+			ICPU.OpLengths = OpLengthsM0X0;
 		}
 	}
 }
 
-static inline void S9xSetVIRQ(long V_Counter)
+static inline void SetVIRQ(long V_Counter)
 {
 	if (PPU.VTimerEnabled && !PPU.HTimerEnabled && V_Counter == PPU.VTimerPosition)
-		S9xSetIRQ(PPU_IRQ_SOURCE);
+		SetIRQSource(PPU_IRQ_SOURCE);
 }
 
 #endif

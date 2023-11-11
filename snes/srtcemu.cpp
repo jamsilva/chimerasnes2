@@ -63,7 +63,7 @@ void SRTC::update_time()
 			unsigned days = months[month % 12];
 			if (days == 28)
 			{
-				bool leapyear = false;
+				bool8 leapyear = false;
 				if ((year % 4) == 0)
 				{
 					leapyear = true;
@@ -124,7 +124,7 @@ unsigned SRTC::weekday(unsigned year, unsigned month, unsigned day)
 
 	while (y < year)
 	{
-		bool leapyear = false;
+		bool8 leapyear = false;
 		if ((y % 4) == 0)
 		{
 			leapyear = true;
@@ -140,7 +140,7 @@ unsigned SRTC::weekday(unsigned year, unsigned month, unsigned day)
 		unsigned days = months[m - 1];
 		if (days == 28)
 		{
-			bool leapyear = false;
+			bool8 leapyear = false;
 			if ((y % 4) == 0)
 			{
 				leapyear = true;
@@ -158,7 +158,7 @@ unsigned SRTC::weekday(unsigned year, unsigned month, unsigned day)
 	return (sum + 1) % 7; // 1900-01-01 was a Monday
 }
 
-uint8 SRTC::mmio_read(unsigned addr)
+uint8_t SRTC::mmio_read(unsigned addr)
 {
 	addr &= 0xffff;
 
@@ -187,7 +187,7 @@ uint8 SRTC::mmio_read(unsigned addr)
 	return cpu_regs_mdr;
 }
 
-void SRTC::mmio_write(unsigned addr, uint8 data)
+void SRTC::mmio_write(unsigned addr, uint8_t data)
 {
 	addr &= 0xffff;
 

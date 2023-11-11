@@ -53,84 +53,84 @@ using namespace std;
 #define FLAG_IOBIT(n) ((n) ? (FLAG_IOBIT1) : (FLAG_IOBIT0))
 
 bool8 pad_read = 0, pad_read_last = 0;
-uint8 read_idx[2 /* ports */][2 /* per port */];
+uint8_t read_idx[2 /* ports */][2 /* per port */];
 
 struct exemulti
 {
-	int32         pos;
+	int32_t         pos;
 	bool8         data1;
-	s9xcommand_t* script;
+	command_t* script;
 };
 
 struct crosshair
 {
-	uint8 set;
-	uint8 img;
-	uint8 fg, bg;
+	uint8_t set;
+	uint8_t img;
+	uint8_t fg, bg;
 };
 
 static struct
 {
-	int16 x, y;
-	int16 V_adj;
+	int16_t x, y;
+	int16_t V_adj;
 	bool8 V_var;
-	int16 H_adj;
+	int16_t H_adj;
 	bool8 H_var;
 	bool8 mapped;
 } pseudopointer[8];
 
 static struct
 {
-	uint16 buttons;
-	uint16 turbos;
-	uint16 toggleturbo;
-	uint16 togglestick;
-	uint8  turbo_ct;
+	uint16_t buttons;
+	uint16_t turbos;
+	uint16_t toggleturbo;
+	uint16_t togglestick;
+	uint8_t  turbo_ct;
 } joypad[8];
 
 static struct
 {
-	uint8            delta_x, delta_y;
-	int16            old_x, old_y;
-	int16            cur_x, cur_y;
-	uint8            buttons;
-	uint32           ID;
+	uint8_t            delta_x, delta_y;
+	int16_t            old_x, old_y;
+	int16_t            cur_x, cur_y;
+	uint8_t            buttons;
+	uint32_t           ID;
 	struct crosshair crosshair;
 } mouse[2];
 
 static struct
 {
-	int16            x, y;
-	uint8            phys_buttons;
-	uint8            next_buttons;
-	uint8            read_buttons;
-	uint32           ID;
+	int16_t            x, y;
+	uint8_t            phys_buttons;
+	uint8_t            next_buttons;
+	uint8_t            read_buttons;
+	uint32_t           ID;
 	struct crosshair crosshair;
 } superscope;
 
 static struct
 {
-	int16            x[2], y[2];
-	uint8            buttons;
+	int16_t            x[2], y[2];
+	uint8_t            buttons;
 	bool8            offscreen[2];
-	uint32           ID[2];
+	uint32_t           ID[2];
 	struct crosshair crosshair[2];
 } justifier;
 
 static struct
 {
-	int8 pads[4];
+	int8_t pads[4];
 } mp5[2];
 
 static set<struct exemulti*>     exemultis;
-static set<uint32>               pollmap[NUMCTLS + 1];
-static map<uint32, s9xcommand_t> keymap;
-static vector<s9xcommand_t*>     multis;
-static uint8                     turbo_time;
-static uint8                     pseudobuttons[256];
-static bool8                     FLAG_LATCH        = FALSE;
-static int32                     curcontrollers[2] = { NONE, NONE };
-static int32                     newcontrollers[2] = { JOYPAD0, NONE };
+static set<uint32_t>               pollmap[NUMCTLS + 1];
+static map<uint32_t, command_t> keymap;
+static vector<command_t*>     multis;
+static uint8_t                     turbo_time;
+static uint8_t                     pseudobuttons[256];
+static bool8                     FLAG_LATCH        = false;
+static int32_t                     curcontrollers[2] = { NONE, NONE };
+static int32_t                     newcontrollers[2] = { JOYPAD0, NONE };
 static char                      buf[256];
 
 static const char* color_names[32] = { "Trans", "Black", "25Grey", "50Grey", "75Grey", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Sky", "Blue", "Violet", "MagicPink", "Purple", NULL, "tBlack", "t25Grey", "t50Grey", "t75Grey", "tWhite", "tRed", "tOrange", "tYellow", "tGreen", "tCyan", "tSky", "tBlue", "tViolet", "tMagicPink", "tPurple" };
@@ -140,7 +140,7 @@ static const char* speed_names[4] = { "Var", "Slow", "Med", "Fast" };
 static const int ptrspeeds[4] = { 1, 1, 4, 8 };
 
 // Note: these should be in asciibetical order!
-#define THE_COMMANDS S(BeginRecordingMovie), S(ClipWindows), S(DecEmuTurbo), S(DecFrameRate), S(DecFrameTime), S(DecTurboSpeed), S(EmuTurbo), S(EndRecordingMovie), S(ExitEmu), S(IncEmuTurbo), S(IncFrameRate), S(IncFrameTime), S(IncTurboSpeed), S(LoadMovie), S(LoadOopsFile), S(Pause), S(QuickLoad000), S(QuickLoad001), S(QuickLoad002), S(QuickLoad003), S(QuickLoad004), S(QuickLoad005), S(QuickLoad006), S(QuickLoad007), S(QuickLoad008), S(QuickLoad009), S(QuickLoad010), S(QuickSave000), S(QuickSave001), S(QuickSave002), S(QuickSave003), S(QuickSave004), S(QuickSave005), S(QuickSave006), S(QuickSave007), S(QuickSave008), S(QuickSave009), S(QuickSave010), S(Reset), S(SaveSPC), S(Screenshot), S(SeekToFrame), S(SoftReset), S(SoundChannel0), S(SoundChannel1), S(SoundChannel2), S(SoundChannel3), S(SoundChannel4), S(SoundChannel5), S(SoundChannel6), S(SoundChannel7), S(SoundChannelsOn), S(SwapJoypads), S(ToggleBG0), S(ToggleBG1), S(ToggleBG2), S(ToggleBG3), S(ToggleEmuTurbo), S(ToggleHDMA), S(ToggleSprites), S(ToggleTransparency)
+#define THE_COMMANDS S(BeginRecordingMovie), S(ClipWindows), S(DecEmuTurbo), S(DecFrameRate), S(DecFrameTime), S(DecTurboSpeed), S(EmuTurbo), S(EndRecordingMovie), S(ExitEmu), S(IncEmuTurbo), S(IncFrameRate), S(IncFrameTime), S(IncTurboSpeed), S(LoadMovie), S(LoadOopsFile), S(Pause), S(QuickLoad000), S(QuickLoad001), S(QuickLoad002), S(QuickLoad003), S(QuickLoad004), S(QuickLoad005), S(QuickLoad006), S(QuickLoad007), S(QuickLoad008), S(QuickLoad009), S(QuickLoad010), S(QuickSave000), S(QuickSave001), S(QuickSave002), S(QuickSave003), S(QuickSave004), S(QuickSave005), S(QuickSave006), S(QuickSave007), S(QuickSave008), S(QuickSave009), S(QuickSave010), S(SaveSPC), S(Screenshot), S(SeekToFrame), S(SoundChannel0), S(SoundChannel1), S(SoundChannel2), S(SoundChannel3), S(SoundChannel4), S(SoundChannel5), S(SoundChannel6), S(SoundChannel7), S(SoundChannelsOn), S(SwapJoypads), S(ToggleBG0), S(ToggleBG1), S(ToggleBG2), S(ToggleBG3), S(ToggleEmuTurbo), S(ToggleHDMA), S(ToggleSprites), S(ToggleTransparency)
 
 #define S(x) x
 
@@ -165,7 +165,7 @@ static bool        strless(const char*, const char*);
 static int         findstr(const char*, const char**, int);
 static int         get_threshold(const char**);
 static const char* maptypename(int);
-static int32       ApplyMulti(s9xcommand_t*, int32, int16);
+static int32_t       ApplyMulti(command_t*, int32_t, int16_t);
 static void        do_polling(int);
 static void        UpdatePolledMouse(int);
 
@@ -201,35 +201,35 @@ static void DoGunLatch(int x, int y)
 	else if (y < 0)
 		y = 0;
 
-	PPU.GunVLatch = (uint16) (y + 1);
-	PPU.GunHLatch = (uint16) x;
+	PPU.GunVLatch = (uint16_t) (y + 1);
+	PPU.GunHLatch = (uint16_t) x;
 }
 
 static int maptype(int t)
 {
 	switch (t)
 	{
-	case S9xNoMapping:
+	case NoMapping:
 		return (MAP_NONE);
 
-	case S9xButtonJoypad:
-	case S9xButtonMouse:
-	case S9xButtonSuperscope:
-	case S9xButtonJustifier:
-	case S9xButtonCommand:
-	case S9xButtonPseudopointer:
-	case S9xButtonPort:
-	case S9xButtonMulti:
+	case ButtonJoypad:
+	case ButtonMouse:
+	case ButtonSuperscope:
+	case ButtonJustifier:
+	case ButtonCommand:
+	case ButtonPseudopointer:
+	case ButtonPort:
+	case ButtonMulti:
 		return (MAP_BUTTON);
 
-	case S9xAxisJoypad:
-	case S9xAxisPseudopointer:
-	case S9xAxisPseudobuttons:
-	case S9xAxisPort:
+	case AxisJoypad:
+	case AxisPseudopointer:
+	case AxisPseudobuttons:
+	case AxisPort:
 		return (MAP_AXIS);
 
-	case S9xPointer:
-	case S9xPointerPort:
+	case Pointer:
+	case PointerPort:
 		return (MAP_POINTER);
 
 	default:
@@ -237,15 +237,15 @@ static int maptype(int t)
 	}
 }
 
-void S9xControlsReset(void)
+void ControlsReset(void)
 {
-	S9xControlsSoftReset();
+	ControlsSoftReset();
 	mouse[0].buttons &= ~0x30;
 	mouse[1].buttons &= ~0x30;
 	justifier.buttons &= ~JUSTIFIER_SELECT;
 }
 
-void S9xControlsSoftReset(void)
+void ControlsSoftReset(void)
 {
 	for (set<struct exemulti*>::iterator it = exemultis.begin(); it != exemultis.end(); it++)
 		delete *it;
@@ -255,12 +255,12 @@ void S9xControlsSoftReset(void)
 		for (int j = 0; j < 2; j++)
 			read_idx[i][j] = 0;
 
-	FLAG_LATCH = FALSE;
+	FLAG_LATCH = false;
 }
 
-void S9xUnmapAllControls(void)
+void UnmapAllControls(void)
 {
-	S9xControlsReset();
+	ControlsReset();
 
 	keymap.clear();
 
@@ -332,7 +332,7 @@ void S9xUnmapAllControls(void)
 	turbo_time = 1;
 }
 
-void S9xSetController(int port, enum controllers controller, int8 id1, int8 id2, int8 id3, int8 id4)
+void SetController(int port, controllers controller, int8_t id1, int8_t id2, int8_t id3, int8_t id4)
 {
 	if (port < 0 || port > 1)
 		return;
@@ -352,30 +352,17 @@ void S9xSetController(int port, enum controllers controller, int8 id1, int8 id2,
 	case CTL_MOUSE:
 		if (id1 < 0 || id1 > 1)
 			break;
-		if (!Settings.MouseMaster)
-		{
-			break;
-		}
 
 		newcontrollers[port] = MOUSE0 + id1;
 		return;
 
 	case CTL_SUPERSCOPE:
-		if (!Settings.SuperScopeMaster)
-		{
-			break;
-		}
-
 		newcontrollers[port] = SUPERSCOPE;
 		return;
 
 	case CTL_JUSTIFIER:
 		if (id1 < 0 || id1 > 1)
 			break;
-		if (!Settings.JustifierMaster)
-		{
-			break;
-		}
 
 		newcontrollers[port] = ONE_JUSTIFIER + id1;
 		return;
@@ -389,10 +376,6 @@ void S9xSetController(int port, enum controllers controller, int8 id1, int8 id2,
 			break;
 		if (id4 < -1 || id4 > 7)
 			break;
-		if (!Settings.MultiPlayer5Master)
-		{
-			break;
-		}
 
 		newcontrollers[port] = MP5;
 		mp5[port].pads[0]    = (id1 < 0) ? NONE : JOYPAD0 + id1;
@@ -409,7 +392,7 @@ void S9xSetController(int port, enum controllers controller, int8 id1, int8 id2,
 	newcontrollers[port] = NONE;
 }
 
-bool S9xVerifyControllers(void)
+bool VerifyControllers(void)
 {
 	bool ret = false;
 	int  port, i, used[NUMCTLS];
@@ -423,13 +406,6 @@ bool S9xVerifyControllers(void)
 		{
 		case MOUSE0:
 		case MOUSE1:
-			if (!Settings.MouseMaster)
-			{
-				newcontrollers[port] = NONE;
-				ret                  = true;
-				break;
-			}
-
 			if (used[i]++ > 0)
 			{
 				newcontrollers[port] = NONE;
@@ -440,13 +416,6 @@ bool S9xVerifyControllers(void)
 			break;
 
 		case SUPERSCOPE:
-			if (!Settings.SuperScopeMaster)
-			{
-				newcontrollers[port] = NONE;
-				ret                  = true;
-				break;
-			}
-
 			if (used[i]++ > 0)
 			{
 				newcontrollers[port] = NONE;
@@ -458,13 +427,6 @@ bool S9xVerifyControllers(void)
 
 		case ONE_JUSTIFIER:
 		case TWO_JUSTIFIERS:
-			if (!Settings.JustifierMaster)
-			{
-				newcontrollers[port] = NONE;
-				ret                  = true;
-				break;
-			}
-
 			if (used[ONE_JUSTIFIER]++ > 0)
 			{
 				newcontrollers[port] = NONE;
@@ -475,13 +437,6 @@ bool S9xVerifyControllers(void)
 			break;
 
 		case MP5:
-			if (!Settings.MultiPlayer5Master)
-			{
-				newcontrollers[port] = NONE;
-				ret                  = true;
-				break;
-			}
-
 			for (i = 0; i < 4; i++)
 			{
 				if (mp5[port].pads[i] != NONE)
@@ -522,7 +477,7 @@ bool S9xVerifyControllers(void)
 	return (ret);
 }
 
-void S9xGetController(int port, enum controllers* controller, int8* id1, int8* id2, int8* id3, int8* id4)
+void GetController(int port, controllers* controller, int8_t* id1, int8_t* id2, int8_t* id3, int8_t* id4)
 {
 	int i;
 
@@ -573,14 +528,14 @@ void S9xGetController(int port, enum controllers* controller, int8* id1, int8* i
 	}
 }
 
-char* S9xGetCommandName(s9xcommand_t command)
+char* GetCommandName(command_t command)
 {
 	string s;
 	char   c;
 
 	switch (command.type)
 	{
-	case S9xButtonJoypad:
+	case ButtonJoypad:
 		if (command.button.joypad.buttons == 0)
 			return (strdup("None"));
 		if (command.button.joypad.buttons & 0x000f)
@@ -688,7 +643,7 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		break;
 
-	case S9xButtonMouse:
+	case ButtonMouse:
 		if (!command.button.mouse.left && !command.button.mouse.right)
 			return (strdup("None"));
 
@@ -703,7 +658,7 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		break;
 
-	case S9xButtonSuperscope:
+	case ButtonSuperscope:
 		if (!command.button.scope.fire && !command.button.scope.cursor && !command.button.scope.turbo && !command.button.scope.pause && !command.button.scope.aim_offscreen)
 			return (strdup("None"));
 
@@ -740,7 +695,7 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		break;
 
-	case S9xButtonJustifier:
+	case ButtonJustifier:
 		if (!command.button.justifier.trigger && !command.button.justifier.start && !command.button.justifier.aim_offscreen)
 			return (strdup("None"));
 
@@ -766,13 +721,13 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		break;
 
-	case S9xButtonCommand:
+	case ButtonCommand:
 		if (command.button.command >= LAST_COMMAND)
 			return (strdup("None"));
 
 		return (strdup(command_names[command.button.command]));
 
-	case S9xPointer:
+	case Pointer:
 		if (!command.pointer.aim_mouse0 && !command.pointer.aim_mouse1 && !command.pointer.aim_scope && !command.pointer.aim_justifier0 && !command.pointer.aim_justifier1)
 			return (strdup("None"));
 
@@ -812,7 +767,7 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		break;
 
-	case S9xButtonPseudopointer:
+	case ButtonPseudopointer:
 		if (!command.button.pointer.UD && !command.button.pointer.LR)
 			return (strdup("None"));
 		if (command.button.pointer.UD == -2 || command.button.pointer.LR == -2)
@@ -831,7 +786,7 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		break;
 
-	case S9xAxisJoypad:
+	case AxisJoypad:
 		s = "Joypad";
 		s += command.axis.joypad.idx + 1;
 		s += " Axis ";
@@ -863,7 +818,7 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		break;
 
-	case S9xAxisPseudopointer:
+	case AxisPseudopointer:
 		s = "AxisToPointer ";
 		s += command.axis.pointer.idx + 1;
 		s += command.axis.pointer.HV ? 'v' : 'h';
@@ -876,7 +831,7 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		break;
 
-	case S9xAxisPseudobuttons:
+	case AxisPseudobuttons:
 		s = "AxisToButtons ";
 		s += command.axis.button.negbutton;
 		s += "/";
@@ -887,15 +842,15 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		break;
 
-	case S9xButtonPort:
-	case S9xAxisPort:
-	case S9xPointerPort:
-		return (strdup("BUG: Port should have handled this instead of calling S9xGetCommandName()"));
+	case ButtonPort:
+	case AxisPort:
+	case PointerPort:
+		return (strdup("BUG: Port should have handled this instead of calling GetCommandName()"));
 
-	case S9xNoMapping:
+	case NoMapping:
 		return (strdup("None"));
 
-	case S9xButtonMulti:
+	case ButtonMulti:
 	{
 		if (command.button.multi_idx >= (int) multis.size())
 			return (strdup("None"));
@@ -906,9 +861,9 @@ char* S9xGetCommandName(s9xcommand_t command)
 
 		bool sep = false;
 
-		for (s9xcommand_t* m = multis[command.button.multi_idx]; m->multi_press != 3; m++)
+		for (command_t* m = multis[command.button.multi_idx]; m->multi_press != 3; m++)
 		{
-			if (m->type == S9xNoMapping)
+			if (m->type == NoMapping)
 			{
 				s += ";";
 				sep = false;
@@ -922,7 +877,7 @@ char* S9xGetCommandName(s9xcommand_t command)
 				if (m->multi_press == 2)
 					s += "-";
 
-				s += S9xGetCommandName(*m);
+				s += GetCommandName(*m);
 				sep = true;
 			}
 		}
@@ -1004,19 +959,19 @@ static int get_threshold(const char** ss)
 	return (i);
 }
 
-s9xcommand_t S9xGetCommandT(const char* name)
+command_t GetCommandT(const char* name)
 {
-	s9xcommand_t cmd;
+	command_t cmd;
 	int          i, j;
 	const char*  s;
 
 	memset(&cmd, 0, sizeof(cmd));
-	cmd.type         = S9xBadMapping;
+	cmd.type         = BadMapping;
 	cmd.multi_press  = 0;
 	cmd.button_norpt = 0;
 
 	if (!strcmp(name, "None"))
-		cmd.type = S9xNoMapping;
+		cmd.type = NoMapping;
 	else if (!strncmp(name, "Joypad", 6))
 	{
 		if (name[6] < '1' || name[6] > '8' || name[7] != ' ')
@@ -1097,7 +1052,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 				return (cmd);
 			cmd.axis.joypad.threshold = (i - 1) * 256 / 1000;
 
-			cmd.type = S9xAxisJoypad;
+			cmd.type = AxisJoypad;
 		}
 		else
 		{
@@ -1214,7 +1169,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 
 			cmd.button.joypad.buttons = i;
 
-			cmd.type = S9xButtonJoypad;
+			cmd.type = ButtonJoypad;
 		}
 	}
 	else if (!strncmp(name, "Mouse", 5))
@@ -1234,7 +1189,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 		if (i == 0 || *s != 0)
 			return (cmd);
 
-		cmd.type = S9xButtonMouse;
+		cmd.type = ButtonMouse;
 	}
 	else if (!strncmp(name, "Superscope ", 11))
 	{
@@ -1275,7 +1230,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 		if (i == 0 || *s != 0 || *(s - 1) == '+')
 			return (cmd);
 
-		cmd.type = S9xButtonSuperscope;
+		cmd.type = ButtonSuperscope;
 	}
 	else if (!strncmp(name, "Justifier", 9))
 	{
@@ -1308,7 +1263,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 		if (i == 0 || *s != 0 || *(s - 1) == '+')
 			return (cmd);
 
-		cmd.type = S9xButtonJustifier;
+		cmd.type = ButtonJustifier;
 	}
 	else if (!strncmp(name, "Pointer ", 8))
 	{
@@ -1347,7 +1302,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 		if (i == 0 || *s != 0 || *(s - 1) == '+')
 			return (cmd);
 
-		cmd.type = S9xPointer;
+		cmd.type = Pointer;
 	}
 	else if (!strncmp(name, "ButtonToPointer ", 16))
 	{
@@ -1374,7 +1329,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 
 		cmd.button.pointer.speed_type = i;
 
-		cmd.type = S9xButtonPseudopointer;
+		cmd.type = ButtonPseudopointer;
 	}
 	else if (!strncmp(name, "AxisToPointer ", 14))
 	{
@@ -1407,7 +1362,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 
 		cmd.axis.pointer.speed_type = i;
 
-		cmd.type = S9xAxisPseudopointer;
+		cmd.type = AxisPseudopointer;
 	}
 	else if (!strncmp(name, "AxisToButtons ", 14))
 	{
@@ -1468,7 +1423,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 			return (cmd);
 		cmd.axis.button.threshold = (i - 1) * 256 / 1000;
 
-		cmd.type = S9xAxisPseudobuttons;
+		cmd.type = AxisPseudobuttons;
 	}
 	else if (!strncmp(name, "MULTI#", 6))
 	{
@@ -1479,7 +1434,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 			return (cmd);
 
 		cmd.button.multi_idx = i;
-		cmd.type             = S9xButtonMulti;
+		cmd.type             = ButtonMulti;
 	}
 	else if (((name[0] == '+' && name[1] == '{') || name[0] == '{') && name[strlen(name) - 1] == '}')
 	{
@@ -1510,7 +1465,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 				return (cmd);
 		}
 
-		s9xcommand_t* c = (s9xcommand_t*) calloc(j, sizeof(s9xcommand_t));
+		command_t* c = (command_t*) calloc(j, sizeof(command_t));
 		if (c == NULL)
 		{
 			perror("malloc error while parsing multi");
@@ -1524,7 +1479,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 		{
 			if (name[i] == ';')
 			{
-				c[n].type         = S9xNoMapping;
+				c[n].type         = NoMapping;
 				c[n].multi_press  = 0;
 				c[n].button_norpt = 0;
 
@@ -1537,7 +1492,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 			}
 			else
 			{
-				uint8 press = 0;
+				uint8_t press = 0;
 
 				if (name[0] == '+')
 				{
@@ -1558,7 +1513,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 					;
 
 				x.assign(name + i, j - i);
-				c[n]             = S9xGetCommandT(x.c_str());
+				c[n]             = GetCommandT(x.c_str());
 				c[n].multi_press = press;
 
 				if (maptype(c[n].type) != MAP_BUTTON)
@@ -1575,13 +1530,13 @@ s9xcommand_t S9xGetCommandT(const char* name)
 			n++;
 		} while (name[i] != '\0');
 
-		c[n].type        = S9xNoMapping;
+		c[n].type        = NoMapping;
 		c[n].multi_press = 3;
 
 		multis.push_back(c);
 
 		cmd.button.multi_idx = multis.size() - 1;
-		cmd.type             = S9xButtonMulti;
+		cmd.type             = ButtonMulti;
 	}
 	else
 	{
@@ -1589,24 +1544,24 @@ s9xcommand_t S9xGetCommandT(const char* name)
 		if (i < 0)
 			return (cmd);
 
-		cmd.type           = S9xButtonCommand;
+		cmd.type           = ButtonCommand;
 		cmd.button.command = i;
 	}
 
 	return (cmd);
 }
 
-const char** S9xGetAllSnes9xCommands(void)
+const char** GetAllSnesCommands(void)
 {
 	return (command_names);
 }
 
-s9xcommand_t S9xGetMapping(uint32 id)
+command_t GetMapping(uint32_t id)
 {
 	if (keymap.count(id) == 0)
 	{
-		s9xcommand_t cmd;
-		cmd.type = S9xNoMapping;
+		command_t cmd;
+		cmd.type = NoMapping;
 		return (cmd);
 	}
 	else
@@ -1630,7 +1585,7 @@ static const char* maptypename(int t)
 	}
 }
 
-void S9xUnmapID(uint32 id)
+void UnmapID(uint32_t id)
 {
 	for (int i = 0; i < NUMCTLS + 1; i++)
 		pollmap[i].erase(id);
@@ -1652,7 +1607,7 @@ void S9xUnmapID(uint32 id)
 	keymap.erase(id);
 }
 
-bool S9xMapButton(uint32 id, s9xcommand_t mapping, bool poll)
+bool MapButton(uint32_t id, command_t mapping, bool poll)
 {
 	int t;
 
@@ -1666,14 +1621,14 @@ bool S9xMapButton(uint32 id, s9xcommand_t mapping, bool poll)
 
 	if (t == MAP_NONE)
 	{
-		S9xUnmapID(id);
+		UnmapID(id);
 		return (true);
 	}
 
 	if (t != MAP_BUTTON)
 		return (false);
 
-	t = maptype(S9xGetMapping(id).type);
+	t = maptype(GetMapping(id).type);
 
 	if (t != MAP_NONE && t != MAP_BUTTON)
 		fprintf(stderr, "WARNING: Remapping ID 0x%08x from %s to button\n", id, maptypename(t));
@@ -1694,33 +1649,33 @@ bool S9xMapButton(uint32 id, s9xcommand_t mapping, bool poll)
 		{
 			switch (mapping.type)
 			{
-			case S9xButtonJoypad:
+			case ButtonJoypad:
 				t = JOYPAD0 + mapping.button.joypad.idx;
 				break;
 
-			case S9xButtonMouse:
+			case ButtonMouse:
 				t = MOUSE0 + mapping.button.mouse.idx;
 				break;
 
-			case S9xButtonSuperscope:
+			case ButtonSuperscope:
 				t = SUPERSCOPE;
 				break;
 
-			case S9xButtonJustifier:
+			case ButtonJustifier:
 				t = ONE_JUSTIFIER + mapping.button.justifier.idx;
 				break;
 
-			case S9xButtonCommand:
-			case S9xButtonPseudopointer:
-			case S9xButtonPort:
-			case S9xButtonMulti:
+			case ButtonCommand:
+			case ButtonPseudopointer:
+			case ButtonPort:
+			case ButtonMulti:
 				t = POLL_ALL;
 				break;
 			}
 		}
 	}
 
-	S9xUnmapID(id);
+	UnmapID(id);
 
 	keymap[id] = mapping;
 
@@ -1730,30 +1685,30 @@ bool S9xMapButton(uint32 id, s9xcommand_t mapping, bool poll)
 	return (true);
 }
 
-void S9xReportButton(uint32 id, bool pressed)
+void ReportButton(uint32_t id, bool pressed)
 {
 	if (keymap.count(id) == 0)
 		return;
 
-	if (keymap[id].type == S9xNoMapping)
+	if (keymap[id].type == NoMapping)
 		return;
 
 	if (maptype(keymap[id].type) != MAP_BUTTON)
 	{
-		fprintf(stderr, "ERROR: S9xReportButton called on %s ID 0x%08x\n", maptypename(maptype(keymap[id].type)), id);
+		fprintf(stderr, "ERROR: ReportButton called on %s ID 0x%08x\n", maptypename(maptype(keymap[id].type)), id);
 		return;
 	}
 
-	if (keymap[id].type == S9xButtonCommand)    // skips the "already-pressed check" unless it's a command, as a hack to work around the following problem:
+	if (keymap[id].type == ButtonCommand)    // skips the "already-pressed check" unless it's a command, as a hack to work around the following problem:
 		if (keymap[id].button_norpt == pressed) // FIXME: this makes the controls "stick" after loading a savestate while recording a movie and holding any button
 			return;
 
 	keymap[id].button_norpt = pressed;
 
-	S9xApplyCommand(keymap[id], pressed, 0);
+	ApplyCommand(keymap[id], pressed, 0);
 }
 
-bool S9xMapPointer(uint32 id, s9xcommand_t mapping, bool poll)
+bool MapPointer(uint32_t id, command_t mapping, bool poll)
 {
 	int t;
 
@@ -1767,14 +1722,14 @@ bool S9xMapPointer(uint32 id, s9xcommand_t mapping, bool poll)
 
 	if (t == MAP_NONE)
 	{
-		S9xUnmapID(id);
+		UnmapID(id);
 		return (true);
 	}
 
 	if (t != MAP_POINTER)
 		return (false);
 
-	t = maptype(S9xGetMapping(id).type);
+	t = maptype(GetMapping(id).type);
 
 	if (t != MAP_NONE && t != MAP_POINTER)
 		fprintf(stderr, "WARNING: Remapping ID 0x%08x from %s to pointer\n", id, maptypename(t));
@@ -1785,7 +1740,7 @@ bool S9xMapPointer(uint32 id, s9xcommand_t mapping, bool poll)
 		return (false);
 	}
 
-	if (mapping.type == S9xPointer)
+	if (mapping.type == Pointer)
 	{
 		if (mapping.pointer.aim_mouse0 && mouse[0].ID != InvalidControlID && mouse[0].ID != id)
 		{
@@ -1818,7 +1773,7 @@ bool S9xMapPointer(uint32 id, s9xcommand_t mapping, bool poll)
 		}
 	}
 
-	S9xUnmapID(id);
+	UnmapID(id);
 
 	if (poll)
 	{
@@ -1828,7 +1783,7 @@ bool S9xMapPointer(uint32 id, s9xcommand_t mapping, bool poll)
 		{
 			switch (mapping.type)
 			{
-			case S9xPointer:
+			case Pointer:
 				if (mapping.pointer.aim_mouse0)
 					pollmap[MOUSE0].insert(id);
 				if (mapping.pointer.aim_mouse1)
@@ -1841,7 +1796,7 @@ bool S9xMapPointer(uint32 id, s9xcommand_t mapping, bool poll)
 					pollmap[TWO_JUSTIFIERS].insert(id);
 				break;
 
-			case S9xPointerPort:
+			case PointerPort:
 				pollmap[POLL_ALL].insert(id);
 				break;
 			}
@@ -1867,24 +1822,24 @@ bool S9xMapPointer(uint32 id, s9xcommand_t mapping, bool poll)
 	return (true);
 }
 
-void S9xReportPointer(uint32 id, int16 x, int16 y)
+void ReportPointer(uint32_t id, int16_t x, int16_t y)
 {
 	if (keymap.count(id) == 0)
 		return;
 
-	if (keymap[id].type == S9xNoMapping)
+	if (keymap[id].type == NoMapping)
 		return;
 
 	if (maptype(keymap[id].type) != MAP_POINTER)
 	{
-		fprintf(stderr, "ERROR: S9xReportPointer called on %s ID 0x%08x\n", maptypename(maptype(keymap[id].type)), id);
+		fprintf(stderr, "ERROR: ReportPointer called on %s ID 0x%08x\n", maptypename(maptype(keymap[id].type)), id);
 		return;
 	}
 
-	S9xApplyCommand(keymap[id], x, y);
+	ApplyCommand(keymap[id], x, y);
 }
 
-bool S9xMapAxis(uint32 id, s9xcommand_t mapping, bool poll)
+bool MapAxis(uint32_t id, command_t mapping, bool poll)
 {
 	int t;
 
@@ -1898,14 +1853,14 @@ bool S9xMapAxis(uint32 id, s9xcommand_t mapping, bool poll)
 
 	if (t == MAP_NONE)
 	{
-		S9xUnmapID(id);
+		UnmapID(id);
 		return (true);
 	}
 
 	if (t != MAP_AXIS)
 		return (false);
 
-	t = maptype(S9xGetMapping(id).type);
+	t = maptype(GetMapping(id).type);
 
 	if (t != MAP_NONE && t != MAP_AXIS)
 		fprintf(stderr, "WARNING: Remapping ID 0x%08x from %s to axis\n", id, maptypename(t));
@@ -1922,19 +1877,19 @@ bool S9xMapAxis(uint32 id, s9xcommand_t mapping, bool poll)
 	{
 		switch (mapping.type)
 		{
-		case S9xAxisJoypad:
+		case AxisJoypad:
 			t = JOYPAD0 + mapping.axis.joypad.idx;
 			break;
 
-		case S9xAxisPseudopointer:
-		case S9xAxisPseudobuttons:
-		case S9xAxisPort:
+		case AxisPseudopointer:
+		case AxisPseudobuttons:
+		case AxisPort:
 			t = POLL_ALL;
 			break;
 		}
 	}
 
-	S9xUnmapID(id);
+	UnmapID(id);
 
 	keymap[id] = mapping;
 
@@ -1944,37 +1899,37 @@ bool S9xMapAxis(uint32 id, s9xcommand_t mapping, bool poll)
 	return (true);
 }
 
-void S9xReportAxis(uint32 id, int16 value)
+void ReportAxis(uint32_t id, int16_t value)
 {
 	if (keymap.count(id) == 0)
 		return;
 
-	if (keymap[id].type == S9xNoMapping)
+	if (keymap[id].type == NoMapping)
 		return;
 
 	if (maptype(keymap[id].type) != MAP_AXIS)
 	{
-		fprintf(stderr, "ERROR: S9xReportAxis called on %s ID 0x%08x\n", maptypename(maptype(keymap[id].type)), id);
+		fprintf(stderr, "ERROR: ReportAxis called on %s ID 0x%08x\n", maptypename(maptype(keymap[id].type)), id);
 		return;
 	}
 
-	S9xApplyCommand(keymap[id], value, 0);
+	ApplyCommand(keymap[id], value, 0);
 }
 
-static int32 ApplyMulti(s9xcommand_t* multi, int32 pos, int16 data1)
+static int32_t ApplyMulti(command_t* multi, int32_t pos, int16_t data1)
 {
 	while (1)
 	{
 		if (multi[pos].multi_press == 3)
 			return (-1);
 
-		if (multi[pos].type == S9xNoMapping)
+		if (multi[pos].type == NoMapping)
 			break;
 
 		if (multi[pos].multi_press)
-			S9xApplyCommand(multi[pos], multi[pos].multi_press == 1, 0);
+			ApplyCommand(multi[pos], multi[pos].multi_press == 1, 0);
 		else
-			S9xApplyCommand(multi[pos], data1, 0);
+			ApplyCommand(multi[pos], data1, 0);
 
 		pos++;
 	}
@@ -1982,22 +1937,22 @@ static int32 ApplyMulti(s9xcommand_t* multi, int32 pos, int16 data1)
 	return (pos + 1);
 }
 
-void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
+void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 {
 	int i;
 
 	switch (cmd.type)
 	{
-	case S9xNoMapping:
+	case NoMapping:
 		return;
 
-	case S9xButtonJoypad:
+	case ButtonJoypad:
 		if (cmd.button.joypad.toggle)
 		{
 			if (!data1)
 				return;
 
-			uint16 r = cmd.button.joypad.buttons;
+			uint16_t r = cmd.button.joypad.buttons;
 
 			if (cmd.button.joypad.turbo)
 				joypad[cmd.button.joypad.idx].toggleturbo ^= r;
@@ -2006,7 +1961,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 		}
 		else
 		{
-			uint16 r, s, t, st;
+			uint16_t r, s, t, st;
 
 			s = t = st = 0;
 			r          = cmd.button.joypad.buttons;
@@ -2019,7 +1974,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 
 			if (cmd.button.joypad.turbo && cmd.button.joypad.sticky)
 			{
-				uint16 x = r;
+				uint16_t x = r;
 				r        = st;
 				st       = x;
 				x        = s;
@@ -2028,7 +1983,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 			}
 			else if (cmd.button.joypad.turbo)
 			{
-				uint16 x = r;
+				uint16_t x = r;
 				r        = t;
 				t        = x;
 				x        = s;
@@ -2037,7 +1992,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 			}
 			else if (cmd.button.joypad.sticky)
 			{
-				uint16 x = r;
+				uint16_t x = r;
 				r        = s;
 				s        = x;
 				x        = t;
@@ -2080,7 +2035,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 
 		return;
 
-	case S9xButtonMouse:
+	case ButtonMouse:
 		i = 0;
 		if (cmd.button.mouse.left)
 			i |= 0x40;
@@ -2094,7 +2049,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 
 		return;
 
-	case S9xButtonSuperscope:
+	case ButtonSuperscope:
 		i = 0;
 		if (cmd.button.scope.fire)
 			i |= SUPERSCOPE_FIRE;
@@ -2132,7 +2087,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 
 		return;
 
-	case S9xButtonJustifier:
+	case ButtonJustifier:
 		i = 0;
 		if (cmd.button.justifier.trigger)
 			i |= JUSTIFIER_TRIGGER;
@@ -2149,7 +2104,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 
 		return;
 
-	case S9xButtonCommand:
+	case ButtonCommand:
 		if (((enum command_numbers) cmd.button.command) >= LAST_COMMAND)
 		{
 			fprintf(stderr, "Unknown command %04x\n", cmd.button.command);
@@ -2161,15 +2116,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 			switch ((enum command_numbers)(i = cmd.button.command))
 			{
 			case ExitEmu:
-				S9xExit();
-				break;
-
-			case Reset:
-				S9xReset();
-				break;
-
-			case SoftReset:
-				S9xSoftReset();
+				Exit();
 				break;
 
 			case IncFrameTime: // Increase emulated frame time by 1ms
@@ -2210,11 +2157,11 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 			case SoundChannel5:
 			case SoundChannel6:
 			case SoundChannel7:
-				S9xToggleSoundChannel(i - SoundChannel0);
+				ToggleSoundChannel(i - SoundChannel0);
 				break;
 
 			case SoundChannelsOn:
-				S9xToggleSoundChannel(8);
+				ToggleSoundChannel(8);
 				break;
 
 			case SwapJoypads:
@@ -2239,7 +2186,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 
 		return;
 
-	case S9xPointer:
+	case Pointer:
 		if (cmd.pointer.aim_mouse0)
 		{
 			mouse[0].cur_x = data1;
@@ -2272,7 +2219,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 
 		return;
 
-	case S9xButtonPseudopointer:
+	case ButtonPseudopointer:
 		if (data1)
 		{
 			if (cmd.button.pointer.UD)
@@ -2306,9 +2253,9 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 
 		return;
 
-	case S9xAxisJoypad:
+	case AxisJoypad:
 	{
-		uint16 pos, neg;
+		uint16_t pos, neg;
 
 		switch (cmd.axis.joypad.axis)
 		{
@@ -2339,7 +2286,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 		if (cmd.axis.joypad.invert)
 			data1 = -data1;
 
-		uint16 p, r;
+		uint16_t p, r;
 
 		p = r = 0;
 		if (data1 > ((cmd.axis.joypad.threshold + 1) * 127))
@@ -2359,7 +2306,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 		return;
 	}
 
-	case S9xAxisPseudopointer:
+	case AxisPseudopointer:
 		if (data1 == 0)
 		{
 			if (cmd.axis.pointer.HV)
@@ -2381,26 +2328,26 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 			if (cmd.axis.pointer.HV)
 			{
 				if (!pseudopointer[cmd.axis.pointer.idx].V_adj)
-					pseudopointer[cmd.axis.pointer.idx].V_adj = (int16) ((int32) data1 * ptrspeeds[cmd.axis.pointer.speed_type] / 32767);
+					pseudopointer[cmd.axis.pointer.idx].V_adj = (int16_t) ((int32_t) data1 * ptrspeeds[cmd.axis.pointer.speed_type] / 32767);
 				pseudopointer[cmd.axis.pointer.idx].V_var = (cmd.axis.pointer.speed_type == 0);
 			}
 			else
 			{
 				if (!pseudopointer[cmd.axis.pointer.idx].H_adj)
-					pseudopointer[cmd.axis.pointer.idx].H_adj = (int16) ((int32) data1 * ptrspeeds[cmd.axis.pointer.speed_type] / 32767);
+					pseudopointer[cmd.axis.pointer.idx].H_adj = (int16_t) ((int32_t) data1 * ptrspeeds[cmd.axis.pointer.speed_type] / 32767);
 				pseudopointer[cmd.axis.pointer.idx].H_var = (cmd.axis.pointer.speed_type == 0);
 			}
 		}
 
 		return;
 
-	case S9xAxisPseudobuttons:
+	case AxisPseudobuttons:
 		if (data1 > ((cmd.axis.button.threshold + 1) * 127))
 		{
 			if (!pseudobuttons[cmd.axis.button.posbutton])
 			{
 				pseudobuttons[cmd.axis.button.posbutton] = 1;
-				S9xReportButton(PseudoButtonBase + cmd.axis.button.posbutton, true);
+				ReportButton(PseudoButtonBase + cmd.axis.button.posbutton, true);
 			}
 		}
 		else
@@ -2408,7 +2355,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 			if (pseudobuttons[cmd.axis.button.posbutton])
 			{
 				pseudobuttons[cmd.axis.button.posbutton] = 0;
-				S9xReportButton(PseudoButtonBase + cmd.axis.button.posbutton, false);
+				ReportButton(PseudoButtonBase + cmd.axis.button.posbutton, false);
 			}
 		}
 
@@ -2417,7 +2364,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 			if (!pseudobuttons[cmd.axis.button.negbutton])
 			{
 				pseudobuttons[cmd.axis.button.negbutton] = 1;
-				S9xReportButton(PseudoButtonBase + cmd.axis.button.negbutton, true);
+				ReportButton(PseudoButtonBase + cmd.axis.button.negbutton, true);
 			}
 		}
 		else
@@ -2425,19 +2372,19 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 			if (pseudobuttons[cmd.axis.button.negbutton])
 			{
 				pseudobuttons[cmd.axis.button.negbutton] = 0;
-				S9xReportButton(PseudoButtonBase + cmd.axis.button.negbutton, false);
+				ReportButton(PseudoButtonBase + cmd.axis.button.negbutton, false);
 			}
 		}
 
 		return;
 
-	case S9xButtonPort:
-	case S9xAxisPort:
-	case S9xPointerPort:
-		S9xHandlePortCommand(cmd, data1, data2);
+	case ButtonPort:
+	case AxisPort:
+	case PointerPort:
+		HandlePortCommand(cmd, data1, data2);
 		return;
 
-	case S9xButtonMulti:
+	case ButtonMulti:
 		if (cmd.button.multi_idx >= (int) multis.size())
 			return;
 
@@ -2464,7 +2411,7 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 
 static void do_polling(int mp)
 {
-	set<uint32>::iterator itr;
+	set<uint32_t>::iterator itr;
 
 	if (pollmap[mp].empty())
 		return;
@@ -2476,24 +2423,24 @@ static void do_polling(int mp)
 		case MAP_BUTTON:
 		{
 			bool pressed;
-			if (S9xPollButton(*itr, &pressed))
-				S9xReportButton(*itr, pressed);
+			if (PollButton(*itr, &pressed))
+				ReportButton(*itr, pressed);
 			break;
 		}
 
 		case MAP_AXIS:
 		{
-			int16 value;
-			if (S9xPollAxis(*itr, &value))
-				S9xReportAxis(*itr, value);
+			int16_t value;
+			if (PollAxis(*itr, &value))
+				ReportAxis(*itr, value);
 			break;
 		}
 
 		case MAP_POINTER:
 		{
-			int16 x, y;
-			if (S9xPollPointer(*itr, &x, &y))
-				S9xReportPointer(*itr, x, y);
+			int16_t x, y;
+			if (PollPointer(*itr, &x, &y))
+				ReportPointer(*itr, x, y);
 			break;
 		}
 
@@ -2505,7 +2452,7 @@ static void do_polling(int mp)
 
 static void UpdatePolledMouse(int i)
 {
-	int16 j;
+	int16_t j;
 
 	j = mouse[i - MOUSE0].cur_x - mouse[i - MOUSE0].old_x;
 
@@ -2526,7 +2473,7 @@ static void UpdatePolledMouse(int i)
 	}
 	else
 	{
-		mouse[i - MOUSE0].delta_x = (uint8) j;
+		mouse[i - MOUSE0].delta_x = (uint8_t) j;
 		mouse[i - MOUSE0].old_x   = mouse[i - MOUSE0].cur_x;
 	}
 
@@ -2549,12 +2496,12 @@ static void UpdatePolledMouse(int i)
 	}
 	else
 	{
-		mouse[i - MOUSE0].delta_y = (uint8) j;
+		mouse[i - MOUSE0].delta_y = (uint8_t) j;
 		mouse[i - MOUSE0].old_y   = mouse[i - MOUSE0].cur_y;
 	}
 }
 
-void S9xSetJoypadLatch(bool latch)
+void SetJoypadLatch(bool latch)
 {
 	if (!latch && FLAG_LATCH)
 	{
@@ -2641,7 +2588,7 @@ void S9xSetJoypadLatch(bool latch)
 	FLAG_LATCH = latch;
 }
 
-uint8 S9xReadJOYSERn(int n)
+uint8_t ReadJOYSERn(int n)
 {
 	int i, j, r;
 
@@ -2649,7 +2596,7 @@ uint8 S9xReadJOYSERn(int n)
 		n -= 0x4016;
 	assert(n == 0 || n == 1);
 
-	uint8 bits = (OpenBus & ~3) | ((n == 1) ? 0x1c : 0);
+	uint8_t bits = (OpenBus & ~3) | ((n == 1) ? 0x1c : 0);
 
 	if (FLAG_LATCH)
 	{
@@ -2779,12 +2726,12 @@ uint8 S9xReadJOYSERn(int n)
 	}
 }
 
-void S9xDoAutoJoypad(void)
+void DoAutoJoypad(void)
 {
 	int i, j;
 
-	S9xSetJoypadLatch(1);
-	S9xSetJoypadLatch(0);
+	SetJoypadLatch(1);
+	SetJoypadLatch(0);
 
 	for (int n = 0; n < 2; n++)
 	{
@@ -2845,7 +2792,7 @@ void S9xDoAutoJoypad(void)
 	}
 }
 
-void S9xControlEOF(void)
+void ControlEOF(void)
 {
 	struct crosshair* c;
 	int               i, j;
@@ -2986,7 +2933,7 @@ void S9xControlEOF(void)
 			}
 		}
 
-		S9xReportPointer(PseudoPointerBase + n, pseudopointer[n].x, pseudopointer[n].y);
+		ReportPointer(PseudoPointerBase + n, pseudopointer[n].x, pseudopointer[n].y);
 	}
 
 	set<struct exemulti*>::iterator it, jt;
@@ -3012,7 +2959,7 @@ void S9xControlEOF(void)
 	pad_read      = false;
 }
 
-void S9xControlPreSaveState(struct SControlSnapshot* s)
+void ControlPreSaveState(struct SControlSnapshot* s)
 {
 	memset(s, 0, sizeof(*s));
 	s->ver = 3;
@@ -3076,7 +3023,7 @@ void S9xControlPreSaveState(struct SControlSnapshot* s)
 	s->pad_read_last = pad_read_last;
 }
 
-void S9xControlPostLoadState(struct SControlSnapshot* s)
+void ControlPostLoadState(struct SControlSnapshot* s)
 {
 	if (curcontrollers[0] == MP5 && s->ver < 1)
 	{
@@ -3154,7 +3101,7 @@ void S9xControlPostLoadState(struct SControlSnapshot* s)
 	}
 }
 
-uint16 MovieGetJoypad(int i)
+uint16_t MovieGetJoypad(int i)
 {
 	if (i < 0 || i > 7)
 		return (0);
@@ -3162,7 +3109,7 @@ uint16 MovieGetJoypad(int i)
 	return (joypad[i].buttons);
 }
 
-void MovieSetJoypad(int i, uint16 buttons)
+void MovieSetJoypad(int i, uint16_t buttons)
 {
 	if (i < 0 || i > 7)
 		return;
@@ -3170,13 +3117,13 @@ void MovieSetJoypad(int i, uint16 buttons)
 	joypad[i].buttons = buttons;
 }
 
-bool MovieGetMouse(int i, uint8 out[5])
+bool MovieGetMouse(int i, uint8_t out[5])
 {
 	if (i < 0 || i > 1 || (curcontrollers[i] != MOUSE0 && curcontrollers[i] != MOUSE1))
 		return (false);
 
 	int    n   = curcontrollers[i] - MOUSE0;
-	uint8* ptr = out;
+	uint8_t* ptr = out;
 
 	WRITE_WORD(ptr, mouse[n].cur_x);
 	ptr += 2;
@@ -3187,13 +3134,13 @@ bool MovieGetMouse(int i, uint8 out[5])
 	return (true);
 }
 
-void MovieSetMouse(int i, uint8 in[5], bool inPolling)
+void MovieSetMouse(int i, uint8_t in[5], bool inPolling)
 {
 	if (i < 0 || i > 1 || (curcontrollers[i] != MOUSE0 && curcontrollers[i] != MOUSE1))
 		return;
 
 	int    n   = curcontrollers[i] - MOUSE0;
-	uint8* ptr = in;
+	uint8_t* ptr = in;
 
 	mouse[n].cur_x = READ_WORD(ptr);
 	ptr += 2;
@@ -3205,12 +3152,12 @@ void MovieSetMouse(int i, uint8 in[5], bool inPolling)
 		UpdatePolledMouse(curcontrollers[i]);
 }
 
-bool MovieGetScope(int i, uint8 out[6])
+bool MovieGetScope(int i, uint8_t out[6])
 {
 	if (i < 0 || i > 1 || curcontrollers[i] != SUPERSCOPE)
 		return (false);
 
-	uint8* ptr = out;
+	uint8_t* ptr = out;
 
 	WRITE_WORD(ptr, superscope.x);
 	ptr += 2;
@@ -3222,12 +3169,12 @@ bool MovieGetScope(int i, uint8 out[6])
 	return (true);
 }
 
-void MovieSetScope(int i, uint8 in[6])
+void MovieSetScope(int i, uint8_t in[6])
 {
 	if (i < 0 || i > 1 || curcontrollers[i] != SUPERSCOPE)
 		return;
 
-	uint8* ptr = in;
+	uint8_t* ptr = in;
 
 	superscope.x = READ_WORD(ptr);
 	ptr += 2;
@@ -3237,12 +3184,12 @@ void MovieSetScope(int i, uint8 in[6])
 	superscope.next_buttons = *ptr;
 }
 
-bool MovieGetJustifier(int i, uint8 out[11])
+bool MovieGetJustifier(int i, uint8_t out[11])
 {
 	if (i < 0 || i > 1 || (curcontrollers[i] != ONE_JUSTIFIER && curcontrollers[i] != TWO_JUSTIFIERS))
 		return (false);
 
-	uint8* ptr = out;
+	uint8_t* ptr = out;
 
 	WRITE_WORD(ptr, justifier.x[0]);
 	ptr += 2;
@@ -3259,12 +3206,12 @@ bool MovieGetJustifier(int i, uint8 out[11])
 	return (true);
 }
 
-void MovieSetJustifier(int i, uint8 in[11])
+void MovieSetJustifier(int i, uint8_t in[11])
 {
 	if (i < 0 || i > 1 || (curcontrollers[i] != ONE_JUSTIFIER && curcontrollers[i] != TWO_JUSTIFIERS))
 		return;
 
-	uint8* ptr = in;
+	uint8_t* ptr = in;
 
 	justifier.x[0] = READ_WORD(ptr);
 	ptr += 2;

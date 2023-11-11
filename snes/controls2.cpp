@@ -134,16 +134,16 @@ enum
 	kWinCMapPseudoPtrBase = k_HD | k_PS | k_LG | k_C2 // for Justifier 2P
 };
 
-#define ASSIGN_BUTTONf(n, s) S9xMapButton(n, cmd = S9xGetCommandT(s), false)
-#define ASSIGN_BUTTONt(n, s) S9xMapButton(n, cmd = S9xGetCommandT(s), true)
-#define ASSIGN_POINTRf(n, s) S9xMapPointer(n, cmd = S9xGetCommandT(s), false)
-#define ASSIGN_POINTRt(n, s) S9xMapPointer(n, cmd = S9xGetCommandT(s), true)
+#define ASSIGN_BUTTONf(n, s) MapButton(n, cmd = GetCommandT(s), false)
+#define ASSIGN_BUTTONt(n, s) MapButton(n, cmd = GetCommandT(s), true)
+#define ASSIGN_POINTRf(n, s) MapPointer(n, cmd = GetCommandT(s), false)
+#define ASSIGN_POINTRt(n, s) MapPointer(n, cmd = GetCommandT(s), true)
 
 #define KeyIsPressed(km, k) (1 & (((unsigned char*) km)[(k) >> 3] >> ((k) &7)))
 
-void S9xSetupDefaultKeymap(void)
+void SetupDefaultKeymap(void)
 {
-	s9xcommand_t cmd;
+	command_t cmd;
 
 	ASSIGN_BUTTONf(kWinCMapPad1PX, "Joypad1 X");
 	ASSIGN_BUTTONf(kWinCMapPad1PA, "Joypad1 A");
@@ -279,25 +279,25 @@ void S9xSetupDefaultKeymap(void)
 	ASSIGN_BUTTONf(kWinCMapPseudoPtrBase + 3, "ButtonToPointer 1r Med");
 }
 
-static void ControlPadFlagsToS9xReportButtons(int n, uint32 p)
+static void ControlPadFlagsToReportButtons(int n, uint32_t p)
 {
-	uint32 base = k_HD | k_BT | k_JP | (0x100 << n);
+	uint32_t base = k_HD | k_BT | k_JP | (0x100 << n);
 
-	S9xReportButton(base + 0, (p & 0x0040) != 0);
-	S9xReportButton(base + 1, (p & 0x0080) != 0);
-	S9xReportButton(base + 2, (p & 0x8000) != 0);
-	S9xReportButton(base + 3, (p & 0x4000) != 0);
-	S9xReportButton(base + 4, (p & 0x0020) != 0);
-	S9xReportButton(base + 5, (p & 0x0010) != 0);
-	S9xReportButton(base + 6, (p & 0x2000) != 0);
-	S9xReportButton(base + 7, (p & 0x1000) != 0);
-	S9xReportButton(base + 8, (p & 0x0800) != 0);
-	S9xReportButton(base + 9, (p & 0x0400) != 0);
-	S9xReportButton(base + 10, (p & 0x0200) != 0);
-	S9xReportButton(base + 11, (p & 0x0100) != 0);
+	ReportButton(base + 0, (p & 0x0040) != 0);
+	ReportButton(base + 1, (p & 0x0080) != 0);
+	ReportButton(base + 2, (p & 0x8000) != 0);
+	ReportButton(base + 3, (p & 0x4000) != 0);
+	ReportButton(base + 4, (p & 0x0020) != 0);
+	ReportButton(base + 5, (p & 0x0010) != 0);
+	ReportButton(base + 6, (p & 0x2000) != 0);
+	ReportButton(base + 7, (p & 0x1000) != 0);
+	ReportButton(base + 8, (p & 0x0800) != 0);
+	ReportButton(base + 9, (p & 0x0400) != 0);
+	ReportButton(base + 10, (p & 0x0200) != 0);
+	ReportButton(base + 11, (p & 0x0100) != 0);
 }
 
-static void ControlPadFlagsToS9xPseudoPointer(uint32 p)
+static void ControlPadFlagsToPseudoPointer(uint32_t p)
 {
 	// prevent screwiness caused by trying to move the pointer left+right or up+down
 	if ((p & 0x0c00) == 0x0c00)
@@ -307,72 +307,60 @@ static void ControlPadFlagsToS9xPseudoPointer(uint32 p)
 
 	// checks added to prevent a lack of right/down movement from breaking left/up movement
 	if (!(p & 0x0400))
-		S9xReportButton(kWinCMapPseudoPtrBase + 0, (p & 0x0800) != 0);
+		ReportButton(kWinCMapPseudoPtrBase + 0, (p & 0x0800) != 0);
 	if (!(p & 0x0800))
-		S9xReportButton(kWinCMapPseudoPtrBase + 1, (p & 0x0400) != 0);
+		ReportButton(kWinCMapPseudoPtrBase + 1, (p & 0x0400) != 0);
 	if (!(p & 0x0100))
-		S9xReportButton(kWinCMapPseudoPtrBase + 2, (p & 0x0200) != 0);
+		ReportButton(kWinCMapPseudoPtrBase + 2, (p & 0x0200) != 0);
 	if (!(p & 0x0200))
-		S9xReportButton(kWinCMapPseudoPtrBase + 3, (p & 0x0100) != 0);
+		ReportButton(kWinCMapPseudoPtrBase + 3, (p & 0x0100) != 0);
 }
 
 void ProcessInput(void)
 {
 	for (int i = 0; i < 8; i++)
-		ControlPadFlagsToS9xReportButtons(i, S9xReadJoypad(i));
+		ControlPadFlagsToReportButtons(i, ReadJoypad(i));
 
 	if (Settings.ControllerOption == SNES_JUSTIFIER_2)
-		ControlPadFlagsToS9xPseudoPointer(S9xReadPseudoPointer());
+		ControlPadFlagsToPseudoPointer(ReadPseudoPointer());
 }
 
 void ChangeInputDevice(void)
 {
-	Settings.MouseMaster        = FALSE;
-	Settings.JustifierMaster    = FALSE;
-	Settings.SuperScopeMaster   = FALSE;
-	Settings.MultiPlayer5Master = FALSE;
-
 	switch (Settings.ControllerOption)
 	{
 	case SNES_MOUSE:
-		Settings.MouseMaster = TRUE;
-		S9xSetController(0, CTL_MOUSE, 0, 0, 0, 0);
-		S9xSetController(1, CTL_JOYPAD, 1, 0, 0, 0);
+		SetController(0, CTL_MOUSE, 0, 0, 0, 0);
+		SetController(1, CTL_JOYPAD, 1, 0, 0, 0);
 		break;
 	case SNES_MOUSE_SWAPPED:
-		Settings.MouseMaster = TRUE;
-		S9xSetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		S9xSetController(1, CTL_MOUSE, 1, 0, 0, 0);
+		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+		SetController(1, CTL_MOUSE, 1, 0, 0, 0);
 		break;
 	case SNES_SUPERSCOPE:
-		Settings.SuperScopeMaster = TRUE;
-		S9xSetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		S9xSetController(1, CTL_SUPERSCOPE, 0, 0, 0, 0);
+		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+		SetController(1, CTL_SUPERSCOPE, 0, 0, 0, 0);
 		break;
 	case SNES_MULTIPLAYER5:
-		Settings.MultiPlayer5Master = TRUE;
-		S9xSetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		S9xSetController(1, CTL_MP5, 1, 2, 3, 4);
+		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+		SetController(1, CTL_MP5, 1, 2, 3, 4);
 		break;
 	case SNES_MULTIPLAYER8:
-		Settings.MultiPlayer5Master = TRUE;
-		S9xSetController(0, CTL_MP5, 0, 1, 2, 3);
-		S9xSetController(1, CTL_MP5, 4, 5, 6, 7);
+		SetController(0, CTL_MP5, 0, 1, 2, 3);
+		SetController(1, CTL_MP5, 4, 5, 6, 7);
 		break;
 	case SNES_JUSTIFIER:
-		Settings.JustifierMaster = TRUE;
-		S9xSetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		S9xSetController(1, CTL_JUSTIFIER, 0, 0, 0, 0);
+		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+		SetController(1, CTL_JUSTIFIER, 0, 0, 0, 0);
 		break;
 	case SNES_JUSTIFIER_2:
-		Settings.JustifierMaster = TRUE;
-		S9xSetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		S9xSetController(1, CTL_JUSTIFIER, 1, 0, 0, 0);
+		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+		SetController(1, CTL_JUSTIFIER, 1, 0, 0, 0);
 		break;
 	default:
 	case SNES_JOYPAD:
-		S9xSetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		S9xSetController(1, CTL_JOYPAD, 1, 0, 0, 0);
+		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+		SetController(1, CTL_JOYPAD, 1, 0, 0, 0);
 		break;
 	}
 }

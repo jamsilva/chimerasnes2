@@ -14,16 +14,16 @@ void scpu_sync()
 	if (APU.Cycles - CPU.Cycles <= ONE_CYCLE)
 		return;
 
-	APU.scpu_sync = TRUE;
-	S9xMainLoop();
-	APU.scpu_sync = FALSE;
+	APU.scpu_sync = true;
+	MainLoop();
+	APU.scpu_sync = false;
 }
 
-void S9xMainLoop(void)
+void MainLoop()
 {
 	for (;;)
 	{
-		bool8 exec_int = FALSE;
+		bool8 exec_int = false;
 
 		if (CPU.Flags)
 		{
@@ -31,7 +31,7 @@ void S9xMainLoop(void)
 			{
 				CPU.Flags &= ~SCAN_KEYS_FLAG;
 				if (APU.scpu_sync)
-					exit_loop = TRUE;
+					exit_loop = true;
 				else
 					break;
 			}
@@ -44,11 +44,11 @@ void S9xMainLoop(void)
 					Timings.NMITriggerPos = 0xffff;
 					if (CPU.WaitingForInterrupt)
 					{
-						CPU.WaitingForInterrupt = FALSE;
+						CPU.WaitingForInterrupt = false;
 						Registers.PCw++;
 					}
-					S9xOpcode_NMI();
-					exec_int = TRUE;
+					Opcode_NMI();
+					exec_int = true;
 				}
 			}
 
@@ -58,21 +58,21 @@ void S9xMainLoop(void)
 				{
 					if (CPU.WaitingForInterrupt)
 					{
-						CPU.WaitingForInterrupt = FALSE;
+						CPU.WaitingForInterrupt = false;
 						Registers.PCw++;
 					}
 					if (CPU.IRQActive)
 					{
-						if (!CheckFlag(IRQ))
+						if (!CheckIRQ())
 						{
-							S9xOpcode_IRQ();
-							exec_int = TRUE;
+							Opcode_IRQ();
+							exec_int = true;
 						}
 					}
 					else
 						CPU.Flags &= ~IRQ_FLAG;
 				}
-				else if (--CPU.IRQPending == 0 && CheckFlag(IRQ))
+				else if (--CPU.IRQPending == 0 && CheckIRQ())
 				{
 					CPU.IRQPending = 1;
 				}
@@ -82,8 +82,8 @@ void S9xMainLoop(void)
 		if (!exec_int && CPU.Cycles <= APU.Cycles)
 		{
 			CPU.PBPCAtOpcodeStart = Registers.PBPC;
-			uint8            Op;
-			struct SOpcodes* Opcodes;
+			uint8_t Op;
+			SOpcodes* Opcodes;
 
 			CPU.PrevCycles = CPU.Cycles;
 
@@ -91,42 +91,42 @@ void S9xMainLoop(void)
 			{
 				Op = CPU.PCBase[Registers.PCw];
 				CPU.Cycles += CPU.MemSpeed;
-				Opcodes = ICPU.S9xOpcodes;
+				Opcodes = ICPU.Opcodes;
 			}
 			else
 			{
-				Op      = S9xGetByte(Registers.PBPC);
+				Op      = GetByte(Registers.PBPC);
 				OpenBus = Op;
-				Opcodes = S9xOpcodesSlow;
+				Opcodes = OpcodesSlow;
 			}
 
-			if ((Registers.PCw & MEMMAP_MASK) + ICPU.S9xOpLengths[Op] >= MEMMAP_BLOCK_SIZE)
+			if ((Registers.PCw & MEMMAP_MASK) + ICPU.OpLengths[Op] >= MEMMAP_BLOCK_SIZE)
 			{
-				uint8* oldPCBase = CPU.PCBase;
+				uint8_t* oldPCBase = CPU.PCBase;
 
-				CPU.PCBase = S9xGetBasePointer(ICPU.ShiftedPB + ((uint16) (Registers.PCw + 4)));
+				CPU.PCBase = GetBasePointer(ICPU.ShiftedPB + ((uint16_t) (Registers.PCw + 4)));
 				if (oldPCBase != CPU.PCBase || (Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
-					Opcodes = S9xOpcodesSlow;
+					Opcodes = OpcodesSlow;
 			}
 
 			Registers.PCw++;
-			(*Opcodes[Op].S9xOpcode)();
+			(*Opcodes[Op].Opcode)();
 		}
 
 		if (SA1.Executing)
-			S9xSA1MainLoop();
+			SA1MainLoop();
 
 		if (CPU.Cycles >= CPU.NextEvent)
-			S9xDoHEventProcessing();
+			DoHEventProcessing();
 
 		if (APU.scpu_sync)
 			return;
 
-		S9xAPUMainLoop();
+		APUMainLoop();
 
 		if (exit_loop)
 		{
-			exit_loop = FALSE;
+			exit_loop = false;
 			break;
 		}
 	} // for (;;)

@@ -1,59 +1,32 @@
 #ifndef CHISNES_FXEMU_H_
 #define CHISNES_FXEMU_H_
 
-#ifndef ZSNES_FX
-
 // The FxInfo_s structure, the link between the FxEmulator and the Snes Emulator
-struct FxInfo_s
+typedef struct
 {
-	uint32 vFlags;
-	uint8* pvRegisters; // 768 bytes located in the memory at address 0x3000
-	uint32 nRamBanks;   // Number of 64kb-banks in GSU-RAM/BackupRAM (banks 0x70-0x73)
-	uint8* pvRam;       // Pointer to GSU-RAM
-	uint32 nRomBanks;   // Number of 32kb-banks in Cart-ROM
-	uint8* pvRom;       // Pointer to Cart-ROM
-	uint32 speedPerLine;
+	uint32_t vFlags;
+	uint8_t* pvRegisters; // 768 bytes located in the memory at address 0x3000
+	uint32_t nRamBanks;   // Number of 64kb-banks in GSU-RAM/BackupRAM (banks 0x70-0x73)
+	uint8_t* pvRam;       // Pointer to GSU-RAM
+	uint32_t nRomBanks;   // Number of 32kb-banks in Cart-ROM
+	uint8_t* pvRom;       // Pointer to Cart-ROM
+	uint32_t speedPerLine;
 	bool8  oneLineDone;
-};
+} FxInfo_s;
 
-extern struct FxInfo_s SuperFX;
+extern FxInfo_s SuperFX;
 
-void   S9xInitSuperFX(void);
-void   S9xSetSuperFX(uint8, uint16);
-uint8  S9xGetSuperFX(uint16);
-void   fx_flushCache(void);
-void   fx_computeScreenPointers(void);
-uint32 fx_run(uint32);
+void   InitSuperFX();
+void   SetSuperFX(uint8_t, uint16_t);
+uint8_t  GetSuperFX(uint16_t);
+void   fx_flushCache();
+void   fx_computeScreenPointers();
+uint32_t fx_run(uint32_t);
 
-	#define FX_BREAKPOINT            (-1)
-	#define FX_ERROR_ILLEGAL_ADDRESS (-2)
+#define FX_BREAKPOINT            (-1)
+#define FX_ERROR_ILLEGAL_ADDRESS (-2)
 
-#else
-
-	#define S9xSetSuperFX S9xSuperFXWriteReg
-	#define S9xGetSuperFX S9xSuperFXReadReg
-
-START_EXTERN_C
-extern uint8* SFXPlotTable;
-
-void  S9xSuperFXWriteReg(uint8, uint32);
-uint8 S9xSuperFXReadReg(uint32);
-void  S9xSuperFXPreSaveState(void);
-void  S9xSuperFXPostSaveState(void);
-void  S9xSuperFXPostLoadState(void);
-END_EXTERN_C
-
-#endif
-
-#ifdef ZSNES_FX
-START_EXTERN_C
-#endif
-
-void S9xResetSuperFX(void);
-void S9xSuperFXExec(void);
-
-#ifdef ZSNES_FX
-END_EXTERN_C
-#endif
+void ResetSuperFX();
+void SuperFXExec();
 
 #endif

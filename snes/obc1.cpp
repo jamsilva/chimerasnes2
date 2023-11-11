@@ -1,7 +1,7 @@
 #include "chisnes.h"
 #include "memmap.h"
 
-uint8 S9xGetOBC1(uint16 Address)
+uint8_t GetOBC1(uint16_t Address)
 {
 	switch (Address)
 	{
@@ -24,7 +24,7 @@ uint8 S9xGetOBC1(uint16 Address)
 	return (Memory.OBC1RAM[Address - 0x6000]);
 }
 
-void S9xSetOBC1(uint8 Byte, uint16 Address)
+void SetOBC1(uint8_t Byte, uint16_t Address)
 {
 	switch (Address)
 	{
@@ -46,7 +46,7 @@ void S9xSetOBC1(uint8 Byte, uint16 Address)
 
 	case 0x7ff4:
 	{
-		uint8 Temp;
+		uint8_t Temp;
 		Temp                                                       = Memory.OBC1RAM[OBC1.basePtr + (OBC1.address >> 2) + 0x200];
 		Temp                                                       = (Temp & ~(3 << OBC1.shift)) | ((Byte & 3) << OBC1.shift);
 		Memory.OBC1RAM[OBC1.basePtr + (OBC1.address >> 2) + 0x200] = Temp;
@@ -69,7 +69,7 @@ void S9xSetOBC1(uint8 Byte, uint16 Address)
 	Memory.OBC1RAM[Address - 0x6000] = Byte;
 }
 
-void S9xResetOBC1(void)
+void ResetOBC1()
 {
 	for (int i = 0; i <= 0x1fff; i++)
 		Memory.OBC1RAM[i] = 0xff;
@@ -83,14 +83,14 @@ void S9xResetOBC1(void)
 	OBC1.shift   = (Memory.OBC1RAM[0x1ff6] & 3) << 1;
 }
 
-uint8* S9xGetBasePointerOBC1(uint16 Address)
+uint8_t* GetBasePointerOBC1(uint16_t Address)
 {
 	if (Address >= 0x7ff0 && Address <= 0x7ff6)
 		return (NULL);
 	return (Memory.OBC1RAM - 0x6000);
 }
 
-uint8* S9xGetMemPointerOBC1(uint16 Address)
+uint8_t* GetMemPointerOBC1(uint16_t Address)
 {
 	if (Address >= 0x7ff0 && Address <= 0x7ff6)
 		return (NULL);

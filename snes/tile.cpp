@@ -11,17 +11,17 @@
 	#include "ppu.h"
 	#include "tile.h"
 
-	static uint32 pixbit[8][16];
-	static uint8  hrbit_odd[256];
-	static uint8  hrbit_even[256];
+	static uint32_t pixbit[8][16];
+	static uint8_t  hrbit_odd[256];
+	static uint8_t  hrbit_even[256];
 
-	void S9xInitTileRenderer(void)
+	void InitTileRenderer()
 	{
 		int i;
 
 		for (i = 0; i < 16; i++)
 		{
-			uint32 b = 0;
+			uint32_t b = 0;
 
 		#ifdef LSB_FIRST
 			if (i & 8)
@@ -43,14 +43,14 @@
 				b |= 1;
 		#endif
 
-			for (uint8 bitshift = 0; bitshift < 8; bitshift++)
+			for (uint8_t bitshift = 0; bitshift < 8; bitshift++)
 				pixbit[bitshift][i] = b << bitshift;
 		}
 
 		for (i = 0; i < 256; i++)
 		{
-			uint8 m = 0;
-			uint8 s = 0;
+			uint8_t m = 0;
+			uint8_t s = 0;
 
 			if (i & 0x80)
 				s |= 8;
@@ -74,7 +74,7 @@
 		}
 	}
 
-	// Here are the tile converters, selected by S9xSelectTileConverter().
+	// Here are the tile converters, selected by SelectTileConverter().
 	// Really, except for the definition of DOBIT and the number of times it is called, they're all the same.
 
 	#define DOBIT(n, i)                   \
@@ -84,18 +84,18 @@
 			p2 |= pixbit[(i)][pix & 0xf]; \
 		}
 
-	static uint8 ConvertTile2(uint8* pCache, uint32 TileAddr, uint32)
+	static uint8_t ConvertTile2(uint8_t* pCache, uint32_t TileAddr, uint32_t)
 	{
-		uint8*  tp       = &Memory.VRAM[TileAddr];
-		uint32* p        = (uint32*) pCache;
-		uint32  non_zero = 0;
-		uint8   line;
+		uint8_t*  tp       = &Memory.VRAM[TileAddr];
+		uint32_t* p        = (uint32_t*) pCache;
+		uint32_t  non_zero = 0;
+		uint8_t   line;
 
 		for (line = 8; line != 0; line--, tp += 2)
 		{
-			uint32 p1 = 0;
-			uint32 p2 = 0;
-			uint8  pix;
+			uint32_t p1 = 0;
+			uint32_t p2 = 0;
+			uint8_t  pix;
 
 			DOBIT(0, 0);
 			DOBIT(1, 1);
@@ -104,21 +104,21 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? TRUE : BLANK_TILE);
+		return (non_zero ? true : BLANK_TILE);
 	}
 
-	static uint8 ConvertTile4(uint8* pCache, uint32 TileAddr, uint32)
+	static uint8_t ConvertTile4(uint8_t* pCache, uint32_t TileAddr, uint32_t)
 	{
-		uint8*  tp       = &Memory.VRAM[TileAddr];
-		uint32* p        = (uint32*) pCache;
-		uint32  non_zero = 0;
-		uint8   line;
+		uint8_t*  tp       = &Memory.VRAM[TileAddr];
+		uint32_t* p        = (uint32_t*) pCache;
+		uint32_t  non_zero = 0;
+		uint8_t   line;
 
 		for (line = 8; line != 0; line--, tp += 2)
 		{
-			uint32 p1 = 0;
-			uint32 p2 = 0;
-			uint8  pix;
+			uint32_t p1 = 0;
+			uint32_t p2 = 0;
+			uint8_t  pix;
 
 			DOBIT(0, 0);
 			DOBIT(1, 1);
@@ -129,21 +129,21 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? TRUE : BLANK_TILE);
+		return (non_zero ? true : BLANK_TILE);
 	}
 
-	static uint8 ConvertTile8(uint8* pCache, uint32 TileAddr, uint32)
+	static uint8_t ConvertTile8(uint8_t* pCache, uint32_t TileAddr, uint32_t)
 	{
-		uint8*  tp       = &Memory.VRAM[TileAddr];
-		uint32* p        = (uint32*) pCache;
-		uint32  non_zero = 0;
-		uint8   line;
+		uint8_t*  tp       = &Memory.VRAM[TileAddr];
+		uint32_t* p        = (uint32_t*) pCache;
+		uint32_t  non_zero = 0;
+		uint8_t   line;
 
 		for (line = 8; line != 0; line--, tp += 2)
 		{
-			uint32 p1 = 0;
-			uint32 p2 = 0;
-			uint8  pix;
+			uint32_t p1 = 0;
+			uint32_t p2 = 0;
+			uint8_t  pix;
 
 			DOBIT(0, 0);
 			DOBIT(1, 1);
@@ -158,7 +158,7 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? TRUE : BLANK_TILE);
+		return (non_zero ? true : BLANK_TILE);
 	}
 
 	#undef DOBIT
@@ -169,12 +169,12 @@
 		if ((pix = hrbit_odd[*(tp2 + (n))])) \
 			p2 |= pixbit[(i)][pix];
 
-	static uint8 ConvertTile2h_odd(uint8* pCache, uint32 TileAddr, uint32 Tile)
+	static uint8_t ConvertTile2h_odd(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8 * tp1      = &Memory.VRAM[TileAddr], *tp2;
-		uint32* p        = (uint32*) pCache;
-		uint32  non_zero = 0;
-		uint8   line;
+		uint8_t * tp1      = &Memory.VRAM[TileAddr], *tp2;
+		uint32_t* p        = (uint32_t*) pCache;
+		uint32_t  non_zero = 0;
+		uint8_t   line;
 
 		if (Tile == 0x3ff)
 			tp2 = tp1 - (0x3ff << 4);
@@ -183,9 +183,9 @@
 
 		for (line = 8; line != 0; line--, tp1 += 2, tp2 += 2)
 		{
-			uint32 p1 = 0;
-			uint32 p2 = 0;
-			uint8  pix;
+			uint32_t p1 = 0;
+			uint32_t p2 = 0;
+			uint8_t  pix;
 
 			DOBIT(0, 0);
 			DOBIT(1, 1);
@@ -194,15 +194,15 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? TRUE : BLANK_TILE);
+		return (non_zero ? true : BLANK_TILE);
 	}
 
-	static uint8 ConvertTile4h_odd(uint8* pCache, uint32 TileAddr, uint32 Tile)
+	static uint8_t ConvertTile4h_odd(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8 * tp1      = &Memory.VRAM[TileAddr], *tp2;
-		uint32* p        = (uint32*) pCache;
-		uint32  non_zero = 0;
-		uint8   line;
+		uint8_t * tp1      = &Memory.VRAM[TileAddr], *tp2;
+		uint32_t* p        = (uint32_t*) pCache;
+		uint32_t  non_zero = 0;
+		uint8_t   line;
 
 		if (Tile == 0x3ff)
 			tp2 = tp1 - (0x3ff << 5);
@@ -211,9 +211,9 @@
 
 		for (line = 8; line != 0; line--, tp1 += 2, tp2 += 2)
 		{
-			uint32 p1 = 0;
-			uint32 p2 = 0;
-			uint8  pix;
+			uint32_t p1 = 0;
+			uint32_t p2 = 0;
+			uint8_t  pix;
 
 			DOBIT(0, 0);
 			DOBIT(1, 1);
@@ -224,7 +224,7 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? TRUE : BLANK_TILE);
+		return (non_zero ? true : BLANK_TILE);
 	}
 
 	#undef DOBIT
@@ -235,12 +235,12 @@
 		if ((pix = hrbit_even[*(tp2 + (n))])) \
 			p2 |= pixbit[(i)][pix];
 
-	static uint8 ConvertTile2h_even(uint8* pCache, uint32 TileAddr, uint32 Tile)
+	static uint8_t ConvertTile2h_even(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8 * tp1      = &Memory.VRAM[TileAddr], *tp2;
-		uint32* p        = (uint32*) pCache;
-		uint32  non_zero = 0;
-		uint8   line;
+		uint8_t * tp1      = &Memory.VRAM[TileAddr], *tp2;
+		uint32_t* p        = (uint32_t*) pCache;
+		uint32_t  non_zero = 0;
+		uint8_t   line;
 
 		if (Tile == 0x3ff)
 			tp2 = tp1 - (0x3ff << 4);
@@ -249,9 +249,9 @@
 
 		for (line = 8; line != 0; line--, tp1 += 2, tp2 += 2)
 		{
-			uint32 p1 = 0;
-			uint32 p2 = 0;
-			uint8  pix;
+			uint32_t p1 = 0;
+			uint32_t p2 = 0;
+			uint8_t  pix;
 
 			DOBIT(0, 0);
 			DOBIT(1, 1);
@@ -260,15 +260,15 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? TRUE : BLANK_TILE);
+		return (non_zero ? true : BLANK_TILE);
 	}
 
-	static uint8 ConvertTile4h_even(uint8* pCache, uint32 TileAddr, uint32 Tile)
+	static uint8_t ConvertTile4h_even(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8 * tp1      = &Memory.VRAM[TileAddr], *tp2;
-		uint32* p        = (uint32*) pCache;
-		uint32  non_zero = 0;
-		uint8   line;
+		uint8_t * tp1      = &Memory.VRAM[TileAddr], *tp2;
+		uint32_t* p        = (uint32_t*) pCache;
+		uint32_t  non_zero = 0;
+		uint8_t   line;
 
 		if (Tile == 0x3ff)
 			tp2 = tp1 - (0x3ff << 5);
@@ -277,9 +277,9 @@
 
 		for (line = 8; line != 0; line--, tp1 += 2, tp2 += 2)
 		{
-			uint32 p1 = 0;
-			uint32 p2 = 0;
-			uint8  pix;
+			uint32_t p1 = 0;
+			uint32_t p2 = 0;
+			uint8_t  pix;
 
 			DOBIT(0, 0);
 			DOBIT(1, 1);
@@ -290,7 +290,7 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? TRUE : BLANK_TILE);
+		return (non_zero ? true : BLANK_TILE);
 	}
 
 	#undef DOBIT
@@ -301,14 +301,14 @@
 
 	// Functions to select which converter and renderer to use.
 
-	void S9xSelectTileRenderers(int BGMode, bool8 sub, bool8 obj)
+	void SelectTileRenderers(int BGMode, bool8 sub, bool8 obj)
 	{
-		void (**DT)(uint32, uint32, uint32, uint32);
-		void (**DCT)(uint32, uint32, uint32, uint32, uint32, uint32);
-		void (**DMP)(uint32, uint32, uint32, uint32, uint32, uint32);
-		void (**DB)(uint32, uint32, uint32);
-		void (**DM7BG1)(uint32, uint32, int);
-		void (**DM7BG2)(uint32, uint32, int);
+		void (**DT)(uint32_t, uint32_t, uint32_t, uint32_t);
+		void (**DCT)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+		void (**DMP)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+		void (**DB)(uint32_t, uint32_t, uint32_t);
+		void (**DM7BG1)(uint32_t, uint32_t, int);
+		void (**DM7BG2)(uint32_t, uint32_t, int);
 		bool8 M7M1, M7M2;
 
 		M7M1 = PPU.BGMosaic[0] && PPU.Mosaic > 1;
@@ -335,17 +335,17 @@
 			}
 			else if (BGMode == 5 || BGMode == 6)
 			{
-				hires     = TRUE;
+				hires     = true;
 				interlace = IPPU.Interlace;
 			}
 			else
 			{
 				hires     = IPPU.PseudoHires;
-				interlace = FALSE;
+				interlace = false;
 			}
 
 			if (sub)
-				hires = FALSE;
+				hires = false;
 
 			if (hires && interlace)
 			{
@@ -414,7 +414,7 @@
 		GFX.DrawMode7BG2Math    = DM7BG2[i];
 	}
 
-	void S9xSelectTileConverter(int depth, bool8 hires, bool8 sub, bool8 mosaic)
+	void SelectTileConverter(int depth, bool8 hires, bool8 sub, bool8 mosaic)
 	{
 		switch (depth)
 		{
@@ -461,7 +461,7 @@
 			BG.TileShift        = 5;
 			BG.PaletteShift     = 10 - 4;
 			BG.PaletteMask      = 7 << 4;
-			BG.DirectColourMode = FALSE;
+			BG.DirectColourMode = false;
 
 			break;
 
@@ -497,7 +497,7 @@
 			BG.TileShift        = 4;
 			BG.PaletteShift     = 10 - 2;
 			BG.PaletteMask      = 7 << 2;
-			BG.DirectColourMode = FALSE;
+			BG.DirectColourMode = false;
 
 			break;
 		}
@@ -509,8 +509,8 @@
 	/*****************************************************************************/
 
 		#define GET_CACHED_TILE()                                                                     \
-			uint32 TileNumber;                                                                        \
-			uint32 TileAddr = BG.TileAddress + ((Tile & 0x3ff) << BG.TileShift);                      \
+			uint32_t TileNumber;                                                                        \
+			uint32_t TileAddr = BG.TileAddress + ((Tile & 0x3ff) << BG.TileShift);                      \
 			if (Tile & 0x100)                                                                         \
 				TileAddr += BG.NameSelect;                                                            \
 			TileAddr &= 0xffff;                                                                       \
@@ -534,7 +534,7 @@
 			if (BG.DirectColourMode)                                                                                       \
 			{                                                                                                              \
 				if (IPPU.DirectColourMapsNeedRebuild)                                                                      \
-					S9xBuildDirectColourMaps();                                                                            \
+					BuildDirectColourMaps();                                                                            \
 				GFX.RealScreenColors = DirectColourMaps[(Tile >> 10) & 7];                                                 \
 			}                                                                                                              \
 			else                                                                                                           \
@@ -564,9 +564,9 @@
 		#define Z2 GFX.Z2
 
 		#define DRAW_TILE()                                                         \
-			uint8* pCache;                                                          \
-			int32  l;                                                               \
-			uint8 *bp, Pix;                                                         \
+			uint8_t* pCache;                                                          \
+			int32_t  l;                                                               \
+			uint8_t *bp, Pix;                                                         \
                                                                                     \
 			GET_CACHED_TILE();                                                      \
 			if (IS_BLANK_TILE())                                                    \
@@ -635,7 +635,7 @@
 			}
 
 		#define NAME1 DrawTile16
-		#define ARGS  uint32 Tile, uint32 Offset, uint32 StartLine, uint32 LineCount
+		#define ARGS  uint32_t Tile, uint32_t Offset, uint32_t StartLine, uint32_t LineCount
 
 	// Second-level include: Get the DrawTile16 renderers.
 
@@ -653,9 +653,9 @@
 		#define Z2 GFX.Z2
 
 		#define DRAW_TILE()                                                         \
-			uint8* pCache;                                                          \
-			int32  l;                                                               \
-			uint8 *bp, Pix, w;                                                      \
+			uint8_t* pCache;                                                          \
+			int32_t  l;                                                               \
+			uint8_t *bp, Pix, w;                                                      \
                                                                                     \
 			GET_CACHED_TILE();                                                      \
 			if (IS_BLANK_TILE())                                                    \
@@ -832,7 +832,7 @@
 			}
 
 		#define NAME1 DrawClippedTile16
-		#define ARGS  uint32 Tile, uint32 Offset, uint32 StartPixel, uint32 Width, uint32 StartLine, uint32 LineCount
+		#define ARGS  uint32_t Tile, uint32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount
 
 	// Second-level include: Get the DrawClippedTile16 renderers.
 
@@ -851,9 +851,9 @@
 		#define Z2 GFX.Z2
 
 		#define DRAW_TILE()                                        \
-			uint8* pCache;                                         \
-			int32  l, w;                                           \
-			uint8  Pix;                                            \
+			uint8_t* pCache;                                         \
+			int32_t  l, w;                                           \
+			uint8_t  Pix;                                            \
                                                                    \
 			GET_CACHED_TILE();                                     \
 			if (IS_BLANK_TILE())                                   \
@@ -878,7 +878,7 @@
 			}
 
 		#define NAME1 DrawMosaicPixel16
-		#define ARGS  uint32 Tile, uint32 Offset, uint32 StartLine, uint32 StartPixel, uint32 Width, uint32 LineCount
+		#define ARGS  uint32_t Tile, uint32_t Offset, uint32_t StartLine, uint32_t StartPixel, uint32_t Width, uint32_t LineCount
 
 	// Second-level include: Get the DrawMosaicPixel16 renderers.
 
@@ -901,7 +901,7 @@
 		#define Pix          0
 
 		#define DRAW_TILE()                                                                \
-			uint32 l, x;                                                                   \
+			uint32_t l, x;                                                                   \
                                                                                            \
 			GFX.RealScreenColors = IPPU.ScreenColors;                                      \
 			GFX.ScreenColors     = GFX.ClipColors ? BlackColourMap : GFX.RealScreenColors; \
@@ -913,7 +913,7 @@
 			}
 
 		#define NAME1 DrawBackdrop16
-		#define ARGS  uint32 Offset, uint32 Left, uint32 Right
+		#define ARGS  uint32_t Offset, uint32_t Left, uint32_t Right
 
 	// Second-level include: Get the DrawBackdrop16 renderers.
 
@@ -937,7 +937,7 @@
 
 		#define CLIP_10_BIT_SIGNED(a) (((a) &0x2000) ? ((a) | ~0x3ff) : ((a) &0x3ff))
 
-extern struct SLineMatrixData LineMatrixData[240];
+extern SLineMatrixData LineMatrixData[240];
 
 		#define NO_INTERLACE 1
 		#define Z1           (D + 7)
@@ -947,12 +947,12 @@ extern struct SLineMatrixData LineMatrixData[240];
 		#define BG           0
 
 		#define DRAW_TILE_NORMAL()                                                                           \
-			uint8* VRAM1 = Memory.VRAM + 1;                                                                  \
+			uint8_t* VRAM1 = Memory.VRAM + 1;                                                                  \
                                                                                                              \
 			if (DCMODE)                                                                                      \
 			{                                                                                                \
 				if (IPPU.DirectColourMapsNeedRebuild)                                                        \
-					S9xBuildDirectColourMaps();                                                              \
+					BuildDirectColourMaps();                                                              \
 				GFX.RealScreenColors = DirectColourMaps[0];                                                  \
 			}                                                                                                \
 			else                                                                                             \
@@ -963,18 +963,18 @@ extern struct SLineMatrixData LineMatrixData[240];
 			int aa, cc;                                                                                      \
 			int startx;                                                                                      \
                                                                                                              \
-			uint32                  Offset = GFX.StartY * GFX.PPL;                                           \
-			struct SLineMatrixData* l      = &LineMatrixData[GFX.StartY];                                    \
+			uint32_t                  Offset = GFX.StartY * GFX.PPL;                                           \
+			SLineMatrixData* l      = &LineMatrixData[GFX.StartY];                                    \
                                                                                                              \
-			for (uint32 Line = GFX.StartY; Line <= GFX.EndY; Line++, Offset += GFX.PPL, l++)                 \
+			for (uint32_t Line = GFX.StartY; Line <= GFX.EndY; Line++, Offset += GFX.PPL, l++)                 \
 			{                                                                                                \
 				int yy, starty;                                                                              \
                                                                                                              \
-				int32 HOffset = ((int32) l->M7HOFS << 19) >> 19;                                             \
-				int32 VOffset = ((int32) l->M7VOFS << 19) >> 19;                                             \
+				int32_t HOffset = ((int32_t) l->M7HOFS << 19) >> 19;                                             \
+				int32_t VOffset = ((int32_t) l->M7VOFS << 19) >> 19;                                             \
                                                                                                              \
-				int32 CentreX = ((int32) l->CentreX << 19) >> 19;                                            \
-				int32 CentreY = ((int32) l->CentreY << 19) >> 19;                                            \
+				int32_t CentreX = ((int32_t) l->CentreX << 19) >> 19;                                            \
+				int32_t CentreY = ((int32_t) l->CentreY << 19) >> 19;                                            \
                                                                                                              \
 				if (PPU.Mode7VFlip)                                                                          \
 					starty = 255 - (int) (Line + 1);                                                         \
@@ -1003,33 +1003,33 @@ extern struct SLineMatrixData LineMatrixData[240];
 				int AA = l->MatrixA * startx + ((l->MatrixA * xx) & ~63);                                    \
 				int CC = l->MatrixC * startx + ((l->MatrixC * xx) & ~63);                                    \
                                                                                                              \
-				uint8 Pix;                                                                                   \
+				uint8_t Pix;                                                                                   \
                                                                                                              \
 				if (!PPU.Mode7Repeat)                                                                        \
 				{                                                                                            \
-					for (uint32 x = Left; x < Right; x++, AA += aa, CC += cc)                                \
+					for (uint32_t x = Left; x < Right; x++, AA += aa, CC += cc)                                \
 					{                                                                                        \
 						int X = ((AA + BB) >> 8) & 0x3ff;                                                    \
 						int Y = ((CC + DD) >> 8) & 0x3ff;                                                    \
                                                                                                              \
-						uint8* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
-						uint8  b        = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                     \
+						uint8_t* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
+						uint8_t  b        = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                     \
                                                                                                              \
 						DRAW_PIXEL(x, Pix = (b & MASK));                                                     \
 					}                                                                                        \
 				}                                                                                            \
 				else                                                                                         \
 				{                                                                                            \
-					for (uint32 x = Left; x < Right; x++, AA += aa, CC += cc)                                \
+					for (uint32_t x = Left; x < Right; x++, AA += aa, CC += cc)                                \
 					{                                                                                        \
 						int X = ((AA + BB) >> 8);                                                            \
 						int Y = ((CC + DD) >> 8);                                                            \
                                                                                                              \
-						uint8 b;                                                                             \
+						uint8_t b;                                                                             \
                                                                                                              \
 						if (((X | Y) & ~0x3ff) == 0)                                                         \
 						{                                                                                    \
-							uint8* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7); \
+							uint8_t* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7); \
 							b               = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                 \
 						}                                                                                    \
 						else if (PPU.Mode7Repeat == 3)                                                       \
@@ -1043,12 +1043,12 @@ extern struct SLineMatrixData LineMatrixData[240];
 			}
 
 		#define DRAW_TILE_MOSAIC()                                                                                   \
-			uint8* VRAM1 = Memory.VRAM + 1;                                                                          \
+			uint8_t* VRAM1 = Memory.VRAM + 1;                                                                          \
                                                                                                                      \
 			if (DCMODE)                                                                                              \
 			{                                                                                                        \
 				if (IPPU.DirectColourMapsNeedRebuild)                                                                \
-					S9xBuildDirectColourMaps();                                                                      \
+					BuildDirectColourMaps();                                                                      \
 				GFX.RealScreenColors = DirectColourMaps[0];                                                          \
 			}                                                                                                        \
 			else                                                                                                     \
@@ -1060,12 +1060,12 @@ extern struct SLineMatrixData LineMatrixData[240];
 			int startx, StartY = GFX.StartY;                                                                         \
                                                                                                                      \
 			int   HMosaic = 1, VMosaic = 1, MosaicStart = 0;                                                         \
-			int32 MLeft = Left, MRight = Right;                                                                      \
+			int32_t MLeft = Left, MRight = Right;                                                                      \
                                                                                                                      \
 			if (PPU.BGMosaic[0])                                                                                     \
 			{                                                                                                        \
 				VMosaic     = PPU.Mosaic;                                                                            \
-				MosaicStart = ((uint32) GFX.StartY - PPU.MosaicStart) % VMosaic;                                     \
+				MosaicStart = ((uint32_t) GFX.StartY - PPU.MosaicStart) % VMosaic;                                     \
 				StartY -= MosaicStart;                                                                               \
 			}                                                                                                        \
                                                                                                                      \
@@ -1077,21 +1077,21 @@ extern struct SLineMatrixData LineMatrixData[240];
 				MRight -= MRight % HMosaic;                                                                          \
 			}                                                                                                        \
                                                                                                                      \
-			uint32                  Offset = StartY * GFX.PPL;                                                       \
-			struct SLineMatrixData* l      = &LineMatrixData[StartY];                                                \
+			uint32_t                  Offset = StartY * GFX.PPL;                                                       \
+			SLineMatrixData* l      = &LineMatrixData[StartY];                                                \
                                                                                                                      \
-			for (uint32 Line = StartY; Line <= GFX.EndY; Line += VMosaic, Offset += VMosaic * GFX.PPL, l += VMosaic) \
+			for (uint32_t Line = StartY; Line <= GFX.EndY; Line += VMosaic, Offset += VMosaic * GFX.PPL, l += VMosaic) \
 			{                                                                                                        \
 				if (Line + VMosaic > GFX.EndY)                                                                       \
 					VMosaic = GFX.EndY - Line + 1;                                                                   \
                                                                                                                      \
 				int yy, starty;                                                                                      \
                                                                                                                      \
-				int32 HOffset = ((int32) l->M7HOFS << 19) >> 19;                                                     \
-				int32 VOffset = ((int32) l->M7VOFS << 19) >> 19;                                                     \
+				int32_t HOffset = ((int32_t) l->M7HOFS << 19) >> 19;                                                     \
+				int32_t VOffset = ((int32_t) l->M7VOFS << 19) >> 19;                                                     \
                                                                                                                      \
-				int32 CentreX = ((int32) l->CentreX << 19) >> 19;                                                    \
-				int32 CentreY = ((int32) l->CentreY << 19) >> 19;                                                    \
+				int32_t CentreX = ((int32_t) l->CentreX << 19) >> 19;                                                    \
+				int32_t CentreY = ((int32_t) l->CentreY << 19) >> 19;                                                    \
                                                                                                                      \
 				if (PPU.Mode7VFlip)                                                                                  \
 					starty = 255 - (int) (Line + 1);                                                                 \
@@ -1120,12 +1120,12 @@ extern struct SLineMatrixData LineMatrixData[240];
 				int AA = l->MatrixA * startx + ((l->MatrixA * xx) & ~63);                                            \
 				int CC = l->MatrixC * startx + ((l->MatrixC * xx) & ~63);                                            \
                                                                                                                      \
-				uint8 Pix;                                                                                           \
-				uint8 ctr = 1;                                                                                       \
+				uint8_t Pix;                                                                                           \
+				uint8_t ctr = 1;                                                                                       \
                                                                                                                      \
 				if (!PPU.Mode7Repeat)                                                                                \
 				{                                                                                                    \
-					for (int32 x = MLeft; x < MRight; x++, AA += aa, CC += cc)                                       \
+					for (int32_t x = MLeft; x < MRight; x++, AA += aa, CC += cc)                                       \
 					{                                                                                                \
 						if (--ctr)                                                                                   \
 							continue;                                                                                \
@@ -1134,22 +1134,22 @@ extern struct SLineMatrixData LineMatrixData[240];
 						int X = ((AA + BB) >> 8) & 0x3ff;                                                            \
 						int Y = ((CC + DD) >> 8) & 0x3ff;                                                            \
                                                                                                                      \
-						uint8* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
-						uint8  b        = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                             \
+						uint8_t* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
+						uint8_t  b        = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                             \
                                                                                                                      \
 						if ((Pix = (b & MASK)))                                                                      \
 						{                                                                                            \
-							for (int32 h = MosaicStart; h < VMosaic; h++)                                            \
+							for (int32_t h = MosaicStart; h < VMosaic; h++)                                            \
 							{                                                                                        \
-								for (int32 w = x + HMosaic - 1; w >= x; w--)                                         \
-									DRAW_PIXEL(w + h * GFX.PPL, (w >= (int32) Left && w < (int32) Right));           \
+								for (int32_t w = x + HMosaic - 1; w >= x; w--)                                         \
+									DRAW_PIXEL(w + h * GFX.PPL, (w >= (int32_t) Left && w < (int32_t) Right));           \
 							}                                                                                        \
 						}                                                                                            \
 					}                                                                                                \
 				}                                                                                                    \
 				else                                                                                                 \
 				{                                                                                                    \
-					for (int32 x = MLeft; x < MRight; x++, AA += aa, CC += cc)                                       \
+					for (int32_t x = MLeft; x < MRight; x++, AA += aa, CC += cc)                                       \
 					{                                                                                                \
 						if (--ctr)                                                                                   \
 							continue;                                                                                \
@@ -1158,11 +1158,11 @@ extern struct SLineMatrixData LineMatrixData[240];
 						int X = ((AA + BB) >> 8);                                                                    \
 						int Y = ((CC + DD) >> 8);                                                                    \
                                                                                                                      \
-						uint8 b;                                                                                     \
+						uint8_t b;                                                                                     \
                                                                                                                      \
 						if (((X | Y) & ~0x3ff) == 0)                                                                 \
 						{                                                                                            \
-							uint8* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);         \
+							uint8_t* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);         \
 							b               = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                         \
 						}                                                                                            \
 						else if (PPU.Mode7Repeat == 3)                                                               \
@@ -1172,10 +1172,10 @@ extern struct SLineMatrixData LineMatrixData[240];
                                                                                                                      \
 						if ((Pix = (b & MASK)))                                                                      \
 						{                                                                                            \
-							for (int32 h = MosaicStart; h < VMosaic; h++)                                            \
+							for (int32_t h = MosaicStart; h < VMosaic; h++)                                            \
 							{                                                                                        \
-								for (int32 w = x + HMosaic - 1; w >= x; w--)                                         \
-									DRAW_PIXEL(w + h * GFX.PPL, (w >= (int32) Left && w < (int32) Right));           \
+								for (int32_t w = x + HMosaic - 1; w >= x; w--)                                         \
+									DRAW_PIXEL(w + h * GFX.PPL, (w >= (int32_t) Left && w < (int32_t) Right));           \
 							}                                                                                        \
 						}                                                                                            \
 					}                                                                                                \
@@ -1186,7 +1186,7 @@ extern struct SLineMatrixData LineMatrixData[240];
 
 		#define DRAW_TILE() DRAW_TILE_NORMAL()
 		#define NAME1       DrawMode7BG1
-		#define ARGS        uint32 Left, uint32 Right, int D
+		#define ARGS        uint32_t Left, uint32_t Right, int D
 
 	// Second-level include: Get the DrawMode7BG1 renderers.
 

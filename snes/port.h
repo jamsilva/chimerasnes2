@@ -16,36 +16,13 @@
 #endif
 #include <sys/types.h>
 
-#ifndef snes9x_types_defined
-	#define snes9x_types_defined
-typedef unsigned char bool8;
-		#include <stdint.h>
-		typedef intptr_t pint;
-		typedef int8_t   int8;
-		typedef uint8_t  uint8;
-		typedef int16_t  int16;
-		typedef uint16_t uint16;
-		typedef int32_t  int32;
-		typedef uint32_t uint32;
-		typedef int64_t  int64;
-		typedef uint64_t uint64;
-#endif         // snes9x_types_defined
-
-#ifndef TRUE
-	#define TRUE 1
-#endif
-#ifndef FALSE
-	#define FALSE 0
-#endif
-
-#define START_EXTERN_C \
-	extern "C"         \
-	{
-#define END_EXTERN_C }
+#include <stdint.h>
+typedef uint8_t bool8;
 
 #ifndef PATH_MAX
 	#define PATH_MAX 1024
 #endif
+
 #define _MAX_DRIVE 1
 #define _MAX_DIR   PATH_MAX
 #define _MAX_FNAME PATH_MAX
@@ -70,19 +47,19 @@ void _makepath(char*, const char*, const char*, const char*, const char*);
 #endif
 
 #ifdef FAST_LSB_WORD_ACCESS
-	#define READ_WORD(s)      (*(uint16*) (s))
-	#define READ_3WORD(s)     (*(uint32*) (s) &0x00ffffff)
-	#define READ_DWORD(s)     (*(uint32*) (s))
-	#define WRITE_WORD(s, d)  *(uint16*) (s) = (d)
-	#define WRITE_3WORD(s, d) *(uint16*) (s) = (uint16) (d), *((uint8*) (s) + 2) = (uint8) ((d) >> 16)
-	#define WRITE_DWORD(s, d) *(uint32*) (s) = (d)
+	#define READ_WORD(s)      (*(uint16_t*) (s))
+	#define READ_3WORD(s)     (*(uint32_t*) (s) &0x00ffffff)
+	#define READ_DWORD(s)     (*(uint32_t*) (s))
+	#define WRITE_WORD(s, d)  *(uint16_t*) (s) = (d)
+	#define WRITE_3WORD(s, d) *(uint16_t*) (s) = (uint16_t) (d), *((uint8_t*) (s) + 2) = (uint8_t) ((d) >> 16)
+	#define WRITE_DWORD(s, d) *(uint32_t*) (s) = (d)
 #else
-	#define READ_WORD(s)      (*(uint8*) (s) | (*((uint8*) (s) + 1) << 8))
-	#define READ_3WORD(s)     (*(uint8*) (s) | (*((uint8*) (s) + 1) << 8) | (*((uint8*) (s) + 2) << 16))
-	#define READ_DWORD(s)     (*(uint8*) (s) | (*((uint8*) (s) + 1) << 8) | (*((uint8*) (s) + 2) << 16) | (*((uint8*) (s) + 3) << 24))
-	#define WRITE_WORD(s, d)  *(uint8*) (s) = (uint8) (d), *((uint8*) (s) + 1) = (uint8) ((d) >> 8)
-	#define WRITE_3WORD(s, d) *(uint8*) (s) = (uint8) (d), *((uint8*) (s) + 1) = (uint8) ((d) >> 8), *((uint8*) (s) + 2) = (uint8) ((d) >> 16)
-	#define WRITE_DWORD(s, d) *(uint8*) (s) = (uint8) (d), *((uint8*) (s) + 1) = (uint8) ((d) >> 8), *((uint8*) (s) + 2) = (uint8) ((d) >> 16), *((uint8*) (s) + 3) = (uint8) ((d) >> 24)
+	#define READ_WORD(s)      (*(uint8_t*) (s) | (*((uint8_t*) (s) + 1) << 8))
+	#define READ_3WORD(s)     (*(uint8_t*) (s) | (*((uint8_t*) (s) + 1) << 8) | (*((uint8_t*) (s) + 2) << 16))
+	#define READ_DWORD(s)     (*(uint8_t*) (s) | (*((uint8_t*) (s) + 1) << 8) | (*((uint8_t*) (s) + 2) << 16) | (*((uint8_t*) (s) + 3) << 24))
+	#define WRITE_WORD(s, d)  *(uint8_t*) (s) = (uint8_t) (d), *((uint8_t*) (s) + 1) = (uint8_t) ((d) >> 8)
+	#define WRITE_3WORD(s, d) *(uint8_t*) (s) = (uint8_t) (d), *((uint8_t*) (s) + 1) = (uint8_t) ((d) >> 8), *((uint8_t*) (s) + 2) = (uint8_t) ((d) >> 16)
+	#define WRITE_DWORD(s, d) *(uint8_t*) (s) = (uint8_t) (d), *((uint8_t*) (s) + 1) = (uint8_t) ((d) >> 8), *((uint8_t*) (s) + 2) = (uint8_t) ((d) >> 16), *((uint8_t*) (s) + 3) = (uint8_t) ((d) >> 24)
 #endif
 
 #define SWAP_WORD(s)  (s) = (((s) &0xff) << 8) | (((s) &0xff00) >> 8)

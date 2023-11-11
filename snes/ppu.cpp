@@ -8,15 +8,15 @@
 #include "controls.h"
 #include "display.h"
 
-extern uint8* HDMAMemPointers[8];
+extern uint8_t* HDMAMemPointers[8];
 
-static inline void S9xLatchCounters(bool force)
+static inline void LatchCounters(bool8 force)
 {
 	if (force || (Memory.FillRAM[0x4213] & 0x80))
 	{
 		PPU.HVBeamCounterLatched = 1;
 
-		PPU.VBeamPosLatched = (uint16) V_COUNTER;
+		PPU.VBeamPosLatched = (uint16_t) V_COUNTER;
 
 		// From byuu:
 		// All dots are 4 cycles long, except dots 322 and 326. dots 322 and 326 are 6 cycles long.
@@ -24,7 +24,7 @@ static inline void S9xLatchCounters(bool force)
 		// The reason for this is because this scanline is only 1360 cycles long,
 		// instead of 1364 like all other scanlines.
 		// This makes the effective range of hscan_pos 0-339 at all times.
-		int32 hc = CYCLES;
+		int32_t hc = CYCLES;
 
 		if (Timings.H_Max == Timings.H_Max_Master) // 1364
 		{
@@ -34,7 +34,7 @@ static inline void S9xLatchCounters(bool force)
 				hc -= (ONE_DOT_CYCLE / 2);
 		}
 
-		PPU.HBeamPosLatched = (uint16) (hc / ONE_DOT_CYCLE);
+		PPU.HBeamPosLatched = (uint16_t) (hc / ONE_DOT_CYCLE);
 
 		Memory.FillRAM[0x213f] |= 0x40;
 	}
@@ -43,15 +43,15 @@ static inline void S9xLatchCounters(bool force)
 		PPU.GunVLatch = 1000;
 }
 
-static inline void S9xTryGunLatch(bool force)
+static inline void TryGunLatch(bool8 force)
 {
 	if (V_COUNTER > PPU.GunVLatch || (V_COUNTER == PPU.GunVLatch && CYCLES >= PPU.GunHLatch * ONE_DOT_CYCLE))
 	{
 		if (force || (Memory.FillRAM[0x4213] & 0x80))
 		{
 			PPU.HVBeamCounterLatched = 1;
-			PPU.VBeamPosLatched      = (uint16) PPU.GunVLatch;
-			PPU.HBeamPosLatched      = (uint16) PPU.GunHLatch;
+			PPU.VBeamPosLatched      = (uint16_t) PPU.GunVLatch;
+			PPU.HBeamPosLatched      = (uint16_t) PPU.GunHLatch;
 			Memory.FillRAM[0x213f] |= 0x40;
 		}
 
@@ -59,18 +59,18 @@ static inline void S9xTryGunLatch(bool force)
 	}
 }
 
-void S9xCheckMissingHTimerPosition(int32 hc)
+void CheckMissingHTimerPosition(int32_t hc)
 {
 	if (PPU.HTimerEnabled && PPU.HTimerPosition == hc)
 	{
 		if (!PPU.VTimerEnabled)
-			S9xSetIRQ(PPU_IRQ_SOURCE);
+			SetIRQSource(PPU_IRQ_SOURCE);
 		else if (PPU.VTimerEnabled && CPU.V_Counter == PPU.VTimerPosition)
-			S9xSetIRQ(PPU_IRQ_SOURCE);
+			SetIRQSource(PPU_IRQ_SOURCE);
 	}
 }
 
-void S9xCheckMissingHTimerHalt(int32 hc_from, int32 range)
+void CheckMissingHTimerHalt(int32_t hc_from, int32_t range)
 {
 	if (PPU.HTimerEnabled && (PPU.HTimerPosition >= hc_from) && (PPU.HTimerPosition < (hc_from + range)))
 	{
@@ -81,18 +81,18 @@ void S9xCheckMissingHTimerHalt(int32 hc_from, int32 range)
 	}
 }
 
-void S9xCheckMissingHTimerRange(int32 hc_from, int32 range)
+void CheckMissingHTimerRange(int32_t hc_from, int32_t range)
 {
 	if (PPU.HTimerEnabled && (PPU.HTimerPosition >= hc_from) && (PPU.HTimerPosition < (hc_from + range)))
 	{
 		if (!PPU.VTimerEnabled)
-			S9xSetIRQ(PPU_IRQ_SOURCE);
+			SetIRQSource(PPU_IRQ_SOURCE);
 		else if (PPU.VTimerEnabled && CPU.V_Counter == PPU.VTimerPosition)
-			S9xSetIRQ(PPU_IRQ_SOURCE);
+			SetIRQSource(PPU_IRQ_SOURCE);
 	}
 }
 
-static inline void S9xDeleteHTimerEvent()
+static inline void DeleteHTimerEvent()
 {
 	switch (CPU.WhichEvent)
 	{
@@ -128,7 +128,7 @@ static inline void S9xDeleteHTimerEvent()
 	}
 }
 
-void S9xUpdateHVTimerPosition(void)
+void UpdateHVTimerPosition()
 {
 	// IRQ_read
 	PPU.HTimerPosition = PPU.IRQHBeamPos * ONE_DOT_CYCLE;
@@ -179,23 +179,23 @@ void S9xUpdateHVTimerPosition(void)
 				}
 			}
 			else
-				S9xDeleteHTimerEvent();
+				DeleteHTimerEvent();
 		}
 		else
-			S9xDeleteHTimerEvent();
+			DeleteHTimerEvent();
 	}
 	//"F-1 GRAND PRIX PART III"
 	//"Mortal Kombat II - Kyuukyoku Shinken (J)"
 	else if (!PPU.HTimerEnabled && PPU.VTimerEnabled && V_COUNTER == PPU.VTimerPosition && CYCLES < (Timings.H_Max - ONE_DOT_CYCLE * 3))
 	{
-		S9xDeleteHTimerEvent();
-		S9xSetIRQ(PPU_IRQ_SOURCE);
+		DeleteHTimerEvent();
+		SetIRQSource(PPU_IRQ_SOURCE);
 	}
 	else
-		S9xDeleteHTimerEvent();
+		DeleteHTimerEvent();
 }
 
-void S9xFixColourBrightness(void)
+void FixColourBrightness()
 {
 	IPPU.XB = mul_brightness[PPU.Brightness];
 
@@ -208,7 +208,7 @@ void S9xFixColourBrightness(void)
 	}
 }
 
-void S9xSetPPU(uint8 Byte, uint16 Address)
+void SetPPU(uint8_t Byte, uint16_t Address)
 {
 	// MAP_PPU: $2000-$3FFF
 
@@ -216,7 +216,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 	{
 		if (CPU.CurrentDMAorHDMAChannel >= 0 && DMA[CPU.CurrentDMAorHDMAChannel].ReverseTransfer)
 		{
-			// S9xSetPPU() is called to write to DMA[].AAddress
+			// SetPPU() is called to write to DMA[].AAddress
 			if ((Address & 0xff00) == 0x2100)
 			{
 				// Cannot access to Address Bus B ($2100-$21ff) via (H)DMA
@@ -232,7 +232,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 		}
 		else
 		{
-			// S9xSetPPU() is called to read from $21xx
+			// SetPPU() is called to read from $21xx
 			// Take care of DMA wrapping
 			if (Address > 0x21ff)
 				Address = 0x2100 + (Address & 0xff);
@@ -242,9 +242,9 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 	if ((Address & 0xffc0) == 0x2140) // APUIO0, APUIO1, APUIO2, APUIO3
 	{
 		// write_port will run the APU until given clock before writing value
-		CPU.ssmp_sync = TRUE;
-		S9xAPUMainLoop();
-		CPU.ssmp_sync = FALSE;
+		CPU.ssmp_sync = true;
+		APUMainLoop();
+		CPU.ssmp_sync = false;
 		IAPU.RAM[0xf4 + (Address & 3)] = Byte;
 	}
 	else if (Address <= 0x2183)
@@ -258,17 +258,17 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 
 				if (PPU.Brightness != (Byte & 0xf))
 				{
-					IPPU.ColorsChanged               = TRUE;
-					IPPU.DirectColourMapsNeedRebuild = TRUE;
+					IPPU.ColorsChanged               = true;
+					IPPU.DirectColourMapsNeedRebuild = true;
 					PPU.Brightness                   = Byte & 0xf;
-					S9xFixColourBrightness();
+					FixColourBrightness();
 					if (PPU.Brightness > IPPU.MaxBrightness)
 						IPPU.MaxBrightness = PPU.Brightness;
 				}
 
 				if ((Memory.FillRAM[0x2100] & 0x80) != (Byte & 0x80))
 				{
-					IPPU.ColorsChanged = TRUE;
+					IPPU.ColorsChanged = true;
 					PPU.ForcedBlanking = (Byte >> 7) & 1;
 				}
 			}
@@ -277,13 +277,13 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			{
 				PPU.OAMAddr = PPU.SavedOAMAddr;
 
-				uint8 tmp = 0;
+				uint8_t tmp = 0;
 				if (PPU.OAMPriorityRotation)
 					tmp = (PPU.OAMAddr & 0xfe) >> 1;
 				if ((PPU.OAMFlip & 1) || PPU.FirstSprite != tmp)
 				{
 					PPU.FirstSprite = tmp;
-					IPPU.OBJChanged = TRUE;
+					IPPU.OBJChanged = true;
 				}
 
 				PPU.OAMFlip = 0;
@@ -298,7 +298,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				PPU.OBJNameBase   = (Byte & 3) << 14;
 				PPU.OBJNameSelect = ((Byte >> 3) & 3) << 13;
 				PPU.OBJSizeSelect = (Byte >> 5) & 7;
-				IPPU.OBJChanged   = TRUE;
+				IPPU.OBJChanged   = true;
 			}
 
 			break;
@@ -311,7 +311,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
 			{
 				PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
-				IPPU.OBJChanged = TRUE;
+				IPPU.OBJChanged = true;
 			}
 
 			break;
@@ -324,7 +324,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				if (PPU.FirstSprite != (PPU.OAMAddr >> 1))
 				{
 					PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
-					IPPU.OBJChanged = TRUE;
+					IPPU.OBJChanged = true;
 				}
 			}
 			else
@@ -332,7 +332,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				if (PPU.FirstSprite != 0)
 				{
 					PPU.FirstSprite = 0;
-					IPPU.OBJChanged = TRUE;
+					IPPU.OBJChanged = true;
 				}
 			}
 
@@ -486,7 +486,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			break;
 
 		case 0x2115: // VMAIN
-			PPU.VMA.High = (Byte & 0x80) == 0 ? FALSE : TRUE;
+			PPU.VMA.High = (Byte & 0x80) == 0 ? false : true;
 			switch (Byte & 3)
 			{
 			case 0:
@@ -505,10 +505,10 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 
 			if (Byte & 0x0c)
 			{
-				static uint16 Shift[4]    = { 0, 5, 6, 7 };
-				static uint16 IncCount[4] = { 0, 32, 64, 128 };
+				static uint16_t Shift[4]    = { 0, 5, 6, 7 };
+				static uint16_t IncCount[4] = { 0, 32, 64, 128 };
 
-				uint8 i                  = (Byte & 0x0c) >> 2;
+				uint8_t i                  = (Byte & 0x0c) >> 2;
 				PPU.VMA.FullGraphicCount = IncCount[i];
 				PPU.VMA.Mask1            = IncCount[i] * 8 - 1;
 				PPU.VMA.Shift            = Shift[i];
@@ -523,9 +523,9 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 
 			if (PPU.VMA.FullGraphicCount)
 			{
-				uint32 addr         = PPU.VMA.Address;
-				uint32 rem          = addr & PPU.VMA.Mask1;
-				uint32 address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
+				uint32_t addr         = PPU.VMA.Address;
+				uint32_t rem          = addr & PPU.VMA.Mask1;
+				uint32_t address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
 				IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((address << 1) & 0xffff));
 			}
 			else
@@ -538,9 +538,9 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 
 			if (PPU.VMA.FullGraphicCount)
 			{
-				uint32 addr         = PPU.VMA.Address;
-				uint32 rem          = addr & PPU.VMA.Mask1;
-				uint32 address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
+				uint32_t addr         = PPU.VMA.Address;
+				uint32_t rem          = addr & PPU.VMA.Mask1;
+				uint32_t address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
 				IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((address << 1) & 0xffff));
 			}
 			else
@@ -570,13 +570,13 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 
 		case 0x211b: // M7A
 			PPU.MatrixA          = PPU.M7byte | (Byte << 8);
-			PPU.Need16x8Mulitply = TRUE;
+			PPU.Need16x8Mulitply = true;
 			PPU.M7byte           = Byte;
 			break;
 
 		case 0x211c: // M7B
 			PPU.MatrixB          = PPU.M7byte | (Byte << 8);
-			PPU.Need16x8Mulitply = TRUE;
+			PPU.Need16x8Mulitply = true;
 			PPU.M7byte           = Byte;
 			break;
 
@@ -622,7 +622,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				PPU.ClipWindow1Inside[1] = !(Byte & 0x10);
 				PPU.ClipWindow2Inside[0] = !(Byte & 0x04);
 				PPU.ClipWindow2Inside[1] = !(Byte & 0x40);
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -639,7 +639,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				PPU.ClipWindow1Inside[3] = !(Byte & 0x10);
 				PPU.ClipWindow2Inside[2] = !(Byte & 0x04);
 				PPU.ClipWindow2Inside[3] = !(Byte & 0x40);
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -656,7 +656,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				PPU.ClipWindow1Inside[5] = !(Byte & 0x10);
 				PPU.ClipWindow2Inside[4] = !(Byte & 0x04);
 				PPU.ClipWindow2Inside[5] = !(Byte & 0x40);
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -666,7 +666,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			{
 				FLUSH_REDRAW();
 				PPU.Window1Left          = Byte;
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -676,7 +676,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			{
 				FLUSH_REDRAW();
 				PPU.Window1Right         = Byte;
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -686,7 +686,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			{
 				FLUSH_REDRAW();
 				PPU.Window2Left          = Byte;
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -696,7 +696,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			{
 				FLUSH_REDRAW();
 				PPU.Window2Right         = Byte;
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -709,7 +709,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				PPU.ClipWindowOverlapLogic[1] = (Byte & 0x0c) >> 2;
 				PPU.ClipWindowOverlapLogic[2] = (Byte & 0x30) >> 4;
 				PPU.ClipWindowOverlapLogic[3] = (Byte & 0xc0) >> 6;
-				PPU.RecomputeClipWindows      = TRUE;
+				PPU.RecomputeClipWindows      = true;
 			}
 
 			break;
@@ -720,7 +720,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				FLUSH_REDRAW();
 				PPU.ClipWindowOverlapLogic[4] = (Byte & 0x03);
 				PPU.ClipWindowOverlapLogic[5] = (Byte & 0x0c) >> 2;
-				PPU.RecomputeClipWindows      = TRUE;
+				PPU.RecomputeClipWindows      = true;
 			}
 
 			break;
@@ -729,7 +729,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			if (Byte != Memory.FillRAM[0x212c])
 			{
 				FLUSH_REDRAW();
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -738,7 +738,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			if (Byte != Memory.FillRAM[0x212d])
 			{
 				FLUSH_REDRAW();
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -747,7 +747,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			if (Byte != Memory.FillRAM[0x212e])
 			{
 				FLUSH_REDRAW();
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -756,7 +756,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			if (Byte != Memory.FillRAM[0x212f])
 			{
 				FLUSH_REDRAW();
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -765,7 +765,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 			if (Byte != Memory.FillRAM[0x2130])
 			{
 				FLUSH_REDRAW();
-				PPU.RecomputeClipWindows = TRUE;
+				PPU.RecomputeClipWindows = true;
 			}
 
 			break;
@@ -803,7 +803,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 
 				if (Byte & 0x04)
 				{
-					uint16 ScreenHeight = PPU.ScreenHeight;
+					uint16_t ScreenHeight = PPU.ScreenHeight;
 
 					// Resolution changed?
 					if (ScreenHeight == SNES_HEIGHT && V_COUNTER >= SNES_HEIGHT)
@@ -816,7 +816,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				}
 				else
 				{
-					uint16 ScreenHeight = PPU.ScreenHeight;
+					uint16_t ScreenHeight = PPU.ScreenHeight;
 
 					// Resolution changed?
 					if (ScreenHeight == SNES_HEIGHT_EXTENDED && V_COUNTER > SNES_HEIGHT)
@@ -829,7 +829,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 				{
 					FLUSH_REDRAW();
 					if ((Memory.FillRAM[0x2133] ^ Byte) & 2)
-						IPPU.OBJChanged = TRUE;
+						IPPU.OBJChanged = true;
 					if (PPU.BGMode == 5 || PPU.BGMode == 6)
 						IPPU.Interlace = Byte & 1;
 					IPPU.InterlaceOBJ = Byte & 2;
@@ -890,27 +890,27 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 	{
 		if ((Settings.Chip & GSU) == GSU && Address >= 0x3000 && Address <= 0x32ff)
 		{
-			S9xSetSuperFX(Byte, Address);
+			SetSuperFX(Byte, Address);
 			return;
 		}
 		else if (Settings.Chip == SA_1 && Address >= 0x2200)
 		{
 			if (Address <= 0x23ff)
-				S9xSetSA1(Byte, Address);
+				SetSA1(Byte, Address);
 			else
 				Memory.FillRAM[Address] = Byte;
 			return;
 		}
 		else if ((Settings.Chip & BS) == BS && Address >= 0x2188 && Address <= 0x219f)
-			S9xSetBSXPPU(Byte, Address);
+			SetBSXPPU(Byte, Address);
 		else if ((Settings.Chip & S_RTC) == S_RTC && Address == 0x2801)
-			S9xSetSRTC(Byte, Address);
+			SetSRTC(Byte, Address);
 	}
 
 	Memory.FillRAM[Address] = Byte;
 }
 
-uint8 S9xGetPPU(uint16 Address)
+uint8_t GetPPU(uint16_t Address)
 {
 	// MAP_PPU: $2000-$3FFF
 
@@ -921,7 +921,7 @@ uint8 S9xGetPPU(uint16 Address)
 	{
 		if (CPU.CurrentDMAorHDMAChannel >= 0 && !DMA[CPU.CurrentDMAorHDMAChannel].ReverseTransfer)
 		{
-			// S9xGetPPU() is called to read from DMA[].AAddress
+			// GetPPU() is called to read from DMA[].AAddress
 			if ((Address & 0xff00) == 0x2100)
 				// Cannot access to Address Bus B ($2100-$21FF) via (H)DMA
 				// return (OpenBus);
@@ -936,7 +936,7 @@ uint8 S9xGetPPU(uint16 Address)
 		}
 		else
 		{
-			// S9xGetPPU() is called to write to $21xx
+			// GetPPU() is called to write to $21xx
 			// Take care of DMA wrapping
 			if (Address > 0x21ff)
 				Address = 0x2100 + (Address & 0xff);
@@ -952,12 +952,12 @@ uint8 S9xGetPPU(uint16 Address)
 		{
 		case 0:
 		case 1:
-			CPU.BranchSkip = TRUE;
+			CPU.BranchSkip = true;
 			break;
 		case 2:
 			break;
 		case 3:
-			CPU.BranchSkip = TRUE;
+			CPU.BranchSkip = true;
 			break;
 		}
 		if ((Address & 3) < 2)
@@ -981,7 +981,7 @@ uint8 S9xGetPPU(uint16 Address)
 	}
 	else if (Address <= 0x2183)
 	{
-		uint8 byte;
+		uint8_t byte;
 
 		switch (Address)
 		{
@@ -1010,16 +1010,16 @@ uint8 S9xGetPPU(uint16 Address)
 		case 0x2136: // MPYH
 			if (PPU.Need16x8Mulitply)
 			{
-				int32 r                = (int32) PPU.MatrixA * (int32) (PPU.MatrixB >> 8);
-				Memory.FillRAM[0x2134] = (uint8) r;
-				Memory.FillRAM[0x2135] = (uint8) (r >> 8);
-				Memory.FillRAM[0x2136] = (uint8) (r >> 16);
-				PPU.Need16x8Mulitply   = FALSE;
+				int32_t r                = (int32_t) PPU.MatrixA * (int32_t) (PPU.MatrixB >> 8);
+				Memory.FillRAM[0x2134] = (uint8_t) r;
+				Memory.FillRAM[0x2135] = (uint8_t) (r >> 8);
+				Memory.FillRAM[0x2136] = (uint8_t) (r >> 16);
+				PPU.Need16x8Mulitply   = false;
 			}
 			return (PPU.OpenBus1 = Memory.FillRAM[Address]);
 
 		case 0x2137: // SLHV
-			S9xLatchCounters(0);
+			LatchCounters(0);
 			return (OpenBus);
 
 		case 0x2138: // OAMDATAREAD
@@ -1034,7 +1034,7 @@ uint8 S9xGetPPU(uint16 Address)
 					if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
 					{
 						PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
-						IPPU.OBJChanged = TRUE;
+						IPPU.OBJChanged = true;
 					}
 				}
 			}
@@ -1049,7 +1049,7 @@ uint8 S9xGetPPU(uint16 Address)
 					if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
 					{
 						PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
-						IPPU.OBJChanged = TRUE;
+						IPPU.OBJChanged = true;
 					}
 				}
 			}
@@ -1066,9 +1066,9 @@ uint8 S9xGetPPU(uint16 Address)
 			{
 				if (PPU.VMA.FullGraphicCount)
 				{
-					uint32 addr         = PPU.VMA.Address;
-					uint32 rem          = addr & PPU.VMA.Mask1;
-					uint32 address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
+					uint32_t addr         = PPU.VMA.Address;
+					uint32_t rem          = addr & PPU.VMA.Mask1;
+					uint32_t address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
 					IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((address << 1) & 0xffff));
 				}
 				else
@@ -1089,9 +1089,9 @@ uint8 S9xGetPPU(uint16 Address)
 			{
 				if (PPU.VMA.FullGraphicCount)
 				{
-					uint32 addr         = PPU.VMA.Address;
-					uint32 rem          = addr & PPU.VMA.Mask1;
-					uint32 address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
+					uint32_t addr         = PPU.VMA.Address;
+					uint32_t rem          = addr & PPU.VMA.Mask1;
+					uint32_t address      = (addr & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3);
 					IPPU.VRAMReadBuffer = READ_WORD(Memory.VRAM + ((address << 1) & 0xffff));
 				}
 				else
@@ -1114,20 +1114,20 @@ uint8 S9xGetPPU(uint16 Address)
 			return (PPU.OpenBus2 = byte);
 
 		case 0x213c: // OPHCT
-			S9xTryGunLatch(false);
+			TryGunLatch(false);
 			if (PPU.HBeamFlip)
 				byte = (PPU.OpenBus2 & 0xfe) | ((PPU.HBeamPosLatched >> 8) & 0x01);
 			else
-				byte = (uint8) PPU.HBeamPosLatched;
+				byte = (uint8_t) PPU.HBeamPosLatched;
 			PPU.HBeamFlip ^= 1;
 			return (PPU.OpenBus2 = byte);
 
 		case 0x213d: // OPVCT
-			S9xTryGunLatch(false);
+			TryGunLatch(false);
 			if (PPU.VBeamFlip)
 				byte = (PPU.OpenBus2 & 0xfe) | ((PPU.VBeamPosLatched >> 8) & 0x01);
 			else
-				byte = (uint8) PPU.VBeamPosLatched;
+				byte = (uint8_t) PPU.VBeamPosLatched;
 			PPU.VBeamFlip ^= 1;
 			return (PPU.OpenBus2 = byte);
 
@@ -1137,7 +1137,7 @@ uint8 S9xGetPPU(uint16 Address)
 			return (PPU.OpenBus1 = byte);
 
 		case 0x213f: // STAT78
-			S9xTryGunLatch(false);
+			TryGunLatch(false);
 			PPU.VBeamFlip = PPU.HBeamFlip = 0;
 			byte                          = (PPU.OpenBus2 & 0x20) | (Memory.FillRAM[0x213f] & 0xc0) | (Settings.PAL ? 0x10 : 0) | Model->_5C78;
 			Memory.FillRAM[0x213f] &= ~0x40;
@@ -1160,13 +1160,13 @@ uint8 S9xGetPPU(uint16 Address)
 	else
 	{
 		if ((Settings.Chip & GSU) == GSU && Address >= 0x3000 && Address <= 0x32ff)
-			return (S9xGetSuperFX(Address));
+			return (GetSuperFX(Address));
 		else if (Settings.Chip == SA_1 && Address >= 0x2200)
-			return (S9xGetSA1(Address));
+			return (GetSA1(Address));
 		else if ((Settings.Chip & BS) == BS && Address >= 0x2188 && Address <= 0x219f)
-			return (S9xGetBSXPPU(Address));
+			return (GetBSXPPU(Address));
 		else if ((Settings.Chip & S_RTC) == S_RTC && Address == 0x2800)
-			return (S9xGetSRTC(Address));
+			return (GetSRTC(Address));
 		else
 			switch (Address)
 			{
@@ -1192,7 +1192,7 @@ uint8 S9xGetPPU(uint16 Address)
 	}
 }
 
-void S9xSetCPU(uint8 Byte, uint16 Address)
+void SetCPU(uint8_t Byte, uint16_t Address)
 {
 	if (Address < 0x4200)
 	{
@@ -1202,7 +1202,7 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 		switch (Address)
 		{
 		case 0x4016: // JOYSER0
-			S9xSetJoypadLatch(Byte & 1);
+			SetJoypadLatch(Byte & 1);
 			break;
 
 		case 0x4017: // JOYSER1
@@ -1222,11 +1222,11 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 		switch (Address & 0xf)
 		{
 		case 0x0: // 0x43x0: DMAPx
-			DMA[d].ReverseTransfer        = (Byte & 0x80) ? TRUE : FALSE;
-			DMA[d].HDMAIndirectAddressing = (Byte & 0x40) ? TRUE : FALSE;
-			DMA[d].UnusedBit43x0          = (Byte & 0x20) ? TRUE : FALSE;
-			DMA[d].AAddressDecrement      = (Byte & 0x10) ? TRUE : FALSE;
-			DMA[d].AAddressFixed          = (Byte & 0x08) ? TRUE : FALSE;
+			DMA[d].ReverseTransfer        = (Byte & 0x80) ? true : false;
+			DMA[d].HDMAIndirectAddressing = (Byte & 0x40) ? true : false;
+			DMA[d].UnusedBit43x0          = (Byte & 0x20) ? true : false;
+			DMA[d].AAddressDecrement      = (Byte & 0x10) ? true : false;
+			DMA[d].AAddressFixed          = (Byte & 0x08) ? true : false;
 			DMA[d].TransferMode           = (Byte & 7);
 			return;
 
@@ -1303,40 +1303,40 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 	}
 	else
 	{
-		uint16 pos;
+		uint16_t pos;
 
 		switch (Address)
 		{
 		case 0x4200: // NMITIMEN
 			if (Byte & 0x20)
 			{
-				PPU.VTimerEnabled = TRUE;
+				PPU.VTimerEnabled = true;
 			}
 			else
-				PPU.VTimerEnabled = FALSE;
+				PPU.VTimerEnabled = false;
 
 			if (Byte & 0x10)
 			{
-				PPU.HTimerEnabled = TRUE;
+				PPU.HTimerEnabled = true;
 			}
 			else
-				PPU.HTimerEnabled = FALSE;
+				PPU.HTimerEnabled = false;
 
 			if ((Memory.FillRAM[0x4200] ^ Byte) & 0x30)
-				S9xUpdateHVTimerPosition();
+				UpdateHVTimerPosition();
 
 			// The case that IRQ will trigger in an instruction such as STA $4200.
 			// FIXME: not true but good enough for Snes9x, I think.
-			S9xCheckMissingHTimerRange(CPU.PrevCycles, CYCLES - CPU.PrevCycles);
+			CheckMissingHTimerRange(CPU.PrevCycles, CYCLES - CPU.PrevCycles);
 
 			if (!(Byte & 0x30))
-				S9xClearIRQ(PPU_IRQ_SOURCE);
+				ClearIRQSource(PPU_IRQ_SOURCE);
 
 			// NMI can trigger immediately during VBlank as long as NMI_read ($4210) wasn't cleard.
 			if ((Byte & 0x80) && !(Memory.FillRAM[0x4200] & 0x80) && (V_COUNTER >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory.FillRAM[0x4210] & 0x80))
 			{
 				// FIXME: triggered at HC+=6, checked just before the final CPU cycle,
-				// then, when to call S9xOpcode_NMI()?
+				// then, when to call Opcode_NMI()?
 				CPU.Flags |= NMI_FLAG;
 				Timings.NMITriggerPos = CYCLES + 6 + 6;
 			}
@@ -1345,9 +1345,9 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 
 		case 0x4201: // WRIO
 			if ((Byte & 0x80) == 0 && (Memory.FillRAM[0x4213] & 0x80) == 0x80)
-				S9xLatchCounters(1);
+				LatchCounters(1);
 			else
-				S9xTryGunLatch((Byte & 0x80) ? true : false);
+				TryGunLatch((Byte & 0x80) ? true : false);
 			Memory.FillRAM[0x4201] = Memory.FillRAM[0x4213] = Byte;
 			break;
 
@@ -1356,10 +1356,10 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 
 		case 0x4203: // WRMPYB
 		{
-			uint32 res = Memory.FillRAM[0x4202] * Byte;
+			uint32_t res = Memory.FillRAM[0x4202] * Byte;
 			// FIXME: The update occurs 8 machine cycles after $4203 is set.
-			Memory.FillRAM[0x4216] = (uint8) res;
-			Memory.FillRAM[0x4217] = (uint8) (res >> 8);
+			Memory.FillRAM[0x4216] = (uint8_t) res;
+			Memory.FillRAM[0x4217] = (uint8_t) (res >> 8);
 			break;
 		}
 
@@ -1369,13 +1369,13 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 
 		case 0x4206: // WRDIVB
 		{
-			uint16 a   = Memory.FillRAM[0x4204] + (Memory.FillRAM[0x4205] << 8);
-			uint16 div = Byte ? a / Byte : 0xffff;
-			uint16 rem = Byte ? a % Byte : a;
+			uint16_t a   = Memory.FillRAM[0x4204] + (Memory.FillRAM[0x4205] << 8);
+			uint16_t div = Byte ? a / Byte : 0xffff;
+			uint16_t rem = Byte ? a % Byte : a;
 			// FIXME: The update occurs 16 machine cycles after $4206 is set.
-			Memory.FillRAM[0x4214] = (uint8) div;
+			Memory.FillRAM[0x4214] = (uint8_t) div;
 			Memory.FillRAM[0x4215] = div >> 8;
-			Memory.FillRAM[0x4216] = (uint8) rem;
+			Memory.FillRAM[0x4216] = (uint8_t) rem;
 			Memory.FillRAM[0x4217] = rem >> 8;
 			break;
 		}
@@ -1384,28 +1384,28 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 			pos             = PPU.IRQHBeamPos;
 			PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff00) | Byte;
 			if (PPU.IRQHBeamPos != pos && PPU.HTimerEnabled)
-				S9xUpdateHVTimerPosition();
+				UpdateHVTimerPosition();
 			break;
 
 		case 0x4208: // HTIMEH
 			pos             = PPU.IRQHBeamPos;
 			PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff) | ((Byte & 1) << 8);
 			if (PPU.IRQHBeamPos != pos && PPU.HTimerEnabled)
-				S9xUpdateHVTimerPosition();
+				UpdateHVTimerPosition();
 			break;
 
 		case 0x4209: // VTIMEL
 			pos             = PPU.IRQVBeamPos;
 			PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff00) | Byte;
 			if (PPU.IRQVBeamPos != pos && PPU.VTimerEnabled)
-				S9xUpdateHVTimerPosition();
+				UpdateHVTimerPosition();
 			break;
 
 		case 0x420a: // VTIMEH
 			pos             = PPU.IRQVBeamPos;
 			PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff) | ((Byte & 1) << 8);
 			if (PPU.IRQVBeamPos != pos && PPU.VTimerEnabled)
-				S9xUpdateHVTimerPosition();
+				UpdateHVTimerPosition();
 			break;
 
 		case 0x420b: // MDMAEN
@@ -1415,21 +1415,21 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 			if (Byte)
 				CPU.Cycles += Timings.DMACPUSync;
 			if (Byte & 0x01)
-				S9xDoDMA(0);
+				DoDMA(0);
 			if (Byte & 0x02)
-				S9xDoDMA(1);
+				DoDMA(1);
 			if (Byte & 0x04)
-				S9xDoDMA(2);
+				DoDMA(2);
 			if (Byte & 0x08)
-				S9xDoDMA(3);
+				DoDMA(3);
 			if (Byte & 0x10)
-				S9xDoDMA(4);
+				DoDMA(4);
 			if (Byte & 0x20)
-				S9xDoDMA(5);
+				DoDMA(5);
 			if (Byte & 0x40)
-				S9xDoDMA(6);
+				DoDMA(6);
 			if (Byte & 0x80)
-				S9xDoDMA(7);
+				DoDMA(7);
 			break;
 
 		case 0x420c: // HDMAEN
@@ -1444,13 +1444,11 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 			if ((Byte & 1) != (Memory.FillRAM[0x420d] & 1))
 			{
 				if (Byte & 1)
-				{
 					CPU.FastROMSpeed = ONE_CYCLE;
-				}
 				else
 					CPU.FastROMSpeed = SLOW_ONE_CYCLE;
 
-				Memory.FixROMSpeed();
+				FixROMSpeed();
 			}
 
 			break;
@@ -1479,9 +1477,9 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 
 		default:
 			if ((Settings.Chip & SPC7110) == SPC7110 && Address >= 0x4800)
-				S9xSetSPC7110(Byte, Address);
+				SetSPC7110(Byte, Address);
 			else if (Settings.Chip == S_DD1 && Address >= 0x4804 && Address <= 0x4807)
-				S9xSetSDD1MemoryMap(Address - 0x4804, Byte & 7);
+				SetSDD1MemoryMap(Address - 0x4804, Byte & 7);
 
 			break;
 		}
@@ -1490,7 +1488,7 @@ void S9xSetCPU(uint8 Byte, uint16 Address)
 	Memory.FillRAM[Address] = Byte;
 }
 
-uint8 S9xGetCPU(uint16 Address)
+uint8_t GetCPU(uint16_t Address)
 {
 	if (Address < 0x4200)
 	{
@@ -1498,8 +1496,8 @@ uint8 S9xGetCPU(uint16 Address)
 		extern bool8 pad_read;
 		if (Address == 0x4016 || Address == 0x4017)
 		{
-			S9xOnSNESPadRead();
-			pad_read = TRUE;
+			OnSNESPadRead();
+			pad_read = true;
 		}
 #endif
 
@@ -1510,7 +1508,7 @@ uint8 S9xGetCPU(uint16 Address)
 		{
 		case 0x4016: // JOYSER0
 		case 0x4017: // JOYSER1
-			return (S9xReadJOYSERn(Address));
+			return (ReadJOYSERn(Address));
 
 		default:
 			return (OpenBus);
@@ -1568,7 +1566,7 @@ uint8 S9xGetCPU(uint16 Address)
 	}
 	else
 	{
-		uint8 byte;
+		uint8_t byte;
 
 		switch (Address)
 		{
@@ -1580,7 +1578,7 @@ uint8 S9xGetCPU(uint16 Address)
 
 		case 0x4211: // TIMEUP
 			byte = (CPU.IRQActive & PPU_IRQ_SOURCE) ? 0x80 : 0;
-			S9xClearIRQ(PPU_IRQ_SOURCE);
+			ClearIRQSource(PPU_IRQ_SOURCE);
 			return (byte | (OpenBus & 0x7f));
 
 		case 0x4212: // HVBJOY
@@ -1608,15 +1606,15 @@ uint8 S9xGetCPU(uint16 Address)
 			extern bool8 pad_read;
 			if (Memory.FillRAM[0x4200] & 1)
 			{
-				S9xOnSNESPadRead();
-				pad_read = TRUE;
+				OnSNESPadRead();
+				pad_read = true;
 			}
 #endif
 			return (Memory.FillRAM[Address]);
 
 		default:
 			if ((Settings.Chip & SPC7110) == SPC7110 && Address >= 0x4800)
-				return (S9xGetSPC7110(Address));
+				return (GetSPC7110(Address));
 			if (Settings.Chip == S_DD1 && Address >= 0x4800 && Address <= 0x4807)
 				return (Memory.FillRAM[Address]);
 
@@ -1625,18 +1623,18 @@ uint8 S9xGetCPU(uint16 Address)
 	}
 }
 
-void S9xResetPPU(void)
+void ResetPPU()
 {
-	S9xSoftResetPPU();
-	S9xControlsReset();
+	SoftResetPPU();
+	ControlsReset();
 	PPU.M7HOFS = 0;
 	PPU.M7VOFS = 0;
 	PPU.M7byte = 0;
 }
 
-void S9xSoftResetPPU(void)
+void SoftResetPPU()
 {
-	S9xControlsSoftReset();
+	ControlsSoftReset();
 
 	PPU.VMA.High             = 0;
 	PPU.VMA.Increment        = 1;
@@ -1683,9 +1681,9 @@ void S9xSoftResetPPU(void)
 		PPU.OBJ[c].Size     = 0;
 	}
 
-	PPU.OBJThroughMain = FALSE;
-	PPU.OBJThroughSub  = FALSE;
-	PPU.OBJAddition    = FALSE;
+	PPU.OBJThroughMain = false;
+	PPU.OBJThroughSub  = false;
+	PPU.OBJAddition    = false;
 	PPU.OBJNameBase    = 0;
 	PPU.OBJNameSelect  = 0;
 	PPU.OBJSizeSelect  = 0;
@@ -1703,8 +1701,8 @@ void S9xSoftResetPPU(void)
 	PPU.LastSprite    = 127;
 	PPU.RangeTimeOver = 0;
 
-	PPU.HTimerEnabled  = FALSE;
-	PPU.VTimerEnabled  = FALSE;
+	PPU.HTimerEnabled  = false;
+	PPU.VTimerEnabled  = false;
 	PPU.HTimerPosition = Timings.H_Max + 1;
 	PPU.VTimerPosition = Timings.V_Max + 1;
 	PPU.IRQHBeamPos    = 0x1ff;
@@ -1718,8 +1716,8 @@ void S9xSoftResetPPU(void)
 	PPU.GunVLatch            = 1000;
 	PPU.HVBeamCounterLatched = 0;
 
-	PPU.Mode7HFlip  = FALSE;
-	PPU.Mode7VFlip  = FALSE;
+	PPU.Mode7HFlip  = false;
+	PPU.Mode7VFlip  = false;
 	PPU.Mode7Repeat = 0;
 	PPU.MatrixA     = 0;
 	PPU.MatrixB     = 0;
@@ -1729,28 +1727,28 @@ void S9xSoftResetPPU(void)
 	PPU.CentreY     = 0;
 
 	PPU.Mosaic      = 0;
-	PPU.BGMosaic[0] = FALSE;
-	PPU.BGMosaic[1] = FALSE;
-	PPU.BGMosaic[2] = FALSE;
-	PPU.BGMosaic[3] = FALSE;
+	PPU.BGMosaic[0] = false;
+	PPU.BGMosaic[1] = false;
+	PPU.BGMosaic[2] = false;
+	PPU.BGMosaic[3] = false;
 
 	PPU.Window1Left          = 1;
 	PPU.Window1Right         = 0;
 	PPU.Window2Left          = 1;
 	PPU.Window2Right         = 0;
-	PPU.RecomputeClipWindows = TRUE;
+	PPU.RecomputeClipWindows = true;
 
 	for (int c = 0; c < 6; c++)
 	{
 		PPU.ClipCounts[c]             = 0;
 		PPU.ClipWindowOverlapLogic[c] = CLIP_OR;
-		PPU.ClipWindow1Enable[c]      = FALSE;
-		PPU.ClipWindow2Enable[c]      = FALSE;
-		PPU.ClipWindow1Inside[c]      = TRUE;
-		PPU.ClipWindow2Inside[c]      = TRUE;
+		PPU.ClipWindow1Enable[c]      = false;
+		PPU.ClipWindow2Enable[c]      = false;
+		PPU.ClipWindow1Inside[c]      = true;
+		PPU.ClipWindow2Inside[c]      = true;
 	}
 
-	PPU.ForcedBlanking = TRUE;
+	PPU.ForcedBlanking = true;
 
 	PPU.FixedColourRed   = 0;
 	PPU.FixedColourGreen = 0;
@@ -1758,7 +1756,7 @@ void S9xSoftResetPPU(void)
 	PPU.Brightness       = 0;
 	PPU.ScreenHeight     = SNES_HEIGHT;
 
-	PPU.Need16x8Mulitply = FALSE;
+	PPU.Need16x8Mulitply = false;
 	PPU.BGnxOFSbyte      = 0;
 
 	PPU.HDMA      = 0;
@@ -1769,10 +1767,10 @@ void S9xSoftResetPPU(void)
 
 	for (int c = 0; c < 2; c++)
 		for (int i = 0; i < 6; i++)
-			memset(&IPPU.Clip[c][i], 0, sizeof(struct ClipData));
-	IPPU.ColorsChanged               = TRUE;
-	IPPU.OBJChanged                  = TRUE;
-	IPPU.DirectColourMapsNeedRebuild = TRUE;
+			memset(&IPPU.Clip[c][i], 0, sizeof(ClipData));
+	IPPU.ColorsChanged               = true;
+	IPPU.OBJChanged                  = true;
+	IPPU.DirectColourMapsNeedRebuild = true;
 	memset(IPPU.TileCached[TILE_2BIT], 0, MAX_2BIT_TILES);
 	memset(IPPU.TileCached[TILE_4BIT], 0, MAX_4BIT_TILES);
 	memset(IPPU.TileCached[TILE_8BIT], 0, MAX_8BIT_TILES);
@@ -1781,10 +1779,10 @@ void S9xSoftResetPPU(void)
 	memset(IPPU.TileCached[TILE_4BIT_EVEN], 0, MAX_4BIT_TILES);
 	memset(IPPU.TileCached[TILE_4BIT_ODD], 0, MAX_4BIT_TILES);
 	IPPU.VRAMReadBuffer = 0; // XXX: FIXME: anything better?
-	IPPU.Interlace          = FALSE;
-	IPPU.InterlaceOBJ       = FALSE;
-	IPPU.DoubleWidthPixels  = FALSE;
-	IPPU.DoubleHeightPixels = FALSE;
+	IPPU.Interlace          = false;
+	IPPU.InterlaceOBJ       = false;
+	IPPU.DoubleWidthPixels  = false;
+	IPPU.DoubleHeightPixels = false;
 	IPPU.CurrentLine        = 0;
 	IPPU.PreviousLine       = 0;
 	IPPU.XB                 = NULL;
@@ -1793,7 +1791,7 @@ void S9xSoftResetPPU(void)
 		IPPU.ScreenColors[c] = c;
 
 	IPPU.MaxBrightness               = 0;
-	IPPU.RenderThisFrame             = TRUE;
+	IPPU.RenderThisFrame             = true;
 	IPPU.RenderedScreenWidth         = SNES_WIDTH;
 	IPPU.RenderedScreenHeight        = SNES_HEIGHT;
 	IPPU.FrameCount                  = 0;
@@ -1802,7 +1800,7 @@ void S9xSoftResetPPU(void)
 	IPPU.SkippedFrames               = 0;
 	IPPU.FrameSkip                   = 0;
 
-	S9xFixColourBrightness();
+	FixColourBrightness();
 
 	for (int c = 0; c < 0x8000; c += 0x100)
 		memset(&Memory.FillRAM[c], c >> 8, 0x100);
@@ -1814,7 +1812,7 @@ void S9xSoftResetPPU(void)
 
 	// uosnes added
 	for (int y = 0; y < MAX_SNES_HEIGHT; y++)
-		memset(GFX.Screen + y * GFX.RealPPL, 0, MAX_SNES_WIDTH * sizeof(uint16));
+		memset(GFX.Screen + y * GFX.RealPPL, 0, MAX_SNES_WIDTH * sizeof(uint16_t));
 
 	memset(GFX.ZBuffer, 0, GFX.ScreenSize);
 	memset(GFX.SubZBuffer, 0, GFX.ScreenSize);

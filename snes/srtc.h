@@ -1,27 +1,27 @@
 #ifndef CHISNES_SRTC_H_
 #define CHISNES_SRTC_H_
 
-struct SRTCData
+typedef struct
 {
-	uint8 reg[20];
-};
+	uint8_t reg[20];
+} SRTCData;
 
 // for snapshot only
-struct SSRTCSnapshot
+typedef struct
 {
-	int32 rtc_mode;  // enum RTC_Mode
-	int32 rtc_index; // signed
-};
+	int32_t rtc_mode;  // enum RTC_Mode
+	int32_t rtc_index; // signed
+} SSRTCSnapshot;
 
-extern struct SRTCData      RTCData;
-extern struct SSRTCSnapshot srtcsnap;
+extern SRTCData      RTCData;
+extern SSRTCSnapshot srtcsnap;
 
-void  S9xInitSRTC(void);
-void  S9xResetSRTC(void);
-void  S9xSRTCPreSaveState(void);
-void  S9xSRTCPostLoadState(int);
-void  S9xSetSRTC(uint8, uint16);
-uint8 S9xGetSRTC(uint16);
-void  S9xSyncSRTC(time_t);
+void  InitSRTC();
+void  ResetSRTC();
+void  SRTCPreSaveState();
+void  SRTCPostLoadState(int);
+void  SetSRTC(uint8_t, uint16_t);
+uint8_t GetSRTC(uint16_t);
+void  SyncSRTC(time_t);
 
 #endif
