@@ -1,5 +1,5 @@
 #define __auto_type auto
-#include "basedefs.h"
+#include "utils/base.h"
 
 #include <map>
 #include <set>
@@ -33,7 +33,7 @@ extern "C"
 #include "controls.h"
 #include "display.h"
 #include "ppu.h"
-#include "config.h"
+#include "new/config.h"
 #include "cpuexec.h"
 
 #define NONE           (-2)
@@ -1559,7 +1559,7 @@ command_t GetCommandT(const char* name)
 	return (cmd);
 }
 
-const char** GetAllSnesCommands()
+const char** GetAllSneCommands(void)
 {
 	return command_names;
 }

@@ -1,7 +1,7 @@
 #ifndef CHISNES_DISPLAY_H_
 #define CHISNES_DISPLAY_H_
 
-#include "basedefs.h"
+#include "utils/base.h"
 
 enum s9x_getdirtype
 {

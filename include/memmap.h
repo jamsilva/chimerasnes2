@@ -3,11 +3,14 @@
 
 #include "chisnes.h"
 
-#define MEMMAP_BLOCK_SIZE      (0x1000)
-#define MEMMAP_NUM_BLOCKS      (0x1000000 / MEMMAP_BLOCK_SIZE)
-#define MEMMAP_BLOCKS_PER_BANK (0x10000 / MEMMAP_BLOCK_SIZE)
-#define MEMMAP_SHIFT           12
-#define MEMMAP_MASK            (MEMMAP_BLOCK_SIZE - 1)
+enum
+{
+	MEMMAP_BLOCK_SIZE      = 0x1000,
+	MEMMAP_NUM_BLOCKS      = 0x1000000 / MEMMAP_BLOCK_SIZE,
+	MEMMAP_BLOCKS_PER_BANK = 0x10000 / MEMMAP_BLOCK_SIZE,
+	MEMMAP_SHIFT           = 12,
+	MEMMAP_MASK            = MEMMAP_BLOCK_SIZE - 1
+};
 
 enum /* Extended ROM Formats */
 {

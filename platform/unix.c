@@ -12,7 +12,7 @@
 #include "snesapu.h"
 #include "spc700.h"
 #include "spc7110.h"
-#include "config.h"
+#include "new/config.h"
 
 #include "x11.h"
 

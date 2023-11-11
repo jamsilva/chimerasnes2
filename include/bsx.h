@@ -1,7 +1,7 @@
 #ifndef CHISNES_BSX_H_
 #define CHISNES_BSX_H_
 
-#include "basedefs.h"
+#include "utils/base.h"
 #include <time.h>
 
 typedef struct

@@ -2,7 +2,7 @@
 #define CHISNES_CHISNES_H_
 
 #include "port.h"
-#include "new_cpu.h"
+#include "new/cpu.h"
 
 #define STREAM                 FILE*
 #define READ_STREAM(p, l, s)   fread(p, 1, l, s)
@@ -144,17 +144,6 @@ typedef struct
 	long   APUTimerCounter;
 	uint32_t APUTimerCounter_err;
 } SEXTState;
-
-enum
-{
-	HBLANK_START_EVENT  = 0,
-	HBLANK_END_EVENT    = 1,
-	HTIMER_BEFORE_EVENT = 2,
-	HTIMER_AFTER_EVENT  = 3,
-	HBLANK_HMAX_EVENT   = 4,
-	DRAM_REFRESH_EVENT  = 5,
-	NO_EVENT            = 6
-};
 
 enum
 {

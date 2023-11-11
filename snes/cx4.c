@@ -3,7 +3,8 @@
 #include "chisnes.h"
 #include "memmap.h"
 #include "ppu.h"
-#include "basedefs.h"
+#include "utils/base.h"
+#include "utils/math.h"
 
 static int16_t CX4WFXVal;
 static int16_t CX4WFYVal;

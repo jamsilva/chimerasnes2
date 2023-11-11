@@ -1,7 +1,7 @@
 #ifndef CHISNES_SA1_H_
 #define CHISNES_SA1_H_
 
-#include "new_sa1.h"
+#include "new/sa1.h"
 
 uint8_t  SA1GetByte(uint32_t address);
 void     SA1SetByte(uint8_t byte, uint32_t address);

@@ -1,7 +1,7 @@
 #ifndef CHISNES_CX4_H_
 #define CHISNES_CX4_H_
 
-#include "basedefs.h"
+#include "utils/base.h"
 
 void     InitCX4();
 uint8_t  GetCX4(uint16_t Address);

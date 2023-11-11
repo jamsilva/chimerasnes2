@@ -3,7 +3,6 @@
 #include "sa1.h"
 #include "cpuexec.h"
 
-static void SA1Reset();
 static void SA1SetBWRAMMemMap(uint8_t);
 static void SA1SetMemMap(int32_t, uint8_t);
 static void SA1CharConv2();
@@ -34,7 +33,7 @@ void SA1Init()
 	SA1Extra.InCharDMA = false; /* uosnes added */
 }
 
-static void SA1Reset()
+void SA1Reset(void)
 {
 	SA1.Registers.PBPC = Memory->FillRAM[0x2203] | (Memory->FillRAM[0x2204] << 8);
 	SA1.Registers.SL = 0xff;
@@ -285,7 +284,7 @@ uint8_t SA1Get(uint16_t address)
 	switch (address)
 	{
 		case 0x2300:
-			return (uint8_t) ((Memory->FillRAM[0x2209] & 0x5f) | (CPU.IRQActive & (SA1_IRQ_SOURCE | SA1_DMA_IRQ_SOURCE)));
+			return (uint8_t) ((Memory->FillRAM[0x2209] & 0x5f) | (CPU.IRQActive & SA1_IRQ_SOURCE ? 0x80 : 0) | (CPU.IRQActive & SA1_DMA_IRQ_SOURCE ? 0x20 : 0));
 		case 0x2301:
 			return (Memory->FillRAM[0x2200] & 0xf) | (Memory->FillRAM[0x2301] & 0xf0);
 		case 0x2306:

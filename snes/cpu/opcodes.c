@@ -1,12 +1,10 @@
-#include "basedefs.h"
-#include "chisnes.h"
+#include "new/cpu.h"
+#include "new/config.h"
+
 #include "apu.h"
 #include "memmap.h"
-#include "cpuexec.h"
-#include "sa1.h"
-#include "new_cpu.h"
 
-static inline void CPUShutdown()
+static inline void CPUShutdown(void)
 {
 	if (CPU.Registers.PBPC != CPU.WaitAddress)
 		return;
@@ -53,14 +51,8 @@ static inline bool CPUBranchCheck(uint16_t opAddress)
 	return (CPU.Registers.PCw > opAddress);
 }
 
-static inline void CPUSetWaitCounter()
+static inline void CPUSetWaitCounter(void)
 {
-	CPU.WaitCounter = 1;
-}
-
-static inline void CPUResetWait()
-{
-	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
 }
 
@@ -96,11 +88,11 @@ static inline void CPUOpcodeNMIExtra(bool emulation)
 	}
 }
 
-static inline void CPUOp4CExtra()
+static inline void CPUOp4CExtra(void)
 {
 }
 
-static inline void CPUOpCBExtra()
+static inline void CPUOpCBExtra(void)
 {
 	if (CPU.Flags & (IRQ_FLAG | NMI_FLAG))
 	{

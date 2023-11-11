@@ -1,7 +1,7 @@
 #ifndef CHISNES_CHEATS_H_
 #define CHISNES_CHEATS_H_
 
-#include "basedefs.h"
+#include "utils/base.h"
 
 #define MAX_CHEATS 256
 

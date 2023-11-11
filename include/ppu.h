@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-#include "config.h"
+#include "new/config.h"
 #include "port.h"
 #include "gfx.h"
 #include "memmap.h"

@@ -12,8 +12,8 @@
 #include "bsx.h"
 #include "spc7110.h"
 #include "display.h"
-#include "basedefs.h"
-#include "config.h"
+#include "utils/base.h"
+#include "new/config.h"
 
 extern uint8_t* HDMAMemPointers[8];
 

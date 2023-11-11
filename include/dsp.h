@@ -1,7 +1,7 @@
 #ifndef CHISNES_DSP_H_
 #define CHISNES_DSP_H_
 
-#include "basedefs.h"
+#include "utils/base.h"
 
 enum
 {

@@ -1,7 +1,7 @@
 #ifndef CHISNES_CONTROLS2_H_
 #define CHISNES_CONTROLS2_H_
 
-#include "basedefs.h"
+#include "utils/base.h"
 
 enum
 {

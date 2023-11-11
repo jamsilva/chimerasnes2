@@ -6,7 +6,7 @@
 #include "apu.h"
 #include "soundux.h"
 #include "snesapu.h"
-#include "config.h"
+#include "new/config.h"
 
 uint8_t APUROM[64] =
 {

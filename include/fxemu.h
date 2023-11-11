@@ -1,7 +1,7 @@
 #ifndef CHISNES_FXEMU_H_
 #define CHISNES_FXEMU_H_
 
-#include "basedefs.h"
+#include "utils/base.h"
 
 /* The FXInfo_s structure, the link between the FX emulator and the SNES Emulator */
 typedef struct

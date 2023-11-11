@@ -5,7 +5,7 @@
 #include "display.h"
 #include "bsx.h"
 #include "cpuexec.h"
-#include "config.h"
+#include "new/config.h"
 
 #define BIOS_SIZE  0x100000
 #define FLASH_SIZE 0x100000

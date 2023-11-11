@@ -1,28 +1,19 @@
-#include "new_cpu.h"
-#include "cpuexec.h"
+#include "new/config.h"
+#include "new/cpu.h"
+#include "new/sa1.h"
 
-#include "bsx.h"
-#include "config.h"
-#include "controls.h"
-#include "cx4.h"
 #include "dma.h"
-#include "dsp.h"
-#include "memory.h"
 #include "memmap.h"
-#include "obc1.h"
+#include "controls.h"
 #include "ppu.h"
-#include "sa1.h"
-#include "sdd1.h"
-#include "seta.h"
 #include "spc7110.h"
-#include "xband/getset.h"
-
-/* TODO: make this shared */
-static inline void CPUResetWait()
-{
-	CPU.WaitAddress = 0xffffffff;
-	CPU.WaitCounter = 1;
-}
+#include "sdd1.h"
+#include "dsp.h"
+#include "cx4.h"
+#include "obc1.h"
+#include "seta.h"
+#include "bsx.h"
+#include "new/xband.h"
 
 uint8_t CPUGet(uint16_t address)
 {

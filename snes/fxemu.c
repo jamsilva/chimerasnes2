@@ -10,9 +10,6 @@
 extern FXRegs_s FXRegs; /* This will be initialized when loading a ROM */
 extern FXInfo_s SuperFX;
 
-extern void ClearIRQSource(uint32_t source);
-extern void SetIRQSource(uint32_t source);
-
 uint8_t GetSuperFX(uint16_t address)
 {
 	uint8_t byte = Memory->FillRAM[address];

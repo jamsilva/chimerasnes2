@@ -6,7 +6,7 @@
 #include "memmap.h"
 #include "srtc.h"
 #include "spc7110dec.h"
-#include "basedefs.h"
+#include "utils/base.h"
 
 enum
 {

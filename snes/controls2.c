@@ -3,7 +3,7 @@
 #include "chisnes.h"
 #include "controls.h"
 #include "controls2.h"
-#include "config.h"
+#include "new/config.h"
 
 enum
 {
@@ -144,7 +144,7 @@ enum
 
 #define KeyIsPressed(km, k) (1 & (((unsigned char*) km)[(k) >> 3] >> ((k) &7)))
 
-void SetupDefaultKeymap()
+void SetupDefaultKeymap(void)
 {
 	command_t cmd;
 
@@ -320,7 +320,7 @@ static void ControlPadFlagsToPseudoPointer(uint32_t p)
 		ReportButton(kWinCMapPseudoPtrBase + 3, (p & 0x0100) != 0);
 }
 
-void ProcessInput()
+void ProcessInput(void)
 {
 	for (int i = 0; i < 8; i++)
 		ControlPadFlagsToReportButtons(i, ReadJoypad(i));
@@ -329,7 +329,7 @@ void ProcessInput()
 		ControlPadFlagsToPseudoPointer(ReadPseudoPointer());
 }
 
-void ChangeInputDevice()
+void ChangeInputDevice(void)
 {
 	switch (Settings.ControllerOption)
 	{

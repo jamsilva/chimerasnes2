@@ -7,8 +7,8 @@
 #include "snesapu.h"
 #include "display.h"
 #include "resampler.h"
-#include "basedefs.h"
-#include "config.h"
+#include "utils/base.h"
+#include "new/config.h"
 
 enum /* Envelope mode masks */
 {

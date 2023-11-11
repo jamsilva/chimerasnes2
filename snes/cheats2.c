@@ -3,7 +3,7 @@
 #include "chisnes.h"
 #include "memmap.h"
 #include "cheats.h"
-#include "config.h"
+#include "new/config.h"
 
 static uint8_t CPUGetByteFree(uint32_t);
 static void CPUSetByteFree(uint8_t, uint32_t);

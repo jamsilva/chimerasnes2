@@ -1,6 +1,6 @@
-#include "basedefs.h"
+#include "utils/base.h"
 #include "memmap.h"
-#include "xband/getset.h"
+#include "new/xband.h"
 
 uint8_t XBandGet(uint32_t Address)
 {

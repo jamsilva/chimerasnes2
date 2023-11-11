@@ -8,7 +8,7 @@
 #include "soundux.h"
 #include "display.h"
 #include "cheats.h"
-#include "config.h"
+#include "new/config.h"
 
 void Usage()
 {

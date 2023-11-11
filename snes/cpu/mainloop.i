@@ -1,34 +1,10 @@
-#include "cpuexec.h"
-#include "chisnes.h"
-#include "memmap.h"
-#include "dma.h"
-#include "apu.h"
-#include "snesapu.h"
-#include "fxemu.h"
-#include "sa1.h"
-#include "config.h"
-
-static bool8 exit_loop;
-
-void CPUOpcodeNMI();
-void CPUOpcodeIRQ();
-
-//"HIOUDEN" "ZAN3 SFC"
-void CPUSync()
+static void CONCAT(CPUMainLoop, SUFFIX)(void)
 {
-	if (APU.Cycles - CPUExtra.Cycles <= Timings.OneCycle)
-		return;
+	bool exitLoop = false;
 
-	APU.CPUSync = true;
-	CPUMainLoop();
-	APU.CPUSync = false;
-}
-
-void CPUMainLoop()
-{
-	for (;;)
+	do
 	{
-		bool8 exec_int = false;
+		bool execInterrupt = false;
 
 		if (CPU.Flags)
 		{
@@ -37,9 +13,9 @@ void CPUMainLoop()
 				CPU.Flags &= ~SCAN_KEYS_FLAG;
 
 				if (APU.CPUSync)
-					exit_loop = true;
+					exitLoop = true;
 				else
-					break;
+					return;
 			}
 
 			if (CPU.Flags & NMI_FLAG)
@@ -56,7 +32,7 @@ void CPUMainLoop()
 					}
 
 					CPUOpcodeNMI();
-					exec_int = true;
+					execInterrupt = true;
 				}
 			}
 
@@ -75,25 +51,25 @@ void CPUMainLoop()
 						if (!CPUCheckIRQ())
 						{
 							CPUOpcodeIRQ();
-							exec_int = true;
+							goto noOpcode;
 						}
 					}
 					else
 						CPU.Flags &= ~IRQ_FLAG;
 				}
 				else if (--CPUExtra.IRQPending == 0 && CPUCheckIRQ())
-				{
 					CPUExtra.IRQPending = 1;
-				}
 			}
+
+			if (execInterrupt)
+				goto noOpcode;
 		}
 
-		if (!exec_int && CPUExtra.Cycles <= APU.Cycles)
+		if (CPUExtra.Cycles <= APU.Cycles)
 		{
-			CPU.PBPCAtOpcodeStart = CPU.Registers.PBPC;
 			uint8_t Op;
 			SOpcode* Opcodes;
-
+			CPU.PBPCAtOpcodeStart = CPU.Registers.PBPC;
 			CPUExtra.PrevCycles = CPUExtra.Cycles;
 
 			if (CPU.PCBase)
@@ -112,8 +88,8 @@ void CPUMainLoop()
 			if ((CPU.Registers.PCw & MEMMAP_MASK) + CPU.OpLengths[Op] >= MEMMAP_BLOCK_SIZE)
 			{
 				uint8_t* oldPCBase = CPU.PCBase;
-
 				CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
+
 				if (oldPCBase != CPU.PCBase || (CPU.Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
 					Opcodes = CPUOpcodesSlow;
 			}
@@ -122,21 +98,15 @@ void CPUMainLoop()
 			Opcodes[Op]();
 		}
 
-		if (SA1.Executing)
-			SA1MainLoop();
+	noOpcode:
+		RUN_SA1
 
 		if (CPUExtra.Cycles >= CPUExtra.NextEvent)
-			DoHEventProcessing();
+			HEVENT_PROCESSING
 
 		if (APU.CPUSync)
 			return;
 
 		APUMainLoop();
-
-		if (exit_loop)
-		{
-			exit_loop = false;
-			break;
-		}
-	} // for (;;)
+	} while (!exitLoop);
 }

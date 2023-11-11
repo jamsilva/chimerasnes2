@@ -7,8 +7,8 @@
 #include "obc1.h"
 #include "seta.h"
 #include "bsx.h"
-#include "xband/getset.h"
-#include "basedefs.h"
+#include "new/xband.h"
+#include "utils/base.h"
 
 uint8_t* GetBasePointer(uint32_t address)
 {

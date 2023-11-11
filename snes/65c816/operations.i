@@ -22,25 +22,25 @@ static inline void NAMED(PushWE)(uint16_t w)
 	NAME.Registers.SL--;
 }
 
-static inline uint8_t NAMED(PullB)()
+static inline uint8_t NAMED(PullB)(void)
 {
 	return NAMED(GetByte)(++NAME.Registers.S.W);
 }
 
-static inline uint8_t NAMED(PullBE)()
+static inline uint8_t NAMED(PullBE)(void)
 {
 	NAME.Registers.SL++;
 	return NAMED(GetByte)(NAME.Registers.S.W);
 }
 
-static inline uint16_t NAMED(PullW)()
+static inline uint16_t NAMED(PullW)(void)
 {
 	uint16_t w = NAMED(GetWord)(NAME.Registers.S.W + 1, WRAP_BANK);
 	NAME.Registers.S.W += 2;
 	return w;
 }
 
-static inline uint16_t NAMED(PullWE)()
+static inline uint16_t NAMED(PullWE)(void)
 {
 	NAME.Registers.SL++;
 	uint16_t w = NAMED(GetWord)(NAME.Registers.S.W, WRAP_PAGE);

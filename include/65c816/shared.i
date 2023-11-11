@@ -43,12 +43,12 @@ typedef enum
 
 typedef enum
 {
-	PPU_IRQ_SOURCE       = BIT_AT(1),
-	GSU_IRQ_SOURCE       = BIT_AT(2),
-	SA1_DMA_IRQ_SOURCE   = BIT_AT(5),
-	SA1_TIMER_IRQ_SOURCE = BIT_AT(6),
-	SNES_IRQ_SOURCE      = BIT_AT(7),
-	SA1_IRQ_SOURCE       = BIT_AT(7)
+	PPU_IRQ_SOURCE       = BIT_AT(0),
+	GSU_IRQ_SOURCE       = BIT_AT(1),
+	SA1_DMA_IRQ_SOURCE   = BIT_AT(2),
+	SA1_TIMER_IRQ_SOURCE = BIT_AT(3),
+	SA1_IRQ_SOURCE       = BIT_AT(4),
+	SNES_IRQ_SOURCE      = SA1_IRQ_SOURCE
 } IRQSource;
 
 typedef enum
@@ -122,8 +122,8 @@ typedef struct
 	BIT(       Zero);
 	BIT(       Executing);
 	BITS(4,    Flags);               /* See enum Flag */
+	BITS(5,    IRQActive);           /* See enum IRQSource */
 	BIT(       WaitingForInterrupt);
-	BITS(8,    IRQActive);           /* See enum IRQSource */
 	uint8_t    Negative;
 	uint8_t    OpenBus;
 	uint32_t   ShiftedDB;

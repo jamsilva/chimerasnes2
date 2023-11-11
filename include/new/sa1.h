@@ -1,6 +1,8 @@
 #pragma once
 
-#include "basedefs.h"
+#include "utils/base.h"
+
+#include "memmap.h"
 
 typedef struct
 {
@@ -13,9 +15,9 @@ typedef struct
 	int16_t  Op2;
 	int32_t  ArithmeticOp;
 	int64_t  CumulativeSum;
+	uint8_t* BWRAM;
 	uint8_t* WaitByteAddress1;
 	uint8_t* WaitByteAddress2;
-	uint8_t* BWRAM;
 	uint8_t* Map[MEMMAP_NUM_BLOCKS];
 	uint8_t* WriteMap[MEMMAP_NUM_BLOCKS];
 } SSA1Extra;

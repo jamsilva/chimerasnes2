@@ -1,7 +1,7 @@
 #ifndef CHISNES_FXINST_H_
 #define CHISNES_FXINST_H_
 
-#include "basedefs.h"
+#include "utils/base.h"
 
 /*
  * FxChip(GSU) register space specification (Register address space 3000-32ff)

@@ -4,7 +4,7 @@
 #include "spc7110.h"
 #include "spc7110dec.h"
 #include "memmap.h"
-#include "config.h"
+#include "new/config.h"
 
 SPC7110Regs s7r; /* SPC7110 registers, about 33KB */
 S7RTC rtc_f9; /* FEOEZ (and Shounen Jump no Shou) RTC */

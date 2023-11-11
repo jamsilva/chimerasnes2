@@ -1,5 +1,6 @@
-#include "basedefs.h"
-#include "config.h"
+#include "utils/base.h"
+#include "new/config.h"
+
 #include "memmap.h"
 #include "sa1.h"
 
@@ -8,7 +9,7 @@ static inline void SA1AddCycles(int32_t cycles)
 	(void) cycles;
 }
 
-static inline void SA1Shutdown()
+static inline void SA1Shutdown(void)
 {
 	if (SA1.Registers.PBPC != SA1.WaitAddress)
 		return;
@@ -25,11 +26,11 @@ static inline bool SA1BranchCheck(uint16_t opAddress)
 	return false;
 }
 
-static inline void SA1SetWaitCounter()
+static inline void SA1SetWaitCounter(void)
 {
 }
 
-static inline void SA1ResetWait()
+static inline void SA1ResetWait(void)
 {
 }
 
@@ -47,12 +48,12 @@ static inline void SA1OpcodeNMIExtra(bool emulation)
 	SA1SetPCBase(Memory->FillRAM[0x2205] | (Memory->FillRAM[0x2206] << 8));
 }
 
-static inline void SA1Op4CExtra()
+static inline void SA1Op4CExtra(void)
 {
 	SA1Shutdown();
 }
 
-static inline void SA1OpCBExtra()
+static inline void SA1OpCBExtra(void)
 {
 }
 

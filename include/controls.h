@@ -1,7 +1,7 @@
 #ifndef CHISNES_CONTROLS_H_
 #define CHISNES_CONTROLS_H_
 
-#include "basedefs.h"
+#include "utils/base.h"
 #include "port.h"
 
 #define NoMapping        0

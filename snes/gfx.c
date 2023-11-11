@@ -4,7 +4,7 @@
 #include "controls.h"
 #include "cheats.h"
 #include "display.h"
-#include "basedefs.h"
+#include "utils/base.h"
 
 extern SCheatData      Cheat;
 extern SLineData       LineData[240];

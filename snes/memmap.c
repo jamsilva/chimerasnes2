@@ -20,7 +20,8 @@
 #include "bsx.h"
 #include "cheats.h"
 #include "display.h"
-#include "config.h"
+#include "new/config.h"
+#include "new/cpu.h"
 #include "ppu.h"
 #include "cpuexec.h"
 
@@ -1068,6 +1069,7 @@ void InitROM(bool8 Interleaved)
 	SA1.WaitAddress      = 0xffffffff;
 	SA1Extra.WaitByteAddress1 = NULL;
 	SA1Extra.WaitByteAddress2 = NULL;
+	CPUSetMainLoop();
 	ApplyROMFixes();
 	sprintf(Memory->ROMName, "%s", Safe(Memory->ROMName));
 	sprintf(Memory->ROMId, "%s", Safe(Memory->ROMId));
