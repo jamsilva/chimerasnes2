@@ -33,6 +33,7 @@ void MainLoop()
 			if (CPU.Flags & SCAN_KEYS_FLAG)
 			{
 				CPU.Flags &= ~SCAN_KEYS_FLAG;
+
 				if (APU.scpu_sync)
 					exit_loop = true;
 				else
@@ -45,11 +46,13 @@ void MainLoop()
 				{
 					CPU.Flags &= ~NMI_FLAG;
 					Timings.NMITriggerPos = 0xffff;
+
 					if (CPU.WaitingForInterrupt)
 					{
 						CPU.WaitingForInterrupt = false;
 						ICPU.Registers.PCw++;
 					}
+
 					OpcodeNMI();
 					exec_int = true;
 				}
@@ -64,6 +67,7 @@ void MainLoop()
 						CPU.WaitingForInterrupt = false;
 						ICPU.Registers.PCw++;
 					}
+
 					if (CPU.IRQActive)
 					{
 						if (!CheckIRQ())

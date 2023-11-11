@@ -11,7 +11,6 @@ extern int8_t FilterTaps[8];
 void SetFilterCoefficient(int tap, int8_t value)
 {
 	FilterTaps[tap & 7] = value;
-	SoundData.no_filter = (FilterTaps[0] == 127 || FilterTaps[0] == 0) && FilterTaps[1] == 0 && FilterTaps[2] == 0 && FilterTaps[3] == 0 && FilterTaps[4] == 0 && FilterTaps[5] == 0 && FilterTaps[6] == 0 && FilterTaps[7] == 0;
 }
 
 bool8 SetSoundMute(bool8 mute)
@@ -91,8 +90,7 @@ void ResetSound()
 	SoundData.master_volume[1]    = 0;
 	SoundData.echo_volume[0]      = 0;
 	SoundData.echo_volume[1]      = 0;
-	SoundData.noise_hertz         = 0;
-	SoundData.no_filter           = true;
+	SoundData.noiseHertz         = 0;
 }
 
 void SetPlaybackRate(uint32_t playback_rate)

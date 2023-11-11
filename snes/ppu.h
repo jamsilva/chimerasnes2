@@ -81,7 +81,7 @@ typedef struct
 {
 	struct
 	{
-		bool8  High;
+		bool8    High;
 		uint8_t  Increment;
 		uint16_t Address;
 		uint16_t Mask1;
@@ -380,6 +380,7 @@ static inline void REGISTER_2104(uint8_t Byte)
 
 		PPU.OAMFlip &= ~1;
 		++PPU.OAMAddr;
+
 		if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
 		{
 			PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
@@ -387,10 +388,6 @@ static inline void REGISTER_2104(uint8_t Byte)
 		}
 	}
 }
-
-#define CHECK_INBLANK()                                                                                              \
-	if (Settings.BlockInvalidVRAMAccess && !PPU.ForcedBlanking && V_COUNTER < PPU.ScreenHeight + FIRST_VISIBLE_LINE) \
-		return;
 
 static inline void REGISTER_2118(uint8_t Byte)
 {
@@ -437,6 +434,7 @@ static inline void REGISTER_2119(uint8_t Byte)
 	{
 		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
 		address    = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
+
 		if (!Settings.BlockInvalidVRAMAccess || BLANK_CHECK())
 			Memory.VRAM[address] = Byte;
 	}
@@ -593,7 +591,7 @@ static inline void REGISTER_2122(uint8_t Byte)
 		}
 	}
 
-	PPU.CGFLIP ^= 1;
+	PPU.CGFLIP = !PPU.CGFLIP;
 }
 
 static inline void REGISTER_2180(uint8_t Byte)

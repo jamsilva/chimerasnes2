@@ -4,92 +4,91 @@
 #include "snesapu.h"
 #include "apumem.h"
 
-static inline int calc_t64kCycles(int add)
+static inline int32_t calc_t64kCycles(int32_t add)
 {
-	int a = add * SNES_CYCLES_PER_SCANLINE;
-	int b = Timings.H_Max_Master;
-
+	int32_t a = add * SNES_CYCLES_PER_SCANLINE;
+	int32_t b = Timings.H_Max_Master;
 	APU.t64kCycles += (a + APU.t64kCycles_err) / b;
 	APU.t64kCycles_err = (a + APU.t64kCycles_err) % b;
-
-	int r = APU.t64kCycles / FREQ_64K;
+	int32_t r = APU.t64kCycles / FREQ_64K;
 	APU.t64kCycles %= FREQ_64K;
-
 	return r;
 }
 
-static inline void APU_EXECUTE1()
+static inline void APUExecute()
 {
-	if ((IAPU.RAM[0xf0] & 0xC0) == 0x80) /* 0% speed -- locks S-SMP */
+	uint8_t op;
+
+	if (!IAPU.Executing)
 	{
 		APU.Cycles = CPU.Cycles;
 		return;
 	}
 
-	uint8_t op = APUGetByte(IAPU.Registers.PC);
-	smp_add_clocks(APUCycleLengths[op]);
-	(*ApuOpcodes[op])();
-}
-
-static inline void APU_EXECUTE()
-{
-	if (IAPU.Executing)
+	while (APU.Cycles < CPU.Cycles)
 	{
-		while (APU.Cycles < CPU.Cycles)
-			APU_EXECUTE1();
+		if ((IAPU.RAM[0xf0] & 0xC0) == 0x80) /* 0% speed -- locks S-SMP */
+		{
+			APU.Cycles = CPU.Cycles;
+			return;
+		}
+
+		op = APUGetByte(IAPU.Registers.PC);
+		smp_add_clocks(APUCycleLengths[op]);
+		(*ApuOpcodes[op])();
 	}
-	else
-		APU.Cycles = CPU.Cycles;
 }
 
-const static int t_freq[3] = { 192, 192, 24 };
+static const int32_t t_freq[3] = { 192, 192, 24 };
 
 static inline void t_tick(int t, int step)
 {
 	APU.t_ticks[t] += step;
+
 	if (APU.t_ticks[t] < t_freq[t])
 		return;
+
 	APU.t_ticks[t] -= t_freq[t];
-	APU.t_stage1_ticks[t] ^= 1;
+	APU.t_stage1_ticks[t] = !APU.t_stage1_ticks[t];
 	t_sync_stage1(t);
 }
 
 void t_sync_stage1(int t)
 {
-	bool8 new_line = APU.t_stage1_ticks[t];
+	bool old_line;
+	bool new_line = APU.t_stage1_ticks[t];
 
-	// timers_enabled & timers_disabled
-	if (!(IAPU.RAM[0xf0] & 0x08) || (IAPU.RAM[0xf0] & 0x01))
+	if (!(IAPU.RAM[0xf0] & 0x08) || (IAPU.RAM[0xf0] & 0x01)) /* timers_enabled & timers_disabled */
 		new_line = false;
 
-	bool8 old_line        = APU.t_current_line[t];
+	old_line = APU.t_current_line[t];
 	APU.t_current_line[t] = new_line;
-	if (old_line != 1 || new_line != 0)
-		return; // only pulse on 1->0 transition
+
+	if (old_line != 1 || new_line != 0) /* only pulse on 1->0 transition */
+		return;
+
 	if (!APU.TimerEnabled[t])
 		return;
 
-	// 8-bit counter increment
-	APU.Timer[t] = (APU.Timer[t] + 1) & 0xff;
+	APU.Timer[t] = (APU.Timer[t] + 1) & 0xff; /* 8-bit counter increment */
 
 	if (APU.Timer[t] != (APU.TimerTarget[t] & 0xff))
 		return;
 
-	APU.Timer[t]       = 0;
+	APU.Timer[t] = 0;
 	IAPU.RAM[0xfd + t] = (IAPU.RAM[0xfd + t] + 1) & 0xf;
 }
 
 void smp_add_clocks(int32_t clocks)
 {
-	int a = clocks * IAPU.OneCycle * SNES_CYCLES_PER_SCANLINE;
-	int b = SMP_ONE_CYCLE * Timings.H_Max_Master;
-
-	int t_ticks     = (a + APU.t_ticks_err) / b;
+	int64_t x, y;
+	int32_t a, b, c, t_ticks, step, speed, addc, tc;
+	a = clocks * SMP_ONE_CYCLE * SNES_CYCLES_PER_SCANLINE;
+	b = SMP_ONE_CYCLE * Timings.H_Max_Master;
+	t_ticks = (a + APU.t_ticks_err) / b;
 	APU.t_ticks_err = (a + APU.t_ticks_err) % b;
+	step = (1 << ((IAPU.RAM[0xf0] >> 6) & 3)) + (2 << ((IAPU.RAM[0xf0] >> 4) & 3));
 
-	int step = (1 << ((IAPU.RAM[0xf0] >> 6) & 3)) + (2 << ((IAPU.RAM[0xf0] >> 4) & 3));
-
-	int c;
 	for (c = 0; c < t_ticks; c++)
 	{
 		t_tick(0, step);
@@ -97,28 +96,23 @@ void smp_add_clocks(int32_t clocks)
 		t_tick(2, step);
 	}
 
-	int speed;
-
 	switch ((IAPU.RAM[0xf0] & 0xC0))
 	{
-		case 0x00:
-			speed = 1;
 		case 0x40:
 			speed = 2;
 		case 0xC0:
 			speed = 10;
+		case 0x00:
 		default:
 			speed = 1;
 	}
 
-	int addc = IAPU.OneCycle * clocks * speed;
-	int64_t x = (int64_t) SNES_CYCLES_PER_SECOND * addc;
-	int64_t y = (int64_t) SMP_MASTER_CLOCK;
-
+	addc = SMP_ONE_CYCLE * clocks * speed;
+	x = (int64_t) SNES_CYCLES_PER_SECOND * addc;
+	y = (int64_t) SMP_MASTER_CLOCK;
 	APU.Cycles += (x + APU.Cycles_err) / y;
 	APU.Cycles_err = (x + APU.Cycles_err) % y;
-
-	int tc = calc_t64kCycles(addc);
+	tc = calc_t64kCycles(addc);
 
 	for (c = 0; c < tc; c++, EXT.t64Cnt++)
 		if (!(EXT.t64Cnt & 1))
@@ -127,8 +121,6 @@ void smp_add_clocks(int32_t clocks)
 
 void APUMainLoop()
 {
-	if (APU.scpu_sync)
-		return;
-
-	APU_EXECUTE();
+	if (!APU.scpu_sync)
+		APUExecute();
 }

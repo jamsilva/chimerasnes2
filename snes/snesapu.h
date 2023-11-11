@@ -52,8 +52,6 @@ typedef struct
 } VoiceMix;
 
 extern VoiceMix mix[8]; // Mixing structures for each voice
-extern int16_t    Loop[];
-extern uint8_t    firCur;
 
 bool8 InitAPUDSP();
 void  DeinitAPUDSP();
@@ -61,7 +59,6 @@ void  ResetAPUDSP();
 void  SetAPUDSPOpt(int chn, int bits, int32_t rate, int opts);
 void  StoreAPUDSP();
 void  RestoreAPUDSP();
-void  RestoreSPCFile();
 void  SetAPUDSPAmp(int32_t amp);
 void  EmuAPUDSP(uint8_t* pBuf, int32_t num);
 void  SetAPUDSP(uint8_t address, uint8_t data);

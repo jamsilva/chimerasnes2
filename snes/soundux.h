@@ -79,7 +79,7 @@ typedef struct
 	short             left_vol_level;
 	short             right_vol_level;
 	short             envx_target;
-	unsigned long int env_error;
+	unsigned long     env_error;
 	unsigned long     erate;
 	int               direction;
 	unsigned long     attack_rate;
@@ -89,7 +89,6 @@ typedef struct
 	unsigned long     sustain_level;
 	signed short      sample;
 	int16_t             decoded[16];
-	signed short      previous16[2];
 	signed short*     block;
 	uint16_t            sample_number;
 	bool8             last_block;
@@ -119,10 +118,9 @@ typedef struct
 	int   echo_channel_enable;
 	int   pitch_mod;
 	Channel channels[NUM_CHANNELS];
-	bool8   no_filter;
 	int     master_volume[2];
 	int     echo_volume[2];
-	int     noise_hertz;
+	int     noiseHertz;
 } SSoundData;
 
 extern SSoundData SoundData;

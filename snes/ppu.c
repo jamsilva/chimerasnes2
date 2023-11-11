@@ -202,12 +202,13 @@ void UpdateHVTimerPosition()
 
 void FixColourBrightness()
 {
+	int32_t i;
 	IPPU.XB = mul_brightness[PPU.Brightness];
 
-	for (int i = 0; i < 256; i++)
+	for (i = 0; i < 256; i++)
 	{
-		IPPU.Red[i]          = IPPU.XB[(PPU.CGDATA[i]) & 0x1f];
-		IPPU.Green[i]        = IPPU.XB[(PPU.CGDATA[i] >> 5) & 0x1f];
+		IPPU.Red[i]          = IPPU.XB[PPU.CGDATA[i]         & 0x1f];
+		IPPU.Green[i]        = IPPU.XB[(PPU.CGDATA[i] >> 5)  & 0x1f];
 		IPPU.Blue[i]         = IPPU.XB[(PPU.CGDATA[i] >> 10) & 0x1f];
 		IPPU.ScreenColors[i] = BUILD_PIXEL(IPPU.Red[i], IPPU.Green[i], IPPU.Blue[i]);
 	}
@@ -491,37 +492,35 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			break;
 
 		case 0x2115: // VMAIN
-			PPU.VMA.High = (Byte & 0x80) == 0 ? false : true;
+			PPU.VMA.High = (bool) (Byte & 0x80);
+
 			switch (Byte & 3)
 			{
-			case 0:
-				PPU.VMA.Increment = 1;
-				break;
-			case 1:
-				PPU.VMA.Increment = 32;
-				break;
-			case 2:
-				PPU.VMA.Increment = 128;
-				break;
-			case 3:
-				PPU.VMA.Increment = 128;
-				break;
+				case 0:
+					PPU.VMA.Increment = 1;
+					break;
+				case 1:
+					PPU.VMA.Increment = 32;
+					break;
+				case 2:
+				case 3:
+					PPU.VMA.Increment = 128;
+					break;
 			}
 
 			if (Byte & 0x0c)
 			{
-				static uint16_t Shift[4]    = { 0, 5, 6, 7 };
-				static uint16_t IncCount[4] = { 0, 32, 64, 128 };
-
-				uint8_t i                  = (Byte & 0x0c) >> 2;
-				PPU.VMA.FullGraphicCount = IncCount[i];
-				PPU.VMA.Mask1            = IncCount[i] * 8 - 1;
-				PPU.VMA.Shift            = Shift[i];
+				static uint16_t Shift[4]    = {0, 5, 6, 7};
+				static uint16_t IncCount[4] = {0, 32, 64, 128};
+				uint8_t         i           = (Byte & 0x0c) >> 2;
+				PPU.VMA.FullGraphicCount    = IncCount[i];
+				PPU.VMA.Mask1               = IncCount[i] * 8 - 1;
+				PPU.VMA.Shift               = Shift[i];
 			}
 			else
 				PPU.VMA.FullGraphicCount = 0;
-			break;
 
+			break;
 		case 0x2116: // VMADDL
 			PPU.VMA.Address &= 0xff00;
 			PPU.VMA.Address |= Byte;
@@ -968,6 +967,7 @@ uint8_t GetPPU(uint16_t Address)
 		if ((Address & 3) < 2)
 		{
 			int r = rand();
+
 			if (r & 2)
 			{
 				if (r & 4)

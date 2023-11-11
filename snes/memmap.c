@@ -1032,8 +1032,6 @@ void InitROM(bool8 Interleaved)
 
 	Memory.SRAMMask = Memory.SRAMSize ? ((1 << (Memory.SRAMSize + 3)) * 128) - 1 : 0;
 
-	IAPU.OneCycle         = SMP_ONE_CYCLE;
-
 	//// Initialize emulation
 
 	Timings.H_Max_Master = SNES_CYCLES_PER_SCANLINE;

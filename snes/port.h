@@ -2,6 +2,7 @@
 #define _PORT_H_
 
 #include <stdio.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <limits.h>
 #include <memory.h>

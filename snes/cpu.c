@@ -50,7 +50,6 @@ void ResetCPU()
 	CPU.PrevCycles = -1;
 	CPU.WhichEvent = HC_RENDER_EVENT;
 	CPU.NextEvent = Timings.RenderPos;
-	EXT.NMICycleCount = MAX_CYCLES;
 	CPU.MemSpeed = SLOW_ONE_CYCLE;
 	CPU.MemSpeedx2 = SLOW_ONE_CYCLE * 2;
 	CPU.FastROMSpeed = SLOW_ONE_CYCLE;

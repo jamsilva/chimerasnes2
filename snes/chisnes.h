@@ -135,10 +135,13 @@ enum
 	SNES_MAX_CONTROLLER_OPTIONS
 };
 
-#define NMI_FLAG       (1 << 7)  // CPU
-#define IRQ_FLAG       (1 << 11) // CPU
-#define SCAN_KEYS_FLAG (1 << 4)  // CPU
-#define HALTED_FLAG    (1 << 12) // APU
+enum
+{
+	SCAN_KEYS_FLAG = (1u << 4),  // CPU
+	NMI_FLAG       = (1u << 7),  // CPU
+	IRQ_FLAG       = (1u << 11), // CPU
+	HALTED_FLAG    = (1u << 12)  // APU
+};
 
 #define ROM_NAME_LEN 23
 
@@ -175,10 +178,6 @@ typedef struct
 {
 	uint32_t Clock;
 	uint32_t t64Cnt;
-	long   NMICycleCount;
-	int32_t  IRQCycleCount;
-	long   SA1NMICycleCount;
-	long   SA1IRQCycleCount;
 	long   NextAPUTimerPos;
 	long   APUTimerCounter;
 	uint32_t APUTimerCounter_err;

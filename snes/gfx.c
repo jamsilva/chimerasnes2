@@ -22,7 +22,6 @@ static void        DrawBackgroundOffsetMosaic(int, uint8_t, uint8_t, int);
 static inline void DrawBackgroundMode7(int, void (*DrawMath)(uint32_t, uint32_t, int), void (*DrawNomath)(uint32_t, uint32_t, int), int);
 static inline void DrawBackdrop();
 static inline void RenderScreen(bool8);
-static uint16_t      get_crosshair_color(uint8_t);
 
 #define TILE_PLUS(t, x) (((t) &0xfc00) | ((t + x) & 0x3ff))
 

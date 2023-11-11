@@ -16,10 +16,8 @@ void SA1Init()
 	SA1.Waiting             = false;
 	SA1.Flags               = 0;
 	SA1.Executing           = false;
-
-	SA1.WaitCounter = 0; // old
-
-	memset(&Memory.FillRAM[0x2200], 0, 0x200);
+	SA1.WaitCounter        = 0; // old
+	memset(Memory.FillRAM + 0x2200, 0, 0x200);
 	Memory.FillRAM[0x2200] = 0x20;
 	Memory.FillRAM[0x2220] = 0x00;
 	Memory.FillRAM[0x2221] = 0x01;
@@ -31,33 +29,27 @@ void SA1Init()
 	SA1.arithmetic_op      = 0;
 	SA1.sum                = 0;
 	SA1.overflow           = false;
-	SA1.Opcodes         = NULL;
+	SA1.Opcodes            = NULL;
 
 	SA1.in_char_dma = false; // uosnes added
 }
 
 static void SA1Reset()
 {
-	SA1.Registers.PBPC = 0;
-	SA1.Registers.PB   = 0;
-	SA1.Registers.PCw  = Memory.FillRAM[0x2203] | (Memory.FillRAM[0x2204] << 8);
-	SA1.Registers.D.W  = 0;
-	SA1.Registers.DB   = 0;
-	SA1.Registers.SH   = 1;
-	SA1.Registers.SL   = 0xFF;
-	SA1.Registers.XH   = 0;
-	SA1.Registers.YH   = 0;
-	SA1.Registers.P.W  = 0;
-
-	SA1.ShiftedPB = 0;
-	SA1.ShiftedDB = 0;
+	SA1.Registers.PBPC      = Memory.FillRAM[0x2203] | (Memory.FillRAM[0x2204] << 8);
+	SA1.Registers.D.W       = 0;
+	SA1.Registers.DB        = 0;
+	SA1.Registers.SH        = 1;
+	SA1.Registers.SL        = 0xFF;
+	SA1.Registers.XH        = 0;
+	SA1.Registers.YH        = 0;
+	SA1.Registers.P.W       = 0;
+	SA1.ShiftedPB           = 0;
+	SA1.ShiftedDB           = 0;
 	SA1SetFlags(MEMORY_FLAG | INDEX_FLAG | IRQ | EMULATION);
 	SA1ClearFlags(DECIMAL);
-
 	SA1.WaitingForInterrupt = false;
 	SA1.PCBase              = NULL;
-	EXT.SA1NMICycleCount    = MAX_CYCLES; // old
-	EXT.SA1IRQCycleCount    = 0;          // old
 	SA1SetPCBase(SA1.Registers.PBPC);
 
 	SA1.Opcodes   = SA1OpcodesE1;
@@ -101,22 +93,6 @@ static void SA1SetBWRAMMemMap(uint8_t val)
 	}
 }
 
-void SA1PostLoadState()
-{
-	SA1.ShiftedPB = (uint32_t) SA1.Registers.PB << 16;
-	SA1.ShiftedDB = (uint32_t) SA1.Registers.DB << 16;
-
-	SA1SetPCBase(SA1.Registers.PBPC);
-	SA1UnpackStatus();
-	SA1FixCycles();
-	SA1.VirtualBitmapFormat = (Memory.FillRAM[0x223f] & 0x80) ? 2 : 4;
-	Memory.BWRAM            = Memory.SRAM + (Memory.FillRAM[0x2224] & 7) * 0x2000;
-	SA1SetBWRAMMemMap(Memory.FillRAM[0x2225]);
-
-	SA1.Waiting   = (Memory.FillRAM[0x2200] & 0x60) != 0;
-	SA1.Executing = !SA1.Waiting;
-}
-
 static void SetSA1MemMap(uint32_t which1, uint8_t map)
 {
 	int start  = which1 * 0x100 + 0xc00;
@@ -149,6 +125,177 @@ static void SetSA1MemMap(uint32_t which1, uint8_t map)
 			for (int i = c + 8; i < c + 16; i++)
 				Memory.Map[start2 + i] = SA1.Map[start2 + i] = block;
 		}
+	}
+}
+
+void SA1PostLoadState()
+{
+	SA1.ShiftedPB = (uint32_t) SA1.Registers.PB << 16;
+	SA1.ShiftedDB = (uint32_t) SA1.Registers.DB << 16;
+
+	SA1SetPCBase(SA1.Registers.PBPC);
+	SA1UnpackStatus();
+	SA1FixCycles();
+	SA1.VirtualBitmapFormat = (Memory.FillRAM[0x223f] & 0x80) ? 2 : 4;
+	Memory.BWRAM            = Memory.SRAM + (Memory.FillRAM[0x2224] & 7) * 0x2000;
+	SA1SetBWRAMMemMap(Memory.FillRAM[0x2225]);
+
+	SA1.Waiting   = (Memory.FillRAM[0x2200] & 0x60) != 0;
+	SA1.Executing = !SA1.Waiting;
+}
+
+static void SA1CharConv2()
+{
+	uint32_t dest           = Memory.FillRAM[0x2235] | (Memory.FillRAM[0x2236] << 8);
+	uint32_t offset         = (SA1.in_char_dma & 7) ? 0 : 1;
+	int    depth          = (Memory.FillRAM[0x2231] & 3) == 0 ? 8 : (Memory.FillRAM[0x2231] & 3) == 1 ? 4 : 2;
+	int    bytes_per_char = 8 * depth;
+	uint8_t* p              = &Memory.FillRAM[0x3000] + (dest & 0x7ff) + offset * bytes_per_char;
+	uint8_t* q              = &Memory.ROM[MAX_ROM_SIZE - 0x10000] + offset * 64;
+
+	switch (depth)
+	{
+	case 2:
+		for (int l = 0; l < 8; l++, q += 8)
+		{
+			for (int b = 0; b < 8; b++)
+			{
+				uint8_t r  = *(q + b);
+				*(p + 0) = (*(p + 0) << 1) | ((r >> 0) & 1);
+				*(p + 1) = (*(p + 1) << 1) | ((r >> 1) & 1);
+			}
+
+			p += 2;
+		}
+
+		break;
+
+	case 4:
+		for (int l = 0; l < 8; l++, q += 8)
+		{
+			for (int b = 0; b < 8; b++)
+			{
+				uint8_t r   = *(q + b);
+				*(p + 0)  = (*(p + 0) << 1) | ((r >> 0) & 1);
+				*(p + 1)  = (*(p + 1) << 1) | ((r >> 1) & 1);
+				*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
+				*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
+			}
+
+			p += 2;
+		}
+
+		break;
+
+	case 8:
+		for (int l = 0; l < 8; l++, q += 8)
+		{
+			for (int b = 0; b < 8; b++)
+			{
+				uint8_t r   = *(q + b);
+				*(p + 0)  = (*(p + 0) << 1) | ((r >> 0) & 1);
+				*(p + 1)  = (*(p + 1) << 1) | ((r >> 1) & 1);
+				*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
+				*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
+				*(p + 32) = (*(p + 32) << 1) | ((r >> 4) & 1);
+				*(p + 33) = (*(p + 33) << 1) | ((r >> 5) & 1);
+				*(p + 48) = (*(p + 48) << 1) | ((r >> 6) & 1);
+				*(p + 49) = (*(p + 49) << 1) | ((r >> 7) & 1);
+			}
+
+			p += 2;
+		}
+
+		break;
+	}
+}
+
+static void SA1DMA()
+{
+	uint32_t src = Memory.FillRAM[0x2232] | (Memory.FillRAM[0x2233] << 8) | (Memory.FillRAM[0x2234] << 16);
+	uint32_t dst = Memory.FillRAM[0x2235] | (Memory.FillRAM[0x2236] << 8) | (Memory.FillRAM[0x2237] << 16);
+	uint32_t len = Memory.FillRAM[0x2238] | (Memory.FillRAM[0x2239] << 8);
+	uint8_t *s, *d;
+
+	switch (Memory.FillRAM[0x2230] & 3)
+	{
+	case 0: // ROM
+		s = SA1.Map[((src & 0xffffff) >> MEMMAP_SHIFT)];
+
+		if (s >= (uint8_t*) MAP_LAST)
+			s += (src & 0xffff);
+		else
+			s = Memory.ROM + (src & 0xffff);
+
+		break;
+
+	case 1: // BW-RAM
+		src &= Memory.SRAMMask;
+		len &= Memory.SRAMMask;
+		s = Memory.SRAM + src;
+		break;
+
+	default:
+	case 2:
+		src &= 0x3ff;
+		len &= 0x3ff;
+		s = &Memory.FillRAM[0x3000] + src;
+		break;
+	}
+
+	if (Memory.FillRAM[0x2230] & 4)
+	{
+		dst &= Memory.SRAMMask;
+		len &= Memory.SRAMMask;
+		d = Memory.SRAM + dst;
+	}
+	else
+	{
+		dst &= 0x3ff;
+		len &= 0x3ff;
+		d = &Memory.FillRAM[0x3000] + dst;
+	}
+
+	memmove(d, s, len);
+	Memory.FillRAM[0x2301] |= 0x20;
+
+	if (Memory.FillRAM[0x220a] & 0x20)
+	{
+		SA1.Flags |= IRQ_FLAG;
+		SA1.IRQActive |= DMA_IRQ_SOURCE;
+	}
+}
+
+static void SA1ReadVariableLengthData(bool8 inc, bool8 no_shift)
+{
+	uint32_t addr  = Memory.FillRAM[0x2259] | (Memory.FillRAM[0x225a] << 8) | (Memory.FillRAM[0x225b] << 16);
+	uint8_t  shift = Memory.FillRAM[0x2258] & 15;
+
+	if (no_shift)
+		shift = 0;
+	else if (shift == 0)
+		shift = 16;
+
+	uint8_t s = shift + SA1.variable_bit_pos;
+
+	if (s >= 16)
+	{
+		addr += (s >> 4) << 1;
+		s &= 15;
+	}
+
+	uint32_t data = SA1GetWord(addr, WRAP_NONE) | (SA1GetWord(addr + 2, WRAP_NONE) << 16);
+
+	data >>= s;
+	Memory.FillRAM[0x230c] = (uint8_t) data;
+	Memory.FillRAM[0x230d] = (uint8_t) (data >> 8);
+
+	if (inc)
+	{
+		SA1.variable_bit_pos   = (SA1.variable_bit_pos + shift) & 15;
+		Memory.FillRAM[0x2259] = (uint8_t) addr;
+		Memory.FillRAM[0x225a] = (uint8_t) (addr >> 8);
+		Memory.FillRAM[0x225b] = (uint8_t) (addr >> 16);
 	}
 }
 
@@ -533,161 +680,6 @@ void SetSA1(uint8_t byte, uint32_t address)
 
 	if (address >= 0x2200 && address <= 0x22ff)
 		Memory.FillRAM[address] = byte;
-}
-
-static void SA1CharConv2()
-{
-	uint32_t dest           = Memory.FillRAM[0x2235] | (Memory.FillRAM[0x2236] << 8);
-	uint32_t offset         = (SA1.in_char_dma & 7) ? 0 : 1;
-	int    depth          = (Memory.FillRAM[0x2231] & 3) == 0 ? 8 : (Memory.FillRAM[0x2231] & 3) == 1 ? 4 : 2;
-	int    bytes_per_char = 8 * depth;
-	uint8_t* p              = &Memory.FillRAM[0x3000] + (dest & 0x7ff) + offset * bytes_per_char;
-	uint8_t* q              = &Memory.ROM[MAX_ROM_SIZE - 0x10000] + offset * 64;
-
-	switch (depth)
-	{
-	case 2:
-		for (int l = 0; l < 8; l++, q += 8)
-		{
-			for (int b = 0; b < 8; b++)
-			{
-				uint8_t r  = *(q + b);
-				*(p + 0) = (*(p + 0) << 1) | ((r >> 0) & 1);
-				*(p + 1) = (*(p + 1) << 1) | ((r >> 1) & 1);
-			}
-
-			p += 2;
-		}
-
-		break;
-
-	case 4:
-		for (int l = 0; l < 8; l++, q += 8)
-		{
-			for (int b = 0; b < 8; b++)
-			{
-				uint8_t r   = *(q + b);
-				*(p + 0)  = (*(p + 0) << 1) | ((r >> 0) & 1);
-				*(p + 1)  = (*(p + 1) << 1) | ((r >> 1) & 1);
-				*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
-				*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
-			}
-
-			p += 2;
-		}
-
-		break;
-
-	case 8:
-		for (int l = 0; l < 8; l++, q += 8)
-		{
-			for (int b = 0; b < 8; b++)
-			{
-				uint8_t r   = *(q + b);
-				*(p + 0)  = (*(p + 0) << 1) | ((r >> 0) & 1);
-				*(p + 1)  = (*(p + 1) << 1) | ((r >> 1) & 1);
-				*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
-				*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
-				*(p + 32) = (*(p + 32) << 1) | ((r >> 4) & 1);
-				*(p + 33) = (*(p + 33) << 1) | ((r >> 5) & 1);
-				*(p + 48) = (*(p + 48) << 1) | ((r >> 6) & 1);
-				*(p + 49) = (*(p + 49) << 1) | ((r >> 7) & 1);
-			}
-
-			p += 2;
-		}
-
-		break;
-	}
-}
-
-static void SA1DMA()
-{
-	uint32_t src = Memory.FillRAM[0x2232] | (Memory.FillRAM[0x2233] << 8) | (Memory.FillRAM[0x2234] << 16);
-	uint32_t dst = Memory.FillRAM[0x2235] | (Memory.FillRAM[0x2236] << 8) | (Memory.FillRAM[0x2237] << 16);
-	uint32_t len = Memory.FillRAM[0x2238] | (Memory.FillRAM[0x2239] << 8);
-	uint8_t *s, *d;
-
-	switch (Memory.FillRAM[0x2230] & 3)
-	{
-	case 0: // ROM
-		s = SA1.Map[((src & 0xffffff) >> MEMMAP_SHIFT)];
-
-		if (s >= (uint8_t*) MAP_LAST)
-			s += (src & 0xffff);
-		else
-			s = Memory.ROM + (src & 0xffff);
-
-		break;
-
-	case 1: // BW-RAM
-		src &= Memory.SRAMMask;
-		len &= Memory.SRAMMask;
-		s = Memory.SRAM + src;
-		break;
-
-	default:
-	case 2:
-		src &= 0x3ff;
-		len &= 0x3ff;
-		s = &Memory.FillRAM[0x3000] + src;
-		break;
-	}
-
-	if (Memory.FillRAM[0x2230] & 4)
-	{
-		dst &= Memory.SRAMMask;
-		len &= Memory.SRAMMask;
-		d = Memory.SRAM + dst;
-	}
-	else
-	{
-		dst &= 0x3ff;
-		len &= 0x3ff;
-		d = &Memory.FillRAM[0x3000] + dst;
-	}
-
-	memmove(d, s, len);
-	Memory.FillRAM[0x2301] |= 0x20;
-
-	if (Memory.FillRAM[0x220a] & 0x20)
-	{
-		SA1.Flags |= IRQ_FLAG;
-		SA1.IRQActive |= DMA_IRQ_SOURCE;
-	}
-}
-
-static void SA1ReadVariableLengthData(bool8 inc, bool8 no_shift)
-{
-	uint32_t addr  = Memory.FillRAM[0x2259] | (Memory.FillRAM[0x225a] << 8) | (Memory.FillRAM[0x225b] << 16);
-	uint8_t  shift = Memory.FillRAM[0x2258] & 15;
-
-	if (no_shift)
-		shift = 0;
-	else if (shift == 0)
-		shift = 16;
-
-	uint8_t s = shift + SA1.variable_bit_pos;
-
-	if (s >= 16)
-	{
-		addr += (s >> 4) << 1;
-		s &= 15;
-	}
-
-	uint32_t data = SA1GetWord(addr, WRAP_NONE) | (SA1GetWord(addr + 2, WRAP_NONE) << 16);
-
-	data >>= s;
-	Memory.FillRAM[0x230c] = (uint8_t) data;
-	Memory.FillRAM[0x230d] = (uint8_t) (data >> 8);
-
-	if (inc)
-	{
-		SA1.variable_bit_pos   = (SA1.variable_bit_pos + shift) & 15;
-		Memory.FillRAM[0x2259] = (uint8_t) addr;
-		Memory.FillRAM[0x225a] = (uint8_t) (addr >> 8);
-		Memory.FillRAM[0x225b] = (uint8_t) (addr >> 16);
-	}
 }
 
 uint8_t SA1GetByte(uint32_t address)

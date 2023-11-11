@@ -72,7 +72,6 @@ void ResetAPU()
 	IAPU.Registers.P      = 0x02;
 
 	APUUnpackStatus();
-
 	IAPU.Executing = Settings.APUEnabled;
 
 	EXT.NextAPUTimerPos     = APU.Cycles;
@@ -93,7 +92,6 @@ void ResetAPU()
 	for (i = 0; i < 3; i++)
 	{
 		APU.TimerEnabled[i]      = false;
-		APU.TimerValueWritten[i] = 0;
 		APU.TimerTarget[i]       = 0;
 		APU.Timer[i]             = 0;
 	}
@@ -105,35 +103,24 @@ void ResetAPU()
 	ResetAPUDSP();
 }
 
-void SetAPUCycle(int32_t onecycle)
-{
-	IAPU.OneCycle = onecycle;
-}
-
 void SetAPUControl(uint8_t byte)
 {
-	if ((byte & 1) != 0 && !APU.TimerEnabled[0])
+	uint8_t i;
+
+	for (i = 0 ; i <= 2; i++)
 	{
-		APU.Timer[0]   = 0;
-		IAPU.RAM[0xfd] = 0;
-		if ((APU.TimerTarget[0] = IAPU.RAM[0xfa]) == 0)
-			APU.TimerTarget[0] = 0x100;
+		if (!(byte & (1 << i)) || APU.TimerEnabled[i])
+			continue;
+
+		APU.Timer[i]   = 0;
+		IAPU.RAM[0xfd + i] = 0;
+		APU.TimerTarget[i] = IAPU.RAM[0xfa + i];
+
+		if (APU.TimerTarget[i] == 0)
+			APU.TimerTarget[i] = 0x100;
 	}
-	if ((byte & 2) != 0 && !APU.TimerEnabled[1])
-	{
-		APU.Timer[1]   = 0;
-		IAPU.RAM[0xfe] = 0;
-		if ((APU.TimerTarget[1] = IAPU.RAM[0xfb]) == 0)
-			APU.TimerTarget[1] = 0x100;
-	}
-	if ((byte & 4) != 0 && !APU.TimerEnabled[2])
-	{
-		APU.Timer[2]   = 0;
-		IAPU.RAM[0xff] = 0;
-		if ((APU.TimerTarget[2] = IAPU.RAM[0xfc]) == 0)
-			APU.TimerTarget[2] = 0x100;
-	}
-	APU.TimerEnabled[0] = byte & 1;
+
+	APU.TimerEnabled[0] =  byte & 1;
 	APU.TimerEnabled[1] = (byte & 2) >> 1;
 	APU.TimerEnabled[2] = (byte & 4) >> 2;
 
@@ -149,10 +136,7 @@ void SetAPUControl(uint8_t byte)
 		IAPU.RAM[0xf7] = 0;
 	}
 
-	if (byte & 0x80)
-		APU.ShowROM = true;
-	else
-		APU.ShowROM = false;
+	APU.ShowROM = (bool) (byte & 0x80);
 }
 
 void SetAPUTimerCounter()
@@ -163,30 +147,8 @@ void SetAPUTimerCounter()
 
 uint8_t GetAPUDSP(uint8_t reg)
 {
-	uint8_t byte;
+	if (reg == APU_ENDX || (reg & 0x0f) != APU_ENVX)
+		return APU.DSP[reg];
 
-	switch (reg)
-	{
-	case APU_ENDX:
-		byte = APU.DSP[reg];
-		break;
-
-	default:
-		switch (reg & 0x0f)
-		{
-		case APU_OUTX:
-			byte = APU.DSP[reg];
-			break;
-
-		case APU_ENVX:
-			byte = APU.DSP[reg] & 0x7f;
-			break;
-
-		default:
-			byte = APU.DSP[reg];
-			break;
-		}
-		break;
-	}
-	return byte;
+	return APU.DSP[reg] & 0x7f;
 }
