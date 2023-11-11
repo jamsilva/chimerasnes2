@@ -31,7 +31,7 @@ struct SBSX_RTC
 static struct SBSX_RTC BSX_RTC;
 
 // flash card vendor information
-static const uint8	flashcard[20] =
+static const uint8 flashcard[20] =
 {
 	0x4D, 0x00, 0x50, 0x00,	// vendor id
 	0x00, 0x00,				// ?
@@ -826,7 +826,7 @@ static bool8 BSX_LoadBIOS(void)
 		else if (size == BIOS_SIZE + 0x200)
 		{
 			memmove(&BIOSROM[0], &BIOSROM[0x200], BIOS_SIZE);
-			ZeroMemory(&BIOSROM[BIOS_SIZE], 0x200);
+			memset(&BIOSROM[BIOS_SIZE], 0, 0x200);
 			r = TRUE;
 		}
 	}

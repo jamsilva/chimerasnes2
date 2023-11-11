@@ -2,7 +2,6 @@
 #include "memmap.h"
 #include "cpuexec.h"
 #include "ppu.h"
-#include "snapshot.h"
 #include "apu.h"
 #include "display.h"
 #include "gfx.h"
@@ -398,13 +397,6 @@ void S9xParseArg(char** argv, int& i, int argc)
 		else
 			S9xUsage();
 	}
-	else if (strcmp(argv[i], "-l") == 0 || strcasecmp(argv[i], "-loadsnapshot") == 0)
-	{
-		if (i + 1 < argc)
-			snapshot_filename = argv[++i];
-		else
-			S9xUsage();
-	}
 	else
 		S9xParseDisplayArg(argv, i, argc);
 }
@@ -462,9 +454,7 @@ int main(int argc, char** argv)
 	if (!Memory.Init() || !S9xInitAPU())
 		OutOfMemory();
 
-#ifdef GFX_MULTI_FORMAT
 	S9xSetRenderPixelFormat(RGB565);
-#endif
 
 	S9xInitDisplay(argc, argv);
 	if (!S9xGraphicsInit())
@@ -513,12 +503,6 @@ int main(int argc, char** argv)
 	CPU.Flags              = saved_flags;
 
 	S9xTextMode();
-
-	if (snapshot_filename)
-	{
-		if (!S9xLoadSnapshot(snapshot_filename))
-			exit(1);
-	}
 
 	S9xGraphicsMode();
 

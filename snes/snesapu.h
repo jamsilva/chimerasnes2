@@ -64,7 +64,7 @@ void  RestoreAPUDSP();
 void  RestoreSPCFile();
 void  SetAPUDSPAmp(int32 amp);
 void  EmuAPUDSP(uint8* pBuf, int32 num);
-void  APUDSPIn(uint8 address, uint8 data);
+void  S9xSetAPUDSP(uint8 address, uint8 data);
 void  smpdsp_run();
 void  ClearSamples(void);
 void  SetBufferSize(int ms);

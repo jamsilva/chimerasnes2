@@ -59,7 +59,6 @@ SnesModel  M1SNES = { 1, 3, 2 };
 SnesModel  M2SNES = { 2, 4, 3 };
 SnesModel* Model  = &M1SNES;
 
-#ifdef GFX_MULTI_FORMAT
 uint32 RED_LOW_BIT_MASK           = RED_LOW_BIT_MASK_RGB565;
 uint32 GREEN_LOW_BIT_MASK         = GREEN_LOW_BIT_MASK_RGB565;
 uint32 BLUE_LOW_BIT_MASK          = BLUE_LOW_BIT_MASK_RGB565;
@@ -82,7 +81,6 @@ uint32 ALPHA_BITS_MASK            = ALPHA_BITS_MASK_RGB565;
 uint32 FIRST_THIRD_COLOR_MASK     = 0;
 uint32 TWO_LOW_BITS_MASK          = 0;
 uint32 HIGH_BITS_SHIFTED_TWO_MASK = 0;
-#endif
 
 uint16 SignExtend[2] =
 {

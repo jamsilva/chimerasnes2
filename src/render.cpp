@@ -1,16 +1,6 @@
 #include "chisnes.h"
 #include "ppu.h"
 
-#ifdef __WIN32__
-struct SSurface
-{
-	PBYTE Surface;
-	DWORD Pitch;
-	DWORD Width;
-	DWORD Height;
-};
-#endif
-
 #include "render.h"
 
 #define READ_PIXEL_16(s) (*(uint16*) (s))

@@ -43,9 +43,6 @@ struct SAPU
 extern struct SAPU  APU;
 extern struct SIAPU IAPU;
 extern uint8        APUROM[64];
-extern int          spc_is_dumping;
-extern uint8        spc_is_dumping_temp;
-extern uint8        spc_dump_dsp[0x100];
 
 static inline void S9xAPUUnpackStatus()
 {
@@ -67,18 +64,12 @@ void  S9xDeinitAPU();
 void  S9xDecacheSamples();
 int   S9xAPUOPrint(char* buffer, uint16 Address);
 void  S9xSetAPUControl(uint8 byte);
-void  S9xSetAPUDSP(uint8 byte, uint8 reg);
 uint8 S9xGetAPUDSP(uint8 reg);
 void  S9xAPUMainLoop();
 void  S9xSetAPUTimerCounter();
 bool8 S9xInitSound(int quality, bool8 stereo, int buffer_size);
 void  S9xOpenCloseSoundTracingFile(bool8);
 void  S9xPrintAPUState();
-
-uint8 sapuport_r(int n);
-void  sapuport_w(int n, uint8 val);
-uint8 sport_r(int n);
-void  sport_w(int n, uint8 val);
 
 void smp_add_clocks(int32 clocks);
 void t_sync_stage1(int t);

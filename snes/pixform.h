@@ -1,8 +1,6 @@
 #ifndef _PIXFORM_H_
 #define _PIXFORM_H_
 
-#ifdef GFX_MULTI_FORMAT
-
 enum
 {
 	RGB565,
@@ -14,9 +12,9 @@ enum
 	RGB5551
 };
 
-	#define BUILD_PIXEL(R, G, B)          ((*GFX.BuildPixel)(R, G, B))
-	#define BUILD_PIXEL2(R, G, B)         ((*GFX.BuildPixel2)(R, G, B))
-	#define DECOMPOSE_PIXEL(PIX, R, G, B) ((*GFX.DecomposePixel)(PIX, R, G, B))
+#define BUILD_PIXEL(R, G, B)          ((*GFX.BuildPixel)(R, G, B))
+#define BUILD_PIXEL2(R, G, B)         ((*GFX.BuildPixel2)(R, G, B))
+#define DECOMPOSE_PIXEL(PIX, R, G, B) ((*GFX.DecomposePixel)(PIX, R, G, B))
 
 extern uint32 MAX_RED;
 extern uint32 MAX_GREEN;
@@ -40,8 +38,6 @@ extern uint32 FIRST_THIRD_COLOR_MASK;
 extern uint32 TWO_LOW_BITS_MASK;
 extern uint32 HIGH_BITS_SHIFTED_TWO_MASK;
 extern uint32 SPARE_RGB_BIT_MASK;
-
-#endif
 
 /* RGB565 format */
 #define BUILD_PIXEL_RGB565(R, G, B)  (((int) (R) << 11) | ((int) (G) << 6) | (int) (B))
@@ -217,58 +213,5 @@ extern uint32 SPARE_RGB_BIT_MASK;
 #define SECOND_COLOR_MASK_RGB5551  0x07c0
 #define THIRD_COLOR_MASK_RGB5551   0x003e
 #define ALPHA_BITS_MASK_RGB5551    0x0001
-
-#ifndef GFX_MULTI_FORMAT
-
-	#define CONCAT(X, Y) X##Y
-
-	// C pre-processor needs a two stage macro define to enable it to concat
-	// to macro names together to form the name of another macro.
-	#define BUILD_PIXEL_D(F, R, G, B)          CONCAT(BUILD_PIXEL_, F)(R, G, B)
-	#define BUILD_PIXEL2_D(F, R, G, B)         CONCAT(BUILD_PIXEL2_, F)(R, G, B)
-	#define DECOMPOSE_PIXEL_D(F, PIX, R, G, B) CONCAT(DECOMPOSE_PIXEL_, F)(PIX, R, G, B)
-
-	#define BUILD_PIXEL(R, G, B)          BUILD_PIXEL_D(PIXEL_FORMAT, R, G, B)
-	#define BUILD_PIXEL2(R, G, B)         BUILD_PIXEL2_D(PIXEL_FORMAT, R, G, B)
-	#define DECOMPOSE_PIXEL(PIX, R, G, B) DECOMPOSE_PIXEL_D(PIXEL_FORMAT, PIX, R, G, B)
-
-	#define MAX_RED_D(F)            CONCAT(MAX_RED_, F)
-	#define MAX_GREEN_D(F)          CONCAT(MAX_GREEN_, F)
-	#define MAX_BLUE_D(F)           CONCAT(MAX_BLUE_, F)
-	#define RED_LOW_BIT_MASK_D(F)   CONCAT(RED_LOW_BIT_MASK_, F)
-	#define GREEN_LOW_BIT_MASK_D(F) CONCAT(GREEN_LOW_BIT_MASK_, F)
-	#define BLUE_LOW_BIT_MASK_D(F)  CONCAT(BLUE_LOW_BIT_MASK_, F)
-	#define RED_HI_BIT_MASK_D(F)    CONCAT(RED_HI_BIT_MASK_, F)
-	#define GREEN_HI_BIT_MASK_D(F)  CONCAT(GREEN_HI_BIT_MASK_, F)
-	#define BLUE_HI_BIT_MASK_D(F)   CONCAT(BLUE_HI_BIT_MASK_, F)
-	#define FIRST_COLOR_MASK_D(F)   CONCAT(FIRST_COLOR_MASK_, F)
-	#define SECOND_COLOR_MASK_D(F)  CONCAT(SECOND_COLOR_MASK_, F)
-	#define THIRD_COLOR_MASK_D(F)   CONCAT(THIRD_COLOR_MASK_, F)
-	#define ALPHA_BITS_MASK_D(F)    CONCAT(ALPHA_BITS_MASK_, F)
-
-	#define MAX_RED            MAX_RED_D(PIXEL_FORMAT)
-	#define MAX_GREEN          MAX_GREEN_D(PIXEL_FORMAT)
-	#define MAX_BLUE           MAX_BLUE_D(PIXEL_FORMAT)
-	#define RED_LOW_BIT_MASK   RED_LOW_BIT_MASK_D(PIXEL_FORMAT)
-	#define GREEN_LOW_BIT_MASK GREEN_LOW_BIT_MASK_D(PIXEL_FORMAT)
-	#define BLUE_LOW_BIT_MASK  BLUE_LOW_BIT_MASK_D(PIXEL_FORMAT)
-	#define RED_HI_BIT_MASK    RED_HI_BIT_MASK_D(PIXEL_FORMAT)
-	#define GREEN_HI_BIT_MASK  GREEN_HI_BIT_MASK_D(PIXEL_FORMAT)
-	#define BLUE_HI_BIT_MASK   BLUE_HI_BIT_MASK_D(PIXEL_FORMAT)
-	#define FIRST_COLOR_MASK   FIRST_COLOR_MASK_D(PIXEL_FORMAT)
-	#define SECOND_COLOR_MASK  SECOND_COLOR_MASK_D(PIXEL_FORMAT)
-	#define THIRD_COLOR_MASK   THIRD_COLOR_MASK_D(PIXEL_FORMAT)
-	#define ALPHA_BITS_MASK    ALPHA_BITS_MASK_D(PIXEL_FORMAT)
-
-	#define GREEN_HI_BIT               ((MAX_GREEN + 1) >> 1)
-	#define RGB_LOW_BITS_MASK          (RED_LOW_BIT_MASK | GREEN_LOW_BIT_MASK | BLUE_LOW_BIT_MASK)
-	#define RGB_HI_BITS_MASK           (RED_HI_BIT_MASK | GREEN_HI_BIT_MASK | BLUE_HI_BIT_MASK)
-	#define RGB_HI_BITS_MASKx2         ((RED_HI_BIT_MASK | GREEN_HI_BIT_MASK | BLUE_HI_BIT_MASK) << 1)
-	#define RGB_REMOVE_LOW_BITS_MASK   (~RGB_LOW_BITS_MASK)
-	#define FIRST_THIRD_COLOR_MASK     (FIRST_COLOR_MASK | THIRD_COLOR_MASK)
-	#define TWO_LOW_BITS_MASK          (RGB_LOW_BITS_MASK | (RGB_LOW_BITS_MASK << 1))
-	#define HIGH_BITS_SHIFTED_TWO_MASK (((FIRST_COLOR_MASK | SECOND_COLOR_MASK | THIRD_COLOR_MASK) & ~TWO_LOW_BITS_MASK) >> 2)
-
-#endif
 
 #endif

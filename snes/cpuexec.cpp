@@ -5,7 +5,6 @@
 #include "apu.h"
 #include "snesapu.h"
 #include "fxemu.h"
-#include "snapshot.h"
 
 static bool8 exit_loop;
 

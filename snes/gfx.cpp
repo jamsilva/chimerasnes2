@@ -24,20 +24,15 @@ static inline void DrawBackdrop(void);
 static inline void RenderScreen(bool8);
 static uint16      get_crosshair_color(uint8);
 
-static void SNESPutColorPixel(int x, int y); // uosnes
-static void SNESPutBlackPixel(int x, int y); // uosnes
-
 #define TILE_PLUS(t, x) (((t) &0xfc00) | ((t + x) & 0x3ff))
 
 bool8 S9xGraphicsInit(void)
 {
 	S9xInitTileRenderer();
-	ZeroMemory(BlackColourMap, 256 * sizeof(uint16));
+	memset(BlackColourMap, 0, 256 * sizeof(uint16));
 
-#ifdef GFX_MULTI_FORMAT
 	if (GFX.BuildPixel == NULL)
 		S9xSetRenderPixelFormat(RGB565);
-#endif
 
 	GFX.DoInterlace                  = 0;
 	GFX.InterlaceFrame               = 0;
@@ -61,7 +56,7 @@ bool8 S9xGraphicsInit(void)
 	}
 
 	// Lookup table for color addition
-	ZeroMemory(GFX.X2, 0x10000 * sizeof(uint16));
+	memset(GFX.X2, 0, 0x10000 * sizeof(uint16));
 	for (uint32 r = 0; r <= MAX_RED; r++)
 	{
 		uint32 r2 = r << 1;
@@ -87,7 +82,7 @@ bool8 S9xGraphicsInit(void)
 	}
 
 	// Lookup table for 1/2 color subtraction
-	ZeroMemory(GFX.ZERO, 0x10000 * sizeof(uint16));
+	memset(GFX.ZERO, 0, 0x10000 * sizeof(uint16));
 	for (uint32 r = 0; r <= MAX_RED; r++)
 	{
 		uint32 r2 = r;
@@ -166,9 +161,9 @@ void S9xStartScreenRefresh(void)
 	if (IPPU.RenderThisFrame)
 	{
 		for (int y = 0; y < IPPU.RenderedScreenHeight; y++)
-			ZeroMemory(GFX.ZBuffer + y * GFX.RealPPL, IPPU.RenderedScreenWidth);
+			memset(GFX.ZBuffer + y * GFX.RealPPL, 0, IPPU.RenderedScreenWidth);
 		for (int y = 0; y < IPPU.RenderedScreenHeight; y++)
-			ZeroMemory(GFX.SubZBuffer + y * GFX.RealPPL, IPPU.RenderedScreenWidth);
+			memset(GFX.SubZBuffer + y * GFX.RealPPL, 0, IPPU.RenderedScreenWidth);
 
 		if (GFX.DoInterlace && GFX.InterlaceFrame == 0)
 			GFX.InterlaceFrame = 1;
@@ -591,7 +586,7 @@ static void SetupOBJ(void)
 	if (!PPU.OAMPriorityRotation || !(PPU.OAMFlip & PPU.OAMAddr & 1)) // normal case
 	{
 		uint8 LineOBJ[SNES_HEIGHT_EXTENDED];
-		ZeroMemory(LineOBJ, sizeof(LineOBJ));
+		memset(LineOBJ, 0, sizeof(LineOBJ));
 
 		for (int i = 0; i < SNES_HEIGHT_EXTENDED; i++)
 		{
@@ -667,7 +662,7 @@ static void SetupOBJ(void)
 	{
 		// First, find out which sprites are on which lines
 		uint8 OBJOnLine[SNES_HEIGHT_EXTENDED][128];
-		ZeroMemory(OBJOnLine, sizeof(OBJOnLine));
+		memset(OBJOnLine, 0, sizeof(OBJOnLine));
 
 		for (S = 0; S < 128; S++)
 		{
@@ -1715,8 +1710,6 @@ void S9xReRefresh(void)
 		S9xDeinitUpdate(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
 }
 
-#ifdef GFX_MULTI_FORMAT
-
 static uint32 BuildPixelRGB565(uint32, uint32, uint32);
 static uint32 BuildPixelRGB555(uint32, uint32, uint32);
 static uint32 BuildPixelBGR565(uint32, uint32, uint32);
@@ -1832,5 +1825,3 @@ bool8 S9xSetRenderPixelFormat(int format)
 
 	return (FALSE);
 }
-
-#endif

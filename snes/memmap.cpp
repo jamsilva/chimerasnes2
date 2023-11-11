@@ -290,7 +290,7 @@ bool8 CMemory::Init()
 	IPPU.TileCached[TILE_4BIT_EVEN] = (uint8*) calloc(MAX_4BIT_TILES, sizeof(uint8));
 	IPPU.TileCached[TILE_4BIT_ODD]  = (uint8*) calloc(MAX_4BIT_TILES, sizeof(uint8));
 
-    if (!RAM || !SRAM || !VRAM || !ROM   ||
+	if (!RAM || !SRAM || !VRAM || !ROM   ||
 	    !IPPU.TileCache[TILE_2BIT]       ||
 	    !IPPU.TileCache[TILE_4BIT]       ||
 	    !IPPU.TileCache[TILE_8BIT]       ||
@@ -454,7 +454,7 @@ again:
 	}
 
 	CalculatedSize = (TotalFileSize / 0x2000) * 0x2000;
-	ZeroMemory(ROM + CalculatedSize, MAX_ROM_SIZE - CalculatedSize);
+	memset(ROM + CalculatedSize, 0, MAX_ROM_SIZE - CalculatedSize);
 
 	if (CalculatedSize > 0x400000 && !(ROM[0x7FD5] == 0x32 && ((ROM[0x7FD6] & 0xF0) == 0x40)) && // exclude S-DD1
 	    !(ROM[0xFFD5] == 0x3A && ((ROM[0xFFD6] & 0xF0) == 0xF0)))                                // exclude SPC7110
@@ -611,7 +611,7 @@ again:
 		}
 		LoROM = TRUE;
 		HiROM = FALSE;
-		ZeroMemory(ROM + CalculatedSize, MAX_ROM_SIZE - CalculatedSize);
+		memset(ROM + CalculatedSize, 0, MAX_ROM_SIZE - CalculatedSize);
 	}
 
 	if (Interleaved)
@@ -808,8 +808,8 @@ void CMemory::InitROM(bool8 Interleaved)
 	if (HiROM)
 		RomHeader += 0x8000;
 
-	ZeroMemory(BlockIsRAM, MEMMAP_NUM_BLOCKS);
-	ZeroMemory(BlockIsROM, MEMMAP_NUM_BLOCKS);
+	memset(BlockIsRAM, 0, MEMMAP_NUM_BLOCKS);
+	memset(BlockIsROM, 0, MEMMAP_NUM_BLOCKS);
 
 	memset(ROMId, 0, 5);
 	memset(CompanyId, 0, 3);
@@ -862,24 +862,28 @@ void CMemory::InitROM(bool8 Interleaved)
 		SetDSP = &DSP1SetByte;
 		GetDSP = &DSP1GetByte;
 		break;
+
 	case DSP_2:
 		DSP0.boundary = 0x10000;
 		DSP0.maptype  = M_DSP2_LOROM;
 		SetDSP        = &DSP2SetByte;
 		GetDSP        = &DSP2GetByte;
 		break;
+
 	case DSP_3:
 		DSP0.boundary = 0xc000;
 		DSP0.maptype  = M_DSP3_LOROM;
 		SetDSP        = &DSP3SetByte;
 		GetDSP        = &DSP3GetByte;
 		break;
+
 	case DSP_4:
 		DSP0.boundary = 0xc000;
 		DSP0.maptype  = M_DSP4_LOROM;
 		SetDSP        = &DSP4SetByte;
 		GetDSP        = &DSP4GetByte;
 		break;
+
 	default:
 		SetDSP = NULL;
 		GetDSP = NULL;

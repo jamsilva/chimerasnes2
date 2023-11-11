@@ -7,9 +7,6 @@
 #include <math.h>
 #include "resampler.h"
 
-/* For note-triggered SPC dump support */
-#include "snapshot.h"
-
 typedef float       f32;
 typedef double      f64;
 typedef long double f80;
@@ -1474,7 +1471,7 @@ static inline void ProcessSrc(int i)
 }
 
 // DSP Data Port
-void APUDSPIn(uint8 address, uint8 data)
+void S9xSetAPUDSP(uint8 address, uint8 data)
 {
 	// Writes to 80-FFh have no effect (reads are mirrored from lower mem)
 	if (address & 0x80)
@@ -1650,11 +1647,6 @@ static void RFCI(int i, uint8 val)
 // Key On/Off
 static void RKOn(int idx, uint8 val)
 {
-	if (spc_is_dumping)
-		if (val & ~spc_is_dumping_temp)
-			spc_is_dumping = 0;
-
-	spc_is_dumping_temp = val;
 	voiceKon = val;
 }
 

@@ -1,6 +1,8 @@
 #ifndef CHISNES_APUMEMORY_H_
 #define CHISNES_APUMEMORY_H_
 
+#include "snesapu.h"
+
 static inline uint8 APU_GETBYTE(uint16 addr)
 {
 	uint8 r;
@@ -27,9 +29,6 @@ static inline uint8 APU_GETBYTE(uint16 addr)
 	case 0xf5: // CPUIO1
 	case 0xf6: // CPUIO2
 	case 0xf7: // CPUIO3
-		r = sapuport_r(addr - 0xf4);
-		break;
-
 	case 0xf8: // RAM0
 	case 0xf9: // RAM1
 		r = IAPU.RAM[addr];
@@ -95,7 +94,7 @@ static inline void APU_SETBYTE(uint8 data, uint16 addr)
 	case 0xf3: // DSPDATA
 		// 0x80-0xff is a read-only mirror of 0x00-0x7f
 		if (!(IAPU.RAM[0xf2] & 0x80))
-			S9xSetAPUDSP(data, IAPU.RAM[0xf2] & 0x7f);
+			S9xSetAPUDSP(IAPU.RAM[0xf2] & 0x7f, data);
 		IAPU.RAM[addr] = data;
 		break;
 
@@ -106,7 +105,7 @@ static inline void APU_SETBYTE(uint8 data, uint16 addr)
 		if (!CPU.ssmp_sync && !CPU.InDMAorHDMA)
 			scpu_sync(); //"HIOUDEN" "ZAN3 SFC"
 
-		sport_w(addr - 0xf4, data);
+		APU.OutPorts[addr - 0xf4] = data;
 		break;
 
 	case 0xf8: // RAM0

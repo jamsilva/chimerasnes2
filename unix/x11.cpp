@@ -1,7 +1,6 @@
 #include "chisnes.h"
 #include "memmap.h"
 #include "ppu.h"
-#include "snapshot.h"
 #include "gfx.h"
 #include "display.h"
 #include "apu.h"
@@ -133,7 +132,6 @@ supporting PseudoColor, TrueColor or GrayScale.\n");
 		if (GUI.ScreenDepth == 16 && GUI.green_size == 63)
 			GUI.GreenShift++;
 
-#ifdef GFX_MULTI_FORMAT
 		switch (GUI.ScreenDepth)
 		{
 		default:
@@ -163,7 +161,6 @@ supporting PseudoColor, TrueColor or GrayScale.\n");
 				S9xSetRenderPixelFormat(BGR555);
 			break;
 		}
-#endif
 	}
 	XFree((char*) matches);
 
@@ -378,9 +375,9 @@ void SetupImage()
 
 	int h = IMAGE_HEIGHT;
 
-	ZeroMemory(ScreenBuf1, EXT_PITCH * EXT_HEIGHT);
+	memset(ScreenBuf1, 0, EXT_PITCH * EXT_HEIGHT);
 	if ((uint8*) GUI.image->data != (uint8*) GFX.Screen)
-		ZeroMemory(GUI.image->data, GUI.image->bytes_per_line * GUI.image->height);
+		memset(GUI.image->data, 0, GUI.image->bytes_per_line * GUI.image->height);
 
 	GUI.image_date     = (uint8*) GUI.image->data;
 	GUI.bytes_per_line = GUI.image->bytes_per_line;
@@ -935,89 +932,6 @@ void S9xProcessEvents(bool8 block)
 					break;
 
 				S9xToggleSoundChannel(func.param);
-				break;
-			}
-			case KeyboardSetup::WRITE_SAVE_NUM:
-			{
-				if (event.type != KeyPress)
-					break;
-				if (func.param > 999)
-					break;
-
-				char def[PATH_MAX];
-				char filename[PATH_MAX];
-				char drive[_MAX_DRIVE];
-				char dir[_MAX_DIR];
-				char ext[_MAX_EXT];
-
-				_splitpath(Memory.ROMFilename, drive, dir, def, ext);
-				sprintf(filename, "%s%s%s.%03d", S9xGetDirectory(SNAPSHOT_DIR), SLASH_STR, def, func.param);
-				S9xFreezeGame(filename);
-				break;
-			}
-			case KeyboardSetup::WRITE_SAVE_ASK:
-			{
-				if (event.type != KeyPress)
-					break;
-
-				S9xFreezeGame(S9xChooseFilename(FALSE));
-				break;
-			}
-			case KeyboardSetup::LOAD_SAVE_NUM:
-			{
-				if (event.type != KeyPress)
-					break;
-				if (func.param > 999)
-					break;
-
-				char def[PATH_MAX];
-				char filename[PATH_MAX];
-				char drive[_MAX_DRIVE];
-				char dir[_MAX_DIR];
-				char ext[_MAX_EXT];
-
-				_splitpath(Memory.ROMFilename, drive, dir, def, ext);
-				sprintf(filename, "%s%s%s.%03d", S9xGetDirectory(SNAPSHOT_DIR), SLASH_STR, def, func.param);
-				if (S9xUnfreezeGame(filename))
-				{
-				}
-				else
-				{
-					static const char* digits = "t123456789";
-					_splitpath(Memory.ROMFilename, drive, dir, def, ext);
-					sprintf(filename, "%s%s%s.zs%c", S9xGetDirectory(SNAPSHOT_DIR), SLASH_STR, def, digits[func.param]);
-					if (S9xUnfreezeGame(filename))
-					{
-					}
-					else
-					{
-						sprintf(GUI.info_string, "Freeze file %u not found", func.param);
-					}
-				}
-				break;
-			}
-			case KeyboardSetup::LOAD_SAVE_ASK:
-			{
-				if (event.type != KeyPress)
-					break;
-
-				S9xUnfreezeGame(S9xChooseFilename(TRUE));
-				break;
-			}
-			case KeyboardSetup::WRITE_SPC_ASK:
-			{
-				if (event.type != KeyPress)
-					break;
-
-				char def[PATH_MAX];
-				char filename[PATH_MAX];
-				char drive[_MAX_DRIVE];
-				char dir[_MAX_DIR];
-				char ext[_MAX_EXT];
-
-				_splitpath(Memory.ROMFilename, drive, dir, def, ext);
-				strcpy(ext, "spc");
-				_makepath(filename, drive, S9xGetDirectory(SNAPSHOT_DIR), def, ext);
 				break;
 			}
 			case KeyboardSetup::FRAMETIME_INC:

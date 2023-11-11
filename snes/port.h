@@ -16,74 +16,19 @@
 #endif
 #include <sys/types.h>
 
-#define GFX_MULTI_FORMAT
-
-#ifdef __WIN32__
-	// #define RIGHTSHIFT_IS_SAR
-	#define RIGHTSHIFT_int8_IS_SAR
-	#define RIGHTSHIFT_int16_IS_SAR
-	#define RIGHTSHIFT_int32_IS_SAR
-// #define SNES_JOY_READ_CALLBACKS
-#endif
-
-#ifdef __MACOSX__
-	#undef GFX_MULTI_FORMAT
-	#define PIXEL_FORMAT RGB555
-#endif
-
 #ifndef snes9x_types_defined
 	#define snes9x_types_defined
 typedef unsigned char bool8;
-	#ifdef HAVE_STDINT_H
 		#include <stdint.h>
-typedef intptr_t pint;
-typedef int8_t   int8;
-typedef uint8_t  uint8;
-typedef int16_t  int16;
-typedef uint16_t uint16;
-typedef int32_t  int32;
-typedef uint32_t uint32;
-typedef int64_t  int64;
-typedef uint64_t uint64;
-	#else // HAVE_STDINT_H
-		#ifdef PTR_NOT_INT
-typedef long             pint;
-		#else
-typedef int            pint;
-		#endif
-		#ifdef __WIN32__
-			#ifdef __BORLANDC__
-				#include <systypes.h>
-			#else
-typedef signed char    int8;
-typedef unsigned char  uint8;
-typedef signed short   int16;
-typedef unsigned short uint16;
-				#ifndef WSAAP
-// winsock2.h typedefs int32 as well
-typedef signed int   int32;
-				#endif
-typedef unsigned int uint32;
-			#endif
-typedef unsigned char    uint8_t;
-typedef signed __int64   int64;
-typedef unsigned __int64 uint64;
-typedef int              socklen_t;
-		#else // __WIN32__
-typedef signed char    int8;
-typedef unsigned char  uint8;
-typedef signed short   int16;
-typedef unsigned short uint16;
-typedef signed int     int32;
-typedef unsigned int   uint32;
-			#ifdef __GNUC__
-// long long is not part of ISO C++
-__extension__
-			#endif
-    typedef long long      int64;
-typedef unsigned long long uint64;
-		#endif //  __WIN32__
-	#endif     // HAVE_STDINT_H
+		typedef intptr_t pint;
+		typedef int8_t   int8;
+		typedef uint8_t  uint8;
+		typedef int16_t  int16;
+		typedef uint16_t uint16;
+		typedef int32_t  int32;
+		typedef uint32_t uint32;
+		typedef int64_t  int64;
+		typedef uint64_t uint64;
 #endif         // snes9x_types_defined
 
 #ifndef TRUE
@@ -98,44 +43,23 @@ typedef unsigned long long uint64;
 	{
 #define END_EXTERN_C }
 
-#ifndef __WIN32__
-	#ifndef PATH_MAX
-		#define PATH_MAX 1024
-	#endif
-	#define _MAX_DRIVE 1
-	#define _MAX_DIR   PATH_MAX
-	#define _MAX_FNAME PATH_MAX
-	#define _MAX_EXT   PATH_MAX
-	#define _MAX_PATH  PATH_MAX
-#else
-	#ifndef PATH_MAX
-		#define PATH_MAX _MAX_PATH
-	#endif
+#ifndef PATH_MAX
+	#define PATH_MAX 1024
 #endif
+#define _MAX_DRIVE 1
+#define _MAX_DIR   PATH_MAX
+#define _MAX_FNAME PATH_MAX
+#define _MAX_EXT   PATH_MAX
+#define _MAX_PATH  PATH_MAX
 
-#define ZeroMemory(a, b) memset((a), 0, (b))
 void _splitpath(const char*, char*, char*, char*, char*);
 void _makepath(char*, const char*, const char*, const char*, const char*);
-#define S9xDisplayString DisplayStringFromBottom
 
 #define SLASH_STR  "/"
 #define SLASH_CHAR '/'
 
 #ifndef SIG_PF
 	#define SIG_PF void (*)(int)
-#endif
-
-#ifdef __linux
-	#ifdef __UOSNES__
-		#define TITLE "uosnes: Linux"
-	#else
-		#define TITLE "Snes9x: Linux"
-	#endif
-	#define SYS_CONFIG_FILE "/etc/snes9x/snes9x.conf"
-#endif
-
-#ifndef TITLE
-	#define TITLE "uosnes"
 #endif
 
 #if defined(__i386__) || defined(__i486__) || defined(__i586__) || defined(__i686__) || defined(__x86_64__) || defined(__alpha__) || defined(__MIPSEL__) || defined(_M_IX86)

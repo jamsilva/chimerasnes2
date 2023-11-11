@@ -1123,7 +1123,6 @@ static void Op58(void)
 {
 	ClearIRQ();
 	AddCycles(ONE_CYCLE);
-	// CHECK_FOR_IRQ();
 }
 
 // SEI
@@ -1344,7 +1343,6 @@ static void OpF4E0(void)
 	OpenBus = val & 0xff;
 }
 
-#if 1
 static void OpF4E1(void)
 {
 	// Note: PEA is a new instruction,
@@ -1354,17 +1352,6 @@ static void OpF4E1(void)
 	OpenBus      = val & 0xff;
 	Registers.SH = 1;
 }
-#else
-static void OpF4E1(void)
-{
-	// old instruction
-	uint16 val = (uint16) Absolute(NONE);
-	S9xSetByte((val) >> 8, Registers.S.W--);
-	S9xSetByte((val) &0xff, (Registers.S.W--) & 0xFFFF);
-	OpenBus      = val & 0xff;
-	Registers.SH = 1;
-}
-#endif
 
 static void OpF4Slow(void)
 {
@@ -1383,7 +1370,6 @@ static void OpD4E0(void)
 	OpenBus = val & 0xff;
 }
 
-#if 1
 static void OpD4E1(void)
 {
 	// Note: PEI is a new instruction,
@@ -1393,17 +1379,6 @@ static void OpD4E1(void)
 	OpenBus      = val & 0xff;
 	Registers.SH = 1;
 }
-#else
-static void OpD4E1(void)
-{
-	// old instruction
-	uint16 val = (uint16) DirectIndirectE1(NONE);
-	S9xSetByte((val) >> 8, Registers.S.W--);
-	S9xSetByte((val) &0xff, (Registers.S.W--) & 0xFFFF);
-	OpenBus      = val & 0xff;
-	Registers.SH = 1;
-}
-#endif
 
 static void OpD4Slow(void)
 {
@@ -1422,7 +1397,6 @@ static void Op62E0(void)
 	OpenBus = val & 0xff;
 }
 
-#if 1
 static void Op62E1(void)
 {
 	// Note: PER is a new instruction,
@@ -1432,17 +1406,6 @@ static void Op62E1(void)
 	OpenBus      = val & 0xff;
 	Registers.SH = 1;
 }
-#else
-static void Op62E1(void)
-{
-	// old instruction
-	uint16 val = (uint16) RelativeLong(NONE);
-	S9xSetByte((val) >> 8, Registers.S.W--);
-	S9xSetByte((val) &0xff, (Registers.S.W--) & 0xFFFF);
-	OpenBus      = val & 0xff;
-	Registers.SH = 1;
-}
-#endif
 
 static void Op62Slow(void)
 {
@@ -1534,7 +1497,6 @@ static void Op0BE0(void)
 	OpenBus = Registers.DL;
 }
 
-#if 1
 static void Op0BE1(void)
 {
 	// Note: PHD is a new instruction,
@@ -1544,17 +1506,6 @@ static void Op0BE1(void)
 	OpenBus      = Registers.DL;
 	Registers.SH = 1;
 }
-#else
-static void Op0BE1(void)
-{
-	// old instruction
-	AddCycles(ONE_CYCLE);
-	S9xSetByte((Registers.D.W) >> 8, Registers.S.W--);
-	S9xSetByte((Registers.D.W) & 0xff, (Registers.S.W--) & 0xFFFF);
-	OpenBus      = Registers.DL;
-	Registers.SH = 1;
-}
-#endif
 
 static void Op0BSlow(void)
 {
@@ -1826,7 +1777,6 @@ static void Op2BE0(void)
 	OpenBus = Registers.DH;
 }
 
-#if 1
 static void Op2BE1(void)
 {
 	// Note: PLD is a new instruction,
@@ -1837,18 +1787,6 @@ static void Op2BE1(void)
 	OpenBus      = Registers.DH;
 	Registers.SH = 1;
 }
-#else
-static void Op2BE1(void)
-{
-	// old instruction
-	AddCycles(TWO_CYCLES);
-	Registers.D.W = S9xGetByte(++Registers.S.W);
-	Registers.D.W |= (S9xGetByte(++Registers.S.W) << 8);
-	SetZN(Registers.D.W);
-	OpenBus      = Registers.DH;
-	Registers.SH = 1;
-}
-#endif
 
 static void Op2BSlow(void)
 {
@@ -1861,7 +1799,6 @@ static void Op2BSlow(void)
 }
 
 // PLP
-#if 1
 static void Op28E1(void)
 {
 	AddCycles(TWO_CYCLES);
@@ -1870,26 +1807,7 @@ static void Op28E1(void)
 	SetFlags(MemoryFlag | IndexFlag);
 	S9xUnpackStatus();
 	S9xFixCycles();
-	// CHECK_FOR_IRQ();
 }
-#else
-static void Op28E1(void)
-{
-	// old instruction
-	AddCycles(TWO_CYCLES);
-	PullBE(Registers.PL);
-	OpenBus = Registers.PL;
-	S9xUnpackStatus();
-
-	if (CheckIndex())
-	{
-		Registers.XH = 0;
-		Registers.YH = 0;
-	}
-
-	S9xFixCycles();
-}
-#endif
 
 static void Op28E0(void)
 {
@@ -1905,7 +1823,6 @@ static void Op28E0(void)
 	}
 
 	S9xFixCycles();
-	// CHECK_FOR_IRQ();
 }
 
 static void Op28Slow(void)
@@ -1933,7 +1850,6 @@ static void Op28Slow(void)
 	}
 
 	S9xFixCycles();
-	// CHECK_FOR_IRQ();
 }
 
 // PLX
@@ -2906,7 +2822,6 @@ static void OpC2(void)
 	}
 
 	S9xFixCycles();
-	// CHECK_FOR_IRQ();
 }
 
 static void OpC2Slow(void)

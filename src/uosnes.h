@@ -41,10 +41,6 @@ typedef struct
 	// other
 	bool8 LoadLastImageStartup;
 	bool8 TurboShotEnable;
-
-#ifdef __WIN32__
-	OSVERSIONINFO osvi;
-#endif
 } OOptions;
 
 typedef struct
@@ -76,10 +72,8 @@ extern OOptions     Options;
 extern OOptions     DefaultOptions;
 extern Scs          cs;
 extern int          SoundRates[];
-#ifndef __WIN32__
 extern int    __argc;
 extern char** __argv;
-#endif
 void LoadDefaultSettings();
 END_EXTERN_C
 #endif /* _UOSNES_H_ */

@@ -8,7 +8,6 @@
 #include "chisnes.h"
 #include "memmap.h"
 #include "apu.h" //uosnes
-#include "snapshot.h"
 #include "controls.h"
 #include "display.h"
 
@@ -141,7 +140,7 @@ static const char* speed_names[4] = { "Var", "Slow", "Med", "Fast" };
 static const int ptrspeeds[4] = { 1, 1, 4, 8 };
 
 // Note: these should be in asciibetical order!
-#define THE_COMMANDS S(BeginRecordingMovie), S(ClipWindows), S(DecEmuTurbo), S(DecFrameRate), S(DecFrameTime), S(DecTurboSpeed), S(EmuTurbo), S(EndRecordingMovie), S(ExitEmu), S(IncEmuTurbo), S(IncFrameRate), S(IncFrameTime), S(IncTurboSpeed), S(LoadFreezeFile), S(LoadMovie), S(LoadOopsFile), S(Pause), S(QuickLoad000), S(QuickLoad001), S(QuickLoad002), S(QuickLoad003), S(QuickLoad004), S(QuickLoad005), S(QuickLoad006), S(QuickLoad007), S(QuickLoad008), S(QuickLoad009), S(QuickLoad010), S(QuickSave000), S(QuickSave001), S(QuickSave002), S(QuickSave003), S(QuickSave004), S(QuickSave005), S(QuickSave006), S(QuickSave007), S(QuickSave008), S(QuickSave009), S(QuickSave010), S(Reset), S(SaveFreezeFile), S(SaveSPC), S(Screenshot), S(SeekToFrame), S(SoftReset), S(SoundChannel0), S(SoundChannel1), S(SoundChannel2), S(SoundChannel3), S(SoundChannel4), S(SoundChannel5), S(SoundChannel6), S(SoundChannel7), S(SoundChannelsOn), S(SwapJoypads), S(ToggleBG0), S(ToggleBG1), S(ToggleBG2), S(ToggleBG3), S(ToggleEmuTurbo), S(ToggleHDMA), S(ToggleSprites), S(ToggleTransparency)
+#define THE_COMMANDS S(BeginRecordingMovie), S(ClipWindows), S(DecEmuTurbo), S(DecFrameRate), S(DecFrameTime), S(DecTurboSpeed), S(EmuTurbo), S(EndRecordingMovie), S(ExitEmu), S(IncEmuTurbo), S(IncFrameRate), S(IncFrameTime), S(IncTurboSpeed), S(LoadMovie), S(LoadOopsFile), S(Pause), S(QuickLoad000), S(QuickLoad001), S(QuickLoad002), S(QuickLoad003), S(QuickLoad004), S(QuickLoad005), S(QuickLoad006), S(QuickLoad007), S(QuickLoad008), S(QuickLoad009), S(QuickLoad010), S(QuickSave000), S(QuickSave001), S(QuickSave002), S(QuickSave003), S(QuickSave004), S(QuickSave005), S(QuickSave006), S(QuickSave007), S(QuickSave008), S(QuickSave009), S(QuickSave010), S(Reset), S(SaveSPC), S(Screenshot), S(SeekToFrame), S(SoftReset), S(SoundChannel0), S(SoundChannel1), S(SoundChannel2), S(SoundChannel3), S(SoundChannel4), S(SoundChannel5), S(SoundChannel6), S(SoundChannel7), S(SoundChannelsOn), S(SwapJoypads), S(ToggleBG0), S(ToggleBG1), S(ToggleBG2), S(ToggleBG3), S(ToggleEmuTurbo), S(ToggleHDMA), S(ToggleSprites), S(ToggleTransparency)
 
 #define S(x) x
 
@@ -328,7 +327,7 @@ void S9xUnmapAllControls(void)
 	if (!(superscope.crosshair.set & 4))
 		superscope.crosshair.bg = 1;
 
-	ZeroMemory(pseudobuttons, sizeof(pseudobuttons));
+	memset(pseudobuttons, 0, sizeof(pseudobuttons));
 
 	turbo_time = 1;
 }
@@ -1011,7 +1010,7 @@ s9xcommand_t S9xGetCommandT(const char* name)
 	int          i, j;
 	const char*  s;
 
-	ZeroMemory(&cmd, sizeof(cmd));
+	memset(&cmd, 0, sizeof(cmd));
 	cmd.type         = S9xBadMapping;
 	cmd.multi_press  = 0;
 	cmd.button_norpt = 0;
@@ -2198,82 +2197,9 @@ void S9xApplyCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 				sprintf(buf, "Turbo speed: %d", turbo_time);
 				break;
 
-			case LoadFreezeFile:
-				S9xUnfreezeGame(S9xChooseFilename(TRUE));
-				break;
-
-			case SaveFreezeFile:
-				S9xFreezeGame(S9xChooseFilename(FALSE));
-				break;
-
-			case LoadOopsFile:
-			{
-				char filename[PATH_MAX + 1];
-				char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], def[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-
-				_splitpath(Memory.ROMFilename, drive, dir, def, ext);
-				snprintf(filename, PATH_MAX + 1, "%s%s%s.%.*s", S9xGetDirectory(SNAPSHOT_DIR), SLASH_STR, def, _MAX_EXT - 1, "oops");
-
-				if (S9xUnfreezeGame(filename))
-				{
-				}
-
-				break;
-			}
-
 			case Pause:
 				Settings.Paused = !Settings.Paused;
 				DisplayStateChange("Pause", Settings.Paused);
-				break;
-
-			case QuickLoad000:
-			case QuickLoad001:
-			case QuickLoad002:
-			case QuickLoad003:
-			case QuickLoad004:
-			case QuickLoad005:
-			case QuickLoad006:
-			case QuickLoad007:
-			case QuickLoad008:
-			case QuickLoad009:
-			case QuickLoad010:
-			{
-				char filename[PATH_MAX + 1];
-				char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], def[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-
-				_splitpath(Memory.ROMFilename, drive, dir, def, ext);
-				snprintf(filename, PATH_MAX + 1, "%s%s%s.%03d", S9xGetDirectory(SNAPSHOT_DIR), SLASH_STR, def, i - QuickLoad000);
-
-				if (S9xUnfreezeGame(filename))
-				{
-				}
-
-				break;
-			}
-
-			case QuickSave000:
-			case QuickSave001:
-			case QuickSave002:
-			case QuickSave003:
-			case QuickSave004:
-			case QuickSave005:
-			case QuickSave006:
-			case QuickSave007:
-			case QuickSave008:
-			case QuickSave009:
-			case QuickSave010:
-			{
-				char filename[PATH_MAX + 1];
-				char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], def[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-
-				_splitpath(Memory.ROMFilename, drive, dir, def, ext);
-				snprintf(filename, PATH_MAX + 1, "%s%s%s.%03d", S9xGetDirectory(SNAPSHOT_DIR), SLASH_STR, def, i - QuickSave000);
-				S9xFreezeGame(filename);
-				break;
-			}
-
-			case SaveSPC:
-				spc_is_dumping = 1;
 				break;
 
 			case SoundChannel0:
@@ -3088,7 +3014,7 @@ void S9xControlEOF(void)
 
 void S9xControlPreSaveState(struct SControlSnapshot* s)
 {
-	ZeroMemory(s, sizeof(*s));
+	memset(s, 0, sizeof(*s));
 	s->ver = 3;
 
 	for (int j = 0; j < 2; j++)

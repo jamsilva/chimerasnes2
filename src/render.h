@@ -1,7 +1,6 @@
 #ifndef _RENDER_H
 #define _RENDER_H
 
-#ifndef __WIN32__
 struct SSurface
 {
 	uint8* Surface;
@@ -16,7 +15,6 @@ typedef struct tagRECT
 	long right;
 	long bottom;
 } RECT;
-#endif
 
 typedef void (*TRenderMethod)(SSurface* Src, SSurface* Dst, RECT* srcRect, RECT* dstRect);
 

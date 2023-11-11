@@ -245,7 +245,7 @@ void S9xSetPPU(uint8 Byte, uint16 Address)
 		CPU.ssmp_sync = TRUE;
 		S9xAPUMainLoop();
 		CPU.ssmp_sync = FALSE;
-		sapuport_w((Address & 3), Byte);
+		IAPU.RAM[0xf4 + (Address & 3)] = Byte;
 	}
 	else if (Address <= 0x2183)
 	{
@@ -946,9 +946,8 @@ uint8 S9xGetPPU(uint16 Address)
 	if ((Address & 0xffc0) == 0x2140) // APUIO0, APUIO1, APUIO2, APUIO3
 	{
 		if (Settings.APUEnabled)
-		{
-			return sport_r((Address & 3));
-		}
+			return APU.OutPorts[Address & 3];
+
 		switch (Settings.SoundSkipMethod)
 		{
 		case 0:
@@ -1698,7 +1697,7 @@ void S9xSoftResetPPU(void)
 	PPU.OAMReadFlip         = 0;
 	PPU.OAMTileAddress      = 0;
 	PPU.OAMWriteRegister    = 0;
-	ZeroMemory(PPU.OAMData, 512 + 32);
+	memset(PPU.OAMData, 0, 512 + 32);
 
 	PPU.FirstSprite   = 0;
 	PPU.LastSprite    = 127;
@@ -1774,13 +1773,13 @@ void S9xSoftResetPPU(void)
 	IPPU.ColorsChanged               = TRUE;
 	IPPU.OBJChanged                  = TRUE;
 	IPPU.DirectColourMapsNeedRebuild = TRUE;
-	ZeroMemory(IPPU.TileCached[TILE_2BIT], MAX_2BIT_TILES);
-	ZeroMemory(IPPU.TileCached[TILE_4BIT], MAX_4BIT_TILES);
-	ZeroMemory(IPPU.TileCached[TILE_8BIT], MAX_8BIT_TILES);
-	ZeroMemory(IPPU.TileCached[TILE_2BIT_EVEN], MAX_2BIT_TILES);
-	ZeroMemory(IPPU.TileCached[TILE_2BIT_ODD], MAX_2BIT_TILES);
-	ZeroMemory(IPPU.TileCached[TILE_4BIT_EVEN], MAX_4BIT_TILES);
-	ZeroMemory(IPPU.TileCached[TILE_4BIT_ODD], MAX_4BIT_TILES);
+	memset(IPPU.TileCached[TILE_2BIT], 0, MAX_2BIT_TILES);
+	memset(IPPU.TileCached[TILE_4BIT], 0, MAX_4BIT_TILES);
+	memset(IPPU.TileCached[TILE_8BIT], 0, MAX_8BIT_TILES);
+	memset(IPPU.TileCached[TILE_2BIT_EVEN], 0, MAX_2BIT_TILES);
+	memset(IPPU.TileCached[TILE_2BIT_ODD], 0, MAX_2BIT_TILES);
+	memset(IPPU.TileCached[TILE_4BIT_EVEN], 0, MAX_4BIT_TILES);
+	memset(IPPU.TileCached[TILE_4BIT_ODD], 0, MAX_4BIT_TILES);
 	IPPU.VRAMReadBuffer = 0; // XXX: FIXME: anything better?
 	IPPU.Interlace          = FALSE;
 	IPPU.InterlaceOBJ       = FALSE;
@@ -1789,8 +1788,10 @@ void S9xSoftResetPPU(void)
 	IPPU.CurrentLine        = 0;
 	IPPU.PreviousLine       = 0;
 	IPPU.XB                 = NULL;
+
 	for (int c = 0; c < 256; c++)
 		IPPU.ScreenColors[c] = c;
+
 	IPPU.MaxBrightness               = 0;
 	IPPU.RenderThisFrame             = TRUE;
 	IPPU.RenderedScreenWidth         = SNES_WIDTH;
@@ -1805,16 +1806,16 @@ void S9xSoftResetPPU(void)
 
 	for (int c = 0; c < 0x8000; c += 0x100)
 		memset(&Memory.FillRAM[c], c >> 8, 0x100);
-	ZeroMemory(&Memory.FillRAM[0x2100], 0x100);
-	ZeroMemory(&Memory.FillRAM[0x4200], 0x100);
-	ZeroMemory(&Memory.FillRAM[0x4000], 0x100);
-	// For BS Suttehakkun 2...
-	// ZeroMemory(&Memory.FillRAM[0x1000], 0x1000);
+	memset(&Memory.FillRAM[0x2100], 0, 0x100);
+	memset(&Memory.FillRAM[0x4200], 0, 0x100);
+	memset(&Memory.FillRAM[0x4000], 0, 0x100);
 
 	Memory.FillRAM[0x4201] = Memory.FillRAM[0x4213] = 0xff;
+
 	// uosnes added
 	for (int y = 0; y < MAX_SNES_HEIGHT; y++)
-		ZeroMemory(GFX.Screen + y * GFX.RealPPL, MAX_SNES_WIDTH * sizeof(uint16));
-	ZeroMemory(GFX.ZBuffer, GFX.ScreenSize);
-	ZeroMemory(GFX.SubZBuffer, GFX.ScreenSize);
+		memset(GFX.Screen + y * GFX.RealPPL, 0, MAX_SNES_WIDTH * sizeof(uint16));
+
+	memset(GFX.ZBuffer, 0, GFX.ScreenSize);
+	memset(GFX.SubZBuffer, 0, GFX.ScreenSize);
 }

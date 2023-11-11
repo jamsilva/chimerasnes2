@@ -43,13 +43,10 @@ struct SGFX
 		} OBJ[32];
 	} OBJLines[SNES_HEIGHT_EXTENDED];
 
-#ifdef GFX_MULTI_FORMAT
 	uint32 PixelFormat;
 	uint32 (*BuildPixel)(uint32, uint32, uint32);
 	uint32 (*BuildPixel2)(uint32, uint32, uint32);
 	void (*DecomposePixel)(uint32, uint32&, uint32&, uint32&);
-#endif
-
 	void (*DrawBackdropMath)(uint32, uint32, uint32);
 	void (*DrawBackdropNomath)(uint32, uint32, uint32);
 	void (*DrawTileMath)(uint32, uint32, uint32, uint32);
@@ -122,20 +119,11 @@ extern struct SGFX GFX;
 #define V_FLIP     0x8000
 #define BLANK_TILE 2
 
-#define COLOR_ADD1_2(C1, C2) \
-	((((((C1) & RGB_REMOVE_LOW_BITS_MASK) + \
-	((C2) & RGB_REMOVE_LOW_BITS_MASK)) >> 1) + \
-	((C1) & (C2) & RGB_LOW_BITS_MASK)) | ALPHA_BITS_MASK)
+#define COLOR_ADD1_2(C1, C2) ((((((C1) &RGB_REMOVE_LOW_BITS_MASK) + ((C2) &RGB_REMOVE_LOW_BITS_MASK)) >> 1) + ((C1) & (C2) &RGB_LOW_BITS_MASK)) | ALPHA_BITS_MASK)
 
-#define COLOR_ADD(C1, C2) \
-	(GFX.X2[((((C1) & RGB_REMOVE_LOW_BITS_MASK) + \
-	((C2) & RGB_REMOVE_LOW_BITS_MASK)) >> 1) + \
-	((C1) & (C2) & RGB_LOW_BITS_MASK)] | \
-	(((C1) ^ (C2)) & RGB_LOW_BITS_MASK))
+#define COLOR_ADD(C1, C2) (GFX.X2[((((C1) &RGB_REMOVE_LOW_BITS_MASK) + ((C2) &RGB_REMOVE_LOW_BITS_MASK)) >> 1) + ((C1) & (C2) &RGB_LOW_BITS_MASK)] | (((C1) ^ (C2)) & RGB_LOW_BITS_MASK))
 
-#define COLOR_SUB1_2(C1, C2) \
-	GFX.ZERO[(((C1) | RGB_HI_BITS_MASKx2) - \
-	((C2) & RGB_REMOVE_LOW_BITS_MASK)) >> 1]
+#define COLOR_SUB1_2(C1, C2) GFX.ZERO[(((C1) | RGB_HI_BITS_MASKx2) - ((C2) &RGB_REMOVE_LOW_BITS_MASK)) >> 1]
 
 inline uint16 COLOR_SUB(uint16 C1, uint16 C2)
 {
@@ -166,9 +154,7 @@ void S9xUpdateClearScreen(void); // uosnes
 void S9xBuildDirectColourMaps(void);
 void RenderLine(uint8);
 void S9xComputeClipWindows(void);
-#ifdef GFX_MULTI_FORMAT
 bool8 S9xSetRenderPixelFormat(int);
-#endif
 
 // external port interface which must be implemented or initialised for each port
 bool8 S9xGraphicsInit(void);

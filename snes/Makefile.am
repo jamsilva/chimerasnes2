@@ -41,7 +41,6 @@ libsnes_a_SOURCES =\
  clip.cpp\
  ppu.cpp\
  dma.cpp\
- snapshot.cpp\
  controls.cpp\
  controls2.cpp\
  cheats.cpp\

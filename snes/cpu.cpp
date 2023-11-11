@@ -78,6 +78,7 @@ void S9xResetCPU()
 	Timings.H_Max          = Timings.H_Max_Master;
 	Timings.V_Max          = Timings.V_Max_Master;
 	Timings.NMITriggerPos  = 0xffff;
+
 	if (Model->_5A22 == 2)
 		Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v2;
 	else
@@ -89,7 +90,7 @@ void S9xReset(void)
 	bool8 full = TRUE;
 
 	if (full)
-		ZeroMemory(Memory.FillRAM, 0x8000);
+		memset(Memory.FillRAM, 0, 0x8000);
 
 	memset(Memory.VRAM, 0x00, 0x10000);
 
@@ -100,10 +101,12 @@ void S9xReset(void)
 	S9xResetPPU();
 	S9xResetDMA();
 	S9xResetAPU();
-	S9xResetDSP();
-	S9xSA1Init();
 
-	if ((Settings.Chip & GSU) == GSU)
+	if ((Settings.Chip & DSP) == DSP)
+		S9xResetDSP();
+	else if (Settings.Chip == SA_1)
+		S9xSA1Init();
+	else if ((Settings.Chip & GSU) == GSU)
 		S9xResetSuperFX();
 	else if ((Settings.Chip & SPC7110) == SPC7110)
 		S9xResetSPC7110();
@@ -128,7 +131,7 @@ void S9xSoftReset(void)
 	bool8 full = FALSE;
 
 	if (full)
-		ZeroMemory(Memory.FillRAM, 0x8000);
+		memset(Memory.FillRAM, 0, 0x8000);
 
 	memset(Memory.VRAM, 0x00, 0x10000);
 
@@ -139,10 +142,12 @@ void S9xSoftReset(void)
 	S9xSoftResetPPU();
 	S9xResetDMA();
 	S9xResetAPU();
-	S9xResetDSP();
-	S9xSA1Init();
 
-	if ((Settings.Chip & GSU) == GSU)
+	if ((Settings.Chip & DSP) == DSP)
+		S9xResetDSP();
+	else if (Settings.Chip == SA_1)
+		S9xSA1Init();
+	else if ((Settings.Chip & GSU) == GSU)
 		S9xResetSuperFX();
 	else if ((Settings.Chip & SPC7110) == SPC7110)
 		S9xResetSPC7110();
@@ -166,6 +171,5 @@ void S9xSetHCycles(int32 H_MaxTimingHack, int32 HDMATimingHack, bool8 OldTiming)
 {
 	Timings.HDMAStart   = SNES_HDMA_START_HC + HDMATimingHack - 100;
 	Timings.HBlankStart = SNES_HBLANK_START_HC + Timings.HDMAStart - SNES_HDMA_START_HC;
-
 	S9xSetAPUTimerCounter();
 }

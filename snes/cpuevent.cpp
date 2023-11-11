@@ -5,7 +5,6 @@
 #include "soundux.h"
 #include "apu.h"
 #include "fxemu.h"
-#include "snapshot.h"
 
 void S9xSetIRQ(uint32 source)
 {

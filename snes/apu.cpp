@@ -5,13 +5,6 @@
 #include "soundux.h"
 #include "snesapu.h"
 
-/* For note-triggered SPC dump support */
-#include "snapshot.h"
-
-int   spc_is_dumping = 0;
-uint8 spc_is_dumping_temp;
-uint8 spc_dump_dsp[0x100];
-
 uint8 APUROM[64] =
 {
 	0xCD, 0xEF, 0xBD, 0xE8, 0x00, 0xC6, 0x1D, 0xD0,
@@ -52,11 +45,9 @@ void S9xResetAPU()
 
 	Settings.APUEnabled = TRUE;
 
-	ZeroMemory(spc_dump_dsp, 0x100);
-
 	memset(IAPU.RAM, Settings.APURAMInitialValue, 0x10000);
 
-	ZeroMemory(APU.OutPorts, 4);
+	memset(APU.OutPorts, 0, 4);
 
 	IAPU.TwoCycles = IAPU.OneCycle * 2;
 
@@ -113,8 +104,6 @@ void S9xResetAPU()
 
 	// SNESAPU
 	ResetAPUDSP();
-
-	spc_is_dumping_temp = 0;
 }
 
 void S9xSetAPUCycle(int32 onecycle)
@@ -152,14 +141,14 @@ void S9xSetAPUControl(uint8 byte)
 
 	if (byte & 0x10)
 	{
-		sapuport_w(0, 0x00);
-		sapuport_w(1, 0x00);
+		IAPU.RAM[0xf4] = 0;
+		IAPU.RAM[0xf5] = 0;
 	}
 
 	if (byte & 0x20)
 	{
-		sapuport_w(2, 0x00);
-		sapuport_w(3, 0x00);
+		IAPU.RAM[0xf6] = 0;
+		IAPU.RAM[0xf7] = 0;
 	}
 
 	if (byte & 0x80)
@@ -202,34 +191,4 @@ uint8 S9xGetAPUDSP(uint8 reg)
 		break;
 	}
 	return byte;
-}
-
-void S9xSetAPUDSP(uint8 byte, uint8 reg)
-{
-	APUDSPIn(reg, byte);
-}
-
-uint8 sapuport_r(int n)
-{
-	return IAPU.RAM[0xf4 + n];
-}
-
-void sapuport_w(int n, uint8 val)
-{
-	IAPU.RAM[0xf4 + n] = val;
-}
-
-uint8 sport_r(int n)
-{
-	return APU.OutPorts[n];
-}
-
-void sport_w(int n, uint8 val)
-{
-	APU.OutPorts[n] = val;
-}
-
-void S9xDumpSPCSnapshot(void)
-{
-	spc_is_dumping = 1;
 }
