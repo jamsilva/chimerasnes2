@@ -1,7 +1,6 @@
 #include "chisnes.h"
-#include "ppu.h"
-
 #include "render.h"
+#include "ppu.h"
 
 #define READ_PIXEL_16(s) (*(uint16_t*) (s))
 

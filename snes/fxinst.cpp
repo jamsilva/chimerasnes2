@@ -13,7 +13,7 @@
  *   (yy) = 8 bit word address (0x0000 - 0x01fe)
  *   #xx  = 16 bit immediate value
  *   (xx) = 16 bit address (0x0000 - 0xffff)
- */
+*/
 
 // 00 - stop - stop GSU execution (and maybe generate an IRQ)
 static void fx_stop()
@@ -946,7 +946,7 @@ static void fx_swap()
 }
 
 // 4e - color - copy source register to color register
-static void fx_color(void)
+static void fx_color()
 {
 	uint8_t c = (uint8_t) SREG;
 

@@ -1,5 +1,6 @@
 #include "chisnes.h"
 #include "memmap.h"
+#include "sa1.h"
 
 #define CPU                          SA1
 #define ICPU                         SA1

@@ -1,5 +1,6 @@
 #include "chisnes.h"
 #include "memmap.h"
+#include "ppu.h"
 
 static uint8_t region_map[6][6] =
 {

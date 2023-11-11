@@ -5,6 +5,7 @@
 #include "apu.h"
 #include "snesapu.h"
 #include "fxemu.h"
+#include "sa1.h"
 
 static bool8 exit_loop;
 

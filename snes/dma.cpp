@@ -3,11 +3,13 @@
 #include "dma.h"
 #include "apu.h"
 #include "sdd1emu.h"
-#include "spc7110emu.h"
+#include "cpuexec.h"
+#include "sa1.h"
+#include "spc7110.h"
+#include "spc7110dec.h"
 
 extern uint8_t*   HDMAMemPointers[8];
 extern int      HDMA_ModeByteCounts[8];
-extern SPC7110C s7emu;
 
 static uint8_t sdd1_decode_buffer[0x10000];
 
@@ -155,12 +157,12 @@ bool8 DoDMA(uint8_t Channel)
 		{
 			spc7110_dma = new uint8_t[d->DMACount_Or_HDMAIndirectAddress];
 			for (int i = 0; i < d->DMACount_Or_HDMAIndirectAddress; i++)
-				spc7110_dma[i] = s7emu.decomp.read();
+				spc7110_dma[i] = spc7110dec_read();
 
-			int32_t icount = s7emu.r4809 | (s7emu.r480a << 8);
+			int32_t icount = s7r.reg4809 | (s7r.reg480A << 8);
 			icount -= d->DMACount_Or_HDMAIndirectAddress;
-			s7emu.r4809 = icount & 0x00ff;
-			s7emu.r480a = (icount & 0xff00) >> 8;
+			s7r.reg4809 = icount & 0x00ff;
+			s7r.reg480A = (icount & 0xff00) >> 8;
 
 			inc = 1;
 			d->AAddress -= count;

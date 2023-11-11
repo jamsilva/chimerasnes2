@@ -1,5 +1,4 @@
-#include "chisnes.h"
-#include "memmap.h"
+#include "dsp.h"
 
 static void (*SetDSP3)();
 

@@ -10,6 +10,7 @@
 #include "apu.h" //uosnes
 #include "controls.h"
 #include "display.h"
+#include "ppu.h"
 
 using namespace std;
 

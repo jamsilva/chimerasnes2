@@ -1,5 +1,6 @@
 #include "chisnes.h"
 #include "memmap.h"
+#include "sa1.h"
 
 uint8_t SA1OpenBus;
 

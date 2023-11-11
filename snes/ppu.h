@@ -1,6 +1,10 @@
 #ifndef CHISNES_PPU_H_
 #define CHISNES_PPU_H_
 
+#include "port.h"
+#include "gfx.h"
+#include "memmap.h"
+
 #define FIRST_VISIBLE_LINE 1
 
 #define TILE_2BIT      0
@@ -24,14 +28,6 @@
 #define GSU_IRQ_SOURCE     (1 << 2)
 #define SA1_IRQ_SOURCE     (1 << 7)
 #define SA1_DMA_IRQ_SOURCE (1 << 5)
-
-typedef struct
-{
-	uint8_t  Count;
-	uint8_t  DrawMode[6];
-	uint16_t Left[6];
-	uint16_t Right[6];
-} ClipData;
 
 typedef struct
 {
@@ -210,9 +206,6 @@ void  CheckMissingHTimerRange(int32_t, int32_t);
 void  CheckMissingHTimerHalt(int32_t, int32_t);
 void  FixColourBrightness();
 void  DoAutoJoypad();
-
-#include "gfx.h"
-#include "memmap.h"
 
 typedef struct
 {

@@ -2,6 +2,8 @@
 #include "memmap.h"
 #include "fxinst.h"
 #include "fxemu.h"
+#include "cpuexec.h"
+#include "ppu.h"
 
 static void   FxReset(FxInfo_s*);
 static void   fx_readRegisterSpace();

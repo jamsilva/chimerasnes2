@@ -1,6 +1,7 @@
 #ifndef CHISNES_APUMEMORY_H_
 #define CHISNES_APUMEMORY_H_
 
+#include "cpuexec.h"
 #include "snesapu.h"
 
 static inline uint8_t APU_GETBYTE(uint16_t addr)

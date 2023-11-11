@@ -6,22 +6,18 @@ typedef struct
 	uint8_t reg[20];
 } SRTCData;
 
-// for snapshot only
 typedef struct
 {
-	int32_t rtc_mode;  // enum RTC_Mode
-	int32_t rtc_index; // signed
-} SSRTCSnapshot;
+	int32_t  rtc_index;
+	uint32_t rtc_mode;
+} SSRTCSnap;
 
-extern SRTCData      RTCData;
-extern SSRTCSnapshot srtcsnap;
+extern SRTCData  RTCData;
+extern SSRTCSnap srtcsnap;
 
-void  InitSRTC();
-void  ResetSRTC();
-void  SRTCPreSaveState();
-void  SRTCPostLoadState(int);
-void  SetSRTC(uint8_t, uint16_t);
-uint8_t GetSRTC(uint16_t);
-void  SyncSRTC(time_t);
-
+void    InitSRTC();
+void    ResetSRTC();
+void    SetSRTC(uint8_t data, uint16_t address);
+uint8_t GetSRTC(uint16_t address);
+void    SRTCPostLoadState();
 #endif

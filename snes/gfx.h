@@ -1,6 +1,16 @@
 #ifndef CHISNES_GFX_H_
 #define CHISNES_GFX_H_
 
+#include "port.h"
+
+typedef struct
+{
+	uint8_t  Count;
+	uint8_t  DrawMode[6];
+	uint16_t Left[6];
+	uint16_t Right[6];
+} ClipData;
+
 typedef struct
 {
 	uint16_t* Screen;

@@ -1,5 +1,4 @@
-#include "chisnes.h"
-#include "memmap.h"
+#include "dsp.h"
 
 #define DSP4_CLEAR_OUT()    \
 	{                       \

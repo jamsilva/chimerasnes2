@@ -29,6 +29,7 @@ libsnes_a_SOURCES =\
  tile.cpp\
  srtc.cpp\
  spc7110.cpp\
+ spc7110dec.cpp\
  obc1.cpp\
  xband.cpp\
  seta.cpp\
@@ -50,7 +51,9 @@ libsnes_a_SOURCES =\
  cpuexec.cpp\
  cpuops.cpp\
  sa1cpu.cpp\
- resampler.cpp
+ resampler.cpp\
+ chimath.cpp\
+ getset.cpp
 
 libsnes_a_SOURCES += fxemu.cpp fxinst.cpp
 

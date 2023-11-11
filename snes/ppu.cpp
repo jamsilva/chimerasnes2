@@ -1,11 +1,16 @@
 #include "chisnes.h"
+#include "ppu.h"
+#include "cpuexec.h"
 #include "memmap.h"
 #include "dma.h"
 #include "apu.h" //uosnes
 #include "fxemu.h"
+#include "sa1.h"
 #include "sdd1.h"
 #include "srtc.h"
 #include "controls.h"
+#include "bsx.h"
+#include "spc7110.h"
 #include "display.h"
 
 extern uint8_t* HDMAMemPointers[8];

@@ -7,6 +7,15 @@
 #include "fxemu.h"
 #include "srtc.h"
 #include "cheats.h"
+#include "ppu.h"
+#include "cpuexec.h"
+#include "dsp.h"
+#include "sa1.h"
+#include "seta.h"
+#include "obc1.h"
+#include "spc7110.h"
+#include "srtc.h"
+#include "bsx.h"
 
 SCPUState        CPU;
 SICPU            ICPU;
@@ -30,8 +39,7 @@ SST010           ST010;
 SST011           ST011;
 SST018           ST018;
 SOBC1            OBC1;
-SSPC7110Snapshot s7snap;
-SSRTCSnapshot    srtcsnap;
+SSRTCSnap        srtcsnap;
 SRTCData         RTCData;
 SBSX             BSX;
 SMulti           Multi;

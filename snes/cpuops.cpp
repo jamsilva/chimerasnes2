@@ -1,5 +1,7 @@
 #include "chisnes.h"
 #include "memmap.h"
+#include "cpuexec.h"
+#include "sa1.h"
 
 #ifdef SA1_OPCODES
 	#define AddCycles(n)

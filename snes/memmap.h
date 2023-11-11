@@ -1,6 +1,8 @@
 #ifndef CHISNES_MEMMAP_H_
 #define CHISNES_MEMMAP_H_
 
+#include "chisnes.h"
+
 #define MEMMAP_BLOCK_SIZE      (0x1000)
 #define MEMMAP_NUM_BLOCKS      (0x1000000 / MEMMAP_BLOCK_SIZE)
 #define MEMMAP_BLOCKS_PER_BANK (0x10000 / MEMMAP_BLOCK_SIZE)

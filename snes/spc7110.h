@@ -1,98 +1,85 @@
 #ifndef CHISNES_SPC7110_H_
 #define CHISNES_SPC7110_H_
 
-#define SPC7110_DECOMP_BUFFER_SIZE 64
+#include "port.h"
 
-typedef struct SSPC7110Snapshot
+#define DECOMP_BUFFER_SIZE 0x10000
+
+uint8_t  GetSPC7110(uint16_t Address);
+uint8_t  GetSPC7110Byte(uint32_t Address);
+uint8_t* GetBasePointerSPC7110(uint32_t Address);
+void     SetSPC7110(uint8_t data, uint16_t Address);
+void     InitSPC7110();
+void     ResetSPC7110();
+void     DeinitSPC7110();
+void     UpdateRTC();
+int32_t  RTCDaysInMonth(int32_t month, int32_t year);
+
+typedef struct
 {
-	uint8_t r4801;
-	uint8_t r4802;
-	uint8_t r4803;
-	uint8_t r4804;
-	uint8_t r4805;
-	uint8_t r4806;
-	uint8_t r4807;
-	uint8_t r4808;
-	uint8_t r4809;
-	uint8_t r480a;
-	uint8_t r480b;
-	uint8_t r480c;
+	time_t  last_used;
+	bool    init        : 1;
+	int8_t  _S7RTC_PAD1 : 7;
+	uint8_t control;
+	uint8_t reg[16];
+	int16_t index;
+} S7RTC;
 
-	uint8_t r4811;
-	uint8_t r4812;
-	uint8_t r4813;
-	uint8_t r4814;
-	uint8_t r4815;
-	uint8_t r4816;
-	uint8_t r4817;
-	uint8_t r4818;
+typedef struct
+{
+	uint8_t  reg4800;
+	uint8_t  reg4801;
+	uint8_t  reg4802;
+	uint8_t  reg4803;
+	uint8_t  reg4804;
+	uint8_t  reg4805;
+	uint8_t  reg4806;
+	uint8_t  reg4807;
+	uint8_t  reg4808;
+	uint8_t  reg4809;
+	uint8_t  reg480A;
+	uint8_t  reg480B;
+	uint8_t  reg480C;
+	uint8_t  reg4811;
+	uint8_t  reg4812;
+	uint8_t  reg4813;
+	uint8_t  reg4814;
+	uint8_t  reg4815;
+	uint8_t  reg4816;
+	uint8_t  reg4817;
+	uint8_t  reg4818;
+	uint8_t  reg4820;
+	uint8_t  reg4821;
+	uint8_t  reg4822;
+	uint8_t  reg4823;
+	uint8_t  reg4824;
+	uint8_t  reg4825;
+	uint8_t  reg4826;
+	uint8_t  reg4827;
+	uint8_t  reg4828;
+	uint8_t  reg4829;
+	uint8_t  reg482A;
+	uint8_t  reg482B;
+	uint8_t  reg482C;
+	uint8_t  reg482D;
+	uint8_t  reg482E;
+	uint8_t  reg482F;
+	uint8_t  reg4830;
+	uint8_t  reg4831;
+	uint8_t  reg4832;
+	uint8_t  reg4833;
+	uint8_t  reg4834;
+	uint8_t  reg4840;
+	uint8_t  reg4841;
+	uint8_t  reg4842;
+	uint8_t  AlignBy;
+	uint8_t  written;
+	uint8_t  offset_add;
+	uint8_t  bank50[DECOMP_BUFFER_SIZE];
+	uint32_t DataRomOffset;
+	uint32_t DataRomSize;
+} SPC7110Regs;
 
-	uint8_t r481x;
-
-	bool8 r4814_latch; // bool
-	bool8 r4815_latch; // bool
-
-	uint8_t r4820;
-	uint8_t r4821;
-	uint8_t r4822;
-	uint8_t r4823;
-	uint8_t r4824;
-	uint8_t r4825;
-	uint8_t r4826;
-	uint8_t r4827;
-	uint8_t r4828;
-	uint8_t r4829;
-	uint8_t r482a;
-	uint8_t r482b;
-	uint8_t r482c;
-	uint8_t r482d;
-	uint8_t r482e;
-	uint8_t r482f;
-
-	uint8_t r4830;
-	uint8_t r4831;
-	uint8_t r4832;
-	uint8_t r4833;
-	uint8_t r4834;
-
-	uint32_t dx_offset; // unsigned
-	uint32_t ex_offset; // unsigned
-	uint32_t fx_offset; // unsigned
-
-	uint8_t r4840;
-	uint8_t r4841;
-	uint8_t r4842;
-
-	int32_t  rtc_state; // enum RTC_State
-	int32_t  rtc_mode;  // enum RTC_Mode
-	uint32_t rtc_index; // unsigned
-
-	uint32_t decomp_mode;   // unsigned
-	uint32_t decomp_offset; // unsigned
-
-	uint8_t decomp_buffer[SPC7110_DECOMP_BUFFER_SIZE];
-
-	uint32_t decomp_buffer_rdoffset; // unsigned
-	uint32_t decomp_buffer_wroffset; // unsigned
-	uint32_t decomp_buffer_length;   // unsigned
-
-	struct
-	{
-		uint8_t index;
-		uint8_t invert;
-	} context[32];
-} SSPC7110Snapshot;
-
-extern SSPC7110Snapshot s7snap;
-
-void   InitSPC7110();
-void   ResetSPC7110();
-void   SPC7110PreSaveState();
-void   SPC7110PostLoadState(int);
-void   SetSPC7110(uint8_t, uint16_t);
-uint8_t  GetSPC7110(uint16_t);
-uint8_t  GetSPC7110Byte(uint32_t);
-uint8_t* GetBasePointerSPC7110(uint32_t);
-void   SyncSPC7110RTC(time_t);
-
+extern SPC7110Regs s7r;
+extern S7RTC       rtc_f9;
 #endif

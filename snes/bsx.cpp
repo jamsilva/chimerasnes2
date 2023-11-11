@@ -1,6 +1,7 @@
 #include "chisnes.h"
 #include "memmap.h"
 #include "display.h"
+#include "bsx.h"
 
 #define BIOS_SIZE  0x100000
 #define FLASH_SIZE 0x100000

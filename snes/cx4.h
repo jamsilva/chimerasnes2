@@ -1,5 +1,5 @@
-#ifndef CHIMERASNES_CX4_H_
-#define CHIMERASNES_CX4_H_
+#ifndef CHISNES_CX4_H_
+#define CHISNES_CX4_H_
 
 extern int16_t CX4WFXVal;
 extern int16_t CX4WFYVal;

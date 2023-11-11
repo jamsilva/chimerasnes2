@@ -1,5 +1,6 @@
 #include "chisnes.h"
 #include "memmap.h"
+#include "obc1.h"
 
 uint8_t GetOBC1(uint16_t Address)
 {

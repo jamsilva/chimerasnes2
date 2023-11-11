@@ -1,6 +1,9 @@
 #ifndef CHISNES_SA1_H_
 #define CHISNES_SA1_H_
 
+#include "port.h"
+#include "cpuexec.h"
+
 typedef struct
 {
 	uint8_t DB;

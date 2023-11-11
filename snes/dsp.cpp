@@ -1,5 +1,6 @@
-#include "chisnes.h"
-#include "memmap.h"
+#include <stdint.h>
+
+#include "dsp.h"
 
 uint8_t (*GetDSP)(uint16_t)       = NULL;
 void (*SetDSP)(uint8_t, uint16_t) = NULL;

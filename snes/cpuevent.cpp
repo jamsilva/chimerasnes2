@@ -5,6 +5,8 @@
 #include "soundux.h"
 #include "apu.h"
 #include "fxemu.h"
+#include "ppu.h"
+#include "cpuexec.h"
 
 void SetIRQSource(uint32_t source)
 {

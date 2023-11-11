@@ -13,6 +13,7 @@
 #include "spc7110.h"
 #include "obc1.h"
 #include "bsx.h"
+#include "cx4.h"
 
 void ResetCPU()
 {

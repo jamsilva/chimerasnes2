@@ -1,5 +1,4 @@
-#include "chisnes.h"
-#include "memmap.h"
+#include "dsp.h"
 
 static const uint16_t DSP1ROM[1024] =
 {
