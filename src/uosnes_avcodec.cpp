@@ -36,10 +36,10 @@ bool8 movie_open (const char *filename)
   if(!init)
     {
       /* must be called before using avcodec lib */
-      avcodec_init();
+      //avcodec_init();
 
       /* register all the codecs */
-      avcodec_register_all();
+      //avcodec_register_all();
 
       init = TRUE;
     }

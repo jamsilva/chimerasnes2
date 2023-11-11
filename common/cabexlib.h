@@ -254,7 +254,7 @@ extern "C" {
 #endif
 struct cabinet *load_cab(char *name);
 struct file *process_files(struct cabinet *basecab);
-struct ddecomp_state decomp_state;
+extern struct ddecomp_state decomp_state;
 #ifndef CMDLINEAPP
 unsigned char cab_extract_file_to_mem(struct file *fi, unsigned char *dstbuffer);
 void *cMemoryAllocation(size_t allocsize);

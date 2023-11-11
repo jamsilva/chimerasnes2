@@ -108,7 +108,7 @@ static const UWORD Zipmask[17] = {
 
 static void Ziphuft_free(struct Ziphuft *t)
 {
-  register struct Ziphuft *p, *q;
+  struct Ziphuft *p, *q;
 
   /* Go through linked list, freeing from the allocated (t[-1]) address. */
   p = t;
@@ -133,7 +133,7 @@ struct Ziphuft **t, LONG *m)
   register LONG k;           	/* number of bits in current code */
   LONG *l;               	/* stack of bits per table */
   register ULONG *p;         	/* pointer into ZIP(c)[],ZIP(b)[],ZIP(v)[] */
-  register struct Ziphuft *q;   /* points to current table */
+  struct Ziphuft *q;   /* points to current table */
   struct Ziphuft r;             /* table entry for structure assignment */
   register LONG w;              /* bits before this table == (l * h) */
   ULONG *xp;                 	/* pointer into x */
@@ -950,7 +950,7 @@ static int lzx_read_lens(UBYTE *lens, int first, int last, struct lzx_bits *lb) 
   int z;
 
   register ULONG bitbuf = lb->bb;
-  register int bitsleft = lb->bl;
+  int bitsleft = lb->bl;
   UBYTE *inpos = lb->ip;
   UWORD *hufftbl;
   
@@ -1002,7 +1002,7 @@ static int LZXdecompress(int inlen, int outlen) {
   ULONG R2 = LZX(R2);
 
   register ULONG bitbuf;
-  register int bitsleft;
+  int bitsleft;
   ULONG match_offset, i,j,k; /* ijk used in READ_HUFFSYM macro */
   struct lzx_bits lb; /* used in READ_LENGTHS macro */
 

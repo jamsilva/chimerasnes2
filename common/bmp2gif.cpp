@@ -523,13 +523,13 @@ static int EOFCode;
 static int
 compress (int init_bits, ifunptr ReadValue)
 {
-  register long fcode;
-  register int i /* = 0 */ ;
-  register int c;
-  register int ent;
-  register int disp;
-  register int hsize_reg;
-  register int hshift;
+  long fcode;
+  int i /* = 0 */ ;
+  int c;
+  int ent;
+  int disp;
+  int hsize_reg;
+  int hshift;
 
   /*
    * Set up the globals:  g_init_bits - initial number of bits
@@ -731,9 +731,9 @@ cl_block ()			/* table clear for block compress */
 static void
 cl_hash (long int hsize)	/* reset code table */
 {
-  register long i;
-  register long int *htab_p = htab + hsize;
-  register long m1 = -1;
+  long i;
+  long int *htab_p = htab + hsize;
+  long m1 = -1;
 
   i = hsize - 16;
   do

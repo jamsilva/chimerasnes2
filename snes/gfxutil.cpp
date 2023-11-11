@@ -437,7 +437,7 @@ S9xDrawScreenData ()
     {
       for (int x = 0; x < w; x++)
 	{
-	  register uint32 p, r, g, b;
+	  uint32 p, r, g, b;
 	  p = (uint32) READ_WORD (&sc[y * w * 2 + x * 2]);
 	  DECOMPOSE_PIXEL_RGB555 (p, r, g, b);
 	  WRITE_WORD (GFX.Screen + GFX.RealPPL * y + x,

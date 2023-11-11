@@ -320,8 +320,8 @@ void S9xMainLoop (void)
 	CPU.PBPCAtOpcodeStart = Registers.PBPC;
 #endif
 
-	register uint8				Op;
-	register struct	SOpcodes	*Opcodes;
+	uint8				Op;
+	struct	SOpcodes	*Opcodes;
 
 	CPU.PrevCycles = CPU.Cycles;
 

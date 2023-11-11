@@ -241,9 +241,9 @@ static u32
 EncodeImage (u32 height, u32 pitch, const u8 * pixels, u8 * compressed_pixels)
 {
   u32 y;
-  register const u8 *p;
-  register u32 i, x;
-  register u8 *q;
+  const u8 *p;
+  u32 i, x;
+  u8 *q;
 
   /*
      Runlength encode pixels.

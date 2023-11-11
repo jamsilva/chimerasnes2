@@ -299,8 +299,8 @@ void S9xSA1MainLoop (void)
 		SA1.PBPCAtOpcodeStart = SA1Registers.PBPC;
 	#endif
 
-		register uint8				Op;
-		register struct SOpcodes	*Opcodes;
+		uint8				Op;
+		struct SOpcodes	*Opcodes;
 
 		if (SA1.PCBase)
 		{

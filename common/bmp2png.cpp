@@ -39,7 +39,7 @@ bmp2png (u8 * pBitmapImage,
       return FALSE;
     }
 
-  if (setjmp (ppng->jmpbuf))
+  if (setjmp (png_jmpbuf(ppng)))
     {
       png_destroy_write_struct (&ppng, &pipng);
       return FALSE;
@@ -50,6 +50,10 @@ bmp2png (u8 * pBitmapImage,
 
   if (filters != 0)
     png_set_filter (ppng, PNG_FILTER_TYPE_BASE, filters);
+
+#ifndef MAX_MEM_LEVEL
+#define MAX_MEM_LEVEL 9
+#endif
 
   if (READ_16 (pBitmapImage + BI_BITCOUNT) == 24)
     {

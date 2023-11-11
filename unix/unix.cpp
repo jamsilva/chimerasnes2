@@ -577,9 +577,24 @@ S9xParseArg (char **argv, int &i, int argc)
 
 #include "cheats.h"
 
+#define PULSE_DSP "/usr/lib/pulseaudio/libpulsedsp.so"
+
 int
 main (int argc, char **argv)
 {
+	char* preloaded = getenv("LD_PRELOAD");
+
+	if (!preloaded)
+		preloaded = (char*) "";
+
+	if (!strstr(preloaded, PULSE_DSP))
+	{
+		char* new_preloaded = (char*) malloc(strlen(preloaded) + 1 + strlen(PULSE_DSP) + 1);
+		sprintf(new_preloaded, "%s %s", preloaded, PULSE_DSP);
+		setenv("LD_PRELOAD", new_preloaded, 1);
+		execv(argv[0], argv);
+	}
+
   __argc = argc;
   __argv = argv;
 
