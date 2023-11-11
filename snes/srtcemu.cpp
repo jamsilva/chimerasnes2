@@ -1,13 +1,6 @@
-/*****
- * S-RTC emulation code
- * Copyright (c) byuu
- *****/
-
-
-#define _SRTCEMU_CPP_
+#define CHISNES_SRTCEMU_CPP_
 
 const unsigned SRTC::months[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-
 
 void SRTC::power() {
   reset();

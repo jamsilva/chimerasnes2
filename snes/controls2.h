@@ -1,5 +1,5 @@
-#ifndef _CONTROLS2_H_
-#define _CONTROLS2_H_
+#ifndef CHISNES_CONTROLS2_H_
+#define CHISNES_CONTROLS2_H_
 
 enum
 {

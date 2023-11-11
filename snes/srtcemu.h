@@ -1,11 +1,5 @@
-/*****
- * S-RTC emulation code
- * Copyright (c) byuu
- *****/
-
-
-#ifndef _SRTCEMU_H_
-#define _SRTCEMU_H_
+#ifndef CHISNES_SRTCEMU_H_
+#define CHISNES_SRTCEMU_H_
 
 class SRTC {
 public:

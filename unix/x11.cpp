@@ -125,7 +125,6 @@ void Convert16To24 (int width, int height);
 void Convert16To24Packed (int width, int height);
 void SetupImage ();
 int ErrorHandler (Display *, XErrorEvent *);
-void S9xDisplayStateChange (const char *str, bool8 on);
 
 uint8* ScreenBuf1 = NULL;
 uint8* ScreenBuffer = NULL;
@@ -579,14 +578,6 @@ JustifierButtons (uint32 & justifiers)
     }
 }
 
-static void
-S9xInfoMessage (const char *msg)
-{
-  S9xSetInfoString (msg);
-  if (Settings.Paused)
-    puts (msg);
-}
-
 static uint32
 GetNormalSpeed ()
 {
@@ -1029,17 +1020,6 @@ S9xProcessEvents (bool8 block)
 		    break;
 
 		  S9xToggleSoundChannel (func.param);
-		  if (func.param == 8)
-		    S9xInfoMessage ("All sound channels on");
-		  else
-		    {
-		      sprintf (GUI.info_string, "Sound channel %d %s",
-			       func.param,
-			       (so.
-				sound_switch & (1 << (func.param))) ? "on" :
-			       "off");
-		      S9xInfoMessage (GUI.info_string);
-		    }
 		  break;
 		}
 	      case KeyboardSetup::WRITE_SAVE_NUM:
@@ -1059,8 +1039,6 @@ S9xProcessEvents (bool8 block)
 		  sprintf (filename, "%s%s%s.%03d",
 			   S9xGetDirectory(SNAPSHOT_DIR), SLASH_STR, def,
 			   func.param);
-		  sprintf (GUI.info_string, "%s.%03d saved", def, func.param);
-		  S9xInfoMessage (GUI.info_string);
 		  S9xFreezeGame (filename);
 		  break;
 		}
@@ -1091,9 +1069,6 @@ S9xProcessEvents (bool8 block)
 			   func.param);
 		  if (S9xUnfreezeGame (filename))
 		    {
-		      sprintf (GUI.info_string, "%s.%03d loaded", def,
-			       func.param);
-		      S9xInfoMessage (GUI.info_string);
 		    }
 		  else
 		    {
@@ -1104,17 +1079,11 @@ S9xProcessEvents (bool8 block)
 			       def, digits[func.param]);
 		      if (S9xUnfreezeGame (filename))
 			{
-			  sprintf (GUI.info_string,
-				   "Loaded ZSNES freeze file %s.zs%c", def,
-				   digits[func.param]);
-			  S9xInfoMessage (GUI.info_string);
 			}
 		      else
 			{
 			  sprintf (GUI.info_string,
 				   "Freeze file %u not found", func.param);
-			  S9xMessage (S9X_ERROR, S9X_FREEZE_FILE_NOT_FOUND,
-				      GUI.info_string);
 			}
 		    }
 		  break;
@@ -1136,12 +1105,6 @@ S9xProcessEvents (bool8 block)
 
 		  unsigned mask = 1 << func.param;
 		  Settings.BG_Forced ^= mask;
-		  if (func.param == 4)
-		    sprintf (GUI.info_string, "Sprites");
-		  else
-		    sprintf (GUI.info_string, "BG#%d", func.param);
-		  S9xDisplayStateChange (GUI.info_string,
-					 !(Settings.BG_Forced & mask));
 		  break;
 		}
 	      case KeyboardSetup::WRITE_SPC_ASK:
@@ -1159,13 +1122,6 @@ S9xProcessEvents (bool8 block)
 		  strcpy (ext, "spc");
 		  _makepath (filename, drive, S9xGetDirectory(SNAPSHOT_DIR),
 			     def, ext);
-		  if (S9xSPCDump (filename))
-		    sprintf (GUI.info_string, "%s.%s saved", def, ext);
-		  else
-		    sprintf (GUI.info_string, "%s.%s not saved (%s)", def,
-			     ext, strerror (errno));
-
-		  S9xInfoMessage (GUI.info_string);
 		  break;
 		}
 	      case KeyboardSetup::FRAMETIME_INC:
@@ -1188,9 +1144,6 @@ S9xProcessEvents (bool8 block)
 		    CurSpeed += 100;
 
 		  SetSpeedPercentage (CurSpeed);
-		  sprintf (GUI.info_string, "Emulated speed: %d%% (%.1f FPS)",
-			   CurSpeed, 1e6 / Settings.FrameTime);
-		  S9xInfoMessage (GUI.info_string);
 		  break;
 		}
 	      case KeyboardSetup::FRAMETIME_DEC:
@@ -1216,9 +1169,6 @@ S9xProcessEvents (bool8 block)
 		    CurSpeed -= 100;
 
 		  SetSpeedPercentage (CurSpeed);
-		  sprintf (GUI.info_string, "Emulated speed: %d%% (%.1f FPS)",
-			   CurSpeed, 1e6 / Settings.FrameTime);
-		  S9xInfoMessage (GUI.info_string);
 		  break;
 		}
 	      case KeyboardSetup::FRAMESKIP_INC:
@@ -1230,15 +1180,6 @@ S9xProcessEvents (bool8 block)
 		    Settings.SkipFrames = 1;
 		  else if (Settings.SkipFrames < 10)
 		    Settings.SkipFrames++;
-
-		  if (Settings.SkipFrames == AUTO_FRAMERATE)
-		    S9xInfoMessage ("Auto frame skip");
-		  else
-		    {
-		      sprintf (GUI.info_string, "Frame skip: %d",
-			       Settings.SkipFrames - 1);
-		      S9xInfoMessage (GUI.info_string);
-		    }
 		  break;
 		}
 	      case KeyboardSetup::FRAMESKIP_DEC:
@@ -1251,14 +1192,6 @@ S9xProcessEvents (bool8 block)
 		  else if (Settings.SkipFrames != AUTO_FRAMERATE)
 		    Settings.SkipFrames--;
 
-		  if (Settings.SkipFrames == AUTO_FRAMERATE)
-		    S9xInfoMessage ("Auto frame skip");
-		  else
-		    {
-		      sprintf (GUI.info_string, "Frame skip: %d",
-			       Settings.SkipFrames - 1);
-		      S9xInfoMessage (GUI.info_string);
-		    }
 		  break;
 		}
 	      case KeyboardSetup::PAUSE:
@@ -1267,7 +1200,6 @@ S9xProcessEvents (bool8 block)
 		    break;
 
 		  Settings.Paused ^= 1;
-		  S9xDisplayStateChange ("Pause", Settings.Paused);
 
 		  break;
 		}
@@ -1297,8 +1229,6 @@ S9xProcessEvents (bool8 block)
 		    break;
 
 		  Settings.DisableHDMA = !Settings.DisableHDMA;
-		  S9xDisplayStateChange ("HDMA emulation",
-					 !Settings.DisableHDMA);
 		  break;
 		}
 	      case KeyboardSetup::TOGGLE_JOYSWAP:
@@ -1309,9 +1239,6 @@ S9xProcessEvents (bool8 block)
 		  S9xApplyCommand(S9xGetCommandT("SwapJoypads"),1,0);
 		  if(GFX.InfoString)
 		    {
-		      const char *s = GFX.InfoString;
-		      GFX.InfoString = NULL;
-		      S9xInfoMessage (s);
 		    }
 		  break;
 		}
@@ -1327,8 +1254,6 @@ S9xProcessEvents (bool8 block)
 		    break;
 
 		  Settings.BGLayering = !Settings.BGLayering;
-		  S9xDisplayStateChange ("Background layering hack",
-					 Settings.BGLayering);
 		  break;
 		}
 	      case KeyboardSetup::TOGGLE_TRANSP:
@@ -1339,8 +1264,6 @@ S9xProcessEvents (bool8 block)
 		  if (Settings.SixteenBit)
 		    {
 		      Settings.Transparency = !Settings.Transparency;
-		      S9xDisplayStateChange ("Transparency effects",
-					     Settings.Transparency);
 		    }
 		  break;
 		}
@@ -1351,8 +1274,6 @@ S9xProcessEvents (bool8 block)
 
 		  Settings.DisableGraphicWindows =
 		    !Settings.DisableGraphicWindows;
-		  S9xDisplayStateChange ("Graphic clip windows",
-					 !Settings.DisableGraphicWindows);
 
 		  break;
 		}
@@ -1364,12 +1285,8 @@ S9xProcessEvents (bool8 block)
 		  ++Settings.ControllerOption %= SNES_MAX_CONTROLLER_OPTIONS;
 		  ChangeInputDevice();
 
-		  S9xReportControllers();
 		  if(GFX.InfoString)
 		    {
-		      const char *s = GFX.InfoString;
-		      GFX.InfoString = NULL;
-		      S9xInfoMessage (s);
 		    }
 		  break;
 		}
@@ -1379,8 +1296,6 @@ S9xProcessEvents (bool8 block)
 		    break;
 
 		  Settings.InterpolatedSound ^= 1;
-		  S9xDisplayStateChange ("Interpolated sound",
-					 Settings.InterpolatedSound);
 		  break;
 		}
 	      case KeyboardSetup::TOGGLE_SYNCSOUND:
@@ -1389,8 +1304,6 @@ S9xProcessEvents (bool8 block)
 		    break;
 
 		  Settings.SoundSync ^= 1;
-		  S9xDisplayStateChange ("Synchronised sound",
-					 Settings.SoundSync);
 		  break;
 		}
 	      case KeyboardSetup::TOGGLE_MODE7INTERP:
@@ -1399,8 +1312,6 @@ S9xProcessEvents (bool8 block)
 		    break;
 
 		  Settings.Mode7Interpolate ^= TRUE;
-		  S9xDisplayStateChange ("Mode 7 Interpolation",
-					 Settings.Mode7Interpolate);
 
 		  break;
 		}
@@ -2369,19 +2280,6 @@ S9xExtraUsage ()
 {
 }
 
-void
-S9xMessage (int /*type */ , int /*number */ , const char *message)
-{
-#define MAX_MESSAGE_LEN (36 * 3)
-
-  static char buffer[MAX_MESSAGE_LEN + 1];
-
-  fprintf (stdout, "%s\n", message);
-  strncpy (buffer, message, MAX_MESSAGE_LEN);
-  buffer[MAX_MESSAGE_LEN] = 0;
-  S9xSetInfoString (buffer);
-}
-
 // MYO
 void S9xHandlePortCommand(s9xcommand_t cmd, int16 data1, int16 data2)
 {
@@ -2419,13 +2317,4 @@ bool S9xPollAxis(uint32 id, int16 *value)
 bool8 S9xContinueUpdate(int Width, int Height)
 {
   return TRUE;
-}
-
-void
-S9xDisplayStateChange (const char *str, bool8 on)
-{
-  static char string[100];
-
-  sprintf (string, "%s %s", str, on ? "on" : "off");
-  S9xInfoMessage (string);
 }

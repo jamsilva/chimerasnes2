@@ -1,22 +1,4 @@
-/*****
- * SPC7110 emulator - version 0.03 (2008-08-10)
- * Copyright (c) 2008, byuu and neviksti
- *
- * Permission to use, copy, modify, and/or distribute this software for any
- * purpose with or without fee is hereby granted, provided that the above
- * copyright notice and this permission notice appear in all copies.
- *
- * The software is provided "as is" and the author disclaims all warranties
- * with regard to this software including all implied warranties of
- * merchantibility and fitness, in no event shall the author be liable for
- * any special, direct, indirect, or consequential damages or any damages
- * whatsoever resulting from loss of use, data or profits, whether in an
- * action of contract, negligence or other tortious action, arising out of
- * or in connection with the use or performance of this software.
- *****/
-
-
-#define _SPC7110EMU_CPP_
+#define CHISNES_SPC7110EMU_CPP_
 
 #include "spc7110dec.cpp"
 
@@ -595,7 +577,7 @@ void SPC7110::mmio_write(unsigned addr, uint8 data) {
         case RTCS_Write: {
           r4842 = 0x80;
 
-          //control register 0
+          //control 0
           if(rtc_index == 13) {
             //increment second counter
             if(data & 2) update_time(+1);
@@ -613,7 +595,7 @@ void SPC7110::mmio_write(unsigned addr, uint8 data) {
             }
           }
 
-          //control register 2
+          //control 2
           if(rtc_index == 15) {
             //disable timer and clear second counter
             if((data & 1) && !(memory_cartrtc_read(15) & 1)) {

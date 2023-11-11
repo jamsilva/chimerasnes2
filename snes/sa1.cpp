@@ -1,180 +1,3 @@
-/***********************************************************************************
-  Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
-
-  (c) Copyright 1996 - 2002  Gary Henderson (gary.henderson@ntlworld.com),
-                             Jerremy Koot (jkoot@snes9x.com)
-
-  (c) Copyright 2002 - 2004  Matthew Kendora
-
-  (c) Copyright 2002 - 2005  Peter Bortas (peter@bortas.org)
-
-  (c) Copyright 2004 - 2005  Joel Yliluoma (http://iki.fi/bisqwit/)
-
-  (c) Copyright 2001 - 2006  John Weidman (jweidman@slip.net)
-
-  (c) Copyright 2002 - 2006  funkyass (funkyass@spam.shaw.ca),
-                             Kris Bleakley (codeviolation@hotmail.com)
-
-  (c) Copyright 2002 - 2010  Brad Jorsch (anomie@users.sourceforge.net),
-                             Nach (n-a-c-h@users.sourceforge.net),
-                             zones (kasumitokoduck@yahoo.com)
-
-  (c) Copyright 2006 - 2007  nitsuja
-
-  (c) Copyright 2009 - 2010  BearOso,
-                             OV2
-
-
-  BS-X C emulator code
-  (c) Copyright 2005 - 2006  Dreamer Nom,
-                             zones
-
-  C4 x86 assembler and some C emulation code
-  (c) Copyright 2000 - 2003  _Demo_ (_demo_@zsnes.com),
-                             Nach,
-                             zsKnight (zsknight@zsnes.com)
-
-  C4 C++ code
-  (c) Copyright 2003 - 2006  Brad Jorsch,
-                             Nach
-
-  DSP-1 emulator code
-  (c) Copyright 1998 - 2006  _Demo_,
-                             Andreas Naive (andreasnaive@gmail.com),
-                             Gary Henderson,
-                             Ivar (ivar@snes9x.com),
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora,
-                             Nach,
-                             neviksti (neviksti@hotmail.com)
-
-  DSP-2 emulator code
-  (c) Copyright 2003         John Weidman,
-                             Kris Bleakley,
-                             Lord Nightmare (lord_nightmare@users.sourceforge.net),
-                             Matthew Kendora,
-                             neviksti
-
-  DSP-3 emulator code
-  (c) Copyright 2003 - 2006  John Weidman,
-                             Kris Bleakley,
-                             Lancer,
-                             z80 gaiden
-
-  DSP-4 emulator code
-  (c) Copyright 2004 - 2006  Dreamer Nom,
-                             John Weidman,
-                             Kris Bleakley,
-                             Nach,
-                             z80 gaiden
-
-  OBC1 emulator code
-  (c) Copyright 2001 - 2004  zsKnight,
-                             pagefault (pagefault@zsnes.com),
-                             Kris Bleakley
-                             Ported from x86 assembler to C by sanmaiwashi
-
-  SPC7110 and RTC C++ emulator code used in 1.39-1.51
-  (c) Copyright 2002         Matthew Kendora with research by
-                             zsKnight,
-                             John Weidman,
-                             Dark Force
-
-  SPC7110 and RTC C++ emulator code used in 1.52+
-  (c) Copyright 2009         byuu,
-                             neviksti
-
-  S-DD1 C emulator code
-  (c) Copyright 2003         Brad Jorsch with research by
-                             Andreas Naive,
-                             John Weidman
-
-  S-RTC C emulator code
-  (c) Copyright 2001 - 2006  byuu,
-                             John Weidman
-
-  ST010 C++ emulator code
-  (c) Copyright 2003         Feather,
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora
-
-  Super FX x86 assembler emulator code
-  (c) Copyright 1998 - 2003  _Demo_,
-                             pagefault,
-                             zsKnight
-
-  Super FX C emulator code
-  (c) Copyright 1997 - 1999  Ivar,
-                             Gary Henderson,
-                             John Weidman
-
-  Sound emulator code used in 1.5-1.51
-  (c) Copyright 1998 - 2003  Brad Martin
-  (c) Copyright 1998 - 2006  Charles Bilyue'
-
-  Sound emulator code used in 1.52+
-  (c) Copyright 2004 - 2007  Shay Green (gblargg@gmail.com)
-
-  SH assembler code partly based on x86 assembler code
-  (c) Copyright 2002 - 2004  Marcus Comstedt (marcus@mc.pp.se)
-
-  2xSaI filter
-  (c) Copyright 1999 - 2001  Derek Liauw Kie Fa
-
-  HQ2x, HQ3x, HQ4x filters
-  (c) Copyright 2003         Maxim Stepin (maxim@hiend3d.com)
-
-  NTSC filter
-  (c) Copyright 2006 - 2007  Shay Green
-
-  GTK+ GUI code
-  (c) Copyright 2004 - 2010  BearOso
-
-  Win32 GUI code
-  (c) Copyright 2003 - 2006  blip,
-                             funkyass,
-                             Matthew Kendora,
-                             Nach,
-                             nitsuja
-  (c) Copyright 2009 - 2010  OV2
-
-  Mac OS GUI code
-  (c) Copyright 1998 - 2001  John Stiles
-  (c) Copyright 2001 - 2010  zones
-
-
-  Specific ports contains the works of other authors. See headers in
-  individual files.
-
-
-  Snes9x homepage: http://www.snes9x.com/
-
-  Permission to use, copy, modify and/or distribute Snes9x in both binary
-  and source form, for non-commercial purposes, is hereby granted without
-  fee, providing that this license information and copyright notice appear
-  with all copies and any derived work.
-
-  This software is provided 'as-is', without any express or implied
-  warranty. In no event shall the authors be held liable for any damages
-  arising from the use of this software or it's derivatives.
-
-  Snes9x is freeware for PERSONAL USE only. Commercial users should
-  seek permission of the copyright holders first. Commercial use includes,
-  but is not limited to, charging money for Snes9x or software derived from
-  Snes9x, including Snes9x or derivatives in commercial game bundles, and/or
-  using Snes9x as a promotion for your commercial product.
-
-  The copyright holders request that bug fixes and improvements to the code
-  should be forwarded to them so everyone can benefit from the modifications
-  in future versions.
-
-  Super NES and Super Nintendo Entertainment System are trademarks of
-  Nintendo Co., Limited and its subsidiary companies.
- ***********************************************************************************/
-
-
 #include "snes9x.h"
 #include "memmap.h"
 
@@ -186,7 +9,6 @@ static void S9xSetSA1MemMap (uint32, uint8);
 static void S9xSA1CharConv2 (void);
 static void S9xSA1DMA (void);
 static void S9xSA1ReadVariableLengthData (bool8, bool8);
-
 
 void S9xSA1Init (void)
 {
@@ -240,11 +62,8 @@ static void S9xSA1Reset (void)
 	EXT.SA1NMICycleCount = MAX_CYCLES;//old
 	EXT.SA1IRQCycleCount = 0;//old
 	S9xSA1SetPCBase(SA1Registers.PBPC);
-#if 1
+
 	SA1.S9xOpcodes = S9xSA1OpcodesE1;
-#else
-	SA1.S9xOpcodes = S9xSA1OpcodesM1X1;//This is error ?
-#endif
 	SA1.S9xOpLengths = S9xOpLengthsM1X1;
 
 	S9xSA1UnpackStatus();
@@ -316,7 +135,6 @@ void S9xSA1ExecuteDuringSleep (void)
 #endif
 }
 
-#if 1
 static void S9xSetSA1MemMap (uint32 which1, uint8 map)
 {
 	int	start  = which1 * 0x100 + 0xc00;
@@ -331,7 +149,7 @@ static void S9xSetSA1MemMap (uint32 which1, uint8 map)
 		for (int i = c; i < c + 16; i++)
 			Memory.Map[start  + i] = SA1.Map[start  + i] = block;
 	}
-	
+
 	if(!(map & 0x80))
 	  {
 	    for (int c = 0; c < 0x200; c += 16)
@@ -351,30 +169,6 @@ static void S9xSetSA1MemMap (uint32 which1, uint8 map)
 	      }
 	  }
 }
-#else
-static void S9xSetSA1MemMap (uint32 which1, uint8 map)
-{
-	int	start  = which1 * 0x100 + 0xc00;
-	int	start2 = which1 * 0x200;
-
-	if (which1 >= 2)
-		start2 += 0x400;
-
-	for (int c = 0; c < 0x100; c += 16)
-	{
-		uint8	*block = &Memory.ROM[(map & 7) * 0x100000 + (c << 12)];
-		for (int i = c; i < c + 16; i++)
-			Memory.Map[start  + i] = SA1.Map[start  + i] = block;
-	}
-
-	for (int c = 0; c < 0x200; c += 16)
-	{
-		uint8	*block = &Memory.ROM[(map & 7) * 0x100000 + (c << 11) - 0x8000];
-		for (int i = c + 8; i < c + 16; i++)
-			Memory.Map[start2 + i] = SA1.Map[start2 + i] = block;
-	}
-}
-#endif
 
 uint8 S9xGetSA1 (uint32 address)
 {
@@ -415,7 +209,6 @@ uint8 S9xGetSA1 (uint32 address)
 		}
 
 		default:
-		  //printf("R: %04x\n", address);
 			break;
 	}
 
@@ -483,27 +276,21 @@ void S9xSetSA1 (uint8 byte, uint32 address)
 			break;
 
 		case 0x2203:
-			//printf("SA1 reset vector: %04x\n", byte | (Memory.FillRAM[0x2204] << 8));
 			break;
 
 		case 0x2204:
-			//printf("SA1 reset vector: %04x\n", (byte << 8) | Memory.FillRAM[0x2203]);
 			break;
 
 		case 0x2205:
-			//printf("SA1 NMI vector: %04x\n", byte | (Memory.FillRAM[0x2206] << 8));
 			break;
 
 		case 0x2206:
-			//printf("SA1 NMI vector: %04x\n", (byte << 8) | Memory.FillRAM[0x2205]);
 			break;
 
 		case 0x2207:
-			//printf("SA1 IRQ vector: %04x\n", byte | (Memory.FillRAM[0x2208] << 8));
 			break;
 
 		case 0x2208:
-			//printf("SA1 IRQ vector: %04x\n", (byte << 8) | Memory.FillRAM[0x2207]);
 			break;
 
 		case 0x2209:
@@ -576,116 +363,78 @@ void S9xSetSA1 (uint8 byte, uint32 address)
 			break;
 
 		case 0x220c:
-			//printf("SNES NMI vector: %04x\n", byte | (Memory.FillRAM[0x220d] << 8));
 			break;
 
 		case 0x220d:
-			//printf("SNES NMI vector: %04x\n", (byte << 8) | Memory.FillRAM[0x220c]);
 			break;
 
 		case 0x220e:
-			//printf("SNES IRQ vector: %04x\n", byte | (Memory.FillRAM[0x220f] << 8));
 			break;
 
 		case 0x220f:
-			//printf("SNES IRQ vector: %04x\n", (byte << 8) | Memory.FillRAM[0x220e]);
 			break;
 
 		case 0x2210:
-		#if 0
-			printf("Timer %s\n", (byte & 0x80) ? "linear" : "HV");
-			printf("Timer H-IRQ %s\n", (byte & 1) ? "enabled" : "disabled");
-			printf("Timer V-IRQ %s\n", (byte & 2) ? "enabled" : "disabled");
-		#endif
 			break;
 
 		case 0x2211:
-			//printf("Timer reset\n");
 			break;
 
 		case 0x2212:
-			//printf("H-Timer %04x\n", byte | (Memory.FillRAM[0x2213] << 8));
 			break;
 
 		case 0x2213:
-			//printf("H-Timer %04x\n", (byte << 8) | Memory.FillRAM[0x2212]);
 			break;
 
 		case 0x2214:
-			//printf("V-Timer %04x\n", byte | (Memory.FillRAM[0x2215] << 8));
 			break;
 
 		case 0x2215:
-			//printf("V-Timer %04x\n", (byte << 8) | Memory.FillRAM[0x2214]);
 			break;
 
 		case 0x2220:
 		case 0x2221:
 		case 0x2222:
 		case 0x2223:
-			//printf("MMC: %02x\n", byte);
 			S9xSetSA1MemMap(address - 0x2220, byte);
 			break;
 
 		case 0x2224:
-			//printf("BWRAM image SNES %02x -> 0x6000\n", byte);
 			Memory.BWRAM = Memory.SRAM + (byte & 7) * 0x2000;
 			break;
 
 		case 0x2225:
-			//printf("BWRAM image SA1 %02x -> 0x6000 (%02x)\n", byte, Memory.FillRAM[0x2225]);
 			if (byte != Memory.FillRAM[0x2225])
 				S9xSA1SetBWRAMMemMap(byte);
 			break;
 
 		case 0x2226:
-			//printf("BW-RAM SNES write %s\n", (byte & 0x80) ? "enabled" : "disabled");
 			break;
 
 		case 0x2227:
-			//printf("BW-RAM SA1 write %s\n", (byte & 0x80) ? "enabled" : "disabled");
 			break;
 
 		case 0x2228:
-			//printf("BW-RAM write protect area %02x\n", byte);
 			break;
 
 		case 0x2229:
-			//printf("I-RAM SNES write protect area %02x\n", byte);
 			break;
 
 		case 0x222a:
-			//printf("I-RAM SA1 write protect area %02x\n", byte);
 			break;
 
 		case 0x2230:
-		#if 0
-			printf("SA1 DMA %s\n", (byte & 0x80) ? "enabled" : "disabled");
-			printf("DMA priority %s\n", (byte & 0x40) ? "DMA" : "SA1");
-			printf("DMA %s\n", (byte & 0x20) ? "char conv" : "normal");
-			printf("DMA type %s\n", (byte & 0x10) ? "BW-RAM -> I-RAM" : "SA1 -> I-RAM");
-			printf("DMA distination %s\n", (byte & 4) ? "BW-RAM" : "I-RAM");
-			printf("DMA source %s\n", DMAsource[byte & 3]);
-		#endif
 			break;
 
 		case 0x2231:
 			if (byte & 0x80)
 				SA1.in_char_dma = FALSE;
-		#if 0
-			printf("CHDEND %s\n", (byte & 0x80) ? "complete" : "incomplete");
-			printf("DMA colour mode %d\n", byte & 3);
-			printf("virtual VRAM width %d\n", (byte >> 2) & 7);
-		#endif
 			break;
 
 		case 0x2232:
 		case 0x2233:
 		case 0x2234:
 			Memory.FillRAM[address] = byte;
-		#if 0
-			printf("DMA source start %06x\n", Memory.FillRAM[0x2232] | (Memory.FillRAM[0x2233] << 8) | (Memory.FillRAM[0x2234] << 16));
-		#endif
 			break;
 
 		case 0x2235:
@@ -713,21 +462,14 @@ void S9xSetSA1 (uint8 byte, uint32 address)
 
 			if ((Memory.FillRAM[0x2230] & 0xa4) == 0x84) // Normal DMA to BW-RAM
 				S9xSA1DMA();
-		#if 0
-			printf("DMA dest address %06x\n", Memory.FillRAM[0x2235] | (Memory.FillRAM[0x2236] << 8) | (Memory.FillRAM[0x2237] << 16));
-		#endif
 			break;
 
 		case 0x2238:
 		case 0x2239:
 			Memory.FillRAM[address] = byte;
-		#if 0
-			printf("DMA length %04x\n", Memory.FillRAM[0x2238] | (Memory.FillRAM[0x2239] << 8));
-		#endif
 			break;
 
 		case 0x223f:
-			//printf("virtual VRAM depth %d\n", (byte & 0x80) ? 2 : 4);
 			SA1.VirtualBitmapFormat = (byte & 0x80) ? 2 : 4;
 			break;
 
@@ -746,13 +488,6 @@ void S9xSetSA1 (uint8 byte, uint32 address)
 		case 0x224c:
 		case 0x224d:
 		case 0x224e:
-		#if 0
-			if (!(SA1.Flags & TRACE_FLAG))
-			{
-				TraceSA1();
-				Trace();
-			}
-		#endif
 			Memory.FillRAM[address] = byte;
 			break;
 
@@ -828,7 +563,6 @@ void S9xSetSA1 (uint8 byte, uint32 address)
 			return;
 
 		default:
-			//printf("W: %02x->%04x\n", byte, address);
 			break;
 	}
 

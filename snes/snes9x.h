@@ -1,182 +1,5 @@
-/***********************************************************************************
-  Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
-
-  (c) Copyright 1996 - 2002  Gary Henderson (gary.henderson@ntlworld.com),
-                             Jerremy Koot (jkoot@snes9x.com)
-
-  (c) Copyright 2002 - 2004  Matthew Kendora
-
-  (c) Copyright 2002 - 2005  Peter Bortas (peter@bortas.org)
-
-  (c) Copyright 2004 - 2005  Joel Yliluoma (http://iki.fi/bisqwit/)
-
-  (c) Copyright 2001 - 2006  John Weidman (jweidman@slip.net)
-
-  (c) Copyright 2002 - 2006  funkyass (funkyass@spam.shaw.ca),
-                             Kris Bleakley (codeviolation@hotmail.com)
-
-  (c) Copyright 2002 - 2010  Brad Jorsch (anomie@users.sourceforge.net),
-                             Nach (n-a-c-h@users.sourceforge.net),
-                             zones (kasumitokoduck@yahoo.com)
-
-  (c) Copyright 2006 - 2007  nitsuja
-
-  (c) Copyright 2009 - 2010  BearOso,
-                             OV2
-
-
-  BS-X C emulator code
-  (c) Copyright 2005 - 2006  Dreamer Nom,
-                             zones
-
-  C4 x86 assembler and some C emulation code
-  (c) Copyright 2000 - 2003  _Demo_ (_demo_@zsnes.com),
-                             Nach,
-                             zsKnight (zsknight@zsnes.com)
-
-  C4 C++ code
-  (c) Copyright 2003 - 2006  Brad Jorsch,
-                             Nach
-
-  DSP-1 emulator code
-  (c) Copyright 1998 - 2006  _Demo_,
-                             Andreas Naive (andreasnaive@gmail.com),
-                             Gary Henderson,
-                             Ivar (ivar@snes9x.com),
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora,
-                             Nach,
-                             neviksti (neviksti@hotmail.com)
-
-  DSP-2 emulator code
-  (c) Copyright 2003         John Weidman,
-                             Kris Bleakley,
-                             Lord Nightmare (lord_nightmare@users.sourceforge.net),
-                             Matthew Kendora,
-                             neviksti
-
-  DSP-3 emulator code
-  (c) Copyright 2003 - 2006  John Weidman,
-                             Kris Bleakley,
-                             Lancer,
-                             z80 gaiden
-
-  DSP-4 emulator code
-  (c) Copyright 2004 - 2006  Dreamer Nom,
-                             John Weidman,
-                             Kris Bleakley,
-                             Nach,
-                             z80 gaiden
-
-  OBC1 emulator code
-  (c) Copyright 2001 - 2004  zsKnight,
-                             pagefault (pagefault@zsnes.com),
-                             Kris Bleakley
-                             Ported from x86 assembler to C by sanmaiwashi
-
-  SPC7110 and RTC C++ emulator code used in 1.39-1.51
-  (c) Copyright 2002         Matthew Kendora with research by
-                             zsKnight,
-                             John Weidman,
-                             Dark Force
-
-  SPC7110 and RTC C++ emulator code used in 1.52+
-  (c) Copyright 2009         byuu,
-                             neviksti
-
-  S-DD1 C emulator code
-  (c) Copyright 2003         Brad Jorsch with research by
-                             Andreas Naive,
-                             John Weidman
-
-  S-RTC C emulator code
-  (c) Copyright 2001 - 2006  byuu,
-                             John Weidman
-
-  ST010 C++ emulator code
-  (c) Copyright 2003         Feather,
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora
-
-  Super FX x86 assembler emulator code
-  (c) Copyright 1998 - 2003  _Demo_,
-                             pagefault,
-                             zsKnight
-
-  Super FX C emulator code
-  (c) Copyright 1997 - 1999  Ivar,
-                             Gary Henderson,
-                             John Weidman
-
-  Sound emulator code used in 1.5-1.51
-  (c) Copyright 1998 - 2003  Brad Martin
-  (c) Copyright 1998 - 2006  Charles Bilyue'
-
-  Sound emulator code used in 1.52+
-  (c) Copyright 2004 - 2007  Shay Green (gblargg@gmail.com)
-
-  SH assembler code partly based on x86 assembler code
-  (c) Copyright 2002 - 2004  Marcus Comstedt (marcus@mc.pp.se)
-
-  2xSaI filter
-  (c) Copyright 1999 - 2001  Derek Liauw Kie Fa
-
-  HQ2x, HQ3x, HQ4x filters
-  (c) Copyright 2003         Maxim Stepin (maxim@hiend3d.com)
-
-  NTSC filter
-  (c) Copyright 2006 - 2007  Shay Green
-
-  GTK+ GUI code
-  (c) Copyright 2004 - 2010  BearOso
-
-  Win32 GUI code
-  (c) Copyright 2003 - 2006  blip,
-                             funkyass,
-                             Matthew Kendora,
-                             Nach,
-                             nitsuja
-  (c) Copyright 2009 - 2010  OV2
-
-  Mac OS GUI code
-  (c) Copyright 1998 - 2001  John Stiles
-  (c) Copyright 2001 - 2010  zones
-
-
-  Specific ports contains the works of other authors. See headers in
-  individual files.
-
-
-  Snes9x homepage: http://www.snes9x.com/
-
-  Permission to use, copy, modify and/or distribute Snes9x in both binary
-  and source form, for non-commercial purposes, is hereby granted without
-  fee, providing that this license information and copyright notice appear
-  with all copies and any derived work.
-
-  This software is provided 'as-is', without any express or implied
-  warranty. In no event shall the authors be held liable for any damages
-  arising from the use of this software or it's derivatives.
-
-  Snes9x is freeware for PERSONAL USE only. Commercial users should
-  seek permission of the copyright holders first. Commercial use includes,
-  but is not limited to, charging money for Snes9x or software derived from
-  Snes9x, including Snes9x or derivatives in commercial game bundles, and/or
-  using Snes9x as a promotion for your commercial product.
-
-  The copyright holders request that bug fixes and improvements to the code
-  should be forwarded to them so everyone can benefit from the modifications
-  in future versions.
-
-  Super NES and Super Nintendo Entertainment System are trademarks of
-  Nintendo Co., Limited and its subsidiary companies.
- ***********************************************************************************/
-
-
-#ifndef _SNES9X_H_
-#define _SNES9X_H_
+#ifndef CHISNES_SNES9X_H_
+#define CHISNES_SNES9X_H_
 
 #ifndef __UOSNES__
 #ifndef VERSION
@@ -190,21 +13,7 @@
 
 #include "port.h"
 #include "65c816.h"
-#include "messages.h"
 
-#ifdef ZLIB
-#include <zlib.h>
-#define STREAM					gzFile
-#define READ_STREAM(p, l, s)	gzread(s, p, l)
-#define WRITE_STREAM(p, l, s)	gzwrite(s, p, l)
-#define GETS_STREAM(p, l, s)	gzgets(s, p, l)
-#define GETC_STREAM(s)			gzgetc(s)
-#define OPEN_STREAM(f, m)		gzopen(f, m)
-#define REOPEN_STREAM(f, m)		gzdopen(f, m)
-#define FIND_STREAM(f)			gztell(f)
-#define REVERT_STREAM(f, o, s)	gzseek(f, o, s)
-#define CLOSE_STREAM(s)			gzclose(s)
-#else
 #define STREAM					FILE *
 #define READ_STREAM(p, l, s)	fread(p, 1, l, s)
 #define WRITE_STREAM(p, l, s)	fwrite(p, 1, l, s)
@@ -215,7 +24,6 @@
 #define FIND_STREAM(f)			ftell(f)
 #define REVERT_STREAM(f, o, s)	fseek(f, o, s)
 #define CLOSE_STREAM(s)			fclose(s)
-#endif
 
 #define SNES_WIDTH					256
 #define SNES_HEIGHT					224
@@ -278,20 +86,8 @@
 #define FREQ_64K 384
 #define RATE_64K 64081
 
-////////////////////
-//old definition
-//
-
-//#define OLD_PCBASE
-//#define OLD_OPCODES
-
-#ifdef NEW_TIMING
 #define HBLANK_START (ONE_DOT_CYCLE * (22 + 256))
 #define HBLANK_END (ONE_DOT_CYCLE * 22)
-#else
-#define HBLANK_START (ONE_DOT_CYCLE * 256)
-#define HBLANK_END (ONE_DOT_CYCLE * 0)
-#endif
 #define RESET_POS              188
 #define DRAM_REFRESH_POS       538
 #define DRAM_REFRESH_POS_SHORT 534
@@ -399,18 +195,9 @@ struct SCPUState
 	uint32 NMITriggerPoint;//old
 	bool8  BRKTriggered;//old
 	bool8  TriedInterleavedMode2;//old
-
-    /* */
-
-#ifdef DEBUG_MAXCOUNT
-	unsigned long GlobalLoopCount;//old
-#endif
 	bool8  ssmp_sync;
 };
 
-////////////////////
-//old definition
-//
 struct SEXTState {
 	uint32 Clock;
 	uint32 t64Cnt;
@@ -422,14 +209,7 @@ struct SEXTState {
     long   APUTimerCounter;
     uint32 APUTimerCounter_err;
 };
-//
-//old definition End
-///////////////////////
 
-
-////////////////////
-//old definition
-//
 #define HBLANK_START_EVENT 0
 #define HBLANK_END_EVENT 1
 #define HTIMER_BEFORE_EVENT 2
@@ -437,10 +217,6 @@ struct SEXTState {
 #define HBLANK_HMAX_EVENT 4
 #define DRAM_REFRESH_EVENT 5
 #define NO_EVENT 6
-//
-//old definition End
-///////////////////////
-
 
 enum
 {
@@ -598,9 +374,6 @@ struct SSettings
 
 	bool8	OpenGLEnable;
 
-////////////////////
-//old definition
-//
     /* CPU options */
     bool8  APUEnabled;
     uint8  SoundSkipMethod;
@@ -685,27 +458,13 @@ struct SSettings
 	uint8  RAMInitialValues[2];
 
     bool8  LatchedInterlace_Fix; // Original
-#ifdef DEBUG_MAXCOUNT
-    unsigned int MaxCount;
-#endif
-//
-//old definition End
-///////////////////////
 };
-
-
-#ifdef __UOSNES__
-#include "snes9xx.h"
-#endif
 
 struct SSNESGameFixes
 {
 	uint8	SRAMInitialValue;
 	uint8	Uniracers;
 
-////////////////////
-//old definition
-//
     uint8 alienVSpredetorFix;
     uint8 APU_OutPorts_ReturnValueFix;
     uint8 SoundEnvelopeHeightReading2;
@@ -731,10 +490,6 @@ struct SSNESGameFixes
 	uint8 NBABullsVsBlazersPB;
 	uint8 All_JapanProWrestle;
 	uint8 ikari_no_yousai;
-//	uint8 PPU2102_ObjFix;
-//
-//old definition End
-///////////////////////
 };
 
 enum
@@ -752,7 +507,6 @@ enum
 void S9xSetPause(uint32);
 void S9xClearPause(uint32);
 void S9xExit(void);
-void S9xMessage(int, int, const char *);
 void S9xLoadDefaultSettings ();//old
 
 extern struct SSettings			Settings;

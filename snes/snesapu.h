@@ -1,8 +1,5 @@
-#ifndef _SNESAPU_H_
-#define _SNESAPU_H_
-
-//**************************************************************************************************
-// Defines
+#ifndef CHISNES_SNESAPU_H_
+#define CHISNES_SNESAPU_H_
 
 //DSP options ----------------------------------
 #define	DSP_ANALOG  0x01	//Simulate analog anomalies
@@ -75,4 +72,3 @@ void WriteSamples0(int32 l, int32 r);
 void WriteSamples(int32 l, int32 r);
 
 #endif
-

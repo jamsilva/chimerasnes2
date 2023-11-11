@@ -2,8 +2,6 @@ lib_LIBRARIES = libsnes.a
 
 AM_CPPFLAGS =\
  -I$(top_srcdir)/src\
- -I$(top_srcdir)/common\
- -I$(top_srcdir)/common/unzip\
  -I$(top_srcdir)/snes/apu\
  @UOSNES_PORT_INCLUDES@\
  @PORT_CPPFLAGS@ @UOSNES_CPPFLAGS@ @SNES_CPPFLAGS@
@@ -48,7 +46,6 @@ libsnes_a_SOURCES =\
  snapshot.cpp\
  controls.cpp\
  controls2.cpp\
- crosshairs.cpp\
  cheats.cpp\
  cheats2.cpp\
  globals.cpp\

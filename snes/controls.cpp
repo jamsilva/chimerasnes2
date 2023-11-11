@@ -1,180 +1,3 @@
-/***********************************************************************************
-  Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
-
-  (c) Copyright 1996 - 2002  Gary Henderson (gary.henderson@ntlworld.com),
-                             Jerremy Koot (jkoot@snes9x.com)
-
-  (c) Copyright 2002 - 2004  Matthew Kendora
-
-  (c) Copyright 2002 - 2005  Peter Bortas (peter@bortas.org)
-
-  (c) Copyright 2004 - 2005  Joel Yliluoma (http://iki.fi/bisqwit/)
-
-  (c) Copyright 2001 - 2006  John Weidman (jweidman@slip.net)
-
-  (c) Copyright 2002 - 2006  funkyass (funkyass@spam.shaw.ca),
-                             Kris Bleakley (codeviolation@hotmail.com)
-
-  (c) Copyright 2002 - 2010  Brad Jorsch (anomie@users.sourceforge.net),
-                             Nach (n-a-c-h@users.sourceforge.net),
-                             zones (kasumitokoduck@yahoo.com)
-
-  (c) Copyright 2006 - 2007  nitsuja
-
-  (c) Copyright 2009 - 2010  BearOso,
-                             OV2
-
-
-  BS-X C emulator code
-  (c) Copyright 2005 - 2006  Dreamer Nom,
-                             zones
-
-  C4 x86 assembler and some C emulation code
-  (c) Copyright 2000 - 2003  _Demo_ (_demo_@zsnes.com),
-                             Nach,
-                             zsKnight (zsknight@zsnes.com)
-
-  C4 C++ code
-  (c) Copyright 2003 - 2006  Brad Jorsch,
-                             Nach
-
-  DSP-1 emulator code
-  (c) Copyright 1998 - 2006  _Demo_,
-                             Andreas Naive (andreasnaive@gmail.com),
-                             Gary Henderson,
-                             Ivar (ivar@snes9x.com),
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora,
-                             Nach,
-                             neviksti (neviksti@hotmail.com)
-
-  DSP-2 emulator code
-  (c) Copyright 2003         John Weidman,
-                             Kris Bleakley,
-                             Lord Nightmare (lord_nightmare@users.sourceforge.net),
-                             Matthew Kendora,
-                             neviksti
-
-  DSP-3 emulator code
-  (c) Copyright 2003 - 2006  John Weidman,
-                             Kris Bleakley,
-                             Lancer,
-                             z80 gaiden
-
-  DSP-4 emulator code
-  (c) Copyright 2004 - 2006  Dreamer Nom,
-                             John Weidman,
-                             Kris Bleakley,
-                             Nach,
-                             z80 gaiden
-
-  OBC1 emulator code
-  (c) Copyright 2001 - 2004  zsKnight,
-                             pagefault (pagefault@zsnes.com),
-                             Kris Bleakley
-                             Ported from x86 assembler to C by sanmaiwashi
-
-  SPC7110 and RTC C++ emulator code used in 1.39-1.51
-  (c) Copyright 2002         Matthew Kendora with research by
-                             zsKnight,
-                             John Weidman,
-                             Dark Force
-
-  SPC7110 and RTC C++ emulator code used in 1.52+
-  (c) Copyright 2009         byuu,
-                             neviksti
-
-  S-DD1 C emulator code
-  (c) Copyright 2003         Brad Jorsch with research by
-                             Andreas Naive,
-                             John Weidman
-
-  S-RTC C emulator code
-  (c) Copyright 2001 - 2006  byuu,
-                             John Weidman
-
-  ST010 C++ emulator code
-  (c) Copyright 2003         Feather,
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora
-
-  Super FX x86 assembler emulator code
-  (c) Copyright 1998 - 2003  _Demo_,
-                             pagefault,
-                             zsKnight
-
-  Super FX C emulator code
-  (c) Copyright 1997 - 1999  Ivar,
-                             Gary Henderson,
-                             John Weidman
-
-  Sound emulator code used in 1.5-1.51
-  (c) Copyright 1998 - 2003  Brad Martin
-  (c) Copyright 1998 - 2006  Charles Bilyue'
-
-  Sound emulator code used in 1.52+
-  (c) Copyright 2004 - 2007  Shay Green (gblargg@gmail.com)
-
-  SH assembler code partly based on x86 assembler code
-  (c) Copyright 2002 - 2004  Marcus Comstedt (marcus@mc.pp.se)
-
-  2xSaI filter
-  (c) Copyright 1999 - 2001  Derek Liauw Kie Fa
-
-  HQ2x, HQ3x, HQ4x filters
-  (c) Copyright 2003         Maxim Stepin (maxim@hiend3d.com)
-
-  NTSC filter
-  (c) Copyright 2006 - 2007  Shay Green
-
-  GTK+ GUI code
-  (c) Copyright 2004 - 2010  BearOso
-
-  Win32 GUI code
-  (c) Copyright 2003 - 2006  blip,
-                             funkyass,
-                             Matthew Kendora,
-                             Nach,
-                             nitsuja
-  (c) Copyright 2009 - 2010  OV2
-
-  Mac OS GUI code
-  (c) Copyright 1998 - 2001  John Stiles
-  (c) Copyright 2001 - 2010  zones
-
-
-  Specific ports contains the works of other authors. See headers in
-  individual files.
-
-
-  Snes9x homepage: http://www.snes9x.com/
-
-  Permission to use, copy, modify and/or distribute Snes9x in both binary
-  and source form, for non-commercial purposes, is hereby granted without
-  fee, providing that this license information and copyright notice appear
-  with all copies and any derived work.
-
-  This software is provided 'as-is', without any express or implied
-  warranty. In no event shall the authors be held liable for any damages
-  arising from the use of this software or it's derivatives.
-
-  Snes9x is freeware for PERSONAL USE only. Commercial users should
-  seek permission of the copyright holders first. Commercial use includes,
-  but is not limited to, charging money for Snes9x or software derived from
-  Snes9x, including Snes9x or derivatives in commercial game bundles, and/or
-  using Snes9x as a promotion for your commercial product.
-
-  The copyright holders request that bug fixes and improvements to the code
-  should be forwarded to them so everyone can benefit from the modifications
-  in future versions.
-
-  Super NES and Super Nintendo Entertainment System are trademarks of
-  Nintendo Co., Limited and its subsidiary companies.
- ***********************************************************************************/
-
-
 #include <map>
 #include <set>
 #include <vector>
@@ -187,7 +10,6 @@
 #include "apu.h"//uosnes
 #include "snapshot.h"
 #include "controls.h"
-#include "crosshairs.h"
 #include "display.h"
 
 using namespace	std;
@@ -473,8 +295,6 @@ static string& operator += (string &s, double d)
 
 static void DisplayStateChange (const char *str, bool8 on)
 {
-	snprintf(buf, sizeof(buf), "%s: %s", str, on ? "on":"off");
-	S9xSetInfoString(buf);
 }
 
 static void DoGunLatch (int x, int y)
@@ -646,7 +466,6 @@ void S9xSetController (int port, enum controllers controller, int8 id1, int8 id2
 				break;
 			if (!Settings.MouseMaster)
 			{
-				S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, "Cannot select SNES Mouse: MouseMaster disabled");
 				break;
 			}
 
@@ -656,7 +475,6 @@ void S9xSetController (int port, enum controllers controller, int8 id1, int8 id2
 		case CTL_SUPERSCOPE:
 			if (!Settings.SuperScopeMaster)
 			{
-				S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, "Cannot select SNES Superscope: SuperScopeMaster disabled");
 				break;
 			}
 
@@ -668,7 +486,6 @@ void S9xSetController (int port, enum controllers controller, int8 id1, int8 id2
 				break;
 			if (!Settings.JustifierMaster)
 			{
-				S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, "Cannot select Konami Justifier: JustifierMaster disabled");
 				break;
 			}
 
@@ -686,7 +503,6 @@ void S9xSetController (int port, enum controllers controller, int8 id1, int8 id2
 				break;
 			if (!Settings.MultiPlayer5Master)
 			{
-				S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, "Cannot select MP5: MultiPlayer5Master disabled");
 				break;
 			}
 
@@ -720,7 +536,6 @@ bool S9xVerifyControllers (void)
 			case MOUSE1:
 				if (!Settings.MouseMaster)
 				{
-					S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, "Cannot select SNES Mouse: MouseMaster disabled");
 					newcontrollers[port] = NONE;
 					ret = true;
 					break;
@@ -728,8 +543,6 @@ bool S9xVerifyControllers (void)
 
 				if (used[i]++ > 0)
 				{
-					snprintf(buf, sizeof(buf), "Mouse%d used more than once! Disabling extra instances", i - MOUSE0 + 1);
-					S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, buf);
 					newcontrollers[port] = NONE;
 					ret = true;
 					break;
@@ -740,7 +553,6 @@ bool S9xVerifyControllers (void)
 			case SUPERSCOPE:
 				if (!Settings.SuperScopeMaster)
 				{
-					S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, "Cannot select SNES Superscope: SuperScopeMaster disabled");
 					newcontrollers[port] = NONE;
 					ret = true;
 					break;
@@ -748,8 +560,6 @@ bool S9xVerifyControllers (void)
 
 				if (used[i]++ > 0)
 				{
-					snprintf(buf, sizeof(buf), "Superscope used more than once! Disabling extra instances");
-					S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, buf);
 					newcontrollers[port] = NONE;
 					ret = true;
 					break;
@@ -761,7 +571,6 @@ bool S9xVerifyControllers (void)
 			case TWO_JUSTIFIERS:
 				if (!Settings.JustifierMaster)
 				{
-					S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, "Cannot select Konami Justifier: JustifierMaster disabled");
 					newcontrollers[port] = NONE;
 					ret = true;
 					break;
@@ -769,8 +578,6 @@ bool S9xVerifyControllers (void)
 
 				if (used[ONE_JUSTIFIER]++ > 0)
 				{
-					snprintf(buf, sizeof(buf), "Justifier used more than once! Disabling extra instances");
-					S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, buf);
 					newcontrollers[port] = NONE;
 					ret = true;
 					break;
@@ -781,7 +588,6 @@ bool S9xVerifyControllers (void)
 			case MP5:
 				if (!Settings.MultiPlayer5Master)
 				{
-					S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, "Cannot select MP5: MultiPlayer5Master disabled");
 					newcontrollers[port] = NONE;
 					ret = true;
 					break;
@@ -793,8 +599,6 @@ bool S9xVerifyControllers (void)
 					{
 						if (used[mp5[port].pads[i] - JOYPAD0]++ > 0)
 						{
-							snprintf(buf, sizeof(buf), "Joypad%d used more than once! Disabling extra instances", mp5[port].pads[i] - JOYPAD0 + 1);
-							S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, buf);
 							mp5[port].pads[i] = NONE;
 							ret = true;
 							break;
@@ -814,8 +618,6 @@ bool S9xVerifyControllers (void)
 			case JOYPAD7:
 				if (used[i - JOYPAD0]++ > 0)
 				{
-					snprintf(buf, sizeof(buf), "Joypad%d used more than once! Disabling extra instances", i - JOYPAD0 + 1);
-					S9xMessage(S9X_CONFIG_INFO, S9X_ERROR, buf);
 					newcontrollers[port] = NONE;
 					ret = true;
 					break;
@@ -880,77 +682,6 @@ void S9xGetController (int port, enum controllers *controller, int8 *id1, int8 *
 			*id1 = i - ONE_JUSTIFIER;
 			return;
 	}
-}
-
-void S9xReportControllers (void)
-{
-	static char	mes[128];
-	char		*c = mes;
-
-	S9xVerifyControllers();
-
-	for (int port = 0; port < 2; port++)
-	{
-		c += sprintf(c, "Port %d: ", port + 1);
-
-		switch (newcontrollers[port])
-		{
-			case NONE:
-				c += sprintf(c, "<none>. ");
-				break;
-
-			case MP5:
-				c += sprintf(c, "MP5 with pads");
-				for (int i = 0; i < 4; i++)
-				{
-					if (mp5[port].pads[i] == NONE)
-						c += sprintf(c, " <none>. ");
-					else
-						c += sprintf(c, " #%d. ", mp5[port].pads[i] + 1 - JOYPAD0);
-				}
-
-				break;
-
-			case JOYPAD0:
-			case JOYPAD1:
-			case JOYPAD2:
-			case JOYPAD3:
-			case JOYPAD4:
-			case JOYPAD5:
-			case JOYPAD6:
-			case JOYPAD7:
-				c += sprintf(c, "Pad #%d. ", (int) (newcontrollers[port] - JOYPAD0 + 1));
-				break;
-
-			case MOUSE0:
-			case MOUSE1:
-				c += sprintf(c, "Mouse #%d. ", (int) (newcontrollers[port] - MOUSE0 + 1));
-				break;
-
-			case SUPERSCOPE:
-				if (port == 0)
-					c += sprintf(c, "Superscope (cannot fire). ");
-				else
-					c += sprintf(c, "Superscope. ");
-				break;
-
-			case ONE_JUSTIFIER:
-				if (port == 0)
-					c += sprintf(c, "Blue Justifier (cannot fire). ");
-				else
-					c += sprintf(c, "Blue Justifier. ");
-				break;
-
-			case TWO_JUSTIFIERS:
-				if (port == 0)
-					c += sprintf(c, "Blue and Pink Justifiers (cannot fire). ");
-				else
-					c += sprintf(c, "Blue and Pink Justifiers. ");
-				break;
-		}
-	}
-
-	S9xMessage(S9X_INFO, S9X_CONFIG_INFO, mes);
 }
 
 char * S9xGetCommandName (s9xcommand_t command)
@@ -2230,14 +1961,6 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 						if (Settings.SkipFrames < 10)
 							Settings.SkipFrames++;
 
-						if (Settings.SkipFrames == AUTO_FRAMERATE)
-							S9xSetInfoString("Auto frame skip");
-						else
-						{
-							sprintf(buf, "Frame skip: %d", Settings.SkipFrames - 1);
-							S9xSetInfoString(buf);
-						}
-
 						break;
 
 					case DecFrameRate:
@@ -2246,14 +1969,6 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 						else
 						if (Settings.SkipFrames != AUTO_FRAMERATE)
 							Settings.SkipFrames--;
-
-						if (Settings.SkipFrames == AUTO_FRAMERATE)
-							S9xSetInfoString("Auto frame skip");
-						else
-						{
-							sprintf(buf, "Frame skip: %d", Settings.SkipFrames - 1);
-							S9xSetInfoString(buf);
-						}
 
 						break;
 
@@ -2264,7 +1979,6 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 						if (Settings.TurboSkipFrames < 200)
 							Settings.TurboSkipFrames += 5;
 						sprintf(buf, "Turbo frame skip: %d", Settings.TurboSkipFrames);
-						S9xSetInfoString(buf);
 						break;
 
 					case DecEmuTurbo:
@@ -2274,20 +1988,17 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 						if (Settings.TurboSkipFrames > 0)
 							Settings.TurboSkipFrames -= 1;
 						sprintf(buf, "Turbo frame skip: %d", Settings.TurboSkipFrames);
-						S9xSetInfoString(buf);
 						break;
 
 					case IncFrameTime: // Increase emulated frame time by 1ms
 						Settings.FrameTime += 1000;
 						sprintf(buf, "Emulated frame time: %dms", Settings.FrameTime / 1000);
-						S9xSetInfoString(buf);
 						break;
 
 					case DecFrameTime: // Decrease emulated frame time by 1ms
 						if (Settings.FrameTime >= 1000)
 							Settings.FrameTime -= 1000;
 						sprintf(buf, "Emulated frame time: %dms", Settings.FrameTime / 1000);
-						S9xSetInfoString(buf);
 						break;
 
 					case IncTurboSpeed:
@@ -2295,7 +2006,6 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 							break;
 						turbo_time++;
 						sprintf(buf, "Turbo speed: %d", turbo_time);
-						S9xSetInfoString(buf);
 						break;
 
 					case DecTurboSpeed:
@@ -2303,7 +2013,6 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 							break;
 						turbo_time--;
 						sprintf(buf, "Turbo speed: %d", turbo_time);
-						S9xSetInfoString(buf);
 						break;
 
 					case LoadFreezeFile:
@@ -2324,11 +2033,7 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 
 						if (S9xUnfreezeGame(filename))
 						{
-							sprintf(buf, "%s.%.*s loaded", def, _MAX_EXT - 1, "oops");
-							S9xSetInfoString (buf);
 						}
-						else
-							S9xMessage(S9X_ERROR, S9X_FREEZE_FILE_NOT_FOUND, "Oops file not found");
 
 						break;
 					}
@@ -2336,9 +2041,6 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 					case Pause:
 						Settings.Paused = !Settings.Paused;
 						DisplayStateChange("Pause", Settings.Paused);
-					#if defined(NETPLAY_SUPPORT) && !defined(__WIN32__)
-						S9xNPSendPause(Settings.Paused);
-					#endif
 						break;
 
 					case QuickLoad000:
@@ -2361,11 +2063,7 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 
 						if (S9xUnfreezeGame(filename))
 						{
-							sprintf(buf, "%s.%03d loaded", def, i - QuickLoad000);
-							S9xSetInfoString(buf);
 						}
-						else
-							S9xMessage(S9X_ERROR, S9X_FREEZE_FILE_NOT_FOUND, "Freeze file not found");
 
 						break;
 					}
@@ -2387,10 +2085,6 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 
 						_splitpath(Memory.ROMFilename, drive, dir, def, ext);
 						snprintf(filename, PATH_MAX + 1, "%s%s%s.%03d", S9xGetDirectory(SNAPSHOT_DIR), SLASH_STR, def, i - QuickSave000);
-
-						sprintf(buf, "%s.%03d saved", def, i - QuickSave000);
-						S9xSetInfoString(buf);
-
 						S9xFreezeGame(filename);
 						break;
 					}
@@ -2413,13 +2107,10 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 					case SoundChannel6:
 					case SoundChannel7:
 						S9xToggleSoundChannel(i - SoundChannel0);
-						sprintf(buf, "Sound channel %d toggled", i - SoundChannel0);
-						S9xSetInfoString(buf);
 						break;
 
 					case SoundChannelsOn:
 						S9xToggleSoundChannel(8);
-						S9xSetInfoString("All sound channels on");
 						break;
 
 					case ToggleBG0:
@@ -2460,40 +2151,16 @@ void S9xApplyCommand (s9xcommand_t cmd, int16 data1, int16 data2)
 					case SwapJoypads:
 						if ((curcontrollers[0] != NONE && !(curcontrollers[0] >= JOYPAD0 && curcontrollers[0] <= JOYPAD7)))
 						{
-							S9xSetInfoString("Cannot swap pads: port 1 is not a joypad");
 							break;
 						}
 
 						if ((curcontrollers[1] != NONE && !(curcontrollers[1] >= JOYPAD0 && curcontrollers[1] <= JOYPAD7)))
 						{
-							S9xSetInfoString("Cannot swap pads: port 2 is not a joypad");
 							break;
 						}
 
 						newcontrollers[1] = curcontrollers[0];
 						newcontrollers[0] = curcontrollers[1];
-
-						strcpy(buf, "Swap pads: P1=");
-						i = 14;
-						if (newcontrollers[0] == NONE)
-						{
-							strcpy(buf + i, "<none>");
-							i += 6;
-						}
-						else
-						{
-							sprintf(buf + i, "Joypad%d", newcontrollers[0] - JOYPAD0 + 1);
-							i += 7;
-						}
-
-						strcpy(buf + i, " P2=");
-						i += 4;
-						if (newcontrollers[1] == NONE)
-							strcpy(buf + i, "<none>");
-						else
-							sprintf(buf + i, "Joypad%d", newcontrollers[1] - JOYPAD0 + 1);
-
-						S9xSetInfoString(buf);
 						break;
 
 					case LAST_COMMAND:
@@ -3159,8 +2826,6 @@ void S9xControlEOF (void)
 			case MOUSE0:
 			case MOUSE1:
 				c = &mouse[i - MOUSE0].crosshair;
-				if (IPPU.RenderThisFrame)
-					S9xDrawCrosshair(S9xGetCrosshair(c->img), c->fg, c->bg, mouse[i - MOUSE0].cur_x, mouse[i - MOUSE0].cur_y);
 				break;
 
 			case SUPERSCOPE:
@@ -3170,8 +2835,6 @@ void S9xControlEOF (void)
 						DoGunLatch(superscope.x, superscope.y);
 
 					c = &superscope.crosshair;
-					if (IPPU.RenderThisFrame)
-						S9xDrawCrosshair(S9xGetCrosshair(c->img), c->fg, c->bg, superscope.x, superscope.y);
 				}
 
 				break;
@@ -3180,8 +2843,6 @@ void S9xControlEOF (void)
 				if (n == 1 && !justifier.offscreen[1])
 				{
 					c = &justifier.crosshair[1];
-					if (IPPU.RenderThisFrame)
-						S9xDrawCrosshair(S9xGetCrosshair(c->img), c->fg, c->bg, justifier.x[1], justifier.y[1]);
 				}
 
 				i = (justifier.buttons & JUSTIFIER_SELECT) ?  1 : 0;
@@ -3199,8 +2860,6 @@ void S9xControlEOF (void)
 					if (!justifier.offscreen[0])
 					{
 						c = &justifier.crosshair[0];
-						if (IPPU.RenderThisFrame)
-							S9xDrawCrosshair(S9xGetCrosshair(c->img), c->fg, c->bg, justifier.x[0], justifier.y[0]);
 					}
 				}
 
@@ -3290,129 +2949,6 @@ void S9xControlEOF (void)
 	pad_read      = false;
 }
 
-void S9xSetControllerCrosshair (enum crosscontrols ctl, int8 idx, const char *fg, const char *bg)
-{
-	struct crosshair	*c;
-	int8				fgcolor = -1, bgcolor = -1;
-	int					i, j;
-
-	if (idx < -1 || idx > 31)
-	{
-		fprintf(stderr, "S9xSetControllerCrosshair() called with invalid index\n");
-		return;
-	}
-
-	switch (ctl)
-	{
-		case X_MOUSE1:		c = &mouse[0].crosshair;		break;
-		case X_MOUSE2:		c = &mouse[1].crosshair;		break;
-		case X_SUPERSCOPE:	c = &superscope.crosshair;		break;
-		case X_JUSTIFIER1:	c = &justifier.crosshair[0];	break;
-		case X_JUSTIFIER2:	c = &justifier.crosshair[1];	break;
-		default:
-			fprintf(stderr, "S9xSetControllerCrosshair() called with an invalid controller ID %d\n", ctl);
-			return;
-	}
-
-	if (fg)
-	{
-		fgcolor = 0;
-		if (*fg == 't')
-		{
-			fg++;
-			fgcolor = 16;
-		}
-
-		for (i = 0; i < 16; i++)
-		{
-			for (j = 0; color_names[i][j] && fg[j] == color_names[i][j]; j++) ;
-				if (isalnum(fg[j]))
-					continue;
-
-			if (!color_names[i][j])
-				break;
-		}
-
-		fgcolor |= i;
-		if (i > 15 || fgcolor == 16)
-		{
-			fprintf(stderr, "S9xSetControllerCrosshair() called with invalid fgcolor\n");
-			return;
-		}
-	}
-
-	if (bg)
-	{
-		bgcolor = 0;
-		if (*bg == 't')
-		{
-			bg++;
-			bgcolor = 16;
-		}
-
-		for (i = 0; i < 16; i++)
-		{
-			for (j = 0; color_names[i][j] && bg[j] == color_names[i][j]; j++) ;
-				if (isalnum(bg[j]))
-					continue;
-
-			if (!color_names[i][j])
-				break;
-		}
-
-		bgcolor |= i;
-		if (i > 15 || bgcolor == 16)
-		{
-			fprintf(stderr, "S9xSetControllerCrosshair() called with invalid bgcolor\n");
-			return;
-		}
-	}
-
-	if (idx != -1)
-	{
-		c->set |= 1;
-		c->img = idx;
-	}
-
-	if (fgcolor != -1)
-	{
-		c->set |= 2;
-		c->fg = fgcolor;
-	}
-
-	if (bgcolor != -1)
-	{
-		c->set |= 4;
-		c->bg = bgcolor;
-	}
-}
-
-void S9xGetControllerCrosshair (enum crosscontrols ctl, int8 *idx, const char **fg, const char **bg)
-{
-	struct crosshair	*c;
-
-	switch (ctl)
-	{
-		case X_MOUSE1:		c = &mouse[0].crosshair;		break;
-		case X_MOUSE2:		c = &mouse[1].crosshair;		break;
-		case X_SUPERSCOPE:	c = &superscope.crosshair;		break;
-		case X_JUSTIFIER1:	c = &justifier.crosshair[0];	break;
-		case X_JUSTIFIER2:	c = &justifier.crosshair[1];	break;
-		default:
-			fprintf(stderr, "S9xGetControllerCrosshair() called with an invalid controller ID %d\n", ctl);
-			return;
-	}
-
-	if (idx)
-		*idx = c->img;
-
-	if (fg)
-		*fg = color_names[c->fg];
-
-	if (bg)
-		*bg = color_names[c->bg];
-}
-
 void S9xControlPreSaveState (struct SControlSnapshot *s)
 {
 	ZeroMemory(s, sizeof(*s));
@@ -3478,7 +3014,6 @@ void S9xControlPostLoadState (struct SControlSnapshot *s)
 	if (curcontrollers[0] == MP5 && s->ver < 1)
 	{
 		// Crap. Old snes9x didn't support this.
-		S9xMessage(S9X_WARNING, S9X_FREEZE_FILE_INFO, "Old savestate has no support for MP5 in port 1.");
 		newcontrollers[0] = curcontrollers[0];
 		curcontrollers[0] = mp5[0].pads[0];
 	}

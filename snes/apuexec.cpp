@@ -31,11 +31,6 @@ static inline void APU_EXECUTE1()
       return;
     }
 
-#ifdef DEBUGGER
-  if (APU.Flags & TRACE_FLAG)
-    S9xTraceAPU ();
-#endif
-
   uint8 op = S9xAPUGetByte (APURegisters.PC);
   smp_add_clocks(S9xAPUCycleLengths[op]);
   (*S9xApuOpcodes[op]) ();
@@ -95,7 +90,7 @@ void smp_add_clocks(int32 clocks)
     b = SMP_ONE_CYCLE * (Settings.TurboSkipFrames == 0 ? 1 : Settings.TurboSkipFrames) * Timings.H_Max_Master;
   else
     b = SMP_ONE_CYCLE * Timings.H_Max_Master;
-    
+
   int t_ticks = (a + APU.t_ticks_err) / b;
   APU.t_ticks_err = (a + APU.t_ticks_err) % b;
 

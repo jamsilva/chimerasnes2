@@ -1,15 +1,3 @@
-/*
-  SNESAPU 
-  copyright (C)2003-04 Alpha-II Productions
-  http://www.alpha-ii.com/
-
-  Ported from x86 assembler to C and implementation by Brad Jorsch
-
-  Person who rewrites this.
-  Copyright (C) 2004 sanmaiwashi
-  http://toriniku.sourceforge.net/
-*/
-
 #include "snes9x.h"
 #include "memmap.h"
 #include "apu.h"
@@ -2052,25 +2040,25 @@ ProcessSample (int ch)
 }
 
 // Finite Impulse Response Echo Filter
-// 
+//
 // Filters the echo using an eight tap FIR filter:
-// 
+//
 //         7
 //        ---
 //    x = \   c  * s
 //        /    n    n
 //        ---
 //        n=0
-// 
+//
 //    x = output sample
 //    c = filter coefficient (-.7)
 //    s = unfiltered sample
 //    n = 0 is the oldest sample and 7 is the most recent
-// 
+//
 // FIR filters are based on the sample rate.  This was fine in the SNES, because the sample rate was
 // always 32kHz, but in the case of an emulator the sample rate can change.  So measures have to be
 // taken to ensure the filter will have the same effect, regardless of the output sample rate.
-// 
+//
 // To overcome this problem, I figured each tap of the filter is applied every 31250ns.  So the
 // solution is to calculate when 31250ns have gone by, and use the sample at that point.  Of course
 // this method really only works if the output rate is a multiple of 32k.  In order to get accurate
@@ -2288,7 +2276,7 @@ void smpdsp_run()
 
 	  // Envelope Calculation
 	  CalcEnv (ch);
-	  
+
 	}//if(!(mix[i].mFlg & MFLG_OFF))
       else
 	mix[ch].mOut = 0;

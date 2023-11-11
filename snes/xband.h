@@ -1,5 +1,5 @@
-#ifndef _XBAND_H_
-#define _XBAND_H_
+#ifndef CHISNES_XBAND_H_
+#define CHISNES_XBAND_H_
 
 START_EXTERN_C
 uint8 GetXBAND(uint32 Address);
@@ -10,4 +10,3 @@ void ResetXBAND(bool8 full);
 END_EXTERN_C
 
 #endif
-

@@ -1,92 +1,3 @@
-/*******************************************************************************
-  Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
-
-  (c) Copyright 1996 - 2002 Gary Henderson (gary.henderson@ntlworld.com) and
-                            Jerremy Koot (jkoot@snes9x.com)
-
-  (c) Copyright 2001 - 2004 John Weidman (jweidman@slip.net)
-
-  (c) Copyright 2002 - 2004 Brad Jorsch (anomie@users.sourceforge.net),
-                            funkyass (funkyass@spam.shaw.ca),
-                            Joel Yliluoma (http://iki.fi/bisqwit/)
-                            Kris Bleakley (codeviolation@hotmail.com),
-                            Matthew Kendora,
-                            Nach (n-a-c-h@users.sourceforge.net),
-                            Peter Bortas (peter@bortas.org) and
-                            zones (kasumitokoduck@yahoo.com)
-
-  C4 x86 assembler and some C emulation code
-  (c) Copyright 2000 - 2003 zsKnight (zsknight@zsnes.com),
-                            _Demo_ (_demo_@zsnes.com), and Nach
-
-  C4 C++ code
-  (c) Copyright 2003 Brad Jorsch
-
-  DSP-1 emulator code
-  (c) Copyright 1998 - 2004 Ivar (ivar@snes9x.com), _Demo_, Gary Henderson,
-                            John Weidman, neviksti (neviksti@hotmail.com),
-                            Kris Bleakley, Andreas Naive
-
-  DSP-2 emulator code
-  (c) Copyright 2003 Kris Bleakley, John Weidman, neviksti, Matthew Kendora, and
-                     Lord Nightmare (lord_nightmare@users.sourceforge.net
-
-  OBC1 emulator code
-  (c) Copyright 2001 - 2004 zsKnight, pagefault (pagefault@zsnes.com) and
-                            Kris Bleakley
-  Ported from x86 assembler to C by sanmaiwashi
-
-  SPC7110 and RTC C++ emulator code
-  (c) Copyright 2002 Matthew Kendora with research by
-                     zsKnight, John Weidman, and Dark Force
-
-  S-DD1 C emulator code
-  (c) Copyright 2003 Brad Jorsch with research by
-                     Andreas Naive and John Weidman
-
-  S-RTC C emulator code
-  (c) Copyright 2001 John Weidman
-
-  ST010 C++ emulator code
-  (c) Copyright 2003 Feather, Kris Bleakley, John Weidman and Matthew Kendora
-
-  Super FX x86 assembler emulator code
-  (c) Copyright 1998 - 2003 zsKnight, _Demo_, and pagefault
-
-  Super FX C emulator code
-  (c) Copyright 1997 - 1999 Ivar, Gary Henderson and John Weidman
-
-
-  SH assembler code partly based on x86 assembler code
-  (c) Copyright 2002 - 2004 Marcus Comstedt (marcus@mc.pp.se)
-
-
-  Specific ports contains the works of other authors. See headers in
-  individual files.
-
-  Snes9x homepage: http://www.snes9x.com
-
-  Permission to use, copy, modify and distribute Snes9x in both binary and
-  source form, for non-commercial purposes, is hereby granted without fee,
-  providing that this license information and copyright notice appear with
-  all copies and any derived work.
-
-  This software is provided 'as-is', without any express or implied
-  warranty. In no event shall the authors be held liable for any damages
-  arising from the use of this software.
-
-  Snes9x is freeware for PERSONAL USE only. Commercial users should
-  seek permission of the copyright holders first. Commercial use includes
-  charging money for Snes9x or software derived from Snes9x.
-
-  The copyright holders request that bug fixes and improvements to the code
-  should be forwarded to them so everyone can benefit from the modifications
-  in future versions.
-
-  Super NES and Super Nintendo Entertainment System are trademarks of
-  Nintendo Co., Limited and its subsidiary companies.
-*******************************************************************************/
-
 /* This source code is must be "Shift-JIS" charset for Japanese cart name */
 /* ‚ ‚¢‚¤‚¦‚¨ */
 /* ½°Êß°Ì§Ð½À */
@@ -95,13 +6,7 @@
 #include <numeric>
 #include <assert.h>
 
-#ifdef __linux
 #include <unistd.h>
-#endif
-
-#ifdef JMA_SUPPORT
-#include "jma/s9x-jma.h"
-#endif
 
 #include "snes9x.h"
 #include "memmap.h"
@@ -116,10 +21,6 @@
 #include "bsx.h"
 #include "cheats.h"
 #include "display.h"
-
-#if defined(__WIN32__) && defined(__UOSNES__)
-#include "uosnesw.h"
-#endif
 
 #ifndef SET_UI_COLOR
 #define SET_UI_COLOR(r,g,b) ;
@@ -413,8 +314,6 @@ bool8 CMemory::Init ()
     VRAM    = (uint8 *) calloc (0x10000, sizeof(uint8));
     ROM     = (uint8 *) calloc (MAX_ROM_SIZE + 0x200 + 0x8000, sizeof(uint8));
 
-    XxxMovie.REPLAY_RAM = (uint8 *) calloc (0x400000, sizeof(uint8)); // Original
-
 	FillRAM = NULL;
 
     IPPU.TileCache[TILE_2BIT]       = (uint8 *) calloc(MAX_2BIT_TILES * 64, sizeof(uint8));
@@ -511,12 +410,6 @@ void CMemory::Deinit ()
 		ROM = NULL;
     }
 
-    if(XxxMovie.REPLAY_RAM)
-    {
-		free ((char *) XxxMovie.REPLAY_RAM);
-    	XxxMovie.REPLAY_RAM = NULL;
-    }
-
     for (int t = 0; t < 7; t++)
       {
 	if (IPPU.TileCache[t])
@@ -589,25 +482,12 @@ again:
 	{
 		ROM[0x7FD5]=0x31;
 		ROM[0x7FD6]=0x02;
-		Settings.DisplayColor=BUILD_PIXEL(31,0,0);
-		SET_UI_COLOR(255,0,0);
-		S9xMessage(S9X_ERROR,S9X_ROM_CONFUSING_FORMAT_INFO, "Warning! Hacked Dump!");
 	}
 
 	if((strncmp("HONKAKUHA IGO GOSEI", (char*)&ROM[0xFFC0],19)==0)&&(ROM[0xFFD5]!=0x31))
 	{
 		ROM[0xFFD5]=0x31;
 		ROM[0xFFD6]=0x02;
-		Settings.DisplayColor=BUILD_PIXEL(31,0,0);
-		SET_UI_COLOR(255,0,0);
-		S9xMessage(S9X_ERROR,S9X_ROM_CONFUSING_FORMAT_INFO, "Warning! Hacked Dump!");
-	}
-
-	if((ROM[0x7FD5]==0x42)&&(ROM[0x7FD6]==0x13)&&(strncmp("METAL COMBAT",(char*)&ROM[0x7FC0],12)==0))
-	{
-		Settings.DisplayColor=BUILD_PIXEL(31,0,0);
-		SET_UI_COLOR(255,0,0);
-		S9xMessage(S9X_ERROR,S9X_ROM_CONFUSING_FORMAT_INFO, "Warning! Hacked Dump!");
 	}
 
     int orig_hi_score, orig_lo_score;
@@ -623,8 +503,6 @@ again:
     {
 		memmove (Memory.ROM, Memory.ROM + 512, TotalFileSize - 512);
 		TotalFileSize -= 512;
-		S9xMessage (S9X_INFO, S9X_HEADER_WARNING,
-			"Try specifying the -nhd command line option if the game doesn't work\n");
 		//modifying ROM, so we need to rescore
 		orig_hi_score = hi_score = ScoreHiROM (FALSE);
 		orig_lo_score = lo_score = ScoreLoROM (FALSE);
@@ -825,8 +703,6 @@ again:
     if (!Settings.ForceNotInterleaved && Interleaved)
     {
 		CPU.TriedInterleavedMode2 = TRUE;
-		S9xMessage (S9X_INFO, S9X_ROM_INTERLEAVED_INFO,
-			"ROM image is in interleaved format - converting...");
 
 		if (Tales)
 		{
@@ -884,8 +760,6 @@ again:
 		{
 			if (retry_count == 0)
 			{
-				S9xMessage (S9X_INFO, S9X_ROM_CONFUSING_FORMAT_INFO,
-					"ROM lied about its type! Trying again.");
 				Settings.ForceNotInterleaved = TRUE;
 				Settings.ForceInterleaved = FALSE;
 				retry_count++;
@@ -996,14 +870,6 @@ uint32 CMemory::FileLoader (uint8 *buffer, const char *filename, int32 maxsize)
 			break;
 		}
 	}
-
-    if (HeaderCount == 0)
-		S9xMessage(S9X_INFO, S9X_HEADERS_INFO, "No ROM file header found.");
-    else
-    if (HeaderCount == 1)
-		S9xMessage(S9X_INFO, S9X_HEADERS_INFO, "Found ROM file header (and ignored it).");
-	else
-		S9xMessage(S9X_INFO, S9X_HEADERS_INFO, "Found multiple ROM file headers (and ignored them).");
 
 	return ((uint32) totalSize);
 }
@@ -1149,8 +1015,6 @@ void S9xDeinterleaveType2 (bool8 reset)
 		SET_UI_COLOR(255,119,25);
 
 	}
-    S9xMessage (S9X_INFO, S9X_ROM_INTERLEAVED_INFO,
-		"ROM image is in interleaved format - converting...");
 
     int nblocks = Memory.CalculatedSize >> 16;
     int step = 64;
@@ -1566,12 +1430,6 @@ void CMemory::InitROM (bool8 Interleaved)
 		}
 	}
 
-	// Original
-	//
-	Xxxbsx.BsxRomCheck=FALSE;
-	//Xxxsystem.Speedflag = 0; // Original
-    Xxxsystem.SpeedEnable = 0; // Original
-
 	if (Settings.PAL) {
 		Settings.FrameTime = Settings.FrameTimePAL;
 		Memory.ROMFramesPerSecond = 50;
@@ -1714,17 +1572,6 @@ void CMemory::InitROM (bool8 Interleaved)
 		ROMId,
 		CompanyId);
 
-	S9xMessage (S9X_INFO, S9X_ROM_INFO, String);
-#ifdef __WIN32__
-	#ifndef _XBOX
-		EnableMenuItem(GUI.hMenu, IDM_ROM_INFO, MF_ENABLED);
-	#endif
-	#ifdef RTC_DEBUGGER
-		if(Settings.SPC7110RTC)
-			EnableMenuItem(GUI.hMenu, IDM_7110_RTC, MF_ENABLED);
-		else EnableMenuItem(GUI.hMenu, IDM_7110_RTC, MF_GRAYED);
-	#endif
-#endif
 	Settings.ForceHeader = Settings.ForceHiROM = Settings.ForceLoROM =
 		Settings.ForceInterleaved = Settings.ForceNoHeader = Settings.ForceNotInterleaved =
 		Settings.ForceInterleaved2=false;

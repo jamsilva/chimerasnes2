@@ -1,43 +1,3 @@
-/*
- * Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
- *
- * (c) Copyright 1996 - 2001 Gary Henderson (gary@daniver.demon.co.uk) and
- *                           Jerremy Koot (jkoot@snes9x.com)
- *
- * Super FX C emulator code 
- * (c) Copyright 1997 - 1999 Ivar (Ivar@snes9x.com) and
- *                           Gary Henderson.
- * Super FX assembler emulator code (c) Copyright 1998 zsKnight and _Demo_.
- *
- * DSP1 emulator code (c) Copyright 1998 Ivar, _Demo_ and Gary Henderson.
- * C4 asm and some C emulation code (c) Copyright 2000 zsKnight and _Demo_.
- * C4 C code (c) Copyright 2001 Gary Henderson (gary@daniver.demon.co.uk).
- *
- * DOS port code contains the works of other authors. See headers in
- * individual files.
- *
- * Snes9x homepage: www.snes9x.com
- *
- * Permission to use, copy, modify and distribute Snes9x in both binary and
- * source form, for non-commercial purposes, is hereby granted without fee,
- * providing that this license information and copyright notice appear with
- * all copies and any derived work.
- *
- * This software is provided 'as-is', without any express or implied
- * warranty. In no event shall the authors be held liable for any damages
- * arising from the use of this software.
- *
- * Snes9x is freeware for PERSONAL USE only. Commercial users should
- * seek permission of the copyright holders first. Commercial use includes
- * charging money for Snes9x or software derived from Snes9x.
- *
- * The copyright holders request that bug fixes and improvements to the code
- * should be forwarded to them so everyone can benefit from the modifications
- * in future versions.
- *
- * Super NES and Super Nintendo Entertainment System are trademarks of
- * Nintendo Co., Limited and its subsidiary companies.
- */
 #include "snes9x.h"
 #include "memmap.h"
 #include "spc700.h"
@@ -47,13 +7,6 @@
 
 /* For note-triggered SPC dump support */
 #include "snapshot.h"
-
-//#define APU_DEBUG
-#ifdef APU_DEBUG
-static const char apu_log_name[] = "apu.log";
-static FILE *apu_fs = NULL;
-extern FILE *trace;
-#endif
 
 int spc_is_dumping = 0;
 uint8 spc_is_dumping_temp;
@@ -66,51 +19,6 @@ uint8 APUROM [64] =
   0xCB,0xF4,0xD7,0x00,0xFC,0xD0,0xF3,0xAB,0x01,0x10,0xEF,0x7E,0xF4,0x10,0xEB,0xBA,
   0xF6,0xDA,0x00,0xBA,0xF4,0xC4,0xF4,0xDD,0x5D,0xD0,0xDB,0x1F,0x00,0x00,0xC0,0xFF
 };
-/*
-	;APU ROM code
-
-ffc0:
-	mov x, #$ef
-	mov sp, x
-	mov a, #$00
-ffc5:
-	mov [x], a
-	dec x
-	bne $ffc5
-	mov $f4, #$aa
-	mov $f5, #$bb
-ffcf:
-	cmp $f4, #$cc
-	bne $ffcf
-	bra $ffef
-ffd6:
-	mov y, $f4
-	bne $ffd6
-ffda
-	cmp y, $f4
-	bne $ffe9
-	mov a, $f5
-	mov $f4, y
-	mov [$00]+y, a
-	inc y
-	bne $ffda
-	inc $01
-ffe9:
-	bpl $ffda
-	cmp y, $f4
-	bpl $ffda
-ffef:
-	movw ya, $f6
-	movw $00, ya
-	movw ya, $f4
-	mov $f4, a
-	mov a, y
-	mov x, a
-	bne $ffd6
-	jmp [$0000+x]
-	di
-	stop
-*/
 
 bool8
 S9xInitAPU ()
@@ -222,8 +130,6 @@ void S9xSetAPUCycle(int32 onecycle)
 void
 S9xSetAPUControl (uint8 byte)
 {
-  //if (byte & 0x40)
-  //printf ("*** Special SPC700 timing enabled\n");
   if ((byte & 1) != 0 && !APU.TimerEnabled[0])
     {
       APU.Timer[0] = 0;
@@ -307,42 +213,15 @@ S9xGetAPUDSP (uint8 reg)
 	}
       break;
     }
-#ifdef APU_DEBUG
-  if (Options.toggle && !apu_fs)
-    apu_fs = fopen (apu_log_name, "a");
-  else if (!Options.toggle && apu_fs)
-    {
-      fclose (apu_fs);
-      apu_fs = NULL;
-    }
-  if (apu_fs)
-    fprintf (apu_fs,
-	     "Address %02X r Byte %02X\n",
-	     (unsigned int) IAPU.RAM[0xf2], (unsigned int) byte);
-#endif
   return byte;
 }
 
 void
 S9xSetAPUDSP (uint8 byte, uint8 reg)
 {
-#ifdef APU_DEBUG
-  if (Options.toggle && !apu_fs)
-    apu_fs = fopen (apu_log_name, "a");
-  else if (!Options.toggle && apu_fs)
-    {
-      fclose (apu_fs);
-      apu_fs = NULL;
-    }
-  if (apu_fs)
-    fprintf (apu_fs,
-	     "Address %02X w Byte %02X\n",
-	     (unsigned int) IAPU.RAM[0xf2], (unsigned int) byte);
-#endif
   APUDSPIn (reg, byte);
 }
 
-#if 1
 uint8
 sapuport_r (int n)
 {
@@ -366,62 +245,6 @@ sport_w (int n, uint8 val)
 {
   APU.OutPorts[n] = val;
 }
-#endif
-
-#if 0
-uint8 APU_InPorts[0x10000][4];
-uint8 APU_OutPorts[0x10000][4];
-uint16 APU_In_in;
-uint16 APU_In_out;
-uint16 APU_Out_in;
-uint16 APU_Out_out;
-
-uint8
-sapuport_r (int n)
-{
-  uint8 r = APU_InPorts[APU_In_in][n];
-  if(APU_In_in != APU_In_out)
-    APU_In_in++;
-  return r;
-}
-
-void
-sapuport_w (int n, uint8 val)
-{
-  if(APU_InPorts[APU_In_out][n] == val)
-    return;
-  APU_InPorts[APU_In_out][n] = val;
-  uint16 next = APU_In_out + 1;
-  APU_InPorts[next][0] = APU_InPorts[APU_In_out][0];
-  APU_InPorts[next][1] = APU_InPorts[APU_In_out][1];
-  APU_InPorts[next][2] = APU_InPorts[APU_In_out][2];
-  APU_InPorts[next][3] = APU_InPorts[APU_In_out][3];
-  APU_In_out = next;
-}
-
-uint8
-sport_r (int n)
-{
-  uint8 r = APU_OutPorts[APU_Out_in][n];
-  if(APU_Out_in != APU_Out_out)
-    APU_Out_in++;
-  return r;
-}
-
-void
-sport_w (int n, uint8 val)
-{
-  if(APU_OutPorts[APU_Out_out][n] == val)
-    return;
-  APU_OutPorts[APU_Out_out][n] = val;
-  uint16 next = APU_Out_out + 1;
-  APU_OutPorts[next][0] = APU_OutPorts[APU_Out_out][0];
-  APU_OutPorts[next][1] = APU_OutPorts[APU_Out_out][1];
-  APU_OutPorts[next][2] = APU_OutPorts[APU_Out_out][2];
-  APU_OutPorts[next][3] = APU_OutPorts[APU_Out_out][3];
-  APU_Out_out = next;
-}
-#endif
 
 void S9xDumpSPCSnapshot (void)
 {

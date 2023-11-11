@@ -1,180 +1,3 @@
-/***********************************************************************************
-  Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
-
-  (c) Copyright 1996 - 2002  Gary Henderson (gary.henderson@ntlworld.com),
-                             Jerremy Koot (jkoot@snes9x.com)
-
-  (c) Copyright 2002 - 2004  Matthew Kendora
-
-  (c) Copyright 2002 - 2005  Peter Bortas (peter@bortas.org)
-
-  (c) Copyright 2004 - 2005  Joel Yliluoma (http://iki.fi/bisqwit/)
-
-  (c) Copyright 2001 - 2006  John Weidman (jweidman@slip.net)
-
-  (c) Copyright 2002 - 2006  funkyass (funkyass@spam.shaw.ca),
-                             Kris Bleakley (codeviolation@hotmail.com)
-
-  (c) Copyright 2002 - 2010  Brad Jorsch (anomie@users.sourceforge.net),
-                             Nach (n-a-c-h@users.sourceforge.net),
-                             zones (kasumitokoduck@yahoo.com)
-
-  (c) Copyright 2006 - 2007  nitsuja
-
-  (c) Copyright 2009 - 2010  BearOso,
-                             OV2
-
-
-  BS-X C emulator code
-  (c) Copyright 2005 - 2006  Dreamer Nom,
-                             zones
-
-  C4 x86 assembler and some C emulation code
-  (c) Copyright 2000 - 2003  _Demo_ (_demo_@zsnes.com),
-                             Nach,
-                             zsKnight (zsknight@zsnes.com)
-
-  C4 C++ code
-  (c) Copyright 2003 - 2006  Brad Jorsch,
-                             Nach
-
-  DSP-1 emulator code
-  (c) Copyright 1998 - 2006  _Demo_,
-                             Andreas Naive (andreasnaive@gmail.com),
-                             Gary Henderson,
-                             Ivar (ivar@snes9x.com),
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora,
-                             Nach,
-                             neviksti (neviksti@hotmail.com)
-
-  DSP-2 emulator code
-  (c) Copyright 2003         John Weidman,
-                             Kris Bleakley,
-                             Lord Nightmare (lord_nightmare@users.sourceforge.net),
-                             Matthew Kendora,
-                             neviksti
-
-  DSP-3 emulator code
-  (c) Copyright 2003 - 2006  John Weidman,
-                             Kris Bleakley,
-                             Lancer,
-                             z80 gaiden
-
-  DSP-4 emulator code
-  (c) Copyright 2004 - 2006  Dreamer Nom,
-                             John Weidman,
-                             Kris Bleakley,
-                             Nach,
-                             z80 gaiden
-
-  OBC1 emulator code
-  (c) Copyright 2001 - 2004  zsKnight,
-                             pagefault (pagefault@zsnes.com),
-                             Kris Bleakley
-                             Ported from x86 assembler to C by sanmaiwashi
-
-  SPC7110 and RTC C++ emulator code used in 1.39-1.51
-  (c) Copyright 2002         Matthew Kendora with research by
-                             zsKnight,
-                             John Weidman,
-                             Dark Force
-
-  SPC7110 and RTC C++ emulator code used in 1.52+
-  (c) Copyright 2009         byuu,
-                             neviksti
-
-  S-DD1 C emulator code
-  (c) Copyright 2003         Brad Jorsch with research by
-                             Andreas Naive,
-                             John Weidman
-
-  S-RTC C emulator code
-  (c) Copyright 2001 - 2006  byuu,
-                             John Weidman
-
-  ST010 C++ emulator code
-  (c) Copyright 2003         Feather,
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora
-
-  Super FX x86 assembler emulator code
-  (c) Copyright 1998 - 2003  _Demo_,
-                             pagefault,
-                             zsKnight
-
-  Super FX C emulator code
-  (c) Copyright 1997 - 1999  Ivar,
-                             Gary Henderson,
-                             John Weidman
-
-  Sound emulator code used in 1.5-1.51
-  (c) Copyright 1998 - 2003  Brad Martin
-  (c) Copyright 1998 - 2006  Charles Bilyue'
-
-  Sound emulator code used in 1.52+
-  (c) Copyright 2004 - 2007  Shay Green (gblargg@gmail.com)
-
-  SH assembler code partly based on x86 assembler code
-  (c) Copyright 2002 - 2004  Marcus Comstedt (marcus@mc.pp.se)
-
-  2xSaI filter
-  (c) Copyright 1999 - 2001  Derek Liauw Kie Fa
-
-  HQ2x, HQ3x, HQ4x filters
-  (c) Copyright 2003         Maxim Stepin (maxim@hiend3d.com)
-
-  NTSC filter
-  (c) Copyright 2006 - 2007  Shay Green
-
-  GTK+ GUI code
-  (c) Copyright 2004 - 2010  BearOso
-
-  Win32 GUI code
-  (c) Copyright 2003 - 2006  blip,
-                             funkyass,
-                             Matthew Kendora,
-                             Nach,
-                             nitsuja
-  (c) Copyright 2009 - 2010  OV2
-
-  Mac OS GUI code
-  (c) Copyright 1998 - 2001  John Stiles
-  (c) Copyright 2001 - 2010  zones
-
-
-  Specific ports contains the works of other authors. See headers in
-  individual files.
-
-
-  Snes9x homepage: http://www.snes9x.com/
-
-  Permission to use, copy, modify and/or distribute Snes9x in both binary
-  and source form, for non-commercial purposes, is hereby granted without
-  fee, providing that this license information and copyright notice appear
-  with all copies and any derived work.
-
-  This software is provided 'as-is', without any express or implied
-  warranty. In no event shall the authors be held liable for any damages
-  arising from the use of this software or it's derivatives.
-
-  Snes9x is freeware for PERSONAL USE only. Commercial users should
-  seek permission of the copyright holders first. Commercial use includes,
-  but is not limited to, charging money for Snes9x or software derived from
-  Snes9x, including Snes9x or derivatives in commercial game bundles, and/or
-  using Snes9x as a promotion for your commercial product.
-
-  The copyright holders request that bug fixes and improvements to the code
-  should be forwarded to them so everyone can benefit from the modifications
-  in future versions.
-
-  Super NES and Super Nintendo Entertainment System are trademarks of
-  Nintendo Co., Limited and its subsidiary companies.
- ***********************************************************************************/
-
-
 #include "snes9x.h"
 #include "memmap.h"
 #include "dma.h"
@@ -187,24 +10,10 @@
 
 extern uint8	*HDMAMemPointers[8];
 
-//#define PPU_DEBUG
-#ifdef PPU_DEBUG
-static const char ppu_log_name[] = "ppu.log";
-static FILE *ppu_fs = NULL;
-#endif
-
 static inline void S9xLatchCounters (bool force)
 {
 	if (force || (Memory.FillRAM[0x4213] & 0x80))
 	{
-		// Latch h and v counters, like the gun
-	#ifdef DEBUGGER
-		missing.h_v_latch = 1;
-	#endif
-	#if 0 // #ifdef CPU_SHUTDOWN
-		CPU.WaitAddress = CPU.PCAtOpcodeStart;
-	#endif
-
 		PPU.HVBeamCounterLatched = 1;
 
 		PPU.VBeamPosLatched = (uint16) V_COUNTER;
@@ -240,9 +49,6 @@ static inline void S9xTryGunLatch (bool force)
 	{
 		if (force || (Memory.FillRAM[0x4213] & 0x80))
 		{
-		#ifdef DEBUGGER
-			missing.h_v_latch = 1;
-		#endif
 		#if 0 // #ifdef CPU_SHUTDOWN
 			CPU.WaitAddress = CPU.PCAtOpcodeStart;
 		#endif
@@ -360,9 +166,6 @@ void S9xUpdateHVTimerPosition (void)
 
   if (PPU.HTimerEnabled)
     {
-#ifdef DEBUGGER
-    missing.hirq_pos = PPU.IRQHBeamPos;
-#endif
     if (!PPU.VTimerEnabled || (PPU.VTimerEnabled && V_COUNTER == PPU.VTimerPosition))
       {
 	if(PPU.HTimerPosition >= CYCLES &&
@@ -413,9 +216,6 @@ void S9xUpdateHVTimerPosition (void)
     }
   else
     S9xDeleteHTimerEvent ();
-#ifdef DEBUGGER
-  S9xTraceFormattedMessage("--- IRQ settings:  H:%d V:%d  (%04d, %03d)", PPU.HTimerEnabled, PPU.VTimerEnabled, PPU.HTimerPosition, PPU.VTimerPosition);
-#endif
 }
 
 void S9xFixColourBrightness (void)
@@ -437,18 +237,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 
 	if (CPU.InDMAorHDMA)
 	{
-	  //"CIRCUIT USA" HDMA is not executed while executing DMA.
-	  //
-	  //comment out
-	  //because this cause "Final stretch" screen flicker...
-	  //
-	  //if(CPU.HDMARanInDMA)
-	  //  return;
-	  //
-	  //if(CPU.HDMARanInDMA && (Address == 0x2121 || Address == 0x2122))
-	  //  return;
-
-
 		if (CPU.CurrentDMAorHDMAChannel >= 0 && DMA[CPU.CurrentDMAorHDMAChannel].ReverseTransfer)
 		{
 			// S9xSetPPU() is called to write to DMA[].AAddress
@@ -474,20 +262,13 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 		}
 	}
 
-#ifdef DEBUGGER
-	if (CPU.InHDMA)
-		S9xTraceFormattedMessage("--- HDMA PPU %04X -> %02X", Address, Byte);
-#endif
-
 	if ((Address & 0xffc0) == 0x2140) // APUIO0, APUIO1, APUIO2, APUIO3
 	  {
 		// write_port will run the APU until given clock before writing value
-		//S9xAPUWritePort(Address & 3, Byte);
 		CPU.ssmp_sync = TRUE;
 		S9xAPUMainLoop();
 		CPU.ssmp_sync = FALSE;
 		sapuport_w((Address & 3), Byte);
-		//printf("%02X ", Byte);
 	  }
 	else
 	if (Address <= 0x2183)
@@ -555,9 +336,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 				{
 					PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
 					IPPU.OBJChanged = TRUE;
-				#ifdef DEBUGGER
-					missing.sprite_priority_rotation = 1;
-				#endif
 				}
 
 				break;
@@ -572,9 +350,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 					{
 						PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
 						IPPU.OBJChanged = TRUE;
-					#ifdef DEBUGGER
-						missing.sprite_priority_rotation = 1;
-					#endif
 					}
 				}
 				else
@@ -583,9 +358,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 					{
 						PPU.FirstSprite = 0;
 						IPPU.OBJChanged = TRUE;
-					#ifdef DEBUGGER
-						missing.sprite_priority_rotation = 1;
-					#endif
 					}
 				}
 
@@ -614,9 +386,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 						IPPU.Interlace = Memory.FillRAM[0x2133] & 1;
 					else
 						IPPU.Interlace = 0;
-				#ifdef DEBUGGER
-					missing.modes[PPU.BGMode] = 1;
-				#endif
 				}
 
 				break;
@@ -633,10 +402,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 					PPU.BGMosaic[1] = (Byte & 2);
 					PPU.BGMosaic[2] = (Byte & 4);
 					PPU.BGMosaic[3] = (Byte & 8);
-				#ifdef DEBUGGER
-					if ((Byte & 0xf0) && (Byte & 0x0f))
-						missing.mosaic = 1;
-				#endif
 				}
 
 				break;
@@ -764,16 +529,9 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 					PPU.VMA.FullGraphicCount = IncCount[i];
 					PPU.VMA.Mask1 = IncCount[i] * 8 - 1;
 					PPU.VMA.Shift = Shift[i];
-				#ifdef DEBUGGER
-					missing.vram_full_graphic_inc = (Byte & 0x0c) >> 2;
-				#endif
 				}
 				else
 					PPU.VMA.FullGraphicCount = 0;
-			#ifdef DEBUGGER
-				if (Byte & 3)
-					missing.vram_inc = Byte & 3;
-			#endif
 				break;
 
 			case 0x2116: // VMADDL
@@ -894,16 +652,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 					PPU.ClipWindow2Inside[0] = !(Byte & 0x04);
 					PPU.ClipWindow2Inside[1] = !(Byte & 0x40);
 					PPU.RecomputeClipWindows = TRUE;
-				#ifdef DEBUGGER
-					if (Byte & 0x80)
-						missing.window2[1] = 1;
-					if (Byte & 0x20)
-						missing.window1[1] = 1;
-					if (Byte & 0x08)
-						missing.window2[0] = 1;
-					if (Byte & 0x02)
-						missing.window1[0] = 1;
-				#endif
 				}
 
 				break;
@@ -921,16 +669,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 					PPU.ClipWindow2Inside[2] = !(Byte & 0x04);
 					PPU.ClipWindow2Inside[3] = !(Byte & 0x40);
 					PPU.RecomputeClipWindows = TRUE;
-				#ifdef DEBUGGER
-					if (Byte & 0x80)
-						missing.window2[3] = 1;
-					if (Byte & 0x20)
-						missing.window1[3] = 1;
-					if (Byte & 0x08)
-						missing.window2[2] = 1;
-					if (Byte & 0x02)
-						missing.window1[2] = 1;
-				#endif
 				}
 
 				break;
@@ -948,16 +686,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 					PPU.ClipWindow2Inside[4] = !(Byte & 0x04);
 					PPU.ClipWindow2Inside[5] = !(Byte & 0x40);
 					PPU.RecomputeClipWindows = TRUE;
-				#ifdef DEBUGGER
-					if (Byte & 0x80)
-						missing.window2[5] = 1;
-					if (Byte & 0x20)
-						missing.window1[5] = 1;
-					if (Byte & 0x08)
-						missing.window2[4] = 1;
-					if (Byte & 0x02)
-						missing.window1[4] = 1;
-				#endif
 				}
 
 				break;
@@ -1040,10 +768,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 				{
 					FLUSH_REDRAW();
 					PPU.RecomputeClipWindows = TRUE;
-				#ifdef DEBUGGER
-					if (Byte & 0x1f)
-						missing.subscreen = 1;
-				#endif
 				}
 
 				break;
@@ -1071,10 +795,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 				{
 					FLUSH_REDRAW();
 					PPU.RecomputeClipWindows = TRUE;
-				#ifdef DEBUGGER
-					if ((Byte & 1) && (PPU.BGMode == 3 || PPU.BGMode == 4 || PPU.BGMode == 7))
-						missing.direct = 1;
-				#endif
 				}
 
 				break;
@@ -1083,22 +803,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 				if (Byte != Memory.FillRAM[0x2131])
 				{
 					FLUSH_REDRAW();
-				#ifdef DEBUGGER
-					if (Byte & 0x80)
-					{
-						if (Memory.FillRAM[0x2130] & 0x02)
-							missing.subscreen_sub = 1;
-						else
-							missing.fixed_colour_sub = 1;
-					}
-					else
-					{
-						if (Memory.FillRAM[0x2130] & 0x02)
-							missing.subscreen_add = 1;
-						else
-							missing.fixed_colour_add = 1;
-					}
-				#endif
 				}
 
 				break;
@@ -1137,16 +841,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 						}
 
 						PPU.ScreenHeight = SNES_HEIGHT_EXTENDED;
-#if 0
-						//Chrono trigger
-						if (IPPU.DoubleHeightPixels)
-							IPPU.RenderedScreenHeight = PPU.ScreenHeight << 1;
-						else
-							IPPU.RenderedScreenHeight = PPU.ScreenHeight;
-#endif
-					#ifdef DEBUGGER
-						missing.lines_239 = 1;
-					#endif
 					}
 					else
 					  {
@@ -1168,16 +862,6 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 							IPPU.Interlace = Byte & 1;
 						IPPU.InterlaceOBJ = Byte & 2;
 					}
-				#ifdef DEBUGGER
-					if (Byte & 0x40)
-						missing.mode7_bgmode = 1;
-					if (Byte & 0x08)
-						missing.pseudo_512 = 1;
-					if (Byte & 0x02)
-						missing.sprite_double_height = 1;
-					if (Byte & 0x01)
-						missing.interlace = 1;
-				#endif
 				}
 
 				break;
@@ -1252,38 +936,10 @@ void S9xSetPPU (uint8 Byte, uint16 Address)
 		else
 		if (Settings.SRTC    && Address == 0x2801)
 			S9xSetSRTC(Byte, Address);
-	#ifdef DEBUGGER
-		else
-		{
-			missing.unknownppu_write = Address;
-			if (Settings.TraceUnknownRegisters)
-			{
-				sprintf(String, "Unknown register write: $%02X->$%04X\n", Byte, Address);
-				S9xMessage(S9X_TRACE, S9X_PPU_TRACE, String);
-			}
-		}
-	#endif
 	}
 
 	Memory.FillRAM[Address] = Byte;
 }
-
-//from bsnes
-/*
-bool sCPU::dma_addr_valid(uint32 abus) {
-  //A-bus access to B-bus or S-CPU registers are invalid
-  if((abus & 0x40ff00) == 0x2100) return false;  //$[00-3f|80-bf]:[2100-21ff]
-  if((abus & 0x40fe00) == 0x4000) return false;  //$[00-3f|80-bf]:[4000-41ff]
-  if((abus & 0x40ffe0) == 0x4200) return false;  //$[00-3f|80-bf]:[4200-421f]
-  if((abus & 0x40ff80) == 0x4300) return false;  //$[00-3f|80-bf]:[4300-437f]
-  return true;
-}
-
-uint8 sCPU::dma_read(uint32 abus) {
-  if(dma_addr_valid(abus) == false) return 0x00;
-  return bus.read(abus);
-}
-*/
 
 uint8 S9xGetPPU (uint16 Address)
 {
@@ -1321,11 +977,6 @@ uint8 S9xGetPPU (uint16 Address)
 
 	if ((Address & 0xffc0) == 0x2140) // APUIO0, APUIO1, APUIO2, APUIO3
 	  {
-		// read_port will run the APU until given APU time before reading value
-		//return (S9xAPUReadPort(Address & 3));
-		//
-		//Don't sync scpu<->ssmp in this point, "RENDERING RANGER R2" and others.
-		//S9xAPUMainLoop();
 		if (Settings.APUEnabled)
 		  {
 #ifdef CPU_SHUTDOWN
@@ -1403,9 +1054,6 @@ uint8 S9xGetPPU (uint16 Address)
 					Memory.FillRAM[0x2136] = (uint8) (r >> 16);
 					PPU.Need16x8Mulitply = FALSE;
 				}
-			#ifdef DEBUGGER
-				missing.matrix_multiply = 1;
-			#endif
 				return (PPU.OpenBus1 = Memory.FillRAM[Address]);
 
 			case 0x2137: // SLHV
@@ -1425,9 +1073,6 @@ uint8 S9xGetPPU (uint16 Address)
 						{
 							PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
 							IPPU.OBJChanged = TRUE;
-						#ifdef DEBUGGER
-							missing.sprite_priority_rotation = 1;
-						#endif
 						}
 					}
 				}
@@ -1443,17 +1088,11 @@ uint8 S9xGetPPU (uint16 Address)
 						{
 							PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
 							IPPU.OBJChanged = TRUE;
-						#ifdef DEBUGGER
-							missing.sprite_priority_rotation = 1;
-						#endif
 						}
 					}
 				}
 
 				PPU.OAMFlip ^= 1;
-			#ifdef DEBUGGER
-				missing.oam_read = 1;
-			#endif
 				if(!BLANK_CHECK())
 				  byte = PPU.OAMData[0x218];
 				return (PPU.OpenBus1 = byte);
@@ -1494,9 +1133,6 @@ uint8 S9xGetPPU (uint16 Address)
 					PPU.VMA.Address += PPU.VMA.Increment;
 					IPPU.FirstVRAMRead = FALSE;
 				}
-			#endif
-			#ifdef DEBUGGER
-				missing.vram_read = 1;
 			#endif
 				if(Settings.BlockInvalidVRAMAccess && !BLANK_CHECK())
 				  byte = 0x00;
@@ -1539,9 +1175,6 @@ uint8 S9xGetPPU (uint16 Address)
 					IPPU.FirstVRAMRead = FALSE;
 				}
 			#endif
-			#ifdef DEBUGGER
-				missing.vram_read = 1;
-			#endif
 				if(Settings.BlockInvalidVRAMAccess && !BLANK_CHECK())
 				  byte = 0x00;
 				return (PPU.OpenBus1 = byte);
@@ -1552,9 +1185,6 @@ uint8 S9xGetPPU (uint16 Address)
 				else
 					byte = PPU.CGDATA[PPU.CGADD] & 0xff;
 				PPU.CGFLIPRead ^= 1;
-			#ifdef DEBUGGER
-				missing.cgram_read = 1;
-			#endif
 				return (PPU.OpenBus2 = byte);
 
 			case 0x213c: // OPHCT
@@ -1564,9 +1194,6 @@ uint8 S9xGetPPU (uint16 Address)
 				else
 					byte = (uint8) PPU.HBeamPosLatched;
 				PPU.HBeamFlip ^= 1;
-			#ifdef DEBUGGER
-				missing.h_counter_read = 1;
-			#endif
 				return (PPU.OpenBus2 = byte);
 
 			case 0x213d: // OPVCT
@@ -1576,9 +1203,6 @@ uint8 S9xGetPPU (uint16 Address)
 				else
 					byte = (uint8) PPU.VBeamPosLatched;
 				PPU.VBeamFlip ^= 1;
-			#ifdef DEBUGGER
-				missing.v_counter_read = 1;
-			#endif
 				return (PPU.OpenBus2 = byte);
 
 			case 0x213e: // STAT77
@@ -1601,9 +1225,6 @@ uint8 S9xGetPPU (uint16 Address)
 				}
 				else
 					byte = OpenBus;
-			#ifdef DEBUGGER
-				missing.wram_read = 1;
-			#endif
 				return (byte);
 
 			default:
@@ -1655,11 +1276,6 @@ uint8 S9xGetPPU (uint16 Address)
 
 void S9xSetCPU (uint8 Byte, uint16 Address)
 {
-#if 0
-	if(!ppu_fs)
-	  ppu_fs = fopen(ppu_log_name, "w");
-	fprintf(ppu_fs, "addr 0x%04X byte 0x%02X\n", Address, Byte);
-#endif
 	if (Address < 0x4200)
 	{
 		if(!CPU.InDMAorHDMA)
@@ -1778,10 +1394,6 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 				if (Byte & 0x20)
 				{
 					PPU.VTimerEnabled = TRUE;
-				#ifdef DEBUGGER
-					missing.virq = 1;
-					missing.virq_pos = PPU.IRQVBeamPos;
-				#endif
 				}
 				else
 					PPU.VTimerEnabled = FALSE;
@@ -1789,10 +1401,6 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 				if (Byte & 0x10)
 				{
 					PPU.HTimerEnabled = TRUE;
-				#ifdef DEBUGGER
-					missing.hirq = 1;
-					missing.hirq_pos = PPU.IRQHBeamPos;
-				#endif
 				}
 				else
 					PPU.HTimerEnabled = FALSE;
@@ -1861,9 +1469,6 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 				PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff00) | Byte;
 				if (PPU.IRQHBeamPos != pos && PPU.HTimerEnabled)
 					S9xUpdateHVTimerPosition();
-			#ifdef DEBUGGER
-				missing.hirq_pos = PPU.IRQHBeamPos;
-			#endif
 				break;
 
 			case 0x4208: // HTIMEH
@@ -1871,9 +1476,6 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 				PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff) | ((Byte & 1) << 8);
 				if (PPU.IRQHBeamPos != pos && PPU.HTimerEnabled)
 					S9xUpdateHVTimerPosition();
-			#ifdef DEBUGGER
-				missing.hirq_pos = PPU.IRQHBeamPos;
-			#endif
 				break;
 
 			case 0x4209: // VTIMEL
@@ -1881,9 +1483,6 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 				PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff00) | Byte;
 				if (PPU.IRQVBeamPos != pos && PPU.VTimerEnabled)
 					S9xUpdateHVTimerPosition();
-			#ifdef DEBUGGER
-				missing.virq_pos = PPU.IRQVBeamPos;
-			#endif
 				break;
 
 			case 0x420a: // VTIMEH
@@ -1891,9 +1490,6 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 				PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff) | ((Byte & 1) << 8);
 				if (PPU.IRQVBeamPos != pos && PPU.VTimerEnabled)
 					S9xUpdateHVTimerPosition();
-			#ifdef DEBUGGER
-				missing.virq_pos = PPU.IRQVBeamPos;
-			#endif
 				break;
 
 			case 0x420b: // MDMAEN
@@ -1918,10 +1514,6 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 					S9xDoDMA(6);
 				if (Byte & 0x80)
 					S9xDoDMA(7);
-			#ifdef DEBUGGER
-				missing.dma_this_frame = Byte;
-				missing.dma_channels = Byte;
-			#endif
 				break;
 
 			case 0x420c: // HDMAEN
@@ -1932,10 +1524,6 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 				Memory.FillRAM[0x420c] = Byte;
 				// Yoshi's Island, Genjyu Ryodan, Mortal Kombat, Tales of Phantasia
 				PPU.HDMA = Byte & ~PPU.HDMAEnded;
-			#ifdef DEBUGGER
-				missing.hdma_this_frame |= Byte;
-				missing.hdma_channels |= Byte;
-			#endif
 				break;
 
 			case 0x420d: // MEMSEL
@@ -1944,9 +1532,6 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 					if (Byte & 1)
 					{
 						CPU.FastROMSpeed = ONE_CYCLE;
-					#ifdef DEBUGGER
-						missing.fast_rom = 1;
-					#endif
 					}
 					else
 						CPU.FastROMSpeed = SLOW_ONE_CYCLE;
@@ -1957,15 +1542,9 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 				break;
 
 			case 0x4210: // RDNMI
-			#if 0
-				Memory.FillRAM[0x4210] = Model->_5A22;
-			#endif
 				return;
 
 			case 0x4211: // TIMEUP
-			#if 0
-				S9xClearIRQ(PPU_IRQ_SOURCE);
-			#endif
 				return;
 
 			case 0x4212: // HVBJOY
@@ -2331,12 +1910,10 @@ void S9xSoftResetPPU (void)
 	//ZeroMemory(&Memory.FillRAM[0x1000], 0x1000);
 
 	Memory.FillRAM[0x4201] = Memory.FillRAM[0x4213] = 0xff;
-#if 1
 	//uosnes added
 	for(int y = 0; y < MAX_SNES_HEIGHT; y++)
 	  ZeroMemory(GFX.Screen + y * GFX.RealPPL, MAX_SNES_WIDTH * sizeof(uint16));
 	ZeroMemory(GFX.ZBuffer, GFX.ScreenSize);
 	ZeroMemory(GFX.SubZBuffer, GFX.ScreenSize);
-#endif
 }
 

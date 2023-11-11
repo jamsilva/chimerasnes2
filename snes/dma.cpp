@@ -1,190 +1,9 @@
-/***********************************************************************************
-  Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
-
-  (c) Copyright 1996 - 2002  Gary Henderson (gary.henderson@ntlworld.com),
-                             Jerremy Koot (jkoot@snes9x.com)
-
-  (c) Copyright 2002 - 2004  Matthew Kendora
-
-  (c) Copyright 2002 - 2005  Peter Bortas (peter@bortas.org)
-
-  (c) Copyright 2004 - 2005  Joel Yliluoma (http://iki.fi/bisqwit/)
-
-  (c) Copyright 2001 - 2006  John Weidman (jweidman@slip.net)
-
-  (c) Copyright 2002 - 2006  funkyass (funkyass@spam.shaw.ca),
-                             Kris Bleakley (codeviolation@hotmail.com)
-
-  (c) Copyright 2002 - 2010  Brad Jorsch (anomie@users.sourceforge.net),
-                             Nach (n-a-c-h@users.sourceforge.net),
-                             zones (kasumitokoduck@yahoo.com)
-
-  (c) Copyright 2006 - 2007  nitsuja
-
-  (c) Copyright 2009 - 2010  BearOso,
-                             OV2
-
-
-  BS-X C emulator code
-  (c) Copyright 2005 - 2006  Dreamer Nom,
-                             zones
-
-  C4 x86 assembler and some C emulation code
-  (c) Copyright 2000 - 2003  _Demo_ (_demo_@zsnes.com),
-                             Nach,
-                             zsKnight (zsknight@zsnes.com)
-
-  C4 C++ code
-  (c) Copyright 2003 - 2006  Brad Jorsch,
-                             Nach
-
-  DSP-1 emulator code
-  (c) Copyright 1998 - 2006  _Demo_,
-                             Andreas Naive (andreasnaive@gmail.com),
-                             Gary Henderson,
-                             Ivar (ivar@snes9x.com),
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora,
-                             Nach,
-                             neviksti (neviksti@hotmail.com)
-
-  DSP-2 emulator code
-  (c) Copyright 2003         John Weidman,
-                             Kris Bleakley,
-                             Lord Nightmare (lord_nightmare@users.sourceforge.net),
-                             Matthew Kendora,
-                             neviksti
-
-  DSP-3 emulator code
-  (c) Copyright 2003 - 2006  John Weidman,
-                             Kris Bleakley,
-                             Lancer,
-                             z80 gaiden
-
-  DSP-4 emulator code
-  (c) Copyright 2004 - 2006  Dreamer Nom,
-                             John Weidman,
-                             Kris Bleakley,
-                             Nach,
-                             z80 gaiden
-
-  OBC1 emulator code
-  (c) Copyright 2001 - 2004  zsKnight,
-                             pagefault (pagefault@zsnes.com),
-                             Kris Bleakley
-                             Ported from x86 assembler to C by sanmaiwashi
-
-  SPC7110 and RTC C++ emulator code used in 1.39-1.51
-  (c) Copyright 2002         Matthew Kendora with research by
-                             zsKnight,
-                             John Weidman,
-                             Dark Force
-
-  SPC7110 and RTC C++ emulator code used in 1.52+
-  (c) Copyright 2009         byuu,
-                             neviksti
-
-  S-DD1 C emulator code
-  (c) Copyright 2003         Brad Jorsch with research by
-                             Andreas Naive,
-                             John Weidman
-
-  S-RTC C emulator code
-  (c) Copyright 2001 - 2006  byuu,
-                             John Weidman
-
-  ST010 C++ emulator code
-  (c) Copyright 2003         Feather,
-                             John Weidman,
-                             Kris Bleakley,
-                             Matthew Kendora
-
-  Super FX x86 assembler emulator code
-  (c) Copyright 1998 - 2003  _Demo_,
-                             pagefault,
-                             zsKnight
-
-  Super FX C emulator code
-  (c) Copyright 1997 - 1999  Ivar,
-                             Gary Henderson,
-                             John Weidman
-
-  Sound emulator code used in 1.5-1.51
-  (c) Copyright 1998 - 2003  Brad Martin
-  (c) Copyright 1998 - 2006  Charles Bilyue'
-
-  Sound emulator code used in 1.52+
-  (c) Copyright 2004 - 2007  Shay Green (gblargg@gmail.com)
-
-  SH assembler code partly based on x86 assembler code
-  (c) Copyright 2002 - 2004  Marcus Comstedt (marcus@mc.pp.se)
-
-  2xSaI filter
-  (c) Copyright 1999 - 2001  Derek Liauw Kie Fa
-
-  HQ2x, HQ3x, HQ4x filters
-  (c) Copyright 2003         Maxim Stepin (maxim@hiend3d.com)
-
-  NTSC filter
-  (c) Copyright 2006 - 2007  Shay Green
-
-  GTK+ GUI code
-  (c) Copyright 2004 - 2010  BearOso
-
-  Win32 GUI code
-  (c) Copyright 2003 - 2006  blip,
-                             funkyass,
-                             Matthew Kendora,
-                             Nach,
-                             nitsuja
-  (c) Copyright 2009 - 2010  OV2
-
-  Mac OS GUI code
-  (c) Copyright 1998 - 2001  John Stiles
-  (c) Copyright 2001 - 2010  zones
-
-
-  Specific ports contains the works of other authors. See headers in
-  individual files.
-
-
-  Snes9x homepage: http://www.snes9x.com/
-
-  Permission to use, copy, modify and/or distribute Snes9x in both binary
-  and source form, for non-commercial purposes, is hereby granted without
-  fee, providing that this license information and copyright notice appear
-  with all copies and any derived work.
-
-  This software is provided 'as-is', without any express or implied
-  warranty. In no event shall the authors be held liable for any damages
-  arising from the use of this software or it's derivatives.
-
-  Snes9x is freeware for PERSONAL USE only. Commercial users should
-  seek permission of the copyright holders first. Commercial use includes,
-  but is not limited to, charging money for Snes9x or software derived from
-  Snes9x, including Snes9x or derivatives in commercial game bundles, and/or
-  using Snes9x as a promotion for your commercial product.
-
-  The copyright holders request that bug fixes and improvements to the code
-  should be forwarded to them so everyone can benefit from the modifications
-  in future versions.
-
-  Super NES and Super Nintendo Entertainment System are trademarks of
-  Nintendo Co., Limited and its subsidiary companies.
- ***********************************************************************************/
-
-
 #include "snes9x.h"
 #include "memmap.h"
 #include "dma.h"
-//#include "apu/apu.h"
 #include "apu.h"
 #include "sdd1emu.h"
 #include "spc7110emu.h"
-#ifdef DEBUGGER
-#include "missing.h"
-#endif
 
 #ifndef DMA_EXECUTE_PER_EVENT
 
@@ -330,30 +149,6 @@ bool8 S9xDoDMA (uint8 Channel)
     DMA_WRAMRefreshPos_evf = FALSE;
 #endif
 
-#if 0
-    //if(PPU.ForcedBlanking || CPU.V_Counter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE)
-    //Memory.VRAM[address] = Byte;
-    //
-    //
-    //This hack was removed!
-    //
-    if(SNESGameFixes.LetsPachi && d->ABank == 0x7F && d->AAddress == 0x2000 && d->BAddress == 0x18 && d->TransferBytes == 0/* patch */)
-      d->TransferBytes = 0x3000;
-#endif
-
-#if 0
-    if(d->ABank == 0xA7)
-      d->TransferBytes = 0x7000;
-
-    if(!dma_fs)
-      dma_fs = fopen(dma_log_name, "w");
-    fprintf(dma_fs, "ABank 0x%02X  AAddress 0x%04X  BAddress 0x%02X Bytes 0x%04X\n",
-	    d->ABank,
-	    d->AAddress,
-	    d->BAddress,
-	    d->TransferBytes);
-#endif
-
 	// Check invalid DMA first
 	if ((d->ABank == 0x7E || d->ABank == 0x7F) && d->BAddress == 0x80 && !d->ReverseTransfer)
 	{
@@ -397,16 +192,7 @@ bool8 S9xDoDMA (uint8 Channel)
 			}
 		}
 
-	#ifdef DEBUGGER
-		if (Settings.TraceDMA)
-		{
-			sprintf(String, "DMA[%d]: WRAM Bank:%02X->$2180", Channel, d->ABank);
-			S9xMessage(S9X_TRACE, S9X_DMA_TRACE, String);
-		}
-	#endif
-
 #ifndef DMA_EXECUTE_PER_EVENT
-		//CPU.Cycles += SLOW_ONE_CYCLE * (count + 1);
 		cycles += 1;
 
 		//"CIRCUIT USA" HDMA is not executed while executing DMA.
@@ -462,13 +248,6 @@ bool8 S9xDoDMA (uint8 Channel)
 				in_ptr += d->AAddress;
 				SDD1_decompress(sdd1_decode_buffer, in_ptr, d->TransferBytes);
 			}
-		#ifdef DEBUGGER
-			else
-			{
-				sprintf(String, "S-DD1: DMA from non-block address $%02X:%04X", d->ABank, d->AAddress);
-				S9xMessage(S9X_WARNING, S9X_DMA_TRACE, String);
-			}
-		#endif
 
 			in_sdd1_dma = sdd1_decode_buffer;
 		}
@@ -518,8 +297,6 @@ bool8 S9xDoDMA (uint8 Channel)
 			uint8	*base = S9xGetBasePointer((d->ABank << 16) + addr);
 			if (!base)
 			{
-				sprintf(String, "SA-1: DMA from non-block address $%02X:%04X", d->ABank, addr);
-				S9xMessage(S9X_WARNING, S9X_DMA_TRACE, String);
 				base = Memory.ROM;
 			}
 
@@ -531,12 +308,6 @@ bool8 S9xDoDMA (uint8 Channel)
 			uint32	char_count = inc_sa1 / bytes_per_char;
 
 			in_sa1_dma = TRUE;
-
-		#if 0
-			printf("SA-1 DMA: %08x,", base);
-			printf("depth = %d, count = %d, bytes_per_char = %d, bytes_per_line = %d, num_chars = %d, char_line_bytes = %d\n",
-				depth, count, bytes_per_char, bytes_per_line, num_chars, char_line_bytes);
-		#endif
 
 			switch (depth)
 			{
@@ -634,27 +405,6 @@ bool8 S9xDoDMA (uint8 Channel)
 		}
 	}
 
-#ifdef DEBUGGER
-	if (Settings.TraceDMA)
-	{
-		sprintf(String, "DMA[%d]: %s Mode:%d 0x%02X%04X->0x21%02X Bytes:%d (%s) V:%03d",
-			Channel, d->ReverseTransfer ? "PPU->CPU" : "CPU->PPU", d->TransferMode, d->ABank, d->AAddress, d->BAddress,
-			d->TransferBytes, d->AAddressFixed ? "fixed" : (d->AAddressDecrement ? "dec" : "inc"), CPU.V_Counter);
-
-		if (d->BAddress == 0x18 || d->BAddress == 0x19 || d->BAddress == 0x39 || d->BAddress == 0x3a)
-			sprintf(String, "%s VRAM: %04X (%d,%d) %s", String,
-				PPU.VMA.Address, PPU.VMA.Increment, PPU.VMA.FullGraphicCount, PPU.VMA.High ? "word" : "byte");
-		else
-		if (d->BAddress == 0x22 || d->BAddress == 0x3b)
-			sprintf(String, "%s CGRAM: %02X (%x)", String, PPU.CGADD, PPU.CGFLIP);
-		else
-		if (d->BAddress == 0x04 || d->BAddress == 0x38)
-			sprintf(String, "%s OBJADDR: %04X", String, PPU.OAMAddr);
-
-		S9xMessage(S9X_TRACE, S9X_DMA_TRACE, String);
-	}
-#endif
-
 	// Do Transfer
 
 #ifdef DMA_EXECUTE_PER_EVENT
@@ -671,65 +421,6 @@ bool8 S9xDoDMA (uint8 Channel)
 		uint16	p = d->AAddress;
 		uint8	*base = S9xGetBasePointer((d->ABank << 16) + d->AAddress);
 		bool8	inWRAM_DMA;
-
-
-#if 0
-		//if(PPU.ForcedBlanking || CPU.V_Counter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE)
-		//Memory.VRAM[address] = Byte;
-		//
-		//
-		//These hack were removed!
-		//
-		if (d->TransferMode == 1 || d->TransferMode == 5) {
-		  //"Chousenshi in tokyo dome" illegal DMA transfer exec.
-		  if(SNESGameFixes.ShinnichiFix &&
-		     PPU.VMA.Address == 0x1000 &&
-		     PPU.VMA.Increment == 1 &&
-		     count == 0x10000 &&
-		     d->ABank == 0x04 &&
-		     d->AAddress == 0xAB00 &&
-		     inc == 1) {
-		    count = count >> 3;
-		  }
-		  //"SD gundam gaiden2 entaku no kishi" illegal DMA transfer exec.
-		  else if(SNESGameFixes.SD_gundam_gaiden2_entaku_no_kishi &&
-			  PPU.VMA.Address == 0x1DA5 &&
-			  PPU.VMA.Increment == 1 &&
-			  count == 0x853A &&
-			  d->ABank == 0x7F &&
-			  d->AAddress == 0x6CF0 &&
-			  inc == 1) {
-		    count = count >> 3;
-		  }
-		  else if(SNESGameFixes.NBABullsVsBlazersPB &&
-			  PPU.VMA.Address == 0x4000 &&
-			  PPU.VMA.Increment == 1 &&
-			  count == 0x2100 &&
-			  d->ABank == 0x88 &&
-			  d->AAddress == 0x8802 &&
-			  inc == 1) {
-		    count &= ~0xFFF;
-		  }
-		  else if(SNESGameFixes.All_JapanProWrestle &&
-			  PPU.VMA.Address == 0x6008 &&
-			  PPU.VMA.Increment == 1 &&
-			  count == 0x5000 &&
-			  d->ABank == 0x7F &&
-			  d->AAddress == 0x0000 &&
-			  inc == 1) {
-		    count = count - 0x3000;
-		  }
-		  else if(SNESGameFixes.ikari_no_yousai &&
-			  PPU.VMA.Address == 0x4800 &&
-			  PPU.VMA.Increment == 1 &&
-			  count == 0x8000 &&
-			  d->ABank == 0x8F &&
-			  (d->AAddress == 0xC400 || d->AAddress == 0xCC00) &&
-			  inc == 1) {
-		    count = count >> 3;
-		  }
-		}
-#endif
 
 		int32	rem = count;
 		// Transfer per block if d->AAdressFixed is FALSE
@@ -930,13 +621,6 @@ bool8 S9xDoDMA (uint8 Channel)
 						} while (1);
 					}
 				}
-			#ifdef DEBUGGER
-				else
-				{
-					sprintf(String, "Unknown DMA transfer mode: %d on channel %d\n", d->TransferMode, Channel);
-					S9xMessage(S9X_TRACE, S9X_DMA_TRACE, String);
-				}
-			#endif
 			}
 			else
 			{
@@ -1246,13 +930,6 @@ bool8 S9xDoDMA (uint8 Channel)
 						} while (1);
 					}
 				}
-			#ifdef DEBUGGER
-				else
-				{
-					sprintf(String, "Unknown DMA transfer mode: %d on channel %d\n", d->TransferMode, Channel);
-					S9xMessage(S9X_TRACE, S9X_DMA_TRACE, String);
-				}
-			#endif
 			}
 
 			if (rem <= 0)
@@ -1386,10 +1063,6 @@ bool8 S9xDoDMA (uint8 Channel)
 						break;
 
 					default:
-					#ifdef DEBUGGER
-						sprintf(String, "Unknown DMA transfer mode: %d on channel %d\n", d->TransferMode, Channel);
-						S9xMessage(S9X_TRACE, S9X_DMA_TRACE, String);
-					#endif
 						while (count)
 						{
 							UPDATE_COUNTERS;
@@ -1487,10 +1160,6 @@ bool8 S9xDoDMA (uint8 Channel)
 						break;
 
 					default:
-					#ifdef DEBUGGER
-						sprintf(String, "Unknown DMA transfer mode: %d on channel %d\n", d->TransferMode, Channel);
-						S9xMessage(S9X_TRACE, S9X_DMA_TRACE, String);
-					#endif
 						while (count)
 						{
 							UPDATE_COUNTERS;
@@ -1520,12 +1189,6 @@ bool8 S9xDoDMA (uint8 Channel)
         if (spc7110_dma)
             delete [] spc7110_dma;
     }
-
-#if 0
-	// sanity check
-    if (d->TransferBytes != 0)
-		fprintf(stderr,"DMA[%d] TransferBytes not 0! $21%02x Reverse:%d %04x\n", Channel, d->BAddress, d->ReverseTransfer, d->TransferBytes);
-#endif
 
 	CPU.InDMA = FALSE;
 	CPU.InDMAorHDMA = FALSE;
@@ -1603,10 +1266,6 @@ void S9xStartHDMA (void)
 	else
 		PPU.HDMA = Memory.FillRAM[0x420c];
 
-#ifdef DEBUGGER
-	missing.hdma_this_frame = PPU.HDMA;
-#endif
-
 	PPU.HDMAEnded = 0;
 
 	int32	tmpch;
@@ -1645,23 +1304,6 @@ void S9xStartHDMA (void)
 
 uint8 S9xDoHDMA (uint8 byte)
 {
-	//"CIRCUIT USA" HDMA is not executed while executing DMA.
-	//
-	//if(CPU.InDMA)
-	//	  byte &= ~(1 << CPU.CurrentDMAorHDMAChannel);
-	//if(CPU.InDMA)
-	//  return byte;
-#if 0
-  if(CPU.InDMA)
-    {
-		  if(!dma_fs)
-		    dma_fs = fopen(dma_log_name, "w");
-		  fprintf(dma_fs, "0x%04X 0x%02X\n",
-			  PPU.VMA.Address,
-			  PPU.VMA.Increment);
-    }
-#endif
-
 	struct SDMA	*p = &DMA[0];
 
 	uint32	ShiftedIBank;
@@ -1683,15 +1325,6 @@ uint8 S9xDoHDMA (uint8 byte)
 	{
 		if (byte & mask)
 		{
-#if 0
-			if(!dma_fs)
-			  dma_fs = fopen(dma_log_name, "w");
-			if(CPU.HDMARanInDMA)
-			  fprintf(dma_fs, "Channel %d  BAddress 0x%02X  Indirect %d  Addr %06X  IndirectAddr %06X  TransferMode %d\n",
-				  d, p->BAddress, p->HDMAIndirectAddressing, (p->ABank << 16) | p->Address, (p->IndirectBank << 16) | p->IndirectAddress,
-				  p->TransferMode);
-#endif
-
 			CPU.InWRAMDMAorHDMA = FALSE;
 			CPU.CurrentDMAorHDMAChannel = d;
 
@@ -1721,20 +1354,6 @@ uint8 S9xDoHDMA (uint8 byte)
 						PPU.OAMFlip = 0;
 					}
 				}
-
-			#ifdef DEBUGGER
-				if (Settings.TraceHDMA && p->DoTransfer)
-				{
-					sprintf(String, "H-DMA[%d] %s (%d) 0x%06X->0x21%02X %s, Count: %3d, Rep: %s, V-LINE: %3ld %02X%04X",
-							p-DMA, p->ReverseTransfer? "read" : "write",
-							p->TransferMode, ShiftedIBank+IAddr, p->BAddress,
-							p->HDMAIndirectAddressing ? "ind" : "abs",
-							p->LineCount,
-							p->Repeat ? "yes" : "no ", (long) CPU.V_Counter,
-							p->ABank, p->Address);
-					S9xMessage(S9X_TRACE, S9X_HDMA_TRACE, String);
-				}
-			#endif
 
 				if (!p->ReverseTransfer)
 				{
@@ -2001,21 +1620,10 @@ void S9xResetDMA (void)
 	for (d = 0; d < 8; d++)
 	{
 		DMA[d].ReverseTransfer = TRUE;
-#if 1
 		DMA[d].HDMAIndirectAddressing = TRUE;
-#else
-		//old
-		DMA[d].HDMAIndirectAddressing = FALSE;
-#endif
 		DMA[d].AAddressFixed = TRUE;
-#if 1
 		DMA[d].AAddressDecrement = TRUE;
 		DMA[d].TransferMode = 7;
-#else
-		//old
-		DMA [d].AAddressDecrement = FALSE;
-		DMA [d].TransferMode = 0xff;
-#endif
 		DMA[d].BAddress = 0xff;
 		DMA[d].AAddress = 0xffff;
 		DMA[d].ABank = 0xff;
@@ -2030,16 +1638,12 @@ void S9xResetDMA (void)
 
 		DMA [d].TransferDirection = FALSE;//old
 		DMA [d].TransferBytes = 0xffff;//old
-		//DMA [d].IndirectAddress
-		//DMA [d].FirstLine
 	}
 
-#if 1
 	//old code
 	for (int c = 0x4300; c < 0x4380; c += 0x10) {
 		for (d = c; d < c + 12; d++)
 			Memory.FillRAM [d] = 0xff;
 		Memory.FillRAM [c + 0xf] = 0xff;
 	}
-#endif
 }
