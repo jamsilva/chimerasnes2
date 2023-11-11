@@ -6,6 +6,7 @@
 #include "apu.h"
 #include "soundux.h"
 #include "snesapu.h"
+#include "config.h"
 
 uint8_t APUROM[64] =
 {
@@ -80,8 +81,8 @@ void ResetAPU()
 	SetAPUTimerCounter();
 
 	EXT.t64Cnt = 0;
-
-	EXT.NextAPUTimerPos += ((EXT.APUTimerCounter_err += EXT.APUTimerCounter) >> FIXED_POINT_SHIFT);
+	EXT.APUTimerCounter_err += EXT.APUTimerCounter;
+	EXT.NextAPUTimerPos += EXT.APUTimerCounter_err >> FIXED_POINT_SHIFT;
 	EXT.APUTimerCounter_err &= FIXED_POINT_REMAINDER;
 
 	IAPU.RAM[0xf0] = 0x0A; // timers_enabled & ram_writable

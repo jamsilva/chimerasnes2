@@ -12,6 +12,7 @@ extern "C"
 #include "controls.h"
 #include "controls2.h"
 #include "x11.h"
+#include "config.h"
 
 #include <stdlib.h>
 #include <ctype.h>

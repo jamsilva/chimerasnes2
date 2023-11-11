@@ -2774,7 +2774,7 @@ void ApplyROMFixes()
 
 	// The HC counter (CPU.Cycles for snes9x) passes over the WRAM refresh point (HC~536)
 	// while preparing to jump to the IRQ vector address.
-	// That is to say, the WRAM refresh point is passed over in OpcodeIRQ().
+	// That is to say, the WRAM refresh point is passed over in CPUOpcodeIRQ().
 	// Then, HDMA starts just after $210e is half updated, and it causes the flicker of the ground.
 	// IRQ timing is bad? HDMA timing is bad? else?
 	if (match_na("GUNDAMW ENDLESSDUEL")) // Shin Kidou Senki Gundam W - Endless Duel

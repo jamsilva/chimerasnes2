@@ -17,19 +17,19 @@
 
 void ResetCPU()
 {
-	ICPU.Registers.PBPC = GetWord(0xfffc, WRAP_NONE);
-	ICPU.Registers.D.W = 0;
-	ICPU.Registers.DB = 0;
-	ICPU.Registers.SH = 1;
-	ICPU.Registers.SL = 0xff;
-	ICPU.Registers.XH = 0;
-	ICPU.Registers.YH = 0;
-	ICPU.Registers.P.W = 0;
-	ICPU.ShiftedPB = 0;
-	ICPU.ShiftedDB = 0;
-	SetFlags(MEMORY_FLAG | INDEX_FLAG | IRQ | EMULATION);
-	ClearFlags(DECIMAL);
-	UnpackStatus();
+	CPU.Registers.PBPC = CPUGetWord(0xfffc, WRAP_NONE);
+	CPU.Registers.D.W = 0;
+	CPU.Registers.DB = 0;
+	CPU.Registers.SH = 1;
+	CPU.Registers.SL = 0xff;
+	CPU.Registers.XH = 0;
+	CPU.Registers.YH = 0;
+	CPU.Registers.P.W = 0;
+	CPU.ShiftedPB = 0;
+	CPU.ShiftedDB = 0;
+	CPUSetFlags(MEMORY_FLAG | INDEX_FLAG | IRQ | EMULATION);
+	CPUClearFlags(DECIMAL);
+	CPUUnpackStatus();
 	CPU.Flags = 0;
 	CPU.BranchSkip = false;
 	CPU.IRQActive = false;
@@ -53,10 +53,10 @@ void ResetCPU()
 	CPU.MemSpeed = SLOW_ONE_CYCLE;
 	CPU.MemSpeedx2 = SLOW_ONE_CYCLE * 2;
 	CPU.FastROMSpeed = SLOW_ONE_CYCLE;
-	ICPU.Opcodes = OpcodesE1;
-	ICPU.OpLengths = OpLengthsM1X1;
-	ICPU.Executing = true;
-	SetPCBase(ICPU.Registers.PCw);
+	CPU.Opcodes = CPUOpcodesE1;
+	CPU.OpLengths = OpLengthsM1X1;
+	CPU.Executing = true;
+	CPUSetPCBase(CPU.Registers.PCw);
 	CPU.SRAMModified  = false;
 	Timings.InterlaceField = false;
 	Timings.HMax = Timings.HMaxMaster;

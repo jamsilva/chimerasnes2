@@ -58,29 +58,43 @@ typedef struct
 } SSA1;
 
 #define SA1CheckCarry()     (SA1.Carry)
+#define SA1SetCarry()       (SA1.Carry = 1)
+#define SA1ClearCarry()     (SA1.Carry = 0)
 #define SA1CheckZero()      (SA1.Zero == 0)
-#define SA1CheckIRQ()       (SA1.Registers.PL & IRQ)
-#define SA1CheckDecimal()   (SA1.Registers.PL & DECIMAL)
-#define SA1CheckIndex()     (SA1.Registers.PL & INDEX_FLAG)
-#define SA1CheckMem()       (SA1.Registers.PL & MEMORY_FLAG)
+#define SA1SetZero()        (SA1.Zero  = 0)
+#define SA1ClearZero()      (SA1.Zero  = 1)
+#define SA1CheckIRQ()       (SA1.Registers.PL &   IRQ)
+#define SA1SetIRQ()         (SA1.Registers.PL |=  IRQ)
+#define SA1ClearIRQ()       (SA1.Registers.PL &= ~IRQ)
+#define SA1CheckDecimal()   (SA1.Registers.PL &   DECIMAL)
+#define SA1SetDecimal()     (SA1.Registers.PL |=  DECIMAL)
+#define SA1ClearDecimal()   (SA1.Registers.PL &= ~DECIMAL)
+#define SA1CheckIndex()     (SA1.Registers.PL &   INDEX_FLAG)
+#define SA1SetIndex()       (SA1.Registers.PL |=  INDEX_FLAG)
+#define SA1ClearIndex()     (SA1.Registers.PL &= ~INDEX_FLAG)
+#define SA1CheckMemory()    (SA1.Registers.PL &   MEMORY_FLAG)
+#define SA1SetMemory()      (SA1.Registers.PL |=  MEMORY_FLAG)
+#define SA1ClearMemory()    (SA1.Registers.PL &= ~MEMORY_FLAG)
 #define SA1CheckOverflow()  (SA1.Overflow)
+#define SA1SetOverflow()    (SA1.Overflow = 1)
+#define SA1ClearOverflow()  (SA1.Overflow = 0)
 #define SA1CheckNegative()  (SA1.Negative & 0x80)
-#define SA1CheckEmulation() (SA1.Registers.P.W & EMULATION)
-
+#define SA1SetNegative()    (SA1.Negative = 0x80)
+#define SA1ClearNegative()  (SA1.Negative = 0)
 #define SA1SetFlags(f)      (SA1.Registers.P.W |=  (f))
 #define SA1ClearFlags(f)    (SA1.Registers.P.W &= ~(f))
-#define SA1CheckFlag(f)     (SA1.Registers.PL  &   (f))
+#define SA1CheckEmulation() (SA1.Registers.P.W & EMULATION)
 
-extern SSA1     SA1;
+extern SSA1    SA1;
 extern SOpcode SA1OpcodesE1[256];
 extern SOpcode SA1OpcodesM1X1[256];
 extern SOpcode SA1OpcodesM1X0[256];
 extern SOpcode SA1OpcodesM0X1[256];
 extern SOpcode SA1OpcodesM0X0[256];
-extern uint8_t  OpLengthsM1X1[256];
-extern uint8_t  OpLengthsM1X0[256];
-extern uint8_t  OpLengthsM0X1[256];
-extern uint8_t  OpLengthsM0X0[256];
+extern uint8_t OpLengthsM1X1[256];
+extern uint8_t OpLengthsM1X0[256];
+extern uint8_t OpLengthsM0X1[256];
+extern uint8_t OpLengthsM0X0[256];
 
 uint8_t  SA1GetByte(uint32_t address);
 void     SA1SetByte(uint8_t byte, uint32_t address);
@@ -118,7 +132,7 @@ static inline void SA1FixCycles()
 		SA1.Opcodes   = SA1OpcodesE1;
 		SA1.OpLengths = OpLengthsM1X1;
 	}
-	else if (SA1CheckMem())
+	else if (SA1CheckMemory())
 	{
 		if (SA1CheckIndex())
 		{

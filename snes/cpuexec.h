@@ -3,32 +3,12 @@
 
 #include "ppu.h"
 
-typedef void (*SOpcode)();
-
-typedef struct
-{
-	uint8_t    Carry;
-	uint8_t    Zero;
-	uint8_t    Negative;
-	uint8_t    Overflow;
-	bool8      Executing;
-	uint32_t   ShiftedDB;
-	uint32_t   ShiftedPB;
-	uint32_t   Frame;
-	uint32_t   FrameAdvanceCount;
-	SRegisters Registers;
-	uint8_t*   OpLengths;
-	SOpcode*   Opcodes;
-} SICPU;
-
-extern SICPU ICPU;
-
-extern SOpcode OpcodesE1[256];
-extern SOpcode OpcodesM1X1[256];
-extern SOpcode OpcodesM1X0[256];
-extern SOpcode OpcodesM0X1[256];
-extern SOpcode OpcodesM0X0[256];
-extern SOpcode OpcodesSlow[256];
+extern SOpcode CPUOpcodesE1[256];
+extern SOpcode CPUOpcodesM1X1[256];
+extern SOpcode CPUOpcodesM1X0[256];
+extern SOpcode CPUOpcodesM0X1[256];
+extern SOpcode CPUOpcodesM0X0[256];
+extern SOpcode CPUOpcodesSlow[256];
 extern uint8_t OpLengthsM1X1[256];
 extern uint8_t OpLengthsM1X0[256];
 extern uint8_t OpLengthsM0X1[256];
@@ -43,51 +23,51 @@ void ClearIRQSource(uint32_t);
 void SetIRQSource(uint32_t);
 void CPUSync();
 
-static inline void UnpackStatus()
+static inline void CPUUnpackStatus()
 {
-	ICPU.Zero     = !(ICPU.Registers.PL & ZERO);
-	ICPU.Negative =  (ICPU.Registers.PL & NEGATIVE);
-	ICPU.Carry    =  (ICPU.Registers.PL & CARRY);
-	ICPU.Overflow =  (ICPU.Registers.PL & OVERFLOW) >> 6;
+	CPU.Zero     = !(CPU.Registers.PL & ZERO);
+	CPU.Negative =  (CPU.Registers.PL & NEGATIVE);
+	CPU.Carry    =  (CPU.Registers.PL & CARRY);
+	CPU.Overflow =  (CPU.Registers.PL & OVERFLOW) >> 6;
 }
 
-static inline void PackStatus()
+static inline void CPUPackStatus()
 {
-	ICPU.Registers.PL &= ~(ZERO | NEGATIVE | CARRY | OVERFLOW);
-	ICPU.Registers.PL |= ICPU.Carry | (!ICPU.Zero << 1) | (ICPU.Negative & 0x80) | (ICPU.Overflow << 6);
+	CPU.Registers.PL &= ~(ZERO | NEGATIVE | CARRY | OVERFLOW);
+	CPU.Registers.PL |= CPU.Carry | (!CPU.Zero << 1) | (CPU.Negative & 0x80) | (CPU.Overflow << 6);
 }
 
-static inline void FixCycles()
+static inline void CPUFixCycles()
 {
-	if (CheckEmulation())
+	if (CPUCheckEmulation())
 	{
-		ICPU.Opcodes   = OpcodesE1;
-		ICPU.OpLengths = OpLengthsM1X1;
+		CPU.Opcodes = CPUOpcodesE1;
+		CPU.OpLengths = OpLengthsM1X1;
 	}
-	else if (CheckMem())
+	else if (CPUCheckMemory())
 	{
-		if (CheckIndex())
+		if (CPUCheckIndex())
 		{
-			ICPU.Opcodes   = OpcodesM1X1;
-			ICPU.OpLengths = OpLengthsM1X1;
+			CPU.Opcodes = CPUOpcodesM1X1;
+			CPU.OpLengths = OpLengthsM1X1;
 		}
 		else
 		{
-			ICPU.Opcodes   = OpcodesM1X0;
-			ICPU.OpLengths = OpLengthsM1X0;
+			CPU.Opcodes = CPUOpcodesM1X0;
+			CPU.OpLengths = OpLengthsM1X0;
 		}
 	}
 	else
 	{
-		if (CheckIndex())
+		if (CPUCheckIndex())
 		{
-			ICPU.Opcodes   = OpcodesM0X1;
-			ICPU.OpLengths = OpLengthsM0X1;
+			CPU.Opcodes = CPUOpcodesM0X1;
+			CPU.OpLengths = OpLengthsM0X1;
 		}
 		else
 		{
-			ICPU.Opcodes   = OpcodesM0X0;
-			ICPU.OpLengths = OpLengthsM0X0;
+			CPU.Opcodes = CPUOpcodesM0X0;
+			CPU.OpLengths = OpLengthsM0X0;
 		}
 	}
 }

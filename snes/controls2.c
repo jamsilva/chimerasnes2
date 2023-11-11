@@ -3,6 +3,7 @@
 #include "chisnes.h"
 #include "controls.h"
 #include "controls2.h"
+#include "config.h"
 
 enum
 {

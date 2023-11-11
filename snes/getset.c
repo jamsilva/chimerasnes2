@@ -10,7 +10,7 @@
 #include "xband.h"
 #include "basedefs.h"
 
-uint8_t GetByte(uint32_t Address)
+uint8_t CPUGetByte(uint32_t Address)
 {
 	int    block = (Address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8_t* GetAddress = Memory->Map[block];
@@ -79,7 +79,7 @@ uint8_t GetByte(uint32_t Address)
 	}
 }
 
-uint16_t GetWord(uint32_t Address, wrap_t w)
+uint16_t CPUGetWord(uint32_t Address, wrap_t w)
 {
 	uint16_t ret;
 	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
@@ -87,21 +87,21 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 	if ((Address & mask) == mask)
 	{
 		PC_t a;
-		CPU.OpenBus = GetByte(Address);
+		CPU.OpenBus = CPUGetByte(Address);
 
 		switch (w)
 		{
 		case WRAP_PAGE:
 			a.xPBPC = Address;
 			a.B.xPCl++;
-			return CPU.OpenBus | (GetByte(a.xPBPC) << 8);
+			return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
 		case WRAP_BANK:
 			a.xPBPC = Address;
 			a.W.xPC++;
-			return CPU.OpenBus | (GetByte(a.xPBPC) << 8);
+			return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
 		case WRAP_NONE:
 		default:
-			return CPU.OpenBus | (GetByte(Address + 1) << 8);
+			return CPU.OpenBus | (CPUGetByte(Address + 1) << 8);
 		}
 	}
 
@@ -124,8 +124,8 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 	case MAP_CPU:
 		if (CPU.InDMAorHDMA)
 		{
-			CPU.OpenBus = GetByte(Address);
-			return CPU.OpenBus | (GetByte(Address + 1) << 8);
+			CPU.OpenBus = CPUGetByte(Address);
+			return CPU.OpenBus | (CPUGetByte(Address + 1) << 8);
 		}
 
 		ret = GetCPU(Address & 0xffff);
@@ -133,8 +133,8 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 	case MAP_PPU:
 		if (CPU.InDMAorHDMA)
 		{
-			CPU.OpenBus = GetByte(Address);
-			return CPU.OpenBus | (GetByte(Address + 1) << 8);
+			CPU.OpenBus = CPUGetByte(Address);
+			return CPU.OpenBus | (CPUGetByte(Address + 1) << 8);
 		}
 
 		ret = GetPPU(Address & 0xffff);
@@ -187,7 +187,7 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 	}
 }
 
-void SetByte(uint8_t Byte, uint32_t Address)
+void CPUSetByte(uint8_t Byte, uint32_t Address)
 {
 	int    block;
 	uint8_t* SetAddress = Memory->WriteMap[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
@@ -281,7 +281,7 @@ void SetByte(uint8_t Byte, uint32_t Address)
 	}
 }
 
-void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
+void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 {
 	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
 
@@ -290,28 +290,28 @@ void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 		PC_t a;
 
 		if (!o)
-			SetByte((uint8_t) Word, Address);
+			CPUSetByte((uint8_t) Word, Address);
 
 		switch (w)
 		{
 		case WRAP_PAGE:
 			a.xPBPC = Address;
 			a.B.xPCl++;
-			SetByte(Word >> 8, a.xPBPC);
+			CPUSetByte(Word >> 8, a.xPBPC);
 			break;
 		case WRAP_BANK:
 			a.xPBPC = Address;
 			a.W.xPC++;
-			SetByte(Word >> 8, a.xPBPC);
+			CPUSetByte(Word >> 8, a.xPBPC);
 			break;
 		case WRAP_NONE:
 		default:
-			SetByte(Word >> 8, Address + 1);
+			CPUSetByte(Word >> 8, Address + 1);
 			break;
 		}
 
 		if (o)
-			SetByte((uint8_t) Word, Address);
+			CPUSetByte((uint8_t) Word, Address);
 
 		return;
 	}
@@ -613,10 +613,10 @@ uint8_t* GetMemPointer(uint32_t Address)
 	}
 }
 
-void SetPCBase(uint32_t Address)
+void CPUSetPCBase(uint32_t Address)
 {
-	ICPU.Registers.PBPC = Address & 0xffffff; // new
-	ICPU.ShiftedPB = Address & 0xff0000; // new
+	CPU.Registers.PBPC = Address & 0xffffff; // new
+	CPU.ShiftedPB = Address & 0xff0000; // new
 
 	int    block;
 	uint8_t* GetAddress = Memory->Map[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];

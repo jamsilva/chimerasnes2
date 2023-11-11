@@ -13,13 +13,13 @@ void SetIRQSource(uint32_t source)
 	CPU.Flags |= IRQ_FLAG;
 	CPU.IRQPending = Timings.IRQPendCount;
 
-	if (CheckIRQ() && CPU.WaitingForInterrupt)
+	if (CPUCheckIRQ() && CPU.WaitingForInterrupt)
 	{
 		// Force IRQ to trigger immediately after WAI -
 		// Final Fantasy Mystic Quest crashes without this.
 		CPU.IRQPending          = 0;
 		CPU.WaitingForInterrupt = false;
-		ICPU.Registers.PCw++;
+		CPU.Registers.PCw++;
 	}
 }
 
@@ -164,7 +164,7 @@ void DoHEventProcessing()
 				if (Memory->FillRAM[0x4200] & 0x80)
 				{
 					// FIXME: triggered at HC=6, checked just before the final CPU cycle,
-					// then, when to call OpcodeNMI()?
+					// then, when to call CPUOpcodeNMI()?
 					CPU.Flags |= NMI_FLAG;
 					Timings.NMITriggerPos = 6 + 6;
 				}
@@ -199,7 +199,7 @@ void DoHEventProcessing()
 				CPU.Flags &= ~NMI_FLAG;
 				Timings.NMITriggerPos = 0xffff;
 
-				ICPU.Frame++;
+				CPU.Frame++;
 				PPU.HVBeamCounterLatched = 0;
 				CPU.Flags |= SCAN_KEYS_FLAG;
 				SyncSpeed();
@@ -228,7 +228,7 @@ void DoHEventProcessing()
 			CheckMissingHTimerPosition(0);
 			SetVIRQ(CPU.VCounter);
 			CPU.NextEvent = -1;
-			// ICPU.Scanline++;
+			// CPU.Scanline++;
 			break;
 		case HC_HDMA_INIT_EVENT:
 			CheckMissingHTimerPosition(Timings.HDMAInit);

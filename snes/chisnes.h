@@ -108,18 +108,18 @@
 
 enum
 {
-	SNES_TR_MASK     = (1u << 4),
-	SNES_TL_MASK     = (1u << 5),
-	SNES_X_MASK      = (1u << 6),
-	SNES_A_MASK      = (1u << 7),
-	SNES_RIGHT_MASK  = (1u << 8),
-	SNES_LEFT_MASK   = (1u << 9),
-	SNES_DOWN_MASK   = (1u << 10),
-	SNES_UP_MASK     = (1u << 11),
-	SNES_START_MASK  = (1u << 12),
-	SNES_SELECT_MASK = (1u << 13),
-	SNES_Y_MASK      = (1u << 14),
-	SNES_B_MASK      = (1u << 15)
+	SNES_TR_MASK     = BIT_AT(4),
+	SNES_TL_MASK     = BIT_AT(5),
+	SNES_X_MASK      = BIT_AT(6),
+	SNES_A_MASK      = BIT_AT(7),
+	SNES_RIGHT_MASK  = BIT_AT(8),
+	SNES_LEFT_MASK   = BIT_AT(9),
+	SNES_DOWN_MASK   = BIT_AT(10),
+	SNES_UP_MASK     = BIT_AT(11),
+	SNES_START_MASK  = BIT_AT(12),
+	SNES_SELECT_MASK = BIT_AT(13),
+	SNES_Y_MASK      = BIT_AT(14),
+	SNES_B_MASK      = BIT_AT(15)
 };
 
 enum
@@ -137,13 +137,15 @@ enum
 
 enum
 {
-	SCAN_KEYS_FLAG = (1u << 4),  // CPU
-	NMI_FLAG       = (1u << 7),  // CPU
-	IRQ_FLAG       = (1u << 11), // CPU
-	HALTED_FLAG    = (1u << 12)  // APU
+	SCAN_KEYS_FLAG = BIT_AT(0), // CPU
+	NMI_FLAG       = BIT_AT(1), // CPU
+	IRQ_FLAG       = BIT_AT(2), // CPU
+	HALTED_FLAG    = BIT_AT(3)  // APU
 };
 
 #define ROM_NAME_LEN 23
+
+typedef void (*SOpcode)();
 
 typedef struct
 {
@@ -173,6 +175,18 @@ typedef struct
 	bool8  SRAMModified;
 	bool8  SSMPSync;
 	uint8_t    OpenBus;
+	uint8_t    Carry;
+	uint8_t    Zero;
+	uint8_t    Negative;
+	uint8_t    Overflow;
+	bool8      Executing;
+	uint32_t   ShiftedDB;
+	uint32_t   ShiftedPB;
+	uint32_t   Frame;
+	uint32_t   FrameAdvanceCount;
+	SRegisters Registers;
+	uint8_t*   OpLengths;
+	SOpcode*   Opcodes;
 } SCPUState;
 
 typedef struct
@@ -244,12 +258,11 @@ enum
 	V3         = 3,
 
 	/* Generic chips */
-	DSP        = 1 << 2,
-	GSU_SETA   = 1 << 3,
-	PERIPHERAL = 1 << 4,
-	OPTRTC     = 1 << 5,
-	OTHERCHIP  = 1 << 6,
-	RESERVED   = 1 << 7,
+	DSP        = BIT_AT(2),
+	GSU_SETA   = BIT_AT(3),
+	PERIPHERAL = BIT_AT(4),
+	OPTRTC     = BIT_AT(5),
+	OTHERCHIP  = BIT_AT(6),
 
 	/* Actual chips */
 	DSP_1      = DSP | V0,
@@ -276,7 +289,7 @@ enum
 	S_DD1      = OTHERCHIP | V2,
 	OBC_1      = OTHERCHIP | V3,
 
-	NUMCHIPS   = 0xff
+	NUMCHIPS   = 0x7f
 };
 
 typedef struct

@@ -18,7 +18,6 @@
 #include "bsx.h"
 
 SCPUState        CPU;
-SICPU            ICPU;
 SPPU             PPU;
 InternalPPU      IPPU;
 SDMA             DMA[8];

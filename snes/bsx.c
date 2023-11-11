@@ -993,8 +993,8 @@ void ResetBSX(bool full)
 	BSX_Map();
 
 	// memmap was changed
-	ICPU.Registers.PCw = GetWord(0xFFFC, WRAP_NONE);
-	SetPCBase(ICPU.Registers.PCw);
+	CPU.Registers.PCw = CPUGetWord(0xFFFC, WRAP_NONE);
+	CPUSetPCBase(CPU.Registers.PCw);
 
 	Memory->BSXInitialized = BSX_YES_INITIALIZED;
 }

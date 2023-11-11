@@ -7,6 +7,7 @@
 #include "sdd1.h"
 #include "spc7110.h"
 #include "spc7110dec.h"
+#include "config.h"
 
 extern uint8_t* HDMAMemPointers[8];
 extern int      HDMA_ModeByteCounts[8];
@@ -371,7 +372,7 @@ bool8 DoDMA(uint8_t Channel)
 				{
 					do
 					{
-						CPU.OpenBus = GetByte((d->ABank << 16) + p);
+						CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 						SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 						UPDATE_COUNTERS;
 					} while (--count > 0);
@@ -384,13 +385,13 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						while (count > 1)
 						{
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							count--;
 
 						case 1:
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							count--;
@@ -399,7 +400,7 @@ bool8 DoDMA(uint8_t Channel)
 
 					if (count == 1)
 					{
-						CPU.OpenBus = GetByte((d->ABank << 16) + p);
+						CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 						SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 						UPDATE_COUNTERS;
 						b = 1;
@@ -414,7 +415,7 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -424,7 +425,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 1:
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -434,7 +435,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 2:
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -444,7 +445,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 3:
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -462,7 +463,7 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -472,7 +473,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 1:
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -482,7 +483,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 2:
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2102 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -492,7 +493,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 3:
-							CPU.OpenBus = GetByte((d->ABank << 16) + p);
+							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2103 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -847,7 +848,7 @@ bool8 DoDMA(uint8_t Channel)
 				case 6:
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -857,14 +858,14 @@ bool8 DoDMA(uint8_t Channel)
 				case 5:
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -874,28 +875,28 @@ bool8 DoDMA(uint8_t Channel)
 				case 7:
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -904,28 +905,28 @@ bool8 DoDMA(uint8_t Channel)
 				case 4:
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2102 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 					CPU.OpenBus             = GetPPU(0x2103 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -954,7 +955,7 @@ bool8 DoDMA(uint8_t Channel)
 				case 2:
 				case 6:
 					CPU.OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -963,13 +964,13 @@ bool8 DoDMA(uint8_t Channel)
 				case 1:
 				case 5:
 					CPU.OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.OpenBus = GetPPU(0x2101 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -978,25 +979,25 @@ bool8 DoDMA(uint8_t Channel)
 				case 3:
 				case 7:
 					CPU.OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.OpenBus = GetPPU(0x2101 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.OpenBus = GetPPU(0x2101 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -1004,25 +1005,25 @@ bool8 DoDMA(uint8_t Channel)
 
 				case 4:
 					CPU.OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.OpenBus = GetPPU(0x2101 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.OpenBus = GetPPU(0x2102 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.OpenBus = GetPPU(0x2103 + d->BAddress);
-					SetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+					CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -1064,7 +1065,7 @@ static inline bool8 HDMAReadLineCount(int d)
 
 	uint8_t line;
 
-	line = GetByte((DMA[d].ABank << 16) + DMA[d].Address);
+	line = CPUGetByte((DMA[d].ABank << 16) + DMA[d].Address);
 	CPU.Cycles += Timings.SlowOneCycle;
 
 	if (!line)
@@ -1082,7 +1083,7 @@ static inline bool8 HDMAReadLineCount(int d)
 			else
 				CPU.Cycles += Timings.SlowOneCycle;
 
-			DMA[d].DMACountOrHDMAIndirectAddress = GetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
+			DMA[d].DMACountOrHDMAIndirectAddress = CPUGetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
 			DMA[d].Address++;
 		}
 
@@ -1108,7 +1109,7 @@ static inline bool8 HDMAReadLineCount(int d)
 	if (DMA[d].HDMAIndirectAddressing)
 	{
 		CPU.Cycles += Timings.SlowOneCycle << 1;
-		DMA[d].DMACountOrHDMAIndirectAddress = GetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
+		DMA[d].DMACountOrHDMAIndirectAddress = CPUGetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
 		DMA[d].Address += 2;
 		HDMAMemPointers[d] = GetMemPointer((DMA[d].IndirectBank << 16) + DMA[d].DMACountOrHDMAIndirectAddress);
 	}
@@ -1205,7 +1206,7 @@ uint8_t DoHDMA(uint8_t byte)
 
 #define DOBYTE(Addr, RegOff)                                                                                                                    \
 	CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && ((uint16_t) (Addr)) < 0x2000)); \
-	SetPPU(GetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (RegOff));
+	SetPPU(CPUGetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (RegOff));
 
 						switch (p->TransferMode)
 						{
@@ -1268,43 +1269,43 @@ uint8_t DoHDMA(uint8_t byte)
 							{
 							case 0:
 								CPU.Cycles += Timings.SlowOneCycle;
-								SetPPU(GetByte(Addr), 0x2100 + p->BAddress);
+								SetPPU(CPUGetByte(Addr), 0x2100 + p->BAddress);
 								break;
 
 							case 5:
 								CPU.Cycles += 2 * Timings.SlowOneCycle;
-								SetPPU(GetByte(Addr + 0), 0x2100 + p->BAddress);
-								SetPPU(GetByte(Addr + 1), 0x2101 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 1), 0x2101 + p->BAddress);
 								Addr += 2;
 								/* fall through */
 							case 1:
 								CPU.Cycles += 2 * Timings.SlowOneCycle;
-								SetPPU(GetByte(Addr + 0), 0x2100 + p->BAddress);
-								SetPPU(GetByte(Addr + 1), 0x2101 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 1), 0x2101 + p->BAddress);
 								break;
 
 							case 2:
 							case 6:
 								CPU.Cycles += 2 * Timings.SlowOneCycle;
-								SetPPU(GetByte(Addr + 0), 0x2100 + p->BAddress);
-								SetPPU(GetByte(Addr + 1), 0x2100 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 1), 0x2100 + p->BAddress);
 								break;
 
 							case 3:
 							case 7:
 								CPU.Cycles += 4 * Timings.SlowOneCycle;
-								SetPPU(GetByte(Addr + 0), 0x2100 + p->BAddress);
-								SetPPU(GetByte(Addr + 1), 0x2100 + p->BAddress);
-								SetPPU(GetByte(Addr + 2), 0x2101 + p->BAddress);
-								SetPPU(GetByte(Addr + 3), 0x2101 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 1), 0x2100 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 2), 0x2101 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 3), 0x2101 + p->BAddress);
 								break;
 
 							case 4:
 								CPU.Cycles += 4 * Timings.SlowOneCycle;
-								SetPPU(GetByte(Addr + 0), 0x2100 + p->BAddress);
-								SetPPU(GetByte(Addr + 1), 0x2101 + p->BAddress);
-								SetPPU(GetByte(Addr + 2), 0x2102 + p->BAddress);
-								SetPPU(GetByte(Addr + 3), 0x2103 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 0), 0x2100 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 1), 0x2101 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 2), 0x2102 + p->BAddress);
+								SetPPU(CPUGetByte(Addr + 3), 0x2103 + p->BAddress);
 								break;
 							}
 						}
@@ -1370,7 +1371,7 @@ uint8_t DoHDMA(uint8_t byte)
 
 #define DOBYTE(Addr, RegOff)                                                                                                                    \
 	CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && ((uint16_t) (Addr)) < 0x2000)); \
-	SetByte(GetPPU(0x2100 + p->BAddress + (RegOff)), ShiftedIBank + ((uint16_t) (Addr)));
+	CPUSetByte(GetPPU(0x2100 + p->BAddress + (RegOff)), ShiftedIBank + ((uint16_t) (Addr)));
 
 					switch (p->TransferMode)
 					{

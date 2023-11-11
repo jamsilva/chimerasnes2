@@ -1,6 +1,9 @@
 #ifndef CHISNES_CONTROLS_H_
 #define CHISNES_CONTROLS_H_
 
+#include "basedefs.h"
+#include "port.h"
+
 #define NoMapping        0
 #define ButtonJoypad     1
 #define ButtonMouse      2

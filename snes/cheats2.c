@@ -3,17 +3,18 @@
 #include "chisnes.h"
 #include "memmap.h"
 #include "cheats.h"
+#include "config.h"
 
-static uint8_t GetByteFree(uint32_t);
-static void  SetByteFree(uint8_t, uint32_t);
+static uint8_t CPUGetByteFree(uint32_t);
+static void  CPUSetByteFree(uint8_t, uint32_t);
 
-static uint8_t GetByteFree(uint32_t address)
+static uint8_t CPUGetByteFree(uint32_t address)
 {
 	uint32_t Cycles      = CPU.Cycles;
 	uint32_t WaitAddress = CPU.WaitAddress;
 	uint8_t  byte;
 
-	byte = GetByte(address);
+	byte = CPUGetByte(address);
 
 	CPU.WaitAddress = WaitAddress;
 	CPU.Cycles      = Cycles;
@@ -21,12 +22,12 @@ static uint8_t GetByteFree(uint32_t address)
 	return (byte);
 }
 
-static void SetByteFree(uint8_t byte, uint32_t address)
+static void CPUSetByteFree(uint8_t byte, uint32_t address)
 {
 	uint32_t Cycles      = CPU.Cycles;
 	uint32_t WaitAddress = CPU.WaitAddress;
 
-	SetByte(byte, address);
+	CPUSetByte(byte, address);
 
 	CPU.WaitAddress = WaitAddress;
 	CPU.Cycles      = Cycles;
@@ -55,7 +56,7 @@ void AddCheat(bool8 enable, bool8 save_current_value, uint32_t address, uint8_t 
 
 		if (save_current_value)
 		{
-			Cheat.c[Cheat.num_cheats].saved_byte = GetByteFree(address);
+			Cheat.c[Cheat.num_cheats].saved_byte = CPUGetByteFree(address);
 			Cheat.c[Cheat.num_cheats].saved      = true;
 		}
 
@@ -94,7 +95,7 @@ void RemoveCheat(uint32_t which1)
 		if (ptr >= (uint8_t*) MAP_LAST)
 			*(ptr + (address & 0xffff)) = Cheat.c[which1].saved_byte;
 		else
-			SetByteFree(Cheat.c[which1].saved_byte, address);
+			CPUSetByteFree(Cheat.c[which1].saved_byte, address);
 	}
 }
 
@@ -129,7 +130,7 @@ void ApplyCheat(uint32_t which1)
 
 	if (!Cheat.c[which1].saved)
 	{
-		Cheat.c[which1].saved_byte = GetByteFree(address);
+		Cheat.c[which1].saved_byte = CPUGetByteFree(address);
 		Cheat.c[which1].saved      = true;
 	}
 
@@ -139,7 +140,7 @@ void ApplyCheat(uint32_t which1)
 	if (ptr >= (uint8_t*) MAP_LAST)
 		*(ptr + (address & 0xffff)) = Cheat.c[which1].byte;
 	else
-		SetByteFree(Cheat.c[which1].byte, address);
+		CPUSetByteFree(Cheat.c[which1].byte, address);
 }
 
 void ApplyCheats()

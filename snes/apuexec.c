@@ -3,6 +3,7 @@
 #include "apu.h"
 #include "snesapu.h"
 #include "apumem.h"
+#include "config.h"
 
 static inline int32_t calc_t64kCycles(int32_t add)
 {
