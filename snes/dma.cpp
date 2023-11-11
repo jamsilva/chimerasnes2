@@ -1,43 +1,20 @@
-#include "snes9x.h"
+#include "chisnes.h"
 #include "memmap.h"
 #include "dma.h"
 #include "apu.h"
 #include "sdd1emu.h"
 #include "spc7110emu.h"
 
-#ifndef DMA_EXECUTE_PER_EVENT
+extern uint8*   HDMAMemPointers[8];
+extern int      HDMA_ModeByteCounts[8];
+extern SPC7110C s7emu;
 
-int32 DMA_V_Counter;
-int32 DMA_Cycles;
-static bool8 DMA_InterlaceField;
-static int DMA_oddv;
-static int DMA_H_Max;
-static int32 DMA_WRAMRefreshPos;
-static bool8 DMA_WRAMRefreshPos_evf;
+static uint8 sdd1_decode_buffer[0x10000];
 
-#define DMA_EXECUTE()\
-{\
-  CPU.Cycles += SLOW_ONE_CYCLE;			\
-  if (CPU.Cycles >= CPU.NextEvent)		\
-    S9xDoHEventProcessing ();			\
-  S9xAPUMainLoop ();				\
-}
+static inline bool8 addCyclesInDMA(uint8);
+static inline bool8 HDMAReadLineCount(int);
 
-#endif
-
-extern uint8	*HDMAMemPointers[8];
-extern int		HDMA_ModeByteCounts[8];
-extern SPC7110	s7emu;
-
-static uint8	sdd1_decode_buffer[0x10000];
-
-#ifdef DMA_EXECUTE_PER_EVENT
-static inline bool8 addCyclesInDMA (uint8);
-#endif
-static inline bool8 HDMAReadLineCount (int);
-
-#ifdef DMA_EXECUTE_PER_EVENT
-static inline bool8 addCyclesInDMA (uint8 dma_channel)
+static inline bool8 addCyclesInDMA(uint8 dma_channel)
 {
 	// Add 8 cycles per byte, sync APU, and do HC related events.
 	// If HDMA was done in S9xDoHEventProcessing(), check if it used the same channel as DMA.
@@ -46,9 +23,9 @@ static inline bool8 addCyclesInDMA (uint8 dma_channel)
 	while (CPU.Cycles >= CPU.NextEvent)
 		S9xDoHEventProcessing();
 
-	S9xAPUMainLoop ();
+	S9xAPUMainLoop();
 
-	//Isn't it sad when stopping on the way?
+	// Isn't it sad when stopping on the way?
 	if (CPU.HDMARanInDMA & (1 << dma_channel))
 	{
 		CPU.HDMARanInDMA = 0;
@@ -60,85 +37,24 @@ static inline bool8 addCyclesInDMA (uint8 dma_channel)
 	CPU.HDMARanInDMA = 0;
 	return (TRUE);
 }
-#else
-static inline bool8 addCyclesInDMA (uint8 dma_channel)
-{
-  DMA_Cycles += SLOW_ONE_CYCLE;
-
-  if(!DMA_WRAMRefreshPos_evf && DMA_Cycles >= DMA_WRAMRefreshPos)
-    {
-      DMA_WRAMRefreshPos_evf = TRUE;
-      if(!Settings.OldTiming)
-	DMA_Cycles += SNES_WRAM_REFRESH_CYCLES;
-    }
-
-  if (DMA_Cycles >= DMA_H_Max)
-    {
-      DMA_Cycles -= DMA_H_Max;
-      DMA_WRAMRefreshPos_evf = FALSE;
-      DMA_V_Counter++;
-      if (DMA_V_Counter >= Timings.V_Max_Master + DMA_oddv)
-	{
-	  DMA_V_Counter = 0;
-	  DMA_InterlaceField ^= 1;
-
-	  if (IPPU.Interlace && !DMA_InterlaceField)
-	    DMA_oddv = 1;
-	  else
-	    DMA_oddv = 0;
-	}
-      if (DMA_V_Counter == 240 && !IPPU.Interlace && DMA_InterlaceField)
-	DMA_H_Max = Timings.H_Max_Master - ONE_DOT_CYCLE;
-      else
-	DMA_H_Max = Timings.H_Max_Master;
-
-      if (Model->_5A22 == 2)
-	{
-	  if (DMA_V_Counter != 240 || IPPU.Interlace || !DMA_InterlaceField)
-	    {
-	      if (DMA_WRAMRefreshPos == SNES_WRAM_REFRESH_HC_v2 - ONE_DOT_CYCLE)
-		DMA_WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v2;
-	      else
-		DMA_WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v2 - ONE_DOT_CYCLE;
-	    }
-	}
-      else
-	DMA_WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v1;
-    }
-
-  CPU.HDMARanInDMA = 0;
-  return (TRUE);
-}
-#endif
 
 static inline void CHECK_DMA_NMI()
 {
-  if ((CPU.Flags & NMI_FLAG) && (Timings.NMITriggerPos != 0xffff))
-    {
-      Timings.NMITriggerPos = CPU.Cycles + Timings.NMIDMADelay;
-      if (Timings.NMITriggerPos >= Timings.H_Max)
-	Timings.NMITriggerPos -= Timings.H_Max;
-    }
+	if ((CPU.Flags & NMI_FLAG) && (Timings.NMITriggerPos != 0xffff))
+	{
+		Timings.NMITriggerPos = CPU.Cycles + Timings.NMIDMADelay;
+		if (Timings.NMITriggerPos >= Timings.H_Max)
+			Timings.NMITriggerPos -= Timings.H_Max;
+	}
 }
 
-bool8 S9xDoDMA (uint8 Channel)
+bool8 S9xDoDMA(uint8 Channel)
 {
-	CPU.InDMA = TRUE;
-    CPU.InDMAorHDMA = TRUE;
+	CPU.InDMA                   = TRUE;
+	CPU.InDMAorHDMA             = TRUE;
 	CPU.CurrentDMAorHDMAChannel = Channel;
 
-    SDMA	*d = &DMA[Channel];
-
-#ifndef DMA_EXECUTE_PER_EVENT
-    int32 cycles;
-    DMA_Cycles = CPU.Cycles;
-    DMA_V_Counter = CPU.V_Counter;
-    DMA_InterlaceField = Timings.InterlaceField;
-    DMA_oddv = Timings.V_Max ==Timings.V_Max_Master ? 0 : 1;
-    DMA_H_Max = Timings.H_Max;
-    DMA_WRAMRefreshPos = Timings.WRAMRefreshPos;
-    DMA_WRAMRefreshPos_evf = FALSE;
-#endif
+	SDMA* d = &DMA[Channel];
 
 	// Check invalid DMA first
 	if ((d->ABank == 0x7E || d->ABank == 0x7F) && d->BAddress == 0x80 && !d->ReverseTransfer)
@@ -153,20 +69,14 @@ bool8 S9xDoDMA (uint8 Channel)
 		// not being able to read and write itself at the same time
 		// And no, PPU.WRAM should not be updated.
 
-		int32	c = d->TransferBytes;
+		int32 c = d->TransferBytes;
 		// Writing $0000 to $43x5 actually results in a transfer of $10000 bytes, not 0.
 		if (c == 0)
 			c = 0x10000;
-#ifndef DMA_EXECUTE_PER_EVENT
-		cycles = c;
-#endif
 
 		// 8 cycles per channel
-#ifdef DMA_EXECUTE_PER_EVENT
 		CPU.Cycles += SLOW_ONE_CYCLE;
-#else
-		DMA_Cycles += SLOW_ONE_CYCLE;
-#endif
+
 		// 8 cycles per byte
 		while (c)
 		{
@@ -175,25 +85,18 @@ bool8 S9xDoDMA (uint8 Channel)
 			c--;
 			if (!addCyclesInDMA(Channel))
 			{
-			  CHECK_DMA_NMI();
-			  CPU.InDMA = FALSE;
-			  CPU.InDMAorHDMA = FALSE;
-			  CPU.CurrentDMAorHDMAChannel = -1;
-			  return (FALSE);
+				CHECK_DMA_NMI();
+				CPU.InDMA                   = FALSE;
+				CPU.InDMAorHDMA             = FALSE;
+				CPU.CurrentDMAorHDMAChannel = -1;
+				return (FALSE);
 			}
 		}
 
-#ifndef DMA_EXECUTE_PER_EVENT
-		cycles += 1;
-
-		//"CIRCUIT USA" HDMA is not executed while executing DMA.
-		for(int c = 0; c < cycles; c++)
-		  DMA_EXECUTE();
-#endif
 		CHECK_DMA_NMI();
 
-		CPU.InDMA = FALSE;
-		CPU.InDMAorHDMA = FALSE;
+		CPU.InDMA                   = FALSE;
+		CPU.InDMAorHDMA             = FALSE;
 		CPU.CurrentDMAorHDMAChannel = -1;
 		return (TRUE);
 	}
@@ -201,30 +104,26 @@ bool8 S9xDoDMA (uint8 Channel)
 	// Prepare for accessing $2118-2119
 	switch (d->BAddress)
 	{
-		case 0x18:
-		case 0x19:
-			if (IPPU.RenderThisFrame)
-				FLUSH_REDRAW();
-			break;
+	case 0x18:
+	case 0x19:
+		if (IPPU.RenderThisFrame)
+			FLUSH_REDRAW();
+		break;
 	}
 
-	int32	inc = d->AAddressFixed ? 0 : (!d->AAddressDecrement ? 1 : -1);
-	int32	count = d->TransferBytes;
+	int32 inc   = d->AAddressFixed ? 0 : (!d->AAddressDecrement ? 1 : -1);
+	int32 count = d->TransferBytes;
 	// Writing $0000 to $43x5 actually results in a transfer of $10000 bytes, not 0.
 	if (count == 0)
 		count = 0x10000;
-
-#ifndef DMA_EXECUTE_PER_EVENT
-	cycles = count;
-#endif
 
 	// Prepare for custom chip DMA
 
 	// S-DD1
 
-	uint8	*in_sdd1_dma = NULL;
+	uint8* in_sdd1_dma = NULL;
 
-	if (Settings.SDD1)
+	if (Settings.Chip == S_DD1)
 	{
 		if (d->AAddressFixed && Memory.FillRAM[0x4801] > 0)
 		{
@@ -233,7 +132,7 @@ bool8 S9xDoDMA (uint8 Channel)
 			// Hacky support for pre-decompressed S-DD1 data
 			inc = !d->AAddressDecrement ? 1 : -1;
 
-			uint8	*in_ptr = S9xGetBasePointer(((d->ABank << 16) | d->AAddress));
+			uint8* in_ptr = S9xGetBasePointer(((d->ABank << 16) | d->AAddress));
 			if (in_ptr)
 			{
 				in_ptr += d->AAddress;
@@ -248,9 +147,9 @@ bool8 S9xDoDMA (uint8 Channel)
 
 	// SPC7110
 
-	uint8	*spc7110_dma = NULL;
+	uint8* spc7110_dma = NULL;
 
-	if (Settings.SPC7110)
+	if ((Settings.Chip & SPC7110) == SPC7110)
 	{
 		if (d->AAddress == 0x4800 || d->ABank == 0x50)
 		{
@@ -258,9 +157,9 @@ bool8 S9xDoDMA (uint8 Channel)
 			for (int i = 0; i < d->TransferBytes; i++)
 				spc7110_dma[i] = s7emu.decomp.read();
 
-			int32	icount = s7emu.r4809 | (s7emu.r480a << 8);
+			int32 icount = s7emu.r4809 | (s7emu.r480a << 8);
 			icount -= d->TransferBytes;
-			s7emu.r4809 =  icount & 0x00ff;
+			s7emu.r4809 = icount & 0x00ff;
 			s7emu.r480a = (icount & 0xff00) >> 8;
 
 			inc = 1;
@@ -270,22 +169,22 @@ bool8 S9xDoDMA (uint8 Channel)
 
 	// SA-1
 
-	bool8	in_sa1_dma = FALSE;
+	bool8 in_sa1_dma = FALSE;
 
-	if (Settings.SA1)
+	if (Settings.Chip == SA_1)
 	{
 		if (SA1.in_char_dma && d->BAddress == 0x18 && (d->ABank & 0xf0) == 0x40)
 		{
 			// Perform packed bitmap to PPU character format conversion on the data
 			// before transmitting it to V-RAM via-DMA.
-			int32	num_chars = 1 << ((Memory.FillRAM[0x2231] >> 2) & 7);
-			int32	depth = (Memory.FillRAM[0x2231] & 3) == 0 ? 8 : (Memory.FillRAM[0x2231] & 3) == 1 ? 4 : 2;
-			int32	bytes_per_char = 8 * depth;
-			int32	bytes_per_line = depth * num_chars;
-			int32	char_line_bytes = bytes_per_char * num_chars;
-			uint32	addr = (d->AAddress / char_line_bytes) * char_line_bytes;
+			int32  num_chars       = 1 << ((Memory.FillRAM[0x2231] >> 2) & 7);
+			int32  depth           = (Memory.FillRAM[0x2231] & 3) == 0 ? 8 : (Memory.FillRAM[0x2231] & 3) == 1 ? 4 : 2;
+			int32  bytes_per_char  = 8 * depth;
+			int32  bytes_per_line  = depth * num_chars;
+			int32  char_line_bytes = bytes_per_char * num_chars;
+			uint32 addr            = (d->AAddress / char_line_bytes) * char_line_bytes;
 
-			uint8	*base = S9xGetBasePointer((d->ABank << 16) + addr);
+			uint8* base = S9xGetBasePointer((d->ABank << 16) + addr);
 			if (!base)
 			{
 				base = Memory.ROM;
@@ -293,174 +192,167 @@ bool8 S9xDoDMA (uint8 Channel)
 
 			base += addr;
 
-			uint8	*buffer = &Memory.ROM[CMemory::MAX_ROM_SIZE - 0x10000];
-			uint8	*p = buffer;
-			uint32	inc_sa1 = char_line_bytes - (d->AAddress % char_line_bytes);
-			uint32	char_count = inc_sa1 / bytes_per_char;
+			uint8* buffer     = &Memory.ROM[CMemory::MAX_ROM_SIZE - 0x10000];
+			uint8* p          = buffer;
+			uint32 inc_sa1    = char_line_bytes - (d->AAddress % char_line_bytes);
+			uint32 char_count = inc_sa1 / bytes_per_char;
 
 			in_sa1_dma = TRUE;
 
 			switch (depth)
 			{
-				case 2:
-					for (int32 i = 0; i < count; i += inc_sa1, base += char_line_bytes, inc_sa1 = char_line_bytes, char_count = num_chars)
+			case 2:
+				for (int32 i = 0; i < count; i += inc_sa1, base += char_line_bytes, inc_sa1 = char_line_bytes, char_count = num_chars)
+				{
+					uint8* line = base + (num_chars - char_count) * 2;
+					for (uint32 j = 0; j < char_count && p - buffer < count; j++, line += 2)
 					{
-						uint8	*line = base + (num_chars - char_count) * 2;
-						for (uint32 j = 0; j < char_count && p - buffer < count; j++, line += 2)
+						uint8* q = line;
+						for (int32 l = 0; l < 8; l++, q += bytes_per_line)
 						{
-							uint8	*q = line;
-							for (int32 l = 0; l < 8; l++, q += bytes_per_line)
+							for (int32 b = 0; b < 2; b++)
 							{
-								for (int32 b = 0; b < 2; b++)
-								{
-									uint8	r = *(q + b);
-									*(p + 0) = (*(p + 0) << 1) | ((r >> 0) & 1);
-									*(p + 1) = (*(p + 1) << 1) | ((r >> 1) & 1);
-									*(p + 0) = (*(p + 0) << 1) | ((r >> 2) & 1);
-									*(p + 1) = (*(p + 1) << 1) | ((r >> 3) & 1);
-									*(p + 0) = (*(p + 0) << 1) | ((r >> 4) & 1);
-									*(p + 1) = (*(p + 1) << 1) | ((r >> 5) & 1);
-									*(p + 0) = (*(p + 0) << 1) | ((r >> 6) & 1);
-									*(p + 1) = (*(p + 1) << 1) | ((r >> 7) & 1);
-								}
-
-								p += 2;
-							}
-						}
-					}
-
-					break;
-
-				case 4:
-					for (int32 i = 0; i < count; i += inc_sa1, base += char_line_bytes, inc_sa1 = char_line_bytes, char_count = num_chars)
-					{
-						uint8	*line = base + (num_chars - char_count) * 4;
-						for (uint32 j = 0; j < char_count && p - buffer < count; j++, line += 4)
-						{
-							uint8	*q = line;
-							for (int32 l = 0; l < 8; l++, q += bytes_per_line)
-							{
-								for (int32 b = 0; b < 4; b++)
-								{
-									uint8	r = *(q + b);
-									*(p +  0) = (*(p +  0) << 1) | ((r >> 0) & 1);
-									*(p +  1) = (*(p +  1) << 1) | ((r >> 1) & 1);
-									*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
-									*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
-									*(p +  0) = (*(p +  0) << 1) | ((r >> 4) & 1);
-									*(p +  1) = (*(p +  1) << 1) | ((r >> 5) & 1);
-									*(p + 16) = (*(p + 16) << 1) | ((r >> 6) & 1);
-									*(p + 17) = (*(p + 17) << 1) | ((r >> 7) & 1);
-								}
-
-								p += 2;
+								uint8 r  = *(q + b);
+								*(p + 0) = (*(p + 0) << 1) | ((r >> 0) & 1);
+								*(p + 1) = (*(p + 1) << 1) | ((r >> 1) & 1);
+								*(p + 0) = (*(p + 0) << 1) | ((r >> 2) & 1);
+								*(p + 1) = (*(p + 1) << 1) | ((r >> 3) & 1);
+								*(p + 0) = (*(p + 0) << 1) | ((r >> 4) & 1);
+								*(p + 1) = (*(p + 1) << 1) | ((r >> 5) & 1);
+								*(p + 0) = (*(p + 0) << 1) | ((r >> 6) & 1);
+								*(p + 1) = (*(p + 1) << 1) | ((r >> 7) & 1);
 							}
 
-							p += 32 - 16;
+							p += 2;
 						}
 					}
+				}
 
-					break;
+				break;
 
-				case 8:
-					for (int32 i = 0; i < count; i += inc_sa1, base += char_line_bytes, inc_sa1 = char_line_bytes, char_count = num_chars)
+			case 4:
+				for (int32 i = 0; i < count; i += inc_sa1, base += char_line_bytes, inc_sa1 = char_line_bytes, char_count = num_chars)
+				{
+					uint8* line = base + (num_chars - char_count) * 4;
+					for (uint32 j = 0; j < char_count && p - buffer < count; j++, line += 4)
 					{
-						uint8	*line = base + (num_chars - char_count) * 8;
-						for (uint32 j = 0; j < char_count && p - buffer < count; j++, line += 8)
+						uint8* q = line;
+						for (int32 l = 0; l < 8; l++, q += bytes_per_line)
 						{
-							uint8	*q = line;
-							for (int32 l = 0; l < 8; l++, q += bytes_per_line)
+							for (int32 b = 0; b < 4; b++)
 							{
-								for (int32 b = 0; b < 8; b++)
-								{
-									uint8	r = *(q + b);
-									*(p +  0) = (*(p +  0) << 1) | ((r >> 0) & 1);
-									*(p +  1) = (*(p +  1) << 1) | ((r >> 1) & 1);
-									*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
-									*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
-									*(p + 32) = (*(p + 32) << 1) | ((r >> 4) & 1);
-									*(p + 33) = (*(p + 33) << 1) | ((r >> 5) & 1);
-									*(p + 48) = (*(p + 48) << 1) | ((r >> 6) & 1);
-									*(p + 49) = (*(p + 49) << 1) | ((r >> 7) & 1);
-								}
-
-								p += 2;
+								uint8 r   = *(q + b);
+								*(p + 0)  = (*(p + 0) << 1) | ((r >> 0) & 1);
+								*(p + 1)  = (*(p + 1) << 1) | ((r >> 1) & 1);
+								*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
+								*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
+								*(p + 0)  = (*(p + 0) << 1) | ((r >> 4) & 1);
+								*(p + 1)  = (*(p + 1) << 1) | ((r >> 5) & 1);
+								*(p + 16) = (*(p + 16) << 1) | ((r >> 6) & 1);
+								*(p + 17) = (*(p + 17) << 1) | ((r >> 7) & 1);
 							}
 
-							p += 64 - 16;
+							p += 2;
 						}
-					}
 
-					break;
+						p += 32 - 16;
+					}
+				}
+
+				break;
+
+			case 8:
+				for (int32 i = 0; i < count; i += inc_sa1, base += char_line_bytes, inc_sa1 = char_line_bytes, char_count = num_chars)
+				{
+					uint8* line = base + (num_chars - char_count) * 8;
+					for (uint32 j = 0; j < char_count && p - buffer < count; j++, line += 8)
+					{
+						uint8* q = line;
+						for (int32 l = 0; l < 8; l++, q += bytes_per_line)
+						{
+							for (int32 b = 0; b < 8; b++)
+							{
+								uint8 r   = *(q + b);
+								*(p + 0)  = (*(p + 0) << 1) | ((r >> 0) & 1);
+								*(p + 1)  = (*(p + 1) << 1) | ((r >> 1) & 1);
+								*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
+								*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
+								*(p + 32) = (*(p + 32) << 1) | ((r >> 4) & 1);
+								*(p + 33) = (*(p + 33) << 1) | ((r >> 5) & 1);
+								*(p + 48) = (*(p + 48) << 1) | ((r >> 6) & 1);
+								*(p + 49) = (*(p + 49) << 1) | ((r >> 7) & 1);
+							}
+
+							p += 2;
+						}
+
+						p += 64 - 16;
+					}
+				}
+
+				break;
 			}
 		}
 	}
 
 	// Do Transfer
 
-#ifdef DMA_EXECUTE_PER_EVENT
 	// 8 cycles per channel
 	CPU.Cycles += SLOW_ONE_CYCLE;
-#else
-	DMA_Cycles += SLOW_ONE_CYCLE;
-#endif
 
 	if (!d->ReverseTransfer)
-    {
+	{
 		// CPU -> PPU
-		int32	b = 0;
-		uint16	p = d->AAddress;
-		uint8	*base = S9xGetBasePointer((d->ABank << 16) + d->AAddress);
-		bool8	inWRAM_DMA;
+		int32  b    = 0;
+		uint16 p    = d->AAddress;
+		uint8* base = S9xGetBasePointer((d->ABank << 16) + d->AAddress);
+		bool8  inWRAM_DMA;
 
-		int32	rem = count;
+		int32 rem = count;
 		// Transfer per block if d->AAdressFixed is FALSE
 		count = d->AAddressFixed ? rem : (d->AAddressDecrement ? ((p & MEMMAP_MASK) + 1) : (MEMMAP_BLOCK_SIZE - (p & MEMMAP_MASK)));
 
 		// Settings for custom chip DMA
 		if (in_sa1_dma)
 		{
-			base = &Memory.ROM[CMemory::MAX_ROM_SIZE - 0x10000];
-			p = 0;
+			base  = &Memory.ROM[CMemory::MAX_ROM_SIZE - 0x10000];
+			p     = 0;
 			count = rem;
 		}
-		else
-		if (in_sdd1_dma)
+		else if (in_sdd1_dma)
 		{
-			base = in_sdd1_dma;
-			p = 0;
+			base  = in_sdd1_dma;
+			p     = 0;
 			count = rem;
 		}
-		else
-		if (spc7110_dma)
+		else if (spc7110_dma)
 		{
-			base = spc7110_dma;
-			p = 0;
+			base  = spc7110_dma;
+			p     = 0;
 			count = rem;
 		}
 
-		inWRAM_DMA = ((!in_sa1_dma && !in_sdd1_dma && !spc7110_dma) &&
-			(d->ABank == 0x7e || d->ABank == 0x7f || (!(d->ABank & 0x40) && d->AAddress < 0x2000)));
+		inWRAM_DMA = ((!in_sa1_dma && !in_sdd1_dma && !spc7110_dma) && (d->ABank == 0x7e || d->ABank == 0x7f || (!(d->ABank & 0x40) && d->AAddress < 0x2000)));
 
-		// 8 cycles per byte
-		#define	UPDATE_COUNTERS \
-			d->TransferBytes--; \
-			d->AAddress += inc; \
-			p += inc; \
-			if (!addCyclesInDMA(Channel)) \
-			{ \
-			  CHECK_DMA_NMI();		\
-			  if (Settings.SPC7110)	\
-			    {			\
-			      if (spc7110_dma)		\
-				delete [] spc7110_dma;	\
-			    }				\
-			  CPU.InDMA = FALSE;		 \
-			  CPU.InDMAorHDMA = FALSE;	     \
-			  CPU.InWRAMDMAorHDMA = FALSE;		  \
-			  CPU.CurrentDMAorHDMAChannel = -1;	  \
-			  return (FALSE);			  \
-			}
+// 8 cycles per byte
+#define UPDATE_COUNTERS                           \
+	d->TransferBytes--;                           \
+	d->AAddress += inc;                           \
+	p += inc;                                     \
+	if (!addCyclesInDMA(Channel))                 \
+	{                                             \
+		CHECK_DMA_NMI();                          \
+		if ((Settings.Chip & SPC7110) == SPC7110) \
+		{                                         \
+			if (spc7110_dma)                      \
+				delete[] spc7110_dma;             \
+		}                                         \
+		CPU.InDMA                   = FALSE;      \
+		CPU.InDMAorHDMA             = FALSE;      \
+		CPU.InWRAMDMAorHDMA         = FALSE;      \
+		CPU.CurrentDMAorHDMAChannel = -1;         \
+		return (FALSE);                           \
+	}
 
 		while (1)
 		{
@@ -482,13 +374,12 @@ bool8 S9xDoDMA (uint8 Channel)
 						UPDATE_COUNTERS;
 					} while (--count > 0);
 				}
-				else
-				if (d->TransferMode == 1 || d->TransferMode == 5)
+				else if (d->TransferMode == 1 || d->TransferMode == 5)
 				{
 					// This is a variation on Duff's Device. It is legal C/C++.
 					switch (b)
 					{
-						default:
+					default:
 						while (count > 1)
 						{
 							OpenBus = S9xGetByte((d->ABank << 16) + p);
@@ -514,12 +405,11 @@ bool8 S9xDoDMA (uint8 Channel)
 					else
 						b = 0;
 				}
-				else
-				if (d->TransferMode == 3 || d->TransferMode == 7)
+				else if (d->TransferMode == 3 || d->TransferMode == 7)
 				{
 					switch (b)
 					{
-						default:
+					default:
 						do
 						{
 							OpenBus = S9xGetByte((d->ABank << 16) + p);
@@ -563,12 +453,11 @@ bool8 S9xDoDMA (uint8 Channel)
 						} while (1);
 					}
 				}
-				else
-				if (d->TransferMode == 4)
+				else if (d->TransferMode == 4)
 				{
 					switch (b)
 					{
-						default:
+					default:
 						do
 						{
 							OpenBus = S9xGetByte((d->ABank << 16) + p);
@@ -620,121 +509,111 @@ bool8 S9xDoDMA (uint8 Channel)
 				{
 					switch (d->BAddress)
 					{
-						case 0x04: // OAMDATA
+					case 0x04: // OAMDATA
+						do
+						{
+							OpenBus = *(base + p);
+							REGISTER_2104(OpenBus);
+							UPDATE_COUNTERS;
+						} while (--count > 0);
+
+						break;
+
+					case 0x18: // VMDATAL
+						if (!PPU.VMA.FullGraphicCount)
+						{
 							do
 							{
 								OpenBus = *(base + p);
-								REGISTER_2104(OpenBus);
+								REGISTER_2118_linear(OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
-
-							break;
-
-						case 0x18: // VMDATAL
-						#ifndef CORRECT_VRAM_READS
-							IPPU.FirstVRAMRead = TRUE;
-						#endif
-							if (!PPU.VMA.FullGraphicCount)
-							{
-								do
-								{
-									OpenBus = *(base + p);
-									REGISTER_2118_linear(OpenBus);
-									UPDATE_COUNTERS;
-								} while (--count > 0);
-							}
-							else
-							{
-								do
-								{
-									OpenBus = *(base + p);
-									REGISTER_2118_tile(OpenBus);
-									UPDATE_COUNTERS;
-								} while (--count > 0);
-							}
-
-							break;
-
-						case 0x19: // VMDATAH
-						#ifndef CORRECT_VRAM_READS
-							IPPU.FirstVRAMRead = TRUE;
-						#endif
-							if (!PPU.VMA.FullGraphicCount)
-							{
-								do
-								{
-									OpenBus = *(base + p);
-									REGISTER_2119_linear(OpenBus);
-									UPDATE_COUNTERS;
-								} while (--count > 0);
-							}
-							else
-							{
-								do
-								{
-									OpenBus = *(base + p);
-									REGISTER_2119_tile(OpenBus);
-									UPDATE_COUNTERS;
-								} while (--count > 0);
-							}
-
-							break;
-
-						case 0x22: // CGDATA
+						}
+						else
+						{
 							do
 							{
 								OpenBus = *(base + p);
-								REGISTER_2122(OpenBus);
+								REGISTER_2118_tile(OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
+						}
 
-							break;
+						break;
 
-						case 0x80: // WMDATA
-							if (!CPU.InWRAMDMAorHDMA)
-							{
-								do
-								{
-									OpenBus = *(base + p);
-									REGISTER_2180(OpenBus);
-									UPDATE_COUNTERS;
-								} while (--count > 0);
-							}
-							else
-							{
-								do
-								{
-									UPDATE_COUNTERS;
-								} while (--count > 0);
-							}
-
-							break;
-
-						default:
+					case 0x19: // VMDATAH
+						if (!PPU.VMA.FullGraphicCount)
+						{
 							do
 							{
 								OpenBus = *(base + p);
-								S9xSetPPU(OpenBus, 0x2100 + d->BAddress);
+								REGISTER_2119_linear(OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
+						}
+						else
+						{
+							do
+							{
+								OpenBus = *(base + p);
+								REGISTER_2119_tile(OpenBus);
+								UPDATE_COUNTERS;
+							} while (--count > 0);
+						}
 
-							break;
+						break;
+
+					case 0x22: // CGDATA
+						do
+						{
+							OpenBus = *(base + p);
+							REGISTER_2122(OpenBus);
+							UPDATE_COUNTERS;
+						} while (--count > 0);
+
+						break;
+
+					case 0x80: // WMDATA
+						if (!CPU.InWRAMDMAorHDMA)
+						{
+							do
+							{
+								OpenBus = *(base + p);
+								REGISTER_2180(OpenBus);
+								UPDATE_COUNTERS;
+							} while (--count > 0);
+						}
+						else
+						{
+							do
+							{
+								UPDATE_COUNTERS;
+							} while (--count > 0);
+						}
+
+						break;
+
+					default:
+						do
+						{
+							OpenBus = *(base + p);
+							S9xSetPPU(OpenBus, 0x2100 + d->BAddress);
+							UPDATE_COUNTERS;
+						} while (--count > 0);
+
+						break;
 					}
 				}
-				else
-				if (d->TransferMode == 1 || d->TransferMode == 5)
+				else if (d->TransferMode == 1 || d->TransferMode == 5)
 				{
 					if (d->BAddress == 0x18)
 					{
 						// VMDATAL
-					#ifndef CORRECT_VRAM_READS
-						IPPU.FirstVRAMRead = TRUE;
-					#endif
 						if (!PPU.VMA.FullGraphicCount)
 						{
 							switch (b)
 							{
-								default:
+							default:
 								while (count > 1)
 								{
 									OpenBus = *(base + p);
@@ -764,7 +643,7 @@ bool8 S9xDoDMA (uint8 Channel)
 						{
 							switch (b)
 							{
-								default:
+							default:
 								while (count > 1)
 								{
 									OpenBus = *(base + p);
@@ -796,7 +675,7 @@ bool8 S9xDoDMA (uint8 Channel)
 						// DMA mode 1 general case
 						switch (b)
 						{
-							default:
+						default:
 							while (count > 1)
 							{
 								OpenBus = *(base + p);
@@ -823,12 +702,11 @@ bool8 S9xDoDMA (uint8 Channel)
 							b = 0;
 					}
 				}
-				else
-				if (d->TransferMode == 3 || d->TransferMode == 7)
+				else if (d->TransferMode == 3 || d->TransferMode == 7)
 				{
 					switch (b)
 					{
-						default:
+					default:
 						do
 						{
 							OpenBus = *(base + p);
@@ -872,12 +750,11 @@ bool8 S9xDoDMA (uint8 Channel)
 						} while (1);
 					}
 				}
-				else
-				if (d->TransferMode == 4)
+				else if (d->TransferMode == 4)
 				{
 					switch (b)
 					{
-						default:
+					default:
 						do
 						{
 							OpenBus = *(base + p);
@@ -926,36 +803,35 @@ bool8 S9xDoDMA (uint8 Channel)
 			if (rem <= 0)
 				break;
 
-			base = S9xGetBasePointer((d->ABank << 16) + d->AAddress);
-			count = MEMMAP_BLOCK_SIZE;
-			inWRAM_DMA = ((!in_sa1_dma && !in_sdd1_dma && !spc7110_dma) &&
-				(d->ABank == 0x7e || d->ABank == 0x7f || (!(d->ABank & 0x40) && d->AAddress < 0x2000)));
+			base       = S9xGetBasePointer((d->ABank << 16) + d->AAddress);
+			count      = MEMMAP_BLOCK_SIZE;
+			inWRAM_DMA = ((!in_sa1_dma && !in_sdd1_dma && !spc7110_dma) && (d->ABank == 0x7e || d->ABank == 0x7f || (!(d->ABank & 0x40) && d->AAddress < 0x2000)));
 		}
 
-		#undef UPDATE_COUNTERS
+#undef UPDATE_COUNTERS
 	}
-    else
-    {
-		// PPU -> CPU
+	else
+	{
+// PPU -> CPU
 
-		// 8 cycles per byte
-		#define	UPDATE_COUNTERS \
-			d->TransferBytes--; \
-			d->AAddress += inc; \
-			if (!addCyclesInDMA(Channel)) \
-			{ \
-			  CHECK_DMA_NMI();		\
-			  if (Settings.SPC7110)	\
-			    {			\
-			      if (spc7110_dma)		\
-				delete [] spc7110_dma;	\
-			    }				\
-			  CPU.InDMA = FALSE;		 \
-			  CPU.InDMAorHDMA = FALSE;	     \
-			  CPU.InWRAMDMAorHDMA = FALSE;		  \
-			  CPU.CurrentDMAorHDMAChannel = -1;	  \
-			  return (FALSE);			  \
-			}
+// 8 cycles per byte
+#define UPDATE_COUNTERS                           \
+	d->TransferBytes--;                           \
+	d->AAddress += inc;                           \
+	if (!addCyclesInDMA(Channel))                 \
+	{                                             \
+		CHECK_DMA_NMI();                          \
+		if ((Settings.Chip & SPC7110) == SPC7110) \
+		{                                         \
+			if (spc7110_dma)                      \
+				delete[] spc7110_dma;             \
+		}                                         \
+		CPU.InDMA                   = FALSE;      \
+		CPU.InDMAorHDMA             = FALSE;      \
+		CPU.InWRAMDMAorHDMA         = FALSE;      \
+		CPU.CurrentDMAorHDMAChannel = -1;         \
+		return (FALSE);                           \
+	}
 
 		if (d->BAddress > 0x80 - 4 && d->BAddress <= 0x83 && !(d->ABank & 0x40))
 		{
@@ -964,103 +840,103 @@ bool8 S9xDoDMA (uint8 Channel)
 			{
 				switch (d->TransferMode)
 				{
-					case 0:
-					case 2:
-					case 6:
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+				case 0:
+				case 2:
+				case 6:
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					count--;
+
+					break;
+
+				case 1:
+				case 5:
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2101 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					count--;
+
+					break;
+
+				case 3:
+				case 7:
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2101 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2101 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					count--;
+
+					break;
+
+				case 4:
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2101 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2102 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
+					OpenBus             = S9xGetPPU(0x2103 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					count--;
+
+					break;
+
+				default:
+					while (count)
+					{
 						UPDATE_COUNTERS;
 						count--;
+					}
 
-						break;
-
-					case 1:
-					case 5:
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2101 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						count--;
-
-						break;
-
-					case 3:
-					case 7:
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2101 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2101 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						count--;
-
-						break;
-
-					case 4:
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2101 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2102 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-						OpenBus = S9xGetPPU(0x2103 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						count--;
-
-						break;
-
-					default:
-						while (count)
-						{
-							UPDATE_COUNTERS;
-							count--;
-						}
-
-						break;
+					break;
 				}
 			} while (count);
 		}
@@ -1072,135 +948,126 @@ bool8 S9xDoDMA (uint8 Channel)
 			{
 				switch (d->TransferMode)
 				{
-					case 0:
-					case 2:
-					case 6:
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+				case 0:
+				case 2:
+				case 6:
+					OpenBus = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					count--;
+
+					break;
+
+				case 1:
+				case 5:
+					OpenBus = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					OpenBus = S9xGetPPU(0x2101 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					count--;
+
+					break;
+
+				case 3:
+				case 7:
+					OpenBus = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					OpenBus = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					OpenBus = S9xGetPPU(0x2101 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					OpenBus = S9xGetPPU(0x2101 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					count--;
+
+					break;
+
+				case 4:
+					OpenBus = S9xGetPPU(0x2100 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					OpenBus = S9xGetPPU(0x2101 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					OpenBus = S9xGetPPU(0x2102 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					if (!--count)
+						break;
+
+					OpenBus = S9xGetPPU(0x2103 + d->BAddress);
+					S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					UPDATE_COUNTERS;
+					count--;
+
+					break;
+
+				default:
+					while (count)
+					{
 						UPDATE_COUNTERS;
 						count--;
+					}
 
-						break;
-
-					case 1:
-					case 5:
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						OpenBus = S9xGetPPU(0x2101 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						count--;
-
-						break;
-
-					case 3:
-					case 7:
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						OpenBus = S9xGetPPU(0x2101 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						OpenBus = S9xGetPPU(0x2101 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						count--;
-
-						break;
-
-					case 4:
-						OpenBus = S9xGetPPU(0x2100 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						OpenBus = S9xGetPPU(0x2101 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						OpenBus = S9xGetPPU(0x2102 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						if (!--count)
-							break;
-
-						OpenBus = S9xGetPPU(0x2103 + d->BAddress);
-						S9xSetByte(OpenBus, (d->ABank << 16) + d->AAddress);
-						UPDATE_COUNTERS;
-						count--;
-
-						break;
-
-					default:
-						while (count)
-						{
-							UPDATE_COUNTERS;
-							count--;
-						}
-
-						break;
+					break;
 				}
 			} while (count);
 		}
 	}
 
-#ifndef DMA_EXECUTE_PER_EVENT
-	//CPU.Cycles += SLOW_ONE_CYCLE * (count + 1);
-	cycles += 1;
-
-	//"CIRCUIT USA" HDMA is not executed while executing DMA.
-	for(int c = 0; c < cycles; c++)
-		DMA_EXECUTE();
-#endif
-
 	CHECK_DMA_NMI();
 
 	// Release the memory used in SPC7110 DMA
-    if (Settings.SPC7110)
-    {
-        if (spc7110_dma)
-            delete [] spc7110_dma;
-    }
+	if ((Settings.Chip & SPC7110) == SPC7110)
+	{
+		if (spc7110_dma)
+			delete[] spc7110_dma;
+	}
 
-	CPU.InDMA = FALSE;
-	CPU.InDMAorHDMA = FALSE;
-	CPU.InWRAMDMAorHDMA = FALSE;
+	CPU.InDMA                   = FALSE;
+	CPU.InDMAorHDMA             = FALSE;
+	CPU.InWRAMDMAorHDMA         = FALSE;
 	CPU.CurrentDMAorHDMAChannel = -1;
 
 	return (TRUE);
 }
 
-static inline bool8 HDMAReadLineCount (int d)
+static inline bool8 HDMAReadLineCount(int d)
 {
 	// CPU.InDMA is set, so S9xGetXXX() / S9xSetXXX() incur no charges.
 
-	uint8	line;
+	uint8 line;
 
 	line = S9xGetByte((DMA[d].ABank << 16) + DMA[d].Address);
 	CPU.Cycles += SLOW_ONE_CYCLE;
 
 	if (!line)
 	{
-		DMA[d].Repeat = FALSE;
+		DMA[d].Repeat    = FALSE;
 		DMA[d].LineCount = 128;
 
 		if (DMA[d].HDMAIndirectAddressing)
@@ -1222,15 +1089,14 @@ static inline bool8 HDMAReadLineCount (int d)
 
 		return (FALSE);
 	}
-	else
-	if (line == 0x80)
+	else if (line == 0x80)
 	{
-		DMA[d].Repeat = TRUE;
+		DMA[d].Repeat    = TRUE;
 		DMA[d].LineCount = 128;
 	}
 	else
 	{
-		DMA[d].Repeat = !(line & 0x80);
+		DMA[d].Repeat    = !(line & 0x80);
 		DMA[d].LineCount = line & 0x7f;
 	}
 
@@ -1250,20 +1116,15 @@ static inline bool8 HDMAReadLineCount (int d)
 	return (TRUE);
 }
 
-void S9xStartHDMA (void)
+void S9xStartHDMA(void)
 {
-	if (Settings.DisableHDMA)
-		PPU.HDMA = 0;
-	else
-		PPU.HDMA = Memory.FillRAM[0x420c];
-
+	int32 tmpch;
+	PPU.HDMA = Memory.FillRAM[0x420c];
 	PPU.HDMAEnded = 0;
 
-	int32	tmpch;
-
-	CPU.InHDMA = TRUE;
+	CPU.InHDMA      = TRUE;
 	CPU.InDMAorHDMA = TRUE;
-	tmpch = CPU.CurrentDMAorHDMAChannel;
+	tmpch           = CPU.CurrentDMAorHDMAChannel;
 
 	// XXX: Not quite right...
 	if (PPU.HDMA != 0)
@@ -1287,27 +1148,27 @@ void S9xStartHDMA (void)
 			DMA[i].DoTransfer = FALSE;
 	}
 
-	CPU.InHDMA = FALSE;
-	CPU.InDMAorHDMA = CPU.InDMA;
-	CPU.HDMARanInDMA = CPU.InDMA ? PPU.HDMA : 0;
+	CPU.InHDMA                  = FALSE;
+	CPU.InDMAorHDMA             = CPU.InDMA;
+	CPU.HDMARanInDMA            = CPU.InDMA ? PPU.HDMA : 0;
 	CPU.CurrentDMAorHDMAChannel = tmpch;
 }
 
-uint8 S9xDoHDMA (uint8 byte)
+uint8 S9xDoHDMA(uint8 byte)
 {
-	struct SDMA	*p = &DMA[0];
+	struct SDMA* p = &DMA[0];
 
-	uint32	ShiftedIBank;
-	uint16	IAddr;
-	bool8	temp;
-	int32	tmpch;
-	int		d = 0;
+	uint32 ShiftedIBank;
+	uint16 IAddr;
+	bool8  temp;
+	int32  tmpch;
+	int    d = 0;
 
-	CPU.InHDMA = TRUE;
-	CPU.InDMAorHDMA = TRUE;
+	CPU.InHDMA       = TRUE;
+	CPU.InDMAorHDMA  = TRUE;
 	CPU.HDMARanInDMA = CPU.InDMA ? byte : 0;
-	temp = CPU.InWRAMDMAorHDMA;
-	tmpch = CPU.CurrentDMAorHDMAChannel;
+	temp             = CPU.InWRAMDMAorHDMA;
+	tmpch            = CPU.CurrentDMAorHDMAChannel;
 
 	// XXX: Not quite right...
 	CPU.Cycles += Timings.DMACPUSync;
@@ -1316,18 +1177,18 @@ uint8 S9xDoHDMA (uint8 byte)
 	{
 		if (byte & mask)
 		{
-			CPU.InWRAMDMAorHDMA = FALSE;
+			CPU.InWRAMDMAorHDMA         = FALSE;
 			CPU.CurrentDMAorHDMAChannel = d;
 
 			if (p->HDMAIndirectAddressing)
 			{
 				ShiftedIBank = (p->IndirectBank << 16);
-				IAddr = p->IndirectAddress;
+				IAddr        = p->IndirectAddress;
 			}
 			else
 			{
 				ShiftedIBank = (p->ABank << 16);
-				IAddr = p->Address;
+				IAddr        = p->Address;
 			}
 
 			if (!HDMAMemPointers[d])
@@ -1335,17 +1196,6 @@ uint8 S9xDoHDMA (uint8 byte)
 
 			if (p->DoTransfer)
 			{
-				// XXX: Hack for Uniracers, because we don't understand
-				// OAM Address Invalidation
-				if (p->BAddress == 0x04)
-				{
-					if (SNESGameFixes.Uniracers)
-					{
-						PPU.OAMAddr = 0x10c;
-						PPU.OAMFlip = 0;
-					}
-				}
-
 				if (!p->ReverseTransfer)
 				{
 					if ((IAddr & MEMMAP_MASK) + HDMA_ModeByteCounts[p->TransferMode] >= MEMMAP_BLOCK_SIZE)
@@ -1353,180 +1203,12 @@ uint8 S9xDoHDMA (uint8 byte)
 						// HDMA REALLY-SLOW PATH
 						HDMAMemPointers[d] = NULL;
 
-						#define DOBYTE(Addr, RegOff) \
-							CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || \
-								(!(ShiftedIBank & 0x400000) && ((uint16) (Addr)) < 0x2000)); \
-							S9xSetPPU(S9xGetByte(ShiftedIBank + ((uint16) (Addr))), 0x2100 + p->BAddress + (RegOff));
+#define DOBYTE(Addr, RegOff)                                                                                                                    \
+	CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && ((uint16) (Addr)) < 0x2000)); \
+	S9xSetPPU(S9xGetByte(ShiftedIBank + ((uint16) (Addr))), 0x2100 + p->BAddress + (RegOff));
 
 						switch (p->TransferMode)
 						{
-							case 0:
-								CPU.Cycles += SLOW_ONE_CYCLE;
-								DOBYTE(IAddr, 0);
-								break;
-
-							case 5:
-								CPU.Cycles += 4 * SLOW_ONE_CYCLE;
-								DOBYTE(IAddr + 0, 0);
-								DOBYTE(IAddr + 1, 1);
-								DOBYTE(IAddr + 2, 0);
-								DOBYTE(IAddr + 3, 1);
-								break;
-
-							case 1:
-								CPU.Cycles += 2 * SLOW_ONE_CYCLE;
-								DOBYTE(IAddr + 0, 0);
-								DOBYTE(IAddr + 1, 1);
-								break;
-
-							case 2:
-							case 6:
-								CPU.Cycles += 2 * SLOW_ONE_CYCLE;
-								DOBYTE(IAddr + 0, 0);
-								DOBYTE(IAddr + 1, 0);
-								break;
-
-							case 3:
-							case 7:
-								CPU.Cycles += 4 * SLOW_ONE_CYCLE;
-								DOBYTE(IAddr + 0, 0);
-								DOBYTE(IAddr + 1, 0);
-								DOBYTE(IAddr + 2, 1);
-								DOBYTE(IAddr + 3, 1);
-								break;
-
-							case 4:
-								CPU.Cycles += 4 * SLOW_ONE_CYCLE;
-								DOBYTE(IAddr + 0, 0);
-								DOBYTE(IAddr + 1, 1);
-								DOBYTE(IAddr + 2, 2);
-								DOBYTE(IAddr + 3, 3);
-								break;
-						}
-
-						#undef DOBYTE
-					}
-					else
-					{
-						CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 ||
-							(!(ShiftedIBank & 0x400000) && IAddr < 0x2000));
-
-						if (!HDMAMemPointers[d])
-						{
-							// HDMA SLOW PATH
-							uint32	Addr = ShiftedIBank + IAddr;
-
-							switch (p->TransferMode)
-							{
-								case 0:
-									CPU.Cycles += SLOW_ONE_CYCLE;
-									S9xSetPPU(S9xGetByte(Addr), 0x2100 + p->BAddress);
-									break;
-
-								case 5:
-									CPU.Cycles += 2 * SLOW_ONE_CYCLE;
-									S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(S9xGetByte(Addr + 1), 0x2101 + p->BAddress);
-									Addr += 2;
-									/* fall through */
-								case 1:
-									CPU.Cycles += 2 * SLOW_ONE_CYCLE;
-									S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(S9xGetByte(Addr + 1), 0x2101 + p->BAddress);
-									break;
-
-								case 2:
-								case 6:
-									CPU.Cycles += 2 * SLOW_ONE_CYCLE;
-									S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(S9xGetByte(Addr + 1), 0x2100 + p->BAddress);
-									break;
-
-								case 3:
-								case 7:
-									CPU.Cycles += 4 * SLOW_ONE_CYCLE;
-									S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(S9xGetByte(Addr + 1), 0x2100 + p->BAddress);
-									S9xSetPPU(S9xGetByte(Addr + 2), 0x2101 + p->BAddress);
-									S9xSetPPU(S9xGetByte(Addr + 3), 0x2101 + p->BAddress);
-									break;
-
-								case 4:
-									CPU.Cycles += 4 * SLOW_ONE_CYCLE;
-									S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(S9xGetByte(Addr + 1), 0x2101 + p->BAddress);
-									S9xSetPPU(S9xGetByte(Addr + 2), 0x2102 + p->BAddress);
-									S9xSetPPU(S9xGetByte(Addr + 3), 0x2103 + p->BAddress);
-									break;
-							}
-						}
-						else
-						{
-							// HDMA FAST PATH
-							switch (p->TransferMode)
-							{
-								case 0:
-									CPU.Cycles += SLOW_ONE_CYCLE;
-									S9xSetPPU(*HDMAMemPointers[d]++, 0x2100 + p->BAddress);
-									break;
-
-								case 5:
-									CPU.Cycles += 2 * SLOW_ONE_CYCLE;
-									S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
-									HDMAMemPointers[d] += 2;
-									/* fall through */
-								case 1:
-									CPU.Cycles += 2 * SLOW_ONE_CYCLE;
-									S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
-									HDMAMemPointers[d] += 2;
-									break;
-
-								case 2:
-								case 6:
-									CPU.Cycles += 2 * SLOW_ONE_CYCLE;
-									S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2100 + p->BAddress);
-									HDMAMemPointers[d] += 2;
-									break;
-
-								case 3:
-								case 7:
-									CPU.Cycles += 4 * SLOW_ONE_CYCLE;
-									S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2100 + p->BAddress);
-									S9xSetPPU(*(HDMAMemPointers[d] + 2), 0x2101 + p->BAddress);
-									S9xSetPPU(*(HDMAMemPointers[d] + 3), 0x2101 + p->BAddress);
-									HDMAMemPointers[d] += 4;
-									break;
-
-								case 4:
-									CPU.Cycles += 4 * SLOW_ONE_CYCLE;
-									S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-									S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
-									S9xSetPPU(*(HDMAMemPointers[d] + 2), 0x2102 + p->BAddress);
-									S9xSetPPU(*(HDMAMemPointers[d] + 3), 0x2103 + p->BAddress);
-									HDMAMemPointers[d] += 4;
-									break;
-							}
-						}
-					}
-				}
-				else
-				{
-					// REVERSE HDMA REALLY-SLOW PATH
-					// anomie says: Since this is apparently never used
-					// (otherwise we would have noticed before now), let's not bother with faster paths.
-					HDMAMemPointers[d] = NULL;
-
-					#define DOBYTE(Addr, RegOff) \
-						CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || \
-							(!(ShiftedIBank & 0x400000) && ((uint16) (Addr)) < 0x2000)); \
-						S9xSetByte(S9xGetPPU(0x2100 + p->BAddress + (RegOff)), ShiftedIBank + ((uint16) (Addr)));
-
-					switch (p->TransferMode)
-					{
 						case 0:
 							CPU.Cycles += SLOW_ONE_CYCLE;
 							DOBYTE(IAddr, 0);
@@ -1569,9 +1251,174 @@ uint8 S9xDoHDMA (uint8 byte)
 							DOBYTE(IAddr + 2, 2);
 							DOBYTE(IAddr + 3, 3);
 							break;
+						}
+
+#undef DOBYTE
+					}
+					else
+					{
+						CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && IAddr < 0x2000));
+
+						if (!HDMAMemPointers[d])
+						{
+							// HDMA SLOW PATH
+							uint32 Addr = ShiftedIBank + IAddr;
+
+							switch (p->TransferMode)
+							{
+							case 0:
+								CPU.Cycles += SLOW_ONE_CYCLE;
+								S9xSetPPU(S9xGetByte(Addr), 0x2100 + p->BAddress);
+								break;
+
+							case 5:
+								CPU.Cycles += 2 * SLOW_ONE_CYCLE;
+								S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(S9xGetByte(Addr + 1), 0x2101 + p->BAddress);
+								Addr += 2;
+								/* fall through */
+							case 1:
+								CPU.Cycles += 2 * SLOW_ONE_CYCLE;
+								S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(S9xGetByte(Addr + 1), 0x2101 + p->BAddress);
+								break;
+
+							case 2:
+							case 6:
+								CPU.Cycles += 2 * SLOW_ONE_CYCLE;
+								S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(S9xGetByte(Addr + 1), 0x2100 + p->BAddress);
+								break;
+
+							case 3:
+							case 7:
+								CPU.Cycles += 4 * SLOW_ONE_CYCLE;
+								S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(S9xGetByte(Addr + 1), 0x2100 + p->BAddress);
+								S9xSetPPU(S9xGetByte(Addr + 2), 0x2101 + p->BAddress);
+								S9xSetPPU(S9xGetByte(Addr + 3), 0x2101 + p->BAddress);
+								break;
+
+							case 4:
+								CPU.Cycles += 4 * SLOW_ONE_CYCLE;
+								S9xSetPPU(S9xGetByte(Addr + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(S9xGetByte(Addr + 1), 0x2101 + p->BAddress);
+								S9xSetPPU(S9xGetByte(Addr + 2), 0x2102 + p->BAddress);
+								S9xSetPPU(S9xGetByte(Addr + 3), 0x2103 + p->BAddress);
+								break;
+							}
+						}
+						else
+						{
+							// HDMA FAST PATH
+							switch (p->TransferMode)
+							{
+							case 0:
+								CPU.Cycles += SLOW_ONE_CYCLE;
+								S9xSetPPU(*HDMAMemPointers[d]++, 0x2100 + p->BAddress);
+								break;
+
+							case 5:
+								CPU.Cycles += 2 * SLOW_ONE_CYCLE;
+								S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
+								HDMAMemPointers[d] += 2;
+								/* fall through */
+							case 1:
+								CPU.Cycles += 2 * SLOW_ONE_CYCLE;
+								S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
+								HDMAMemPointers[d] += 2;
+								break;
+
+							case 2:
+							case 6:
+								CPU.Cycles += 2 * SLOW_ONE_CYCLE;
+								S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2100 + p->BAddress);
+								HDMAMemPointers[d] += 2;
+								break;
+
+							case 3:
+							case 7:
+								CPU.Cycles += 4 * SLOW_ONE_CYCLE;
+								S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2100 + p->BAddress);
+								S9xSetPPU(*(HDMAMemPointers[d] + 2), 0x2101 + p->BAddress);
+								S9xSetPPU(*(HDMAMemPointers[d] + 3), 0x2101 + p->BAddress);
+								HDMAMemPointers[d] += 4;
+								break;
+
+							case 4:
+								CPU.Cycles += 4 * SLOW_ONE_CYCLE;
+								S9xSetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
+								S9xSetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
+								S9xSetPPU(*(HDMAMemPointers[d] + 2), 0x2102 + p->BAddress);
+								S9xSetPPU(*(HDMAMemPointers[d] + 3), 0x2103 + p->BAddress);
+								HDMAMemPointers[d] += 4;
+								break;
+							}
+						}
+					}
+				}
+				else
+				{
+					// REVERSE HDMA REALLY-SLOW PATH
+					// anomie says: Since this is apparently never used
+					// (otherwise we would have noticed before now), let's not bother with faster paths.
+					HDMAMemPointers[d] = NULL;
+
+#define DOBYTE(Addr, RegOff)                                                                                                                    \
+	CPU.InWRAMDMAorHDMA = (ShiftedIBank == 0x7e0000 || ShiftedIBank == 0x7f0000 || (!(ShiftedIBank & 0x400000) && ((uint16) (Addr)) < 0x2000)); \
+	S9xSetByte(S9xGetPPU(0x2100 + p->BAddress + (RegOff)), ShiftedIBank + ((uint16) (Addr)));
+
+					switch (p->TransferMode)
+					{
+					case 0:
+						CPU.Cycles += SLOW_ONE_CYCLE;
+						DOBYTE(IAddr, 0);
+						break;
+
+					case 5:
+						CPU.Cycles += 4 * SLOW_ONE_CYCLE;
+						DOBYTE(IAddr + 0, 0);
+						DOBYTE(IAddr + 1, 1);
+						DOBYTE(IAddr + 2, 0);
+						DOBYTE(IAddr + 3, 1);
+						break;
+
+					case 1:
+						CPU.Cycles += 2 * SLOW_ONE_CYCLE;
+						DOBYTE(IAddr + 0, 0);
+						DOBYTE(IAddr + 1, 1);
+						break;
+
+					case 2:
+					case 6:
+						CPU.Cycles += 2 * SLOW_ONE_CYCLE;
+						DOBYTE(IAddr + 0, 0);
+						DOBYTE(IAddr + 1, 0);
+						break;
+
+					case 3:
+					case 7:
+						CPU.Cycles += 4 * SLOW_ONE_CYCLE;
+						DOBYTE(IAddr + 0, 0);
+						DOBYTE(IAddr + 1, 0);
+						DOBYTE(IAddr + 2, 1);
+						DOBYTE(IAddr + 3, 1);
+						break;
+
+					case 4:
+						CPU.Cycles += 4 * SLOW_ONE_CYCLE;
+						DOBYTE(IAddr + 0, 0);
+						DOBYTE(IAddr + 1, 1);
+						DOBYTE(IAddr + 2, 2);
+						DOBYTE(IAddr + 3, 3);
+						break;
 					}
 
-					#undef DOBYTE
+#undef DOBYTE
 				}
 
 				if (p->HDMAIndirectAddressing)
@@ -1597,44 +1444,45 @@ uint8 S9xDoHDMA (uint8 byte)
 		}
 	}
 
-	CPU.InHDMA = FALSE;
-	CPU.InDMAorHDMA = CPU.InDMA;
-	CPU.InWRAMDMAorHDMA = temp;
+	CPU.InHDMA                  = FALSE;
+	CPU.InDMAorHDMA             = CPU.InDMA;
+	CPU.InWRAMDMAorHDMA         = temp;
 	CPU.CurrentDMAorHDMAChannel = tmpch;
 
 	return (byte);
 }
 
-void S9xResetDMA (void)
+void S9xResetDMA(void)
 {
-  int d;
+	int d;
 	for (d = 0; d < 8; d++)
 	{
-		DMA[d].ReverseTransfer = TRUE;
-		DMA[d].HDMAIndirectAddressing = TRUE;
-		DMA[d].AAddressFixed = TRUE;
-		DMA[d].AAddressDecrement = TRUE;
-		DMA[d].TransferMode = 7;
-		DMA[d].BAddress = 0xff;
-		DMA[d].AAddress = 0xffff;
-		DMA[d].ABank = 0xff;
+		DMA[d].ReverseTransfer                 = TRUE;
+		DMA[d].HDMAIndirectAddressing          = TRUE;
+		DMA[d].AAddressFixed                   = TRUE;
+		DMA[d].AAddressDecrement               = TRUE;
+		DMA[d].TransferMode                    = 7;
+		DMA[d].BAddress                        = 0xff;
+		DMA[d].AAddress                        = 0xffff;
+		DMA[d].ABank                           = 0xff;
 		DMA[d].DMACount_Or_HDMAIndirectAddress = 0xffff;
-		DMA[d].IndirectBank = 0xff;
-		DMA[d].Address = 0xffff;
-		DMA[d].Repeat = FALSE;
-		DMA[d].LineCount = 0x7f;
-		DMA[d].UnknownByte = 0xff;
-		DMA[d].DoTransfer = FALSE;
-		DMA[d].UnusedBit43x0 = 1;
+		DMA[d].IndirectBank                    = 0xff;
+		DMA[d].Address                         = 0xffff;
+		DMA[d].Repeat                          = FALSE;
+		DMA[d].LineCount                       = 0x7f;
+		DMA[d].UnknownByte                     = 0xff;
+		DMA[d].DoTransfer                      = FALSE;
+		DMA[d].UnusedBit43x0                   = 1;
 
-		DMA [d].TransferDirection = FALSE;//old
-		DMA [d].TransferBytes = 0xffff;//old
+		DMA[d].TransferDirection = FALSE;  // old
+		DMA[d].TransferBytes     = 0xffff; // old
 	}
 
-	//old code
-	for (int c = 0x4300; c < 0x4380; c += 0x10) {
+	// old code
+	for (int c = 0x4300; c < 0x4380; c += 0x10)
+	{
 		for (d = c; d < c + 12; d++)
-			Memory.FillRAM [d] = 0xff;
-		Memory.FillRAM [c + 0xf] = 0xff;
+			Memory.FillRAM[d] = 0xff;
+		Memory.FillRAM[c + 0xf] = 0xff;
 	}
 }

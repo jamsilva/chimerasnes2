@@ -3,38 +3,37 @@
 
 struct SBSX
 {
-	bool8	dirty;			// Changed register values
-	bool8	dirty2;			// Changed register values
-	bool8	bootup;			// Start in bios mapping
-	bool8	flash_enable;	// Flash state
-	bool8	write_enable;	// ROM write protection
-	bool8	read_enable;	// Allow card vendor reading
-	uint32	flash_command;	// Flash command
-	uint32	old_write;		// Previous flash write address
-	uint32	new_write;		// Current flash write address
-	uint8	out_index;
-	uint8	output[32];
-	uint8	PPU[32];
-	uint8	MMC[16];
-	uint8	prevMMC[16];
-	uint8	test2192[32];
+	bool8  dirty;         // Changed register values
+	bool8  dirty2;        // Changed register values
+	bool8  bootup;        // Start in bios mapping
+	bool8  flash_enable;  // Flash state
+	bool8  write_enable;  // ROM write protection
+	bool8  read_enable;   // Allow card vendor reading
+	uint32 flash_command; // Flash command
+	uint32 old_write;     // Previous flash write address
+	uint32 new_write;     // Current flash write address
+	uint8  out_index;
+	uint8  output[32];
+	uint8  PPU[32];
+	uint8  MMC[16];
+	uint8  prevMMC[16];
+	uint8  test2192[32];
 };
 
-extern struct SBSX	BSX;
+extern struct SBSX BSX;
 
-uint8 S9xGetBSX (uint32);
-void S9xSetBSX (uint8, uint32);
-uint8 S9xGetBSXPPU (uint16);
-void S9xSetBSXPPU (uint8, uint16);
-uint8 * S9xGetBasePointerBSX (uint32);
-void S9xInitBSX (void);
-void S9xResetBSX (bool8 full);
-void S9xBSXPostLoadState (void);
-void S9xSyncBSXRTC(time_t);
+uint8  S9xGetBSX(uint32);
+void   S9xSetBSX(uint8, uint32);
+uint8  S9xGetBSXPPU(uint16);
+void   S9xSetBSXPPU(uint8, uint16);
+uint8* S9xGetBasePointerBSX(uint32);
+void   S9xInitBSX(void);
+void   S9xResetBSX(bool8 full);
+void   S9xBSXPostLoadState(void);
+void   S9xSyncBSXRTC(time_t);
 
-
-#define BSX_NO_INITIALIZED 0
-#define BSX_YES_INITIALIZED 1
+#define BSX_NO_INITIALIZED   0
+#define BSX_YES_INITIALIZED  1
 #define BSX_LOAD_INITIALIZED 2
 
 #endif

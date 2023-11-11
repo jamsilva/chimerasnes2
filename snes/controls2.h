@@ -24,10 +24,10 @@ enum
 	k_C8 = 0x00008000
 };
 
-void S9xSetupDefaultKeymap(void);
-void ChangeInputDevice (void);
-void ProcessInput(void);
-uint32 S9xReadJoypad (int which1_0_to_7);
-uint32 S9xReadPseudoPointer ();
+void   S9xSetupDefaultKeymap(void);
+void   ChangeInputDevice(void);
+void   ProcessInput(void);
+uint32 S9xReadJoypad(int which1_0_to_7);
+uint32 S9xReadPseudoPointer();
 
 #endif

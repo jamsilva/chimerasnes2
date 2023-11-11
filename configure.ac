@@ -39,29 +39,6 @@ AC_CHECK_HEADER([io.h],[
 	])
 ])
 
-
-# In the below, the strings @<:@ and @:>@ expand to [ and ]
-
-# NEW_COLOUR_BLENDING
-AC_ARG_ENABLE(new_colour_blending,
-	AS_HELP_STRING([--disable-new_colour_blending],[@<:@default enable@:>@]))
-
-# OLD_COLOUR_BLENDING
-AC_ARG_ENABLE(old_colour_blending,
-	AS_HELP_STRING([--enable-old_colour_blending],[@<:@default disable@:>@]))
-
-# New Snes9x's ONE_APU_CYCLE
-AC_ARG_ENABLE(new_snes9x_ONE_APU_CYCLE,
-	AS_HELP_STRING([--enable-new_snes9x_ONE_APU_CYCLE],[@<:@default disable@:>@]))
-
-# SNES debugger & tracer code
-AC_ARG_ENABLE(snes_debugger,
-	AS_HELP_STRING([--enable-snes_debugger],[@<:@default disable@:>@]))
-
-# DMA_EXECUTE_PER_EVENT
-AC_ARG_ENABLE(dma_execute_per_event,
-	AS_HELP_STRING([--enable-dma_execute_per_event],[@<:@default disable@:>@]))
-
 ##################
 # check libraries
 
@@ -95,56 +72,8 @@ UOSNES_LDADD="\
  src/*.\$(OBJEXT)\
  snes/*.\$(OBJEXT)"
 
-# PORT_CPPFLAGS
-PORT_CPPFLAGS=
-
-# UOSNES_CPPFLAGS
-UOSNES_CPPFLAGS="-D__UOSNES__"
-
-# SNES_CPPFLAGS
-SNES_CPPFLAGS="\
- -DCPU_SHUTDOWN\
- -DSDD1_DECOMP\
- -DCORRECT_VRAM_READS\
- -DJP_FIX\
- -DSPC700_C\
- -DEXECUTE_SUPERFX_PER_LINE\
- -DJOYSTICK_SUPPORT\
- -DNEW_COLOUR_BLENDING\
- -DNO_SNES_SRAMMASK_WORDWRAP"
-
 # UOSNES_PORT_INCLUDES, $(top_srcdir)/windows unix etc
 UOSNES_PORT_INCLUDES=
-
-# New Snes9x's ONE_APU_CYCLE
-if test "$enable_new_snes9x_ONE_APU_CYCLE" = "yes"; then
-	SNES_CPPFLAGS="-DNEW_SNES9X_ONE_APU_CYCLE $SNES_CPPFLAGS"
-fi
-
-# New Snes9x's ONE_APU_CYCLE
-if test "$enable_new_snes9x_ONE_APU_CYCLE" = "yes"; then
-	SNES_CPPFLAGS="-DNEW_SNES9X_ONE_APU_CYCLE $SNES_CPPFLAGS"
-fi
-
-# NEW_COLOUR_BLENDING
-if test x$enable_new_colour_blending != xno ; then
-   SNES_CPPFLAGS="-DNEW_COLOUR_BLENDING $SNES_CPPFLAGS"
-fi
-
-# OLD_COLOUR_BLENDING
-if test "$enable_old_colour_blending" = "yes"; then
-   SNES_CPPFLAGS="-DOLD_COLOUR_BLENDING $SNES_CPPFLAGS"
-fi
-
-# SNES debugger & tracer code
-if test "$enable_snes_debugger" = "yes"; then
-	SNES_CPPFLAGS="-DDEBUGGER $SNES_CPPFLAGS"
-fi
-
-# DMA_EXECUTE_PER_EVENT
-if test "$enable_dma_execute_per_event" = "yes"; then
-	SNES_CPPFLAGS="-DDMA_EXECUTE_PER_EVENT $SNES_CPPFLAGS"
-fi
 
 case "${target}" in
 	i[[3456789]]86-*-linux* | x86_64-*-linux*)
@@ -185,17 +114,11 @@ esac
 
 AC_SUBST(configdirs)
 AC_SUBST(UOSNES_LDADD)
-AC_SUBST(PORT_CPPFLAGS)
-AC_SUBST(UOSNES_CPPFLAGS)
-AC_SUBST(SNES_CPPFLAGS)
 AC_SUBST(UOSNES_PORT_INCLUDES)
 AC_SUBST(X_INCLUDE)
 AC_SUBST(PORT_LDFLAGS)
 
 AM_CONDITIONAL(TARGET_LINUX, test "$target_linux" = "yes")
-
-# SNES debugger & tracer code
-AM_CONDITIONAL(SNES_DEBUGGER, test "$enable_snes_debugger" = "yes")
 
 AC_OUTPUT
 

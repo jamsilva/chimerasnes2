@@ -1,6 +1,6 @@
 #ifndef CHISNES_SDD1EMU_H_
 #define CHISNES_SDD1EMU_H_
 
-void SDD1_decompress (uint8 *, uint8 *, int);
+void SDD1_decompress(uint8*, uint8*, int);
 
 #endif

@@ -1,58 +1,74 @@
-#include "snes9x.h"
+#include "chisnes.h"
 #include "memmap.h"
 
-#define DSP4_CLEAR_OUT() \
-	{ DSP4.out_count = 0; DSP4.out_index = 0; }
+#define DSP4_CLEAR_OUT()    \
+	{                       \
+		DSP4.out_count = 0; \
+		DSP4.out_index = 0; \
+	}
 
-#define DSP4_WRITE_BYTE(d) \
-	{ WRITE_WORD(DSP4.output + DSP4.out_count, (d)); DSP4.out_count++; }
+#define DSP4_WRITE_BYTE(d)                             \
+	{                                                  \
+		WRITE_WORD(DSP4.output + DSP4.out_count, (d)); \
+		DSP4.out_count++;                              \
+	}
 
-#define DSP4_WRITE_WORD(d) \
-	{ WRITE_WORD(DSP4.output + DSP4.out_count, (d)); DSP4.out_count += 2; }
+#define DSP4_WRITE_WORD(d)                             \
+	{                                                  \
+		WRITE_WORD(DSP4.output + DSP4.out_count, (d)); \
+		DSP4.out_count += 2;                           \
+	}
 
 #ifndef MSB_FIRST
-#define DSP4_WRITE_16_WORD(d) \
-	{ memcpy(DSP4.output + DSP4.out_count, (d), 32); DSP4.out_count += 32; }
+	#define DSP4_WRITE_16_WORD(d)                          \
+		{                                                  \
+			memcpy(DSP4.output + DSP4.out_count, (d), 32); \
+			DSP4.out_count += 32;                          \
+		}
 #else
-#define DSP4_WRITE_16_WORD(d) \
-	{ for (int p = 0; p < 16; p++) DSP4_WRITE_WORD((d)[p]); }
+	#define DSP4_WRITE_16_WORD(d)        \
+		{                                \
+			for (int p = 0; p < 16; p++) \
+				DSP4_WRITE_WORD((d)[p]); \
+		}
 #endif
 
 // used to wait for dsp i/o
-#define DSP4_WAIT(x) \
-	DSP4.in_index = 0; DSP4.Logic = (x); return
+#define DSP4_WAIT(x)     \
+	DSP4.in_index = 0;   \
+	DSP4.Logic    = (x); \
+	return
 
 // 1.7.8 -> 1.15.16
-#define SEX78(a)	(((int32) ((int16) (a))) << 8)
+#define SEX78(a) (((int32) ((int16) (a))) << 8)
 
 // 1.15.0 -> 1.15.16
-#define SEX16(a)	(((int32) ((int16) (a))) << 16)
+#define SEX16(a) (((int32) ((int16) (a))) << 16)
 
-static int16 DSP4_READ_WORD (void);
-static int32 DSP4_READ_DWORD (void);
-static int16 DSP4_Inverse (int16);
-static void DSP4_Multiply (int16, int16, int32 *);
-static void DSP4_OP01 (void);
-static void DSP4_OP03 (void);
-static void DSP4_OP05 (void);
-static void DSP4_OP06 (void);
-static void DSP4_OP07 (void);
-static void DSP4_OP08 (void);
-static void DSP4_OP09 (void);
-static void DSP4_OP0A (int16, int16 *, int16 *, int16 *, int16 *);
-static void DSP4_OP0B (bool8 *, int16, int16, int16, bool8, bool8);
-static void DSP4_OP0D (void);
-static void DSP4_OP0E (void);
-static void DSP4_OP0F (void);
-static void DSP4_OP10 (void);
-static void DSP4_OP11 (int16, int16, int16, int16, int16 *);
-static void DSP4_SetByte (void);
-static void DSP4_GetByte (void);
+static int16 DSP4_READ_WORD(void);
+static int32 DSP4_READ_DWORD(void);
+static int16 DSP4_Inverse(int16);
+static void  DSP4_Multiply(int16, int16, int32*);
+static void  DSP4_OP01(void);
+static void  DSP4_OP03(void);
+static void  DSP4_OP05(void);
+static void  DSP4_OP06(void);
+static void  DSP4_OP07(void);
+static void  DSP4_OP08(void);
+static void  DSP4_OP09(void);
+static void  DSP4_OP0A(int16, int16*, int16*, int16*, int16*);
+static void  DSP4_OP0B(bool8*, int16, int16, int16, bool8, bool8);
+static void  DSP4_OP0D(void);
+static void  DSP4_OP0E(void);
+static void  DSP4_OP0F(void);
+static void  DSP4_OP10(void);
+static void  DSP4_OP11(int16, int16, int16, int16, int16*);
+static void  DSP4_SetByte(void);
+static void  DSP4_GetByte(void);
 
-
-static int16 DSP4_READ_WORD (void)
+static int16 DSP4_READ_WORD(void)
 {
-	int16	out;
+	int16 out;
 
 	out = READ_WORD(DSP4.parameters + DSP4.in_index);
 	DSP4.in_index += 2;
@@ -60,9 +76,9 @@ static int16 DSP4_READ_WORD (void)
 	return (out);
 }
 
-static int32 DSP4_READ_DWORD (void)
+static int32 DSP4_READ_DWORD(void)
 {
-	int32	out;
+	int32 out;
 
 	out = READ_DWORD(DSP4.parameters + DSP4.in_index);
 	DSP4.in_index += 4;
@@ -70,10 +86,10 @@ static int32 DSP4_READ_DWORD (void)
 	return (out);
 }
 
-static int16 DSP4_Inverse (int16 value)
+static int16 DSP4_Inverse(int16 value)
 {
 	// Attention: This lookup table is not verified
-	const uint16	div_lut[64] =
+	const uint16 div_lut[64] =
 	{
 		0x0000, 0x8000, 0x4000, 0x2aaa, 0x2000, 0x1999, 0x1555, 0x1249,
 		0x1000, 0x0e38, 0x0ccc, 0x0ba2, 0x0aaa, 0x09d8, 0x0924, 0x0888,
@@ -94,21 +110,27 @@ static int16 DSP4_Inverse (int16 value)
 	return (div_lut[value]);
 }
 
-static void DSP4_Multiply (int16 Multiplicand, int16 Multiplier, int32 *Product)
+static void DSP4_Multiply(int16 Multiplicand, int16 Multiplier, int32* Product)
 {
 	*Product = (Multiplicand * Multiplier << 1) >> 1;
 }
 
-static void DSP4_OP01 (void)
+static void DSP4_OP01(void)
 {
 	DSP4.waiting4command = FALSE;
 
 	// op flow control
 	switch (DSP4.Logic)
 	{
-		case 1: goto resume1; break;
-		case 2: goto resume2; break;
-		case 3: goto resume3; break;
+		case 1:
+			goto resume1;
+			break;
+		case 2:
+			goto resume2;
+			break;
+		case 3:
+			goto resume3;
+			break;
 	}
 
 	////////////////////////////////////////////////////
@@ -128,10 +150,10 @@ static void DSP4_OP01 (void)
 	DSP4.world_dx          = DSP4_READ_DWORD();
 	DSP4.distance          = DSP4_READ_WORD();
 	DSP4_READ_WORD(); // 0x0000
-	DSP4.world_xenv        = DSP4_READ_DWORD();
-	DSP4.world_ddy         = DSP4_READ_WORD();
-	DSP4.world_ddx         = DSP4_READ_WORD();
-	DSP4.view_yofsenv      = DSP4_READ_WORD();
+	DSP4.world_xenv   = DSP4_READ_DWORD();
+	DSP4.world_ddy    = DSP4_READ_WORD();
+	DSP4.world_ddx    = DSP4_READ_WORD();
+	DSP4.view_yofsenv = DSP4_READ_WORD();
 
 	// initial (x, y, offset) at starting raster line
 	DSP4.view_x1         = (DSP4.world_x + DSP4.world_xenv) >> 16;
@@ -199,8 +221,8 @@ static void DSP4_OP01 (void)
 		// scan next command if no SR check needed
 		if (DSP4.segments)
 		{
-			int32	px_dx, py_dy;
-			int32	x_scroll, y_scroll;
+			int32 px_dx, py_dy;
+			int32 x_scroll, y_scroll;
 
 			// SR = 0x00
 
@@ -260,7 +282,7 @@ static void DSP4_OP01 (void)
 		DSP4.in_count = 2;
 		DSP4_WAIT(1);
 
-		resume1:
+	resume1:
 
 		// check for termination
 		DSP4.distance = DSP4_READ_WORD();
@@ -273,14 +295,14 @@ static void DSP4_OP01 (void)
 			DSP4.in_count = 6;
 			DSP4_WAIT(2);
 
-			resume2:
+		resume2:
 
 			DSP4.distance        = DSP4_READ_WORD();
 			DSP4.view_turnoff_x  = DSP4_READ_WORD();
 			DSP4.view_turnoff_dx = DSP4_READ_WORD();
 
 			// factor in new changes
-			DSP4.view_x1    += (DSP4.view_turnoff_x * DSP4.distance >> 15);
+			DSP4.view_x1 += (DSP4.view_turnoff_x * DSP4.distance >> 15);
 			DSP4.view_xofs1 += (DSP4.view_turnoff_x * DSP4.distance >> 15);
 
 			// update stepping values
@@ -294,7 +316,7 @@ static void DSP4_OP01 (void)
 		DSP4.in_count = 6;
 		DSP4_WAIT(3);
 
-		resume3:
+	resume3:
 
 		// inspect inputs
 		DSP4.world_ddy    = DSP4_READ_WORD();
@@ -303,42 +325,45 @@ static void DSP4_OP01 (void)
 
 		// no envelope here
 		DSP4.world_xenv = 0;
-	}
-	while (1);
+	} while (1);
 
 	// terminate op
 	DSP4.waiting4command = TRUE;
 }
 
-static void DSP4_OP03 (void)
+static void DSP4_OP03(void)
 {
 	DSP4.OAM_RowMax = 33;
 	memset(DSP4.OAM_Row, 0, 64);
 }
 
-static void DSP4_OP05 (void)
+static void DSP4_OP05(void)
 {
 	DSP4.OAM_index = 0;
-	DSP4.OAM_bits = 0;
+	DSP4.OAM_bits  = 0;
 	memset(DSP4.OAM_attr, 0, 32);
 	DSP4.sprite_count = 0;
 }
 
-static void DSP4_OP06 (void)
+static void DSP4_OP06(void)
 {
 	DSP4_CLEAR_OUT();
 	DSP4_WRITE_16_WORD(DSP4.OAM_attr);
 }
 
-static void DSP4_OP07 (void)
+static void DSP4_OP07(void)
 {
 	DSP4.waiting4command = FALSE;
 
 	// op flow control
 	switch (DSP4.Logic)
 	{
-		case 1: goto resume1; break;
-		case 2: goto resume2; break;
+		case 1:
+			goto resume1;
+			break;
+		case 2:
+			goto resume2;
+			break;
 	}
 
 	////////////////////////////////////////////////////
@@ -421,8 +446,8 @@ static void DSP4_OP07 (void)
 		// scan next command if no SR check needed
 		if (DSP4.segments)
 		{
-			int32	px_dx, py_dy;
-			int32	x_scroll, y_scroll;
+			int32 px_dx, py_dy;
+			int32 x_scroll, y_scroll;
 
 			// SR = 0x00
 
@@ -471,7 +496,7 @@ static void DSP4_OP07 (void)
 		DSP4.in_count = 2;
 		DSP4_WAIT(1);
 
-		resume1:
+	resume1:
 
 		// check for opcode termination
 		DSP4.distance = DSP4_READ_WORD();
@@ -482,7 +507,7 @@ static void DSP4_OP07 (void)
 		DSP4.in_count = 10;
 		DSP4_WAIT(2);
 
-		resume2:
+	resume2:
 
 		// inspect inputs
 		DSP4.view_y2      = DSP4_READ_WORD();
@@ -490,25 +515,28 @@ static void DSP4_OP07 (void)
 		DSP4.view_x2      = DSP4_READ_WORD();
 		DSP4.view_dx      = DSP4_READ_WORD() * DSP4.distance >> 15;
 		DSP4.view_yofsenv = DSP4_READ_WORD();
-	}
-	while (1);
+	} while (1);
 
 	DSP4.waiting4command = TRUE;
 }
 
-static void DSP4_OP08 (void)
+static void DSP4_OP08(void)
 {
-	int16	win_left, win_right;
-	int16	view_x[2], view_y[2];
-	int16	envelope[2][2];
+	int16 win_left, win_right;
+	int16 view_x[2], view_y[2];
+	int16 envelope[2][2];
 
 	DSP4.waiting4command = FALSE;
 
 	// op flow control
 	switch (DSP4.Logic)
 	{
-		case 1: goto resume1; break;
-		case 2: goto resume2; break;
+		case 1:
+			goto resume1;
+			break;
+		case 2:
+			goto resume2;
+			break;
 	}
 
 	////////////////////////////////////////////////////
@@ -573,10 +601,10 @@ static void DSP4_OP08 (void)
 
 	// look at guidelines for both polygon shapes
 	DSP4.distance = DSP4_READ_WORD();
-	view_x[0] = DSP4_READ_WORD();
-	view_y[0] = DSP4_READ_WORD();
-	view_x[1] = DSP4_READ_WORD();
-	view_y[1] = DSP4_READ_WORD();
+	view_x[0]     = DSP4_READ_WORD();
+	view_y[0]     = DSP4_READ_WORD();
+	view_x[1]     = DSP4_READ_WORD();
+	view_y[1]     = DSP4_READ_WORD();
 
 	// envelope shaping guidelines (one frame only)
 	envelope[0][0] = DSP4_READ_WORD();
@@ -605,10 +633,10 @@ static void DSP4_OP08 (void)
 	win_right = DSP4.poly_cx[0][1] - view_x[0] + envelope[0][1];
 
 	// saturate offscreen data for polygon #1
-	if (win_left  < DSP4.poly_clipLf[0][0])
-		win_left  = DSP4.poly_clipLf[0][0];
-	if (win_left  > DSP4.poly_clipRt[0][0])
-		win_left  = DSP4.poly_clipRt[0][0];
+	if (win_left < DSP4.poly_clipLf[0][0])
+		win_left = DSP4.poly_clipLf[0][0];
+	if (win_left > DSP4.poly_clipRt[0][0])
+		win_left = DSP4.poly_clipRt[0][0];
 	if (win_right < DSP4.poly_clipLf[0][1])
 		win_right = DSP4.poly_clipLf[0][1];
 	if (win_right > DSP4.poly_clipRt[0][1])
@@ -618,12 +646,12 @@ static void DSP4_OP08 (void)
 
 	// initial output for polygon #1
 	DSP4_CLEAR_OUT();
-	DSP4_WRITE_BYTE(win_left  & 0xff);
+	DSP4_WRITE_BYTE(win_left & 0xff);
 	DSP4_WRITE_BYTE(win_right & 0xff);
 
 	do
 	{
-		int16	polygon;
+		int16 polygon;
 
 		////////////////////////////////////////////////////
 		// command check
@@ -632,7 +660,7 @@ static void DSP4_OP08 (void)
 		DSP4.in_count = 2;
 		DSP4_WAIT(1);
 
-		resume1:
+	resume1:
 
 		// terminate op
 		DSP4.distance = DSP4_READ_WORD();
@@ -643,7 +671,7 @@ static void DSP4_OP08 (void)
 		DSP4.in_count = 16;
 		DSP4_WAIT(2);
 
-		resume2:
+	resume2:
 
 		// look at guidelines for both polygon shapes
 		view_x[0] = DSP4_READ_WORD();
@@ -668,10 +696,10 @@ static void DSP4_OP08 (void)
 
 		for (polygon = 0; polygon < 2; polygon++)
 		{
-			int32	left_inc, right_inc;
-			int16	x1_final, x2_final;
-			int16	env[2][2];
-			int16	poly;
+			int32 left_inc, right_inc;
+			int16 x1_final, x2_final;
+			int16 env[2][2];
+			int16 poly;
 
 			// SR = 0x00
 
@@ -711,13 +739,12 @@ static void DSP4_OP08 (void)
 			// scan next command if no SR check needed
 			if (DSP4.segments)
 			{
-				int32	w_left, w_right;
+				int32 w_left, w_right;
 
 				// road turnoff selection
 				if ((uint16) envelope[polygon][0] == (uint16) 0xc001)
 					poly = 1;
-				else
-				if (envelope[polygon][1] == 0x3fff)
+				else if (envelope[polygon][1] == 0x3fff)
 					poly = 1;
 
 				///////////////////////////////////////////////
@@ -764,21 +791,21 @@ static void DSP4_OP08 (void)
 				// rasterize line
 				for (DSP4.lcv = 0; DSP4.lcv < DSP4.segments; DSP4.lcv++)
 				{
-					int16	x_left, x_right;
+					int16 x_left, x_right;
 
 					// project new coordinates
-					w_left  += left_inc;
+					w_left += left_inc;
 					w_right += right_inc;
 
 					// grab integer portion, drop fraction (no rounding)
-					x_left  = w_left  >> 16;
+					x_left  = w_left >> 16;
 					x_right = w_right >> 16;
 
 					// saturate offscreen data
-					if (x_left  < DSP4.poly_clipLf[polygon][0])
-						x_left  = DSP4.poly_clipLf[polygon][0];
-					if (x_left  > DSP4.poly_clipRt[polygon][0])
-						x_left  = DSP4.poly_clipRt[polygon][0];
+					if (x_left < DSP4.poly_clipLf[polygon][0])
+						x_left = DSP4.poly_clipLf[polygon][0];
+					if (x_left > DSP4.poly_clipRt[polygon][0])
+						x_left = DSP4.poly_clipRt[polygon][0];
 					if (x_right < DSP4.poly_clipLf[polygon][1])
 						x_right = DSP4.poly_clipLf[polygon][1];
 					if (x_right > DSP4.poly_clipRt[polygon][1])
@@ -788,7 +815,7 @@ static void DSP4_OP08 (void)
 					// 2. Left window position ($2126/$2128)
 					// 3. Right window position ($2127/$2129)
 					DSP4_WRITE_WORD(DSP4.poly_ptr[polygon][0]);
-					DSP4_WRITE_BYTE(x_left  & 0xff);
+					DSP4_WRITE_BYTE(x_left & 0xff);
 					DSP4_WRITE_BYTE(x_right & 0xff);
 
 					// update memory pointers
@@ -803,8 +830,7 @@ static void DSP4_OP08 (void)
 			// new projection spot to continue rasterizing from
 			DSP4.poly_start[polygon] = view_x[poly];
 		} // end polygon rasterizer
-	}
-	while (1);
+	} while (1);
 
 	// unknown output
 	DSP4_CLEAR_OUT();
@@ -813,27 +839,39 @@ static void DSP4_OP08 (void)
 	DSP4.waiting4command = TRUE;
 }
 
-static void DSP4_OP09 (void)
+static void DSP4_OP09(void)
 {
 	DSP4.waiting4command = FALSE;
 
 	// op flow control
 	switch (DSP4.Logic)
 	{
-		case 1: goto resume1; break;
-		case 2: goto resume2; break;
-		case 3: goto resume3; break;
-		case 4: goto resume4; break;
-		case 5: goto resume5; break;
-		case 6: goto resume6; break;
+		case 1:
+			goto resume1;
+			break;
+		case 2:
+			goto resume2;
+			break;
+		case 3:
+			goto resume3;
+			break;
+		case 4:
+			goto resume4;
+			break;
+		case 5:
+			goto resume5;
+			break;
+		case 6:
+			goto resume6;
+			break;
 	}
 
 	////////////////////////////////////////////////////
 	// process initial inputs
 
 	// grab screen information
-	DSP4.viewport_cx     = DSP4_READ_WORD();
-	DSP4.viewport_cy     = DSP4_READ_WORD();
+	DSP4.viewport_cx = DSP4_READ_WORD();
+	DSP4.viewport_cy = DSP4_READ_WORD();
 	DSP4_READ_WORD(); // 0x0000
 	DSP4.viewport_left   = DSP4_READ_WORD();
 	DSP4.viewport_right  = DSP4_READ_WORD();
@@ -852,7 +890,7 @@ static void DSP4_OP09 (void)
 		DSP4.in_count = 4;
 		DSP4_WAIT(1);
 
-		resume1:
+	resume1:
 
 		////////////////////////////////////////////////
 		// raster overdraw check
@@ -862,7 +900,7 @@ static void DSP4_OP09 (void)
 		// continue updating the raster line where overdraw begins
 		if (DSP4.raster < DSP4.poly_raster[0][0])
 		{
-			DSP4.sprite_clipy = DSP4.viewport_bottom - (DSP4.poly_bottom[0][0] - DSP4.raster);
+			DSP4.sprite_clipy      = DSP4.viewport_bottom - (DSP4.poly_bottom[0][0] - DSP4.raster);
 			DSP4.poly_raster[0][0] = DSP4.raster;
 		}
 
@@ -884,17 +922,17 @@ static void DSP4_OP09 (void)
 		// vehicle sprite
 		if ((uint16) DSP4.distance == 0x9000)
 		{
-			int16	car_left, car_right, car_back;
-			int16	impact_left, impact_back;
-			int16	world_spx, world_spy;
-			int16	view_spx, view_spy;
-			uint16	energy;
+			int16  car_left, car_right, car_back;
+			int16  impact_left, impact_back;
+			int16  world_spx, world_spy;
+			int16  view_spx, view_spy;
+			uint16 energy;
 
 			// we already have 4 bytes we want
 			DSP4.in_count = 14;
 			DSP4_WAIT(2);
 
-			resume2:
+		resume2:
 
 			// filter inputs
 			energy        = DSP4_READ_WORD();
@@ -929,7 +967,7 @@ static void DSP4_OP09 (void)
 			DSP4.in_count = 4;
 			DSP4_WAIT(3);
 
-			resume3:
+		resume3:
 
 			// add vertical lift factor
 			DSP4.sprite_y += DSP4_READ_WORD();
@@ -937,14 +975,14 @@ static void DSP4_OP09 (void)
 		// terrain sprite
 		else
 		{
-			int16	world_spx, world_spy;
-			int16	view_spx, view_spy;
+			int16 world_spx, world_spy;
+			int16 view_spx, view_spy;
 
 			// we already have 4 bytes we want
 			DSP4.in_count = 10;
 			DSP4_WAIT(4);
 
-			resume4:
+		resume4:
 
 			// sort loop inputs
 			DSP4.poly_cx[0][0]     = DSP4_READ_WORD();
@@ -973,16 +1011,16 @@ static void DSP4_OP09 (void)
 
 		do
 		{
-			int16	sp_x, sp_y, sp_attr, sp_dattr;
-			int16	sp_dx, sp_dy;
-			int16	pixels;
-			uint16	header;
-			bool8	draw;
+			int16  sp_x, sp_y, sp_attr, sp_dattr;
+			int16  sp_dx, sp_dy;
+			int16  pixels;
+			uint16 header;
+			bool8  draw;
 
 			DSP4.in_count = 2;
 			DSP4_WAIT(5);
 
-			resume5:
+		resume5:
 
 			draw = TRUE;
 
@@ -1006,19 +1044,19 @@ static void DSP4_OP09 (void)
 			header = DSP4.raster;
 			header >>= 8;
 			if (header != 0x20 &&
-				header != 0x2e && // This is for attractor sprite
-				header != 0x40 &&
-				header != 0x60 &&
-				header != 0xa0 &&
-				header != 0xc0 &&
-				header != 0xe0)
+			    header != 0x2e && // This is for attractor sprite
+			    header != 0x40 &&
+			    header != 0x60 &&
+			    header != 0xa0 &&
+			    header != 0xc0 &&
+			    header != 0xe0)
 				break;
 
 			// read in rest of sprite data
 			DSP4.in_count = 4;
 			DSP4_WAIT(6);
 
-			resume6:
+		resume6:
 
 			draw = TRUE;
 
@@ -1027,8 +1065,8 @@ static void DSP4_OP09 (void)
 
 			// sprite deltas
 			sp_dattr = DSP4.raster;
-			sp_dy = DSP4_READ_WORD();
-			sp_dx = DSP4_READ_WORD();
+			sp_dy    = DSP4_READ_WORD();
+			sp_dx    = DSP4_READ_WORD();
 
 			// update coordinates to screen space
 			sp_x = DSP4.sprite_x + sp_dx;
@@ -1052,18 +1090,16 @@ static void DSP4_OP09 (void)
 
 			// no following OAM data
 			DSP4_OP0B(&draw, 0, 0x0100, 0, 0, 1);
-		}
-		while (1);
-	}
-	while (1);
+		} while (1);
+	} while (1);
 
-	terminate:
+terminate:
 	DSP4.waiting4command = TRUE;
 }
 
-static void DSP4_OP0A (int16 n2, int16 *o1, int16 *o2, int16 *o3, int16 *o4)
+static void DSP4_OP0A(int16 n2, int16* o1, int16* o2, int16* o3, int16* o4)
 {
-	const uint16	OP0A_Values[16] =
+	const uint16 OP0A_Values[16] =
 	{
 		0x0000, 0x0030, 0x0060, 0x0090, 0x00c0, 0x00f0, 0x0120, 0x0150,
 		0xfe80, 0xfeb0, 0xfee0, 0xff10, 0xff40, 0xff70, 0xffa0, 0xffd0
@@ -1075,15 +1111,15 @@ static void DSP4_OP0A (int16 n2, int16 *o1, int16 *o2, int16 *o3, int16 *o4)
 	*o1 = OP0A_Values[(n2 & 0xf000) >> 12];
 }
 
-static void DSP4_OP0B (bool8 *draw, int16 sp_x, int16 sp_y, int16 sp_attr, bool8 size, bool8 stop)
+static void DSP4_OP0B(bool8* draw, int16 sp_x, int16 sp_y, int16 sp_attr, bool8 size, bool8 stop)
 {
-	int16	Row1, Row2;
+	int16 Row1, Row2;
 
 	// SR = 0x00
 
 	// align to nearest 8-pixel row
 	Row1 = (sp_y >> 3) & 0x1f;
-	Row2 = (Row1 + 1)  & 0x1f;
+	Row2 = (Row1 + 1) & 0x1f;
 
 	// check boundaries
 	if (!((sp_y < 0) || ((sp_y & 0x01ff) < 0x00eb)))
@@ -1144,21 +1180,24 @@ static void DSP4_OP0B (bool8 *draw, int16 sp_x, int16 sp_y, int16 sp_attr, bool8
 			DSP4.OAM_index++;
 		}
 	}
-	else
-	if (stop)
+	else if (stop)
 		// yield no OAM output
 		DSP4_WRITE_WORD(0);
 }
 
-static void DSP4_OP0D (void)
+static void DSP4_OP0D(void)
 {
 	DSP4.waiting4command = FALSE;
 
 	// op flow control
 	switch (DSP4.Logic)
 	{
-		case 1: goto resume1; break;
-		case 2: goto resume2; break;
+		case 1:
+			goto resume1;
+			break;
+		case 2:
+			goto resume2;
+			break;
 	}
 
 	////////////////////////////////////////////////////
@@ -1178,10 +1217,10 @@ static void DSP4_OP0D (void)
 	DSP4.world_dx          = DSP4_READ_DWORD();
 	DSP4.distance          = DSP4_READ_WORD();
 	DSP4_READ_WORD(); // 0x0000
-	DSP4.world_xenv        = SEX78(DSP4_READ_WORD());
-	DSP4.world_ddy         = DSP4_READ_WORD();
-	DSP4.world_ddx         = DSP4_READ_WORD();
-	DSP4.view_yofsenv      = DSP4_READ_WORD();
+	DSP4.world_xenv   = SEX78(DSP4_READ_WORD());
+	DSP4.world_ddy    = DSP4_READ_WORD();
+	DSP4.world_ddx    = DSP4_READ_WORD();
+	DSP4.view_yofsenv = DSP4_READ_WORD();
 
 	// initial (x, y, offset) at starting raster line
 	DSP4.view_x1    = (DSP4.world_x + DSP4.world_xenv) >> 16;
@@ -1247,8 +1286,8 @@ static void DSP4_OP0D (void)
 		// scan next command if no SR check needed
 		if (DSP4.segments)
 		{
-			int32	px_dx, py_dy;
-			int32	x_scroll, y_scroll;
+			int32 px_dx, py_dy;
+			int32 x_scroll, y_scroll;
 
 			// SR = 0x00
 
@@ -1305,7 +1344,7 @@ static void DSP4_OP0D (void)
 		DSP4.in_count = 2;
 		DSP4_WAIT(1);
 
-		resume1:
+	resume1:
 
 		// inspect input
 		DSP4.distance = DSP4_READ_WORD();
@@ -1318,7 +1357,7 @@ static void DSP4_OP0D (void)
 		DSP4.in_count = 6;
 		DSP4_WAIT(2);
 
-		resume2:
+	resume2:
 
 		// inspect inputs
 		DSP4.world_ddy    = DSP4_READ_WORD();
@@ -1327,29 +1366,36 @@ static void DSP4_OP0D (void)
 
 		// no envelope here
 		DSP4.world_xenv = 0;
-	}
-	while (1);
+	} while (1);
 
 	DSP4.waiting4command = TRUE;
 }
 
-static void DSP4_OP0E (void)
+static void DSP4_OP0E(void)
 {
 	DSP4.OAM_RowMax = 16;
 	memset(DSP4.OAM_Row, 0, 64);
 }
 
-static void DSP4_OP0F (void)
+static void DSP4_OP0F(void)
 {
 	DSP4.waiting4command = FALSE;
 
 	// op flow control
 	switch (DSP4.Logic)
 	{
-		case 1: goto resume1; break;
-		case 2: goto resume2; break;
-		case 3: goto resume3; break;
-		case 4: goto resume4; break;
+		case 1:
+			goto resume1;
+			break;
+		case 2:
+			goto resume2;
+			break;
+		case 3:
+			goto resume3;
+			break;
+		case 4:
+			goto resume4;
+			break;
 	}
 
 	////////////////////////////////////////////////////
@@ -1370,10 +1416,10 @@ static void DSP4_OP0F (void)
 	DSP4.world_dx          = DSP4_READ_DWORD();
 	DSP4.distance          = DSP4_READ_WORD();
 	DSP4_READ_WORD(); // 0x0000
-	DSP4.world_xenv        = DSP4_READ_DWORD();
-	DSP4.world_ddy         = DSP4_READ_WORD();
-	DSP4.world_ddx         = DSP4_READ_WORD();
-	DSP4.view_yofsenv      = DSP4_READ_WORD();
+	DSP4.world_xenv   = DSP4_READ_DWORD();
+	DSP4.world_ddy    = DSP4_READ_WORD();
+	DSP4.world_ddx    = DSP4_READ_WORD();
+	DSP4.view_yofsenv = DSP4_READ_WORD();
 
 	// initial (x, y, offset) at starting raster line
 	DSP4.view_x1         = (DSP4.world_x + DSP4.world_xenv) >> 16;
@@ -1441,8 +1487,8 @@ static void DSP4_OP0F (void)
 		// scan next command if no SR check needed
 		if (DSP4.segments)
 		{
-			int32	px_dx, py_dy;
-			int32	x_scroll, y_scroll;
+			int32 px_dx, py_dy;
+			int32 x_scroll, y_scroll;
 
 			for (DSP4.lcv = 0; DSP4.lcv < 4; DSP4.lcv++)
 			{
@@ -1450,25 +1496,25 @@ static void DSP4_OP0F (void)
 				DSP4.in_count = 4;
 				DSP4_WAIT(1);
 
-				resume1:
+			resume1:
 
 				for (;;)
 				{
-					int16	dist;
-					int16	color, red, green, blue;
+					int16 dist;
+					int16 color, red, green, blue;
 
 					dist  = DSP4_READ_WORD();
 					color = DSP4_READ_WORD();
 
 					// U1+B5+G5+R5
-					red   =  color        & 0x1f;
-					green = (color >>  5) & 0x1f;
+					red   = color & 0x1f;
+					green = (color >> 5) & 0x1f;
 					blue  = (color >> 10) & 0x1f;
 
 					// dynamic lighting
-					red   = (red   * dist >> 15) & 0x1f;
+					red   = (red * dist >> 15) & 0x1f;
 					green = (green * dist >> 15) & 0x1f;
-					blue  = (blue  * dist >> 15) & 0x1f;
+					blue  = (blue * dist >> 15) & 0x1f;
 					color = red | (green << 5) | (blue << 10);
 
 					DSP4_CLEAR_OUT();
@@ -1538,7 +1584,7 @@ static void DSP4_OP0F (void)
 		DSP4.in_count = 2;
 		DSP4_WAIT(2);
 
-		resume2:
+	resume2:
 
 		// check for termination
 		DSP4.distance = DSP4_READ_WORD();
@@ -1551,14 +1597,14 @@ static void DSP4_OP0F (void)
 			DSP4.in_count = 6;
 			DSP4_WAIT(3);
 
-			resume3:
+		resume3:
 
 			DSP4.distance        = DSP4_READ_WORD();
 			DSP4.view_turnoff_x  = DSP4_READ_WORD();
 			DSP4.view_turnoff_dx = DSP4_READ_WORD();
 
 			// factor in new changes
-			DSP4.view_x1    += (DSP4.view_turnoff_x * DSP4.distance >> 15);
+			DSP4.view_x1 += (DSP4.view_turnoff_x * DSP4.distance >> 15);
 			DSP4.view_xofs1 += (DSP4.view_turnoff_x * DSP4.distance >> 15);
 
 			// update stepping values
@@ -1572,7 +1618,7 @@ static void DSP4_OP0F (void)
 		DSP4.in_count = 6;
 		DSP4_WAIT(4);
 
-		resume4:
+	resume4:
 
 		// inspect inputs
 		DSP4.world_ddy    = DSP4_READ_WORD();
@@ -1581,23 +1627,28 @@ static void DSP4_OP0F (void)
 
 		// no envelope here
 		DSP4.world_xenv = 0;
-	}
-	while (1);
+	} while (1);
 
 	// terminate op
 	DSP4.waiting4command = TRUE;
 }
 
-static void DSP4_OP10 (void)
+static void DSP4_OP10(void)
 {
 	DSP4.waiting4command = FALSE;
 
 	// op flow control
 	switch (DSP4.Logic)
 	{
-		case 1: goto resume1; break;
-		case 2: goto resume2; break;
-		case 3: goto resume3; break;
+		case 1:
+			goto resume1;
+			break;
+		case 2:
+			goto resume2;
+			break;
+		case 3:
+			goto resume3;
+			break;
 	}
 
 	////////////////////////////////////////////////////
@@ -1687,25 +1738,25 @@ static void DSP4_OP10 (void)
 				DSP4.in_count = 4;
 				DSP4_WAIT(1);
 
-				resume1:
+			resume1:
 
 				for (;;)
 				{
-					int16	dist;
-					int16	color, red, green, blue;
+					int16 dist;
+					int16 color, red, green, blue;
 
 					dist  = DSP4_READ_WORD();
 					color = DSP4_READ_WORD();
 
 					// U1+B5+G5+R5
-					red   =  color        & 0x1f;
-					green = (color >>  5) & 0x1f;
+					red   = color & 0x1f;
+					green = (color >> 5) & 0x1f;
 					blue  = (color >> 10) & 0x1f;
 
 					// dynamic lighting
-					red   = (red   * dist >> 15) & 0x1f;
+					red   = (red * dist >> 15) & 0x1f;
 					green = (green * dist >> 15) & 0x1f;
-					blue  = (blue  * dist >> 15) & 0x1f;
+					blue  = (blue * dist >> 15) & 0x1f;
 					color = red | (green << 5) | (blue << 10);
 
 					DSP4_CLEAR_OUT();
@@ -1721,8 +1772,8 @@ static void DSP4_OP10 (void)
 		// scan next command if no SR check needed
 		if (DSP4.segments)
 		{
-			int32	px_dx, py_dy;
-			int32	x_scroll, y_scroll;
+			int32 px_dx, py_dy;
+			int32 x_scroll, y_scroll;
 
 			// SR = 0x00
 
@@ -1771,7 +1822,7 @@ static void DSP4_OP10 (void)
 		DSP4.in_count = 2;
 		DSP4_WAIT(2);
 
-		resume2:
+	resume2:
 
 		// check for opcode termination
 		DSP4.distance = DSP4_READ_WORD();
@@ -1782,26 +1833,25 @@ static void DSP4_OP10 (void)
 		DSP4.in_count = 10;
 		DSP4_WAIT(3);
 
-		resume3:
+	resume3:
 
 		// inspect inputs
 		DSP4.view_y2 = DSP4_READ_WORD();
 		DSP4.view_dy = DSP4_READ_WORD() * DSP4.distance >> 15;
 		DSP4.view_x2 = DSP4_READ_WORD();
 		DSP4.view_dx = DSP4_READ_WORD() * DSP4.distance >> 15;
-	}
-	while (1);
+	} while (1);
 
 	DSP4.waiting4command = TRUE;
 }
 
-static void DSP4_OP11 (int16 A, int16 B, int16 C, int16 D, int16 *M)
+static void DSP4_OP11(int16 A, int16 B, int16 C, int16 D, int16* M)
 {
 	// 0x155 = 341 = Horizontal Width of the Screen
 	*M = ((A * 0x0155 >> 2) & 0xf000) | ((B * 0x0155 >> 6) & 0x0f00) | ((C * 0x0155 >> 10) & 0x00f0) | ((D * 0x0155 >> 14) & 0x000f);
 }
 
-static void DSP4_SetByte (void)
+static void DSP4_SetByte(void)
 {
 	// clear pending read
 	if (DSP4.out_index < DSP4.out_count)
@@ -1825,21 +1875,51 @@ static void DSP4_SetByte (void)
 
 			switch (DSP4.command)
 			{
-				case 0x0000: DSP4.in_count =  4; break;
-				case 0x0001: DSP4.in_count = 44; break;
-				case 0x0003: DSP4.in_count =  0; break;
-				case 0x0005: DSP4.in_count =  0; break;
-				case 0x0006: DSP4.in_count =  0; break;
-				case 0x0007: DSP4.in_count = 34; break;
-				case 0x0008: DSP4.in_count = 90; break;
-				case 0x0009: DSP4.in_count = 14; break;
-				case 0x000a: DSP4.in_count =  6; break;
-				case 0x000b: DSP4.in_count =  6; break;
-				case 0x000d: DSP4.in_count = 42; break;
-				case 0x000e: DSP4.in_count =  0; break;
-				case 0x000f: DSP4.in_count = 46; break;
-				case 0x0010: DSP4.in_count = 36; break;
-				case 0x0011: DSP4.in_count =  8; break;
+				case 0x0000:
+					DSP4.in_count = 4;
+					break;
+				case 0x0001:
+					DSP4.in_count = 44;
+					break;
+				case 0x0003:
+					DSP4.in_count = 0;
+					break;
+				case 0x0005:
+					DSP4.in_count = 0;
+					break;
+				case 0x0006:
+					DSP4.in_count = 0;
+					break;
+				case 0x0007:
+					DSP4.in_count = 34;
+					break;
+				case 0x0008:
+					DSP4.in_count = 90;
+					break;
+				case 0x0009:
+					DSP4.in_count = 14;
+					break;
+				case 0x000a:
+					DSP4.in_count = 6;
+					break;
+				case 0x000b:
+					DSP4.in_count = 6;
+					break;
+				case 0x000d:
+					DSP4.in_count = 42;
+					break;
+				case 0x000e:
+					DSP4.in_count = 0;
+					break;
+				case 0x000f:
+					DSP4.in_count = 46;
+					break;
+				case 0x0010:
+					DSP4.in_count = 36;
+					break;
+				case 0x0011:
+					DSP4.in_count = 8;
+					break;
 				default:
 					DSP4.waiting4command = TRUE;
 					break;
@@ -1847,7 +1927,7 @@ static void DSP4_SetByte (void)
 		}
 		else
 		{
-			DSP4.command = DSP4.byte;
+			DSP4.command      = DSP4.byte;
 			DSP4.half_command = TRUE;
 		}
 	}
@@ -1866,137 +1946,137 @@ static void DSP4_SetByte (void)
 
 		switch (DSP4.command)
 		{
-			// 16-bit multiplication
-			case 0x0000:
-			{
-				int16	multiplier, multiplicand;
-				int32	product;
+		// 16-bit multiplication
+		case 0x0000:
+		{
+			int16 multiplier, multiplicand;
+			int32 product;
 
-				multiplier   = DSP4_READ_WORD();
-				multiplicand = DSP4_READ_WORD();
+			multiplier   = DSP4_READ_WORD();
+			multiplicand = DSP4_READ_WORD();
 
-				DSP4_Multiply(multiplicand, multiplier, &product);
+			DSP4_Multiply(multiplicand, multiplier, &product);
 
-				DSP4_CLEAR_OUT();
-				DSP4_WRITE_WORD(product);
-				DSP4_WRITE_WORD(product >> 16);
+			DSP4_CLEAR_OUT();
+			DSP4_WRITE_WORD(product);
+			DSP4_WRITE_WORD(product >> 16);
 
-				break;
-			}
+			break;
+		}
 
-			// single-player track projection
-			case 0x0001:
-				DSP4_OP01();
-				break;
+		// single-player track projection
+		case 0x0001:
+			DSP4_OP01();
+			break;
 
-			// single-player selection
-			case 0x0003:
-				DSP4_OP03();
-				break;
+		// single-player selection
+		case 0x0003:
+			DSP4_OP03();
+			break;
 
-			// clear OAM
-			case 0x0005:
-				DSP4_OP05();
-				break;
+		// clear OAM
+		case 0x0005:
+			DSP4_OP05();
+			break;
 
-			// transfer OAM
-			case 0x0006:
-				DSP4_OP06();
-				break;
+		// transfer OAM
+		case 0x0006:
+			DSP4_OP06();
+			break;
 
-			// single-player track turnoff projection
-			case 0x0007:
-				DSP4_OP07();
-				break;
+		// single-player track turnoff projection
+		case 0x0007:
+			DSP4_OP07();
+			break;
 
-			// solid polygon projection
-			case 0x0008:
-				DSP4_OP08();
-				break;
+		// solid polygon projection
+		case 0x0008:
+			DSP4_OP08();
+			break;
 
-			// sprite projection
-			case 0x0009:
-				DSP4_OP09();
-				break;
+		// sprite projection
+		case 0x0009:
+			DSP4_OP09();
+			break;
 
-			// unknown
-			case 0x000A:
-			{
-				DSP4_READ_WORD();
-				int16	in2a = DSP4_READ_WORD();
-				DSP4_READ_WORD();
-				int16	out1a, out2a, out3a, out4a;
+		// unknown
+		case 0x000A:
+		{
+			DSP4_READ_WORD();
+			int16 in2a = DSP4_READ_WORD();
+			DSP4_READ_WORD();
+			int16 out1a, out2a, out3a, out4a;
 
-				DSP4_OP0A(in2a, &out2a, &out1a, &out4a, &out3a);
+			DSP4_OP0A(in2a, &out2a, &out1a, &out4a, &out3a);
 
-				DSP4_CLEAR_OUT();
-				DSP4_WRITE_WORD(out1a);
-				DSP4_WRITE_WORD(out2a);
-				DSP4_WRITE_WORD(out3a);
-				DSP4_WRITE_WORD(out4a);
+			DSP4_CLEAR_OUT();
+			DSP4_WRITE_WORD(out1a);
+			DSP4_WRITE_WORD(out2a);
+			DSP4_WRITE_WORD(out3a);
+			DSP4_WRITE_WORD(out4a);
 
-				break;
-			}
+			break;
+		}
 
-			// set OAM
-			case 0x000B:
-			{
-				int16	sp_x    = DSP4_READ_WORD();
-				int16	sp_y    = DSP4_READ_WORD();
-				int16	sp_attr = DSP4_READ_WORD();
-				bool8	draw = TRUE;
+		// set OAM
+		case 0x000B:
+		{
+			int16 sp_x    = DSP4_READ_WORD();
+			int16 sp_y    = DSP4_READ_WORD();
+			int16 sp_attr = DSP4_READ_WORD();
+			bool8 draw    = TRUE;
 
-				DSP4_CLEAR_OUT();
-				DSP4_OP0B(&draw, sp_x, sp_y, sp_attr, 0, 1);
+			DSP4_CLEAR_OUT();
+			DSP4_OP0B(&draw, sp_x, sp_y, sp_attr, 0, 1);
 
-				break;
-			}
+			break;
+		}
 
-			// multi-player track projection
-			case 0x000D:
-				DSP4_OP0D();
-				break;
+		// multi-player track projection
+		case 0x000D:
+			DSP4_OP0D();
+			break;
 
-			// multi-player selection
-			case 0x000E:
-				DSP4_OP0E();
-				break;
+		// multi-player selection
+		case 0x000E:
+			DSP4_OP0E();
+			break;
 
-			// single-player track projection with lighting
-			case 0x000F:
-				DSP4_OP0F();
-				break;
+		// single-player track projection with lighting
+		case 0x000F:
+			DSP4_OP0F();
+			break;
 
-			// single-player track turnoff projection with lighting
-			case 0x0010:
-				DSP4_OP10();
-				break;
+		// single-player track turnoff projection with lighting
+		case 0x0010:
+			DSP4_OP10();
+			break;
 
-			// unknown: horizontal mapping command
-			case 0x0011:
-			{
-				int16	a, b, c, d, m;
+		// unknown: horizontal mapping command
+		case 0x0011:
+		{
+			int16 a, b, c, d, m;
 
-				d = DSP4_READ_WORD();
-				c = DSP4_READ_WORD();
-				b = DSP4_READ_WORD();
-				a = DSP4_READ_WORD();
+			d = DSP4_READ_WORD();
+			c = DSP4_READ_WORD();
+			b = DSP4_READ_WORD();
+			a = DSP4_READ_WORD();
 
-				DSP4_OP11(a, b, c, d, &m);
+			DSP4_OP11(a, b, c, d, &m);
 
-				DSP4_CLEAR_OUT();
-				DSP4_WRITE_WORD(m);
+			DSP4_CLEAR_OUT();
+			DSP4_WRITE_WORD(m);
 
-				break;
-			}
+			break;
+		}
 
-			default:
-				break;
+		default:
+			break;
 		}
 	}
 }
 
-static void DSP4_GetByte (void)
+static void DSP4_GetByte(void)
 {
 	if (DSP4.out_count)
 	{
@@ -2010,7 +2090,7 @@ static void DSP4_GetByte (void)
 		DSP4.byte = 0xff;
 }
 
-void DSP4SetByte (uint8 byte, uint16 address)
+void DSP4SetByte(uint8 byte, uint16 address)
 {
 	if (address < DSP0.boundary)
 	{
@@ -2020,7 +2100,7 @@ void DSP4SetByte (uint8 byte, uint16 address)
 	}
 }
 
-uint8 DSP4GetByte (uint16 address)
+uint8 DSP4GetByte(uint16 address)
 {
 	if (address < DSP0.boundary)
 	{

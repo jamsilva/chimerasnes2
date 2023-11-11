@@ -1,125 +1,124 @@
-#include "snes9x.h"
+#include "chisnes.h"
 #include "memmap.h"
 #include "fxinst.h"
 #include "fxemu.h"
 
-static void FxReset (struct FxInfo_s *);
-static void fx_readRegisterSpace (void);
-static void fx_writeRegisterSpace (void);
-static void fx_updateRamBank (uint8);
-static void fx_dirtySCBR (void);
-static bool8 fx_checkStartAddress (void);
-static uint32 FxEmulate (uint32);
-static void FxCacheWriteAccess (uint16);
-static void FxFlushCache (void);
+static void   FxReset(struct FxInfo_s*);
+static void   fx_readRegisterSpace(void);
+static void   fx_writeRegisterSpace(void);
+static void   fx_updateRamBank(uint8);
+static void   fx_dirtySCBR(void);
+static bool8  fx_checkStartAddress(void);
+static uint32 FxEmulate(uint32);
+static void   FxCacheWriteAccess(uint16);
+static void   FxFlushCache(void);
 
-
-void S9xInitSuperFX (void)
+void S9xInitSuperFX(void)
 {
-	memset((uint8 *) &GSU, 0, sizeof(struct FxRegs_s));
+	memset((uint8*) &FxRegs, 0, sizeof(struct FxRegs_s));
 }
 
-void S9xResetSuperFX (void)
+void S9xResetSuperFX(void)
 {
 	// FIXME: Snes9x can't execute CPU and SuperFX at a time. Don't ask me what is 0.417 :P
 	SuperFX.speedPerLine = (uint32) (0.417 * 10.5e6 * ((1.0 / (float) Memory.ROMFramesPerSecond) / ((float) (Timings.V_Max))));
-	SuperFX.oneLineDone = FALSE;
-	SuperFX.vFlags = 0;
+	SuperFX.oneLineDone  = FALSE;
+	SuperFX.vFlags       = 0;
 	FxReset(&SuperFX);
 }
 
-void S9xSetSuperFX (uint8 byte, uint16 address)
+void S9xSetSuperFX(uint8 byte, uint16 address)
 {
 	switch (address)
 	{
-		case 0x3030:
-			if ((Memory.FillRAM[0x3030] ^ byte) & FLG_G)
+	case 0x3030:
+		if ((Memory.FillRAM[0x3030] ^ byte) & FLG_G)
+		{
+			Memory.FillRAM[0x3030] = byte;
+			if (byte & FLG_G)
 			{
-				Memory.FillRAM[0x3030] = byte;
-				if (byte & FLG_G)
+				if (!SuperFX.oneLineDone)
 				{
-					if (!SuperFX.oneLineDone)
-					{
-						S9xSuperFXExec();
-						SuperFX.oneLineDone = TRUE;
-					}
+					S9xSuperFXExec();
+					SuperFX.oneLineDone = TRUE;
 				}
-				else
-					FxFlushCache();
 			}
 			else
-				Memory.FillRAM[0x3030] = byte;
+				FxFlushCache();
+		}
+		else
+			Memory.FillRAM[0x3030] = byte;
 
-			break;
+		break;
 
-		case 0x3031:
-			Memory.FillRAM[0x3031] = byte;
-			break;
+	case 0x3031:
+		Memory.FillRAM[0x3031] = byte;
+		break;
 
-		case 0x3033:
-			Memory.FillRAM[0x3033] = byte;
-			break;
+	case 0x3033:
+		Memory.FillRAM[0x3033] = byte;
+		break;
 
-		case 0x3034:
-			Memory.FillRAM[0x3034] = byte & 0x7f;
-			break;
+	case 0x3034:
+		Memory.FillRAM[0x3034] = byte & 0x7f;
+		break;
 
-		case 0x3036:
-			Memory.FillRAM[0x3036] = byte & 0x7f;
-			break;
+	case 0x3036:
+		Memory.FillRAM[0x3036] = byte & 0x7f;
+		break;
 
-		case 0x3037:
-			Memory.FillRAM[0x3037] = byte;
-			break;
+	case 0x3037:
+		Memory.FillRAM[0x3037] = byte;
+		break;
 
-		case 0x3038:
-			Memory.FillRAM[0x3038] = byte;
-			fx_dirtySCBR();
-			break;
+	case 0x3038:
+		Memory.FillRAM[0x3038] = byte;
+		fx_dirtySCBR();
+		break;
 
-		case 0x3039:
-			Memory.FillRAM[0x3039] = byte;
-			break;
+	case 0x3039:
+		Memory.FillRAM[0x3039] = byte;
+		break;
 
-		case 0x303a:
-			Memory.FillRAM[0x303a] = byte;
-			break;
+	case 0x303a:
+		Memory.FillRAM[0x303a] = byte;
+		break;
 
-		case 0x303b:
-			break;
+	case 0x303b:
+		break;
 
-		case 0x303c:
-			Memory.FillRAM[0x303c] = byte;
-			fx_updateRamBank(byte);
-			break;
+	case 0x303c:
+		Memory.FillRAM[0x303c] = byte;
+		fx_updateRamBank(byte);
+		break;
 
-		case 0x303f:
-			Memory.FillRAM[0x303f] = byte;
-			break;
+	case 0x303f:
+		Memory.FillRAM[0x303f] = byte;
+		break;
 
-		case 0x301f:
-			Memory.FillRAM[0x301f] = byte;
-			Memory.FillRAM[0x3000 + GSU_SFR] |= FLG_G;
-			if (!SuperFX.oneLineDone)
-			{
-				S9xSuperFXExec();
-				SuperFX.oneLineDone = TRUE;
-			}
+	case 0x301f:
+		Memory.FillRAM[0x301f] = byte;
+		Memory.FillRAM[0x3000 + GSU_SFR] |= FLG_G;
+		if (!SuperFX.oneLineDone)
+		{
+			S9xSuperFXExec();
+			SuperFX.oneLineDone = TRUE;
+		}
 
-			break;
+		break;
 
-		default:
-			Memory.FillRAM[address] = byte;
-			if (address >= 0x3100)
-				FxCacheWriteAccess(address);
+	default:
+		Memory.FillRAM[address] = byte;
+		if (address >= 0x3100)
+			FxCacheWriteAccess(address);
 
-			break;
+		break;
 	}
 }
 
-uint8 S9xGetSuperFX (uint16 address)
+uint8 S9xGetSuperFX(uint16 address)
 {
-	uint8	byte;
+	uint8 byte;
 
 	byte = Memory.FillRAM[address];
 	if (address == 0x3030)
@@ -133,7 +132,7 @@ uint8 S9xGetSuperFX (uint16 address)
 	return (byte);
 }
 
-void S9xSuperFXExec (void)
+void S9xSuperFXExec(void)
 {
 	if ((Memory.FillRAM[0x3000 + GSU_SFR] & FLG_G) && (Memory.FillRAM[0x3000 + GSU_SCMR] & 0x18) == 0x18)
 	{
@@ -145,218 +144,218 @@ void S9xSuperFXExec (void)
 	}
 }
 
-static void FxReset (struct FxInfo_s *psFxInfo)
+static void FxReset(struct FxInfo_s* psFxInfo)
 {
 	// Clear all internal variables
-	memset((uint8 *) &GSU, 0, sizeof(struct FxRegs_s));
+	memset((uint8*) &FxRegs, 0, sizeof(struct FxRegs_s));
 
 	// Set default registers
-	GSU.pvSreg = GSU.pvDreg = &R0;
+	FxRegs.pvSreg = FxRegs.pvDreg = &R0;
 
 	// Set RAM and ROM pointers
-	GSU.pvRegisters       = psFxInfo->pvRegisters;
-	GSU.nRamBanks         = psFxInfo->nRamBanks;
-	GSU.pvRam             = psFxInfo->pvRam;
-	GSU.nRomBanks         = psFxInfo->nRomBanks;
-	GSU.pvRom             = psFxInfo->pvRom;
-	GSU.vPrevScreenHeight = ~0;
-	GSU.vPrevMode         = ~0;
+	FxRegs.pvRegisters       = psFxInfo->pvRegisters;
+	FxRegs.nRamBanks         = psFxInfo->nRamBanks;
+	FxRegs.pvRam             = psFxInfo->pvRam;
+	FxRegs.nRomBanks         = psFxInfo->nRomBanks;
+	FxRegs.pvRom             = psFxInfo->pvRom;
+	FxRegs.vPrevScreenHeight = ~0;
+	FxRegs.vPrevMode         = ~0;
 
 	// The GSU can't access more than 2mb (16mbits)
-	if (GSU.nRomBanks > 0x20)
-		GSU.nRomBanks = 0x20;
+	if (FxRegs.nRomBanks > 0x20)
+		FxRegs.nRomBanks = 0x20;
 
-	// Clear FxChip register space
-	memset(GSU.pvRegisters, 0, 0x300);
+	// Clear FxChip space
+	memset(FxRegs.pvRegisters, 0, 0x300);
 
 	// Set FxChip version Number
-	GSU.pvRegisters[0x3b] = 0;
+	FxRegs.pvRegisters[0x3b] = 0;
 
 	// Make ROM bank table
 	for (int i = 0; i < 256; i++)
 	{
-		uint32	b = i & 0x7f;
+		uint32 b = i & 0x7f;
 
 		if (b >= 0x40)
 		{
-			if (GSU.nRomBanks > 1)
-				b %= GSU.nRomBanks;
+			if (FxRegs.nRomBanks > 1)
+				b %= FxRegs.nRomBanks;
 			else
 				b &= 1;
 
-			GSU.apvRomBank[i] = &GSU.pvRom[b << 16];
+			FxRegs.apvRomBank[i] = &FxRegs.pvRom[b << 16];
 		}
 		else
 		{
-			b %= GSU.nRomBanks * 2;
-			GSU.apvRomBank[i] = &GSU.pvRom[(b << 16) + 0x200000];
+			b %= FxRegs.nRomBanks * 2;
+			FxRegs.apvRomBank[i] = &FxRegs.pvRom[(b << 16) + 0x200000];
 		}
 	}
 
 	// Make RAM bank table
 	for (int i = 0; i < 4; i++)
 	{
-		GSU.apvRamBank[i] = &GSU.pvRam[(i % GSU.nRamBanks) << 16];
-		GSU.apvRomBank[0x70 + i] = GSU.apvRamBank[i];
+		FxRegs.apvRamBank[i]        = &FxRegs.pvRam[(i % FxRegs.nRamBanks) << 16];
+		FxRegs.apvRomBank[0x70 + i] = FxRegs.apvRamBank[i];
 	}
 
 	// Start with a nop in the pipe
-	GSU.vPipe = 0x01;
+	FxRegs.vPipe = 0x01;
 
 	// Set pointer to GSU cache
-	GSU.pvCache = &GSU.pvRegisters[0x100];
+	FxRegs.pvCache = &FxRegs.pvRegisters[0x100];
 
 	fx_readRegisterSpace();
 }
 
-static void fx_readRegisterSpace (void)
+static void fx_readRegisterSpace(void)
 {
-	static uint32	avHeight[] = { 128, 160, 192, 256 };
-	static uint32	avMult[]   = {  16,  32,  32,  64 };
+	static uint32 avHeight[] = { 128, 160, 192, 256 };
+	static uint32 avMult[]   = { 16, 32, 32, 64 };
 
-	uint8	*p;
-	int		n;
+	uint8* p;
+	int    n;
 
-	GSU.vErrorCode = 0;
+	FxRegs.vErrorCode = 0;
 
 	// Update R0-R15
-	p = GSU.pvRegisters;
+	p = FxRegs.pvRegisters;
 	for (int i = 0; i < 16; i++)
 	{
-		GSU.avReg[i] = *p++;
-		GSU.avReg[i] += ((uint32) (*p++)) << 8;
+		FxRegs.avReg[i] = *p++;
+		FxRegs.avReg[i] += ((uint32) (*p++)) << 8;
 	}
 
 	// Update other registers
-	p = GSU.pvRegisters;
-	GSU.vStatusReg     =  (uint32) p[GSU_SFR];
-	GSU.vStatusReg    |= ((uint32) p[GSU_SFR + 1]) << 8;
-	GSU.vPrgBankReg    =  (uint32) p[GSU_PBR];
-	GSU.vRomBankReg    =  (uint32) p[GSU_ROMBR];
-	GSU.vRamBankReg    = ((uint32) p[GSU_RAMBR]) & (FX_RAM_BANKS - 1);
-	GSU.vCacheBaseReg  =  (uint32) p[GSU_CBR];
-	GSU.vCacheBaseReg |= ((uint32) p[GSU_CBR + 1]) << 8;
+	p              = FxRegs.pvRegisters;
+	FxRegs.vStatusReg = (uint32) p[GSU_SFR];
+	FxRegs.vStatusReg |= ((uint32) p[GSU_SFR + 1]) << 8;
+	FxRegs.vPrgBankReg   = (uint32) p[GSU_PBR];
+	FxRegs.vRomBankReg   = (uint32) p[GSU_ROMBR];
+	FxRegs.vRamBankReg   = ((uint32) p[GSU_RAMBR]) & (FX_RAM_BANKS - 1);
+	FxRegs.vCacheBaseReg = (uint32) p[GSU_CBR];
+	FxRegs.vCacheBaseReg |= ((uint32) p[GSU_CBR + 1]) << 8;
 
-	// Update status register variables
-	GSU.vZero     = !(GSU.vStatusReg & FLG_Z);
-	GSU.vSign     =  (GSU.vStatusReg & FLG_S)  << 12;
-	GSU.vOverflow =  (GSU.vStatusReg & FLG_OV) << 16;
-	GSU.vCarry    =  (GSU.vStatusReg & FLG_CY) >> 2;
+	// Update status variables
+	FxRegs.vZero     = !(FxRegs.vStatusReg & FLG_Z);
+	FxRegs.vSign     = (FxRegs.vStatusReg & FLG_S) << 12;
+	FxRegs.vOverflow = (FxRegs.vStatusReg & FLG_OV) << 16;
+	FxRegs.vCarry    = (FxRegs.vStatusReg & FLG_CY) >> 2;
 
 	// Set bank pointers
-	GSU.pvRamBank = GSU.apvRamBank[GSU.vRamBankReg & 0x3];
-	GSU.pvRomBank = GSU.apvRomBank[GSU.vRomBankReg];
-	GSU.pvPrgBank = GSU.apvRomBank[GSU.vPrgBankReg];
+	FxRegs.pvRamBank = FxRegs.apvRamBank[FxRegs.vRamBankReg & 0x3];
+	FxRegs.pvRomBank = FxRegs.apvRomBank[FxRegs.vRomBankReg];
+	FxRegs.pvPrgBank = FxRegs.apvRomBank[FxRegs.vPrgBankReg];
 
 	// Set screen pointers
-	GSU.pvScreenBase = &GSU.pvRam[USEX8(p[GSU_SCBR]) << 10];
-	n  =  (int) (!!(p[GSU_SCMR] & 0x04));
+	FxRegs.pvScreenBase = &FxRegs.pvRam[USEX8(p[GSU_SCBR]) << 10];
+	n                = (int) (!!(p[GSU_SCMR] & 0x04));
 	n |= ((int) (!!(p[GSU_SCMR] & 0x20))) << 1;
-	GSU.vScreenHeight = GSU.vScreenRealHeight = avHeight[n];
-	GSU.vMode = p[GSU_SCMR] & 0x03;
+	FxRegs.vScreenHeight = FxRegs.vScreenRealHeight = avHeight[n];
+	FxRegs.vMode                                 = p[GSU_SCMR] & 0x03;
 
 	if (n == 3)
-		GSU.vScreenSize = (256 / 8) * (256 / 8) * 32;
+		FxRegs.vScreenSize = (256 / 8) * (256 / 8) * 32;
 	else
-		GSU.vScreenSize = (GSU.vScreenHeight / 8) * (256 / 8) * avMult[GSU.vMode];
+		FxRegs.vScreenSize = (FxRegs.vScreenHeight / 8) * (256 / 8) * avMult[FxRegs.vMode];
 
-	if (GSU.vPlotOptionReg & 0x10) // OBJ Mode (for drawing into sprites)
-		GSU.vScreenHeight = 256;
+	if (FxRegs.vPlotOptionReg & 0x10) // OBJ Mode (for drawing into sprites)
+		FxRegs.vScreenHeight = 256;
 
-	if (GSU.pvScreenBase + GSU.vScreenSize > GSU.pvRam + (GSU.nRamBanks * 65536))
-		GSU.pvScreenBase = GSU.pvRam + (GSU.nRamBanks * 65536) - GSU.vScreenSize;
+	if (FxRegs.pvScreenBase + FxRegs.vScreenSize > FxRegs.pvRam + (FxRegs.nRamBanks * 65536))
+		FxRegs.pvScreenBase = FxRegs.pvRam + (FxRegs.nRamBanks * 65536) - FxRegs.vScreenSize;
 
-	GSU.pfPlot = fx_PlotTable[GSU.vMode];
-	GSU.pfRpix = fx_PlotTable[GSU.vMode + 5];
+	FxRegs.pfPlot = fx_PlotTable[FxRegs.vMode];
+	FxRegs.pfRpix = fx_PlotTable[FxRegs.vMode + 5];
 
-	fx_OpcodeTable[0x04c] = GSU.pfPlot;
-	fx_OpcodeTable[0x14c] = GSU.pfRpix;
-	fx_OpcodeTable[0x24c] = GSU.pfPlot;
-	fx_OpcodeTable[0x34c] = GSU.pfRpix;
+	fx_OpcodeTable[0x04c] = FxRegs.pfPlot;
+	fx_OpcodeTable[0x14c] = FxRegs.pfRpix;
+	fx_OpcodeTable[0x24c] = FxRegs.pfPlot;
+	fx_OpcodeTable[0x34c] = FxRegs.pfRpix;
 
 	fx_computeScreenPointers();
 
-	//fx_backupCache();
+	// fx_backupCache();
 }
 
-static void fx_writeRegisterSpace (void)
+static void fx_writeRegisterSpace(void)
 {
-	uint8	*p;
+	uint8* p;
 
-	p = GSU.pvRegisters;
+	p = FxRegs.pvRegisters;
 	for (int i = 0; i < 16; i++)
 	{
-		*p++ = (uint8)  GSU.avReg[i];
-		*p++ = (uint8) (GSU.avReg[i] >> 8);
+		*p++ = (uint8)  FxRegs.avReg[i];
+		*p++ = (uint8) (FxRegs.avReg[i] >> 8);
 	}
 
 	// Update status register
-	if (USEX16(GSU.vZero) == 0)
+	if (USEX16(FxRegs.vZero) == 0)
 		SF(Z);
 	else
 		CF(Z);
 
-	if (GSU.vSign & 0x8000)
+	if (FxRegs.vSign & 0x8000)
 		SF(S);
 	else
 		CF(S);
 
-	if (GSU.vOverflow >= 0x8000 || GSU.vOverflow < -0x8000)
+	if (FxRegs.vOverflow >= 0x8000 || FxRegs.vOverflow < -0x8000)
 		SF(OV);
 	else
 		CF(OV);
 
-	if (GSU.vCarry)
+	if (FxRegs.vCarry)
 		SF(CY);
 	else
 		CF(CY);
 
-	p = GSU.pvRegisters;
-	p[GSU_SFR]     = (uint8)  GSU.vStatusReg;
-	p[GSU_SFR + 1] = (uint8) (GSU.vStatusReg >> 8);
-	p[GSU_PBR]     = (uint8)  GSU.vPrgBankReg;
-	p[GSU_ROMBR]   = (uint8)  GSU.vRomBankReg;
-	p[GSU_RAMBR]   = (uint8)  GSU.vRamBankReg;
-	p[GSU_CBR]     = (uint8)  GSU.vCacheBaseReg;
-	p[GSU_CBR + 1] = (uint8) (GSU.vCacheBaseReg >> 8);
+	p              = FxRegs.pvRegisters;
+	p[GSU_SFR]     = (uint8)  FxRegs.vStatusReg;
+	p[GSU_SFR + 1] = (uint8) (FxRegs.vStatusReg >> 8);
+	p[GSU_PBR]     = (uint8)  FxRegs.vPrgBankReg;
+	p[GSU_ROMBR]   = (uint8)  FxRegs.vRomBankReg;
+	p[GSU_RAMBR]   = (uint8)  FxRegs.vRamBankReg;
+	p[GSU_CBR]     = (uint8)  FxRegs.vCacheBaseReg;
+	p[GSU_CBR + 1] = (uint8) (FxRegs.vCacheBaseReg >> 8);
 
-	//fx_restoreCache();
+	// fx_restoreCache();
 }
 
 // Update RamBankReg and RAM Bank pointer
-static void fx_updateRamBank (uint8 byte)
+static void fx_updateRamBank(uint8 byte)
 {
 	// Update BankReg and Bank pointer
-	GSU.vRamBankReg = (uint32) byte & (FX_RAM_BANKS - 1);
-	GSU.pvRamBank = GSU.apvRamBank[byte & 0x3];
+	FxRegs.vRamBankReg = (uint32) byte & (FX_RAM_BANKS - 1);
+	FxRegs.pvRamBank   = FxRegs.apvRamBank[byte & 0x3];
 }
 
 // SCBR write seen. We need to update our cached screen pointers
-static void fx_dirtySCBR (void)
+static void fx_dirtySCBR(void)
 {
-	GSU.vSCBRDirty = TRUE;
+	FxRegs.vSCBRDirty = TRUE;
 }
 
-static bool8 fx_checkStartAddress (void)
+static bool8 fx_checkStartAddress(void)
 {
 	// Check if we start inside the cache
-	if (GSU.bCacheActive && R15 >= GSU.vCacheBaseReg && R15 < (GSU.vCacheBaseReg + 512))
+	if (FxRegs.bCacheActive && R15 >= FxRegs.vCacheBaseReg && R15 < (FxRegs.vCacheBaseReg + 512))
 		return (TRUE);
 
 	/*
 	// Check if we're in an unused area
-	if (GSU.vPrgBankReg < 0x40 && R15 < 0x8000)
-		return (FALSE);
+	if (FxRegs.vPrgBankReg < 0x40 && R15 < 0x8000)
+	    return (FALSE);
 	*/
 
-	if (GSU.vPrgBankReg >= 0x60 && GSU.vPrgBankReg <= 0x6f)
+	if (FxRegs.vPrgBankReg >= 0x60 && FxRegs.vPrgBankReg <= 0x6f)
 		return (FALSE);
 
-	if (GSU.vPrgBankReg >= 0x74)
+	if (FxRegs.vPrgBankReg >= 0x74)
 		return (FALSE);
 
 	// Check if we're in RAM and the RAN flag is not set
-	if (GSU.vPrgBankReg >= 0x70 && GSU.vPrgBankReg <= 0x73 && !(SCMR & (1 << 3)))
+	if (FxRegs.vPrgBankReg >= 0x70 && FxRegs.vPrgBankReg <= 0x73 && !(SCMR & (1 << 3)))
 		return (FALSE);
 
 	// If not, we're in ROM, so check if the RON flag is set
@@ -367,9 +366,9 @@ static bool8 fx_checkStartAddress (void)
 }
 
 // Execute until the next stop instruction
-static uint32 FxEmulate (uint32 nInstructions)
+static uint32 FxEmulate(uint32 nInstructions)
 {
-	uint32	vCount;
+	uint32 vCount;
 
 	// Read registers and initialize GSU session
 	fx_readRegisterSpace();
@@ -380,7 +379,7 @@ static uint32 FxEmulate (uint32 nInstructions)
 		CF(G);
 		fx_writeRegisterSpace();
 		/*
-		GSU.vIllegalAddress = (GSU.vPrgBankReg << 24) | R15;
+		FxRegs.vIllegalAddress = (FxRegs.vPrgBankReg << 24) | R15;
 		return (FX_ERROR_ILLEGAL_ADDRESS);
 		*/
 
@@ -391,8 +390,8 @@ static uint32 FxEmulate (uint32 nInstructions)
 	CF(IRQ);
 
 	/*
-	if (GSU.bBreakPoint)
-		vCount = fx_run_to_breakpoint(nInstructions);
+	if (FxRegs.bBreakPoint)
+	    vCount = fx_run_to_breakpoint(nInstructions);
 	else
 	*/
 	vCount = fx_run(nInstructions);
@@ -401,179 +400,179 @@ static uint32 FxEmulate (uint32 nInstructions)
 	fx_writeRegisterSpace();
 
 	// Check for error code
-	if (GSU.vErrorCode)
-		return (GSU.vErrorCode);
+	if (FxRegs.vErrorCode)
+		return (FxRegs.vErrorCode);
 	else
 		return (vCount);
 }
 
-void fx_computeScreenPointers (void)
+void fx_computeScreenPointers(void)
 {
-	if (GSU.vMode != GSU.vPrevMode || GSU.vPrevScreenHeight != GSU.vScreenHeight || GSU.vSCBRDirty)
+	if (FxRegs.vMode != FxRegs.vPrevMode || FxRegs.vPrevScreenHeight != FxRegs.vScreenHeight || FxRegs.vSCBRDirty)
 	{
-		GSU.vSCBRDirty = FALSE;
+		FxRegs.vSCBRDirty = FALSE;
 
 		// Make a list of pointers to the start of each screen column
-		switch (GSU.vScreenHeight)
+		switch (FxRegs.vScreenHeight)
 		{
-			case 128:
-				switch (GSU.vMode)
+		case 128:
+			switch (FxRegs.vMode)
+			{
+			case 0:
+				for (int i = 0; i < 32; i++)
 				{
-					case 0:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + (i << 4);
-							GSU.x[i] = i <<  8;
-						}
-
-						break;
-
-					case 1:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + (i << 5);
-							GSU.x[i] = i <<  9;
-						}
-
-						break;
-
-					case 2:
-					case 3:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + (i << 6);
-							GSU.x[i] = i << 10;
-						}
-
-						break;
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + (i << 4);
+					FxRegs.x[i]         = i << 8;
 				}
 
 				break;
 
-			case 160:
-				switch (GSU.vMode)
+			case 1:
+				for (int i = 0; i < 32; i++)
 				{
-					case 0:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + (i << 4);
-							GSU.x[i] = (i <<  8) + (i << 6);
-						}
-
-						break;
-
-					case 1:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + (i << 5);
-							GSU.x[i] = (i <<  9) + (i << 7);
-						}
-
-						break;
-
-					case 2:
-					case 3:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + (i << 6);
-							GSU.x[i] = (i << 10) + (i << 8);
-						}
-
-						break;
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + (i << 5);
+					FxRegs.x[i]         = i << 9;
 				}
 
 				break;
 
-			case 192:
-				switch (GSU.vMode)
+			case 2:
+			case 3:
+				for (int i = 0; i < 32; i++)
 				{
-					case 0:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + (i << 4);
-							GSU.x[i] = (i <<  8) + (i << 7);
-						}
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + (i << 6);
+					FxRegs.x[i]         = i << 10;
+				}
 
-						break;
+				break;
+			}
 
-					case 1:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + (i << 5);
-							GSU.x[i] = (i <<  9) + (i << 8);
-						}
+			break;
 
-						break;
-
-					case 2:
-					case 3:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + (i << 6);
-							GSU.x[i] = (i << 10) + (i << 9);
-						}
-
-						break;
+		case 160:
+			switch (FxRegs.vMode)
+			{
+			case 0:
+				for (int i = 0; i < 32; i++)
+				{
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + (i << 4);
+					FxRegs.x[i]         = (i << 8) + (i << 6);
 				}
 
 				break;
 
-			case 256:
-				switch (GSU.vMode)
+			case 1:
+				for (int i = 0; i < 32; i++)
 				{
-					case 0:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + ((i & 0x10) <<  9) + ((i & 0xf) <<  8);
-							GSU.x[i] = ((i & 0x10) <<  8) + ((i & 0xf) << 4);
-						}
-
-						break;
-
-					case 1:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + ((i & 0x10) << 10) + ((i & 0xf) <<  9);
-							GSU.x[i] = ((i & 0x10) <<  9) + ((i & 0xf) << 5);
-						}
-
-						break;
-
-					case 2:
-					case 3:
-						for (int i = 0; i < 32; i++)
-						{
-							GSU.apvScreen[i] = GSU.pvScreenBase + ((i & 0x10) << 11) + ((i & 0xf) << 10);
-							GSU.x[i] = ((i & 0x10) << 10) + ((i & 0xf) << 6);
-						}
-
-						break;
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + (i << 5);
+					FxRegs.x[i]         = (i << 9) + (i << 7);
 				}
 
 				break;
+
+			case 2:
+			case 3:
+				for (int i = 0; i < 32; i++)
+				{
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + (i << 6);
+					FxRegs.x[i]         = (i << 10) + (i << 8);
+				}
+
+				break;
+			}
+
+			break;
+
+		case 192:
+			switch (FxRegs.vMode)
+			{
+			case 0:
+				for (int i = 0; i < 32; i++)
+				{
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + (i << 4);
+					FxRegs.x[i]         = (i << 8) + (i << 7);
+				}
+
+				break;
+
+			case 1:
+				for (int i = 0; i < 32; i++)
+				{
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + (i << 5);
+					FxRegs.x[i]         = (i << 9) + (i << 8);
+				}
+
+				break;
+
+			case 2:
+			case 3:
+				for (int i = 0; i < 32; i++)
+				{
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + (i << 6);
+					FxRegs.x[i]         = (i << 10) + (i << 9);
+				}
+
+				break;
+			}
+
+			break;
+
+		case 256:
+			switch (FxRegs.vMode)
+			{
+			case 0:
+				for (int i = 0; i < 32; i++)
+				{
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + ((i & 0x10) << 9) + ((i & 0xf) << 8);
+					FxRegs.x[i]         = ((i & 0x10) << 8) + ((i & 0xf) << 4);
+				}
+
+				break;
+
+			case 1:
+				for (int i = 0; i < 32; i++)
+				{
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + ((i & 0x10) << 10) + ((i & 0xf) << 9);
+					FxRegs.x[i]         = ((i & 0x10) << 9) + ((i & 0xf) << 5);
+				}
+
+				break;
+
+			case 2:
+			case 3:
+				for (int i = 0; i < 32; i++)
+				{
+					FxRegs.apvScreen[i] = FxRegs.pvScreenBase + ((i & 0x10) << 11) + ((i & 0xf) << 10);
+					FxRegs.x[i]         = ((i & 0x10) << 10) + ((i & 0xf) << 6);
+				}
+
+				break;
+			}
+
+			break;
 		}
 
-		GSU.vPrevMode = GSU.vMode;
-		GSU.vPrevScreenHeight = GSU.vScreenHeight;
+		FxRegs.vPrevMode         = FxRegs.vMode;
+		FxRegs.vPrevScreenHeight = FxRegs.vScreenHeight;
 	}
 }
 
 // Write access to the cache
-static void FxCacheWriteAccess (uint16 vAddress)
+static void FxCacheWriteAccess(uint16 vAddress)
 {
 	if ((vAddress & 0x00f) == 0x00f)
-		GSU.vCacheFlags |= 1 << ((vAddress & 0x1f0) >> 4);
+		FxRegs.vCacheFlags |= 1 << ((vAddress & 0x1f0) >> 4);
 }
 
-static void FxFlushCache (void)
+static void FxFlushCache(void)
 {
-	GSU.vCacheFlags = 0;
-	GSU.vCacheBaseReg = 0;
-	GSU.bCacheActive = FALSE;
+	FxRegs.vCacheFlags   = 0;
+	FxRegs.vCacheBaseReg = 0;
+	FxRegs.bCacheActive  = FALSE;
 }
 
-void fx_flushCache (void)
+void fx_flushCache(void)
 {
-	GSU.vCacheFlags = 0;
-	GSU.bCacheActive = FALSE;
+	FxRegs.vCacheFlags  = 0;
+	FxRegs.bCacheActive = FALSE;
 }

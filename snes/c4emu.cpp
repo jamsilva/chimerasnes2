@@ -1,9 +1,9 @@
 #include <math.h>
-#include "snes9x.h"
+#include "chisnes.h"
 #include "memmap.h"
 #include "sar.h"
 
-static int16	C4SinTable[512] =
+static int16 C4SinTable[512] =
 {
 	     0,    402,    804,   1206,   1607,   2009,   2410,   2811,
 	  3211,   3611,   4011,   4409,   4808,   5205,   5602,   5997,
@@ -139,42 +139,43 @@ static int16	C4CosTable[512] =
 	 32610,  32647,  32679,  32706,  32728,  32745,  32758,  32765
 };
 
-const static uint32 sin_table[256] = {
-  0x000000, 0x000324, 0x000648, 0x00096c, 0x000c8f, 0x000fb2, 0x0012d5, 0x0015f6,
-  0x001917, 0x001c37, 0x001f56, 0x002273, 0x002590, 0x0028aa, 0x002bc4, 0x002edb,
-  0x0031f1, 0x003505, 0x003817, 0x003b26, 0x003e33, 0x00413e, 0x004447, 0x00474d,
-  0x004a50, 0x004d50, 0x00504d, 0x005347, 0x00563e, 0x005931, 0x005c22, 0x005f0e,
-  0x0061f7, 0x0064dc, 0x0067bd, 0x006a9b, 0x006d74, 0x007049, 0x007319, 0x0075e5,
-  0x0078ad, 0x007b70, 0x007e2e, 0x0080e7, 0x00839c, 0x00864b, 0x0088f5, 0x008b9a,
-  0x008e39, 0x0090d3, 0x009368, 0x0095f6, 0x00987f, 0x009b02, 0x009d7f, 0x009ff6,
-  0x00a267, 0x00a4d2, 0x00a736, 0x00a994, 0x00abeb, 0x00ae3b, 0x00b085, 0x00b2c8,
-  0x00b504, 0x00b73a, 0x00b968, 0x00bb8f, 0x00bdae, 0x00bfc7, 0x00c1d8, 0x00c3e2,
-  0x00c5e4, 0x00c7de, 0x00c9d1, 0x00cbbb, 0x00cd9f, 0x00cf7a, 0x00d14d, 0x00d318,
-  0x00d4db, 0x00d695, 0x00d848, 0x00d9f2, 0x00db94, 0x00dd2d, 0x00debe, 0x00e046,
-  0x00e1c5, 0x00e33c, 0x00e4aa, 0x00e60f, 0x00e76b, 0x00e8bf, 0x00ea09, 0x00eb4b,
-  0x00ec83, 0x00edb2, 0x00eed8, 0x00eff5, 0x00f109, 0x00f213, 0x00f314, 0x00f40b,
-  0x00f4fa, 0x00f5de, 0x00f6ba, 0x00f78b, 0x00f853, 0x00f912, 0x00f9c7, 0x00fa73,
-  0x00fb14, 0x00fbac, 0x00fc3b, 0x00fcbf, 0x00fd3a, 0x00fdab, 0x00fe13, 0x00fe70,
-  0x00fec4, 0x00ff0e, 0x00ff4e, 0x00ff84, 0x00ffb1, 0x00ffd3, 0x00ffec, 0x00fffb,
-  0x000000, 0xfffcdb, 0xfff9b7, 0xfff693, 0xfff370, 0xfff04d, 0xffed2a, 0xffea09,
-  0xffe6e8, 0xffe3c8, 0xffe0a9, 0xffdd8c, 0xffda6f, 0xffd755, 0xffd43b, 0xffd124,
-  0xffce0e, 0xffcafa, 0xffc7e8, 0xffc4d9, 0xffc1cc, 0xffbec1, 0xffbbb8, 0xffb8b2,
-  0xffb5af, 0xffb2af, 0xffafb2, 0xffacb8, 0xffa9c1, 0xffa6ce, 0xffa3dd, 0xffa0f1,
-  0xff9e08, 0xff9b23, 0xff9842, 0xff9564, 0xff928b, 0xff8fb6, 0xff8ce6, 0xff8a1a,
-  0xff8752, 0xff848f, 0xff81d1, 0xff7f18, 0xff7c63, 0xff79b4, 0xff770a, 0xff7465,
-  0xff71c6, 0xff6f2c, 0xff6c97, 0xff6a09, 0xff6780, 0xff64fd, 0xff6280, 0xff6009,
-  0xff5d98, 0xff5b2d, 0xff58c9, 0xff566b, 0xff5414, 0xff51c4, 0xff4f7a, 0xff4d37,
-  0xff4afb, 0xff48c5, 0xff4697, 0xff4470, 0xff4251, 0xff4038, 0xff3e27, 0xff3c1e,
-  0xff3a1b, 0xff3821, 0xff362e, 0xff3444, 0xff3260, 0xff3085, 0xff2eb2, 0xff2ce7,
-  0xff2b24, 0xff296a, 0xff27b7, 0xff260d, 0xff246b, 0xff22d2, 0xff2141, 0xff1fb9,
-  0xff1e3a, 0xff1cc3, 0xff1b55, 0xff19f0, 0xff1894, 0xff1740, 0xff15f6, 0xff14b4,
-  0xff137c, 0xff124d, 0xff1127, 0xff100a, 0xff0ef6, 0xff0dec, 0xff0ceb, 0xff0bf4,
-  0xff0b05, 0xff0a21, 0xff0945, 0xff0874, 0xff07ac, 0xff06ed, 0xff0638, 0xff058d,
-  0xff04eb, 0xff0453, 0xff03c4, 0xff0340, 0xff02c5, 0xff0254, 0xff01ec, 0xff018f,
-  0xff013b, 0xff00f1, 0xff00b1, 0xff007b, 0xff004e, 0xff002c, 0xff0013, 0xff0004
+const static uint32 sin_table[256] =
+{
+	0x000000, 0x000324, 0x000648, 0x00096c, 0x000c8f, 0x000fb2, 0x0012d5, 0x0015f6,
+	0x001917, 0x001c37, 0x001f56, 0x002273, 0x002590, 0x0028aa, 0x002bc4, 0x002edb,
+	0x0031f1, 0x003505, 0x003817, 0x003b26, 0x003e33, 0x00413e, 0x004447, 0x00474d,
+	0x004a50, 0x004d50, 0x00504d, 0x005347, 0x00563e, 0x005931, 0x005c22, 0x005f0e,
+	0x0061f7, 0x0064dc, 0x0067bd, 0x006a9b, 0x006d74, 0x007049, 0x007319, 0x0075e5,
+	0x0078ad, 0x007b70, 0x007e2e, 0x0080e7, 0x00839c, 0x00864b, 0x0088f5, 0x008b9a,
+	0x008e39, 0x0090d3, 0x009368, 0x0095f6, 0x00987f, 0x009b02, 0x009d7f, 0x009ff6,
+	0x00a267, 0x00a4d2, 0x00a736, 0x00a994, 0x00abeb, 0x00ae3b, 0x00b085, 0x00b2c8,
+	0x00b504, 0x00b73a, 0x00b968, 0x00bb8f, 0x00bdae, 0x00bfc7, 0x00c1d8, 0x00c3e2,
+	0x00c5e4, 0x00c7de, 0x00c9d1, 0x00cbbb, 0x00cd9f, 0x00cf7a, 0x00d14d, 0x00d318,
+	0x00d4db, 0x00d695, 0x00d848, 0x00d9f2, 0x00db94, 0x00dd2d, 0x00debe, 0x00e046,
+	0x00e1c5, 0x00e33c, 0x00e4aa, 0x00e60f, 0x00e76b, 0x00e8bf, 0x00ea09, 0x00eb4b,
+	0x00ec83, 0x00edb2, 0x00eed8, 0x00eff5, 0x00f109, 0x00f213, 0x00f314, 0x00f40b,
+	0x00f4fa, 0x00f5de, 0x00f6ba, 0x00f78b, 0x00f853, 0x00f912, 0x00f9c7, 0x00fa73,
+	0x00fb14, 0x00fbac, 0x00fc3b, 0x00fcbf, 0x00fd3a, 0x00fdab, 0x00fe13, 0x00fe70,
+	0x00fec4, 0x00ff0e, 0x00ff4e, 0x00ff84, 0x00ffb1, 0x00ffd3, 0x00ffec, 0x00fffb,
+	0x000000, 0xfffcdb, 0xfff9b7, 0xfff693, 0xfff370, 0xfff04d, 0xffed2a, 0xffea09,
+	0xffe6e8, 0xffe3c8, 0xffe0a9, 0xffdd8c, 0xffda6f, 0xffd755, 0xffd43b, 0xffd124,
+	0xffce0e, 0xffcafa, 0xffc7e8, 0xffc4d9, 0xffc1cc, 0xffbec1, 0xffbbb8, 0xffb8b2,
+	0xffb5af, 0xffb2af, 0xffafb2, 0xffacb8, 0xffa9c1, 0xffa6ce, 0xffa3dd, 0xffa0f1,
+	0xff9e08, 0xff9b23, 0xff9842, 0xff9564, 0xff928b, 0xff8fb6, 0xff8ce6, 0xff8a1a,
+	0xff8752, 0xff848f, 0xff81d1, 0xff7f18, 0xff7c63, 0xff79b4, 0xff770a, 0xff7465,
+	0xff71c6, 0xff6f2c, 0xff6c97, 0xff6a09, 0xff6780, 0xff64fd, 0xff6280, 0xff6009,
+	0xff5d98, 0xff5b2d, 0xff58c9, 0xff566b, 0xff5414, 0xff51c4, 0xff4f7a, 0xff4d37,
+	0xff4afb, 0xff48c5, 0xff4697, 0xff4470, 0xff4251, 0xff4038, 0xff3e27, 0xff3c1e,
+	0xff3a1b, 0xff3821, 0xff362e, 0xff3444, 0xff3260, 0xff3085, 0xff2eb2, 0xff2ce7,
+	0xff2b24, 0xff296a, 0xff27b7, 0xff260d, 0xff246b, 0xff22d2, 0xff2141, 0xff1fb9,
+	0xff1e3a, 0xff1cc3, 0xff1b55, 0xff19f0, 0xff1894, 0xff1740, 0xff15f6, 0xff14b4,
+	0xff137c, 0xff124d, 0xff1127, 0xff100a, 0xff0ef6, 0xff0dec, 0xff0ceb, 0xff0bf4,
+	0xff0b05, 0xff0a21, 0xff0945, 0xff0874, 0xff07ac, 0xff06ed, 0xff0638, 0xff058d,
+	0xff04eb, 0xff0453, 0xff03c4, 0xff0340, 0xff02c5, 0xff0254, 0xff01ec, 0xff018f,
+	0xff013b, 0xff00f1, 0xff00b1, 0xff007b, 0xff004e, 0xff002c, 0xff0013, 0xff0004
 };
 
-static uint8	C4TestPattern[12 * 4] =
+static uint8 C4TestPattern[12 * 4] =
 {
 	0x00, 0x00, 0x00, 0xff,
 	0xff, 0xff, 0x00, 0xff,
@@ -190,70 +191,81 @@ static uint8	C4TestPattern[12 * 4] =
 	0x00, 0xff, 0xfe, 0x00
 };
 
-static void C4ConvOAM (void);
-static void C4DoScaleRotate (int);
-static void C4DrawLine (int32, int32, int16, int32, int32, int16, uint8);
-static void C4DrawWireFrame (void);
-static void C4TransformLines (void);
-static void C4BitPlaneWave (void);
-static void C4SprDisintegrate (void);
-static void C4ProcessSprites (void);
+static void C4ConvOAM(void);
+static void C4DoScaleRotate(int);
+static void C4DrawLine(int32, int32, int16, int32, int32, int16, uint8);
+static void C4DrawWireFrame(void);
+static void C4TransformLines(void);
+static void C4BitPlaneWave(void);
+static void C4SprDisintegrate(void);
+static void C4ProcessSprites(void);
 
-static  uint32 r0, r1, r2,  r3,  r4,  r5,  r6,  r7,
-  r8, r9, r10, r11, r12, r13, r14, r15;
+static uint32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15;
 
-static inline void Cx4_mul(uint32 x, uint32 y, uint32 &rl, uint32 &rh) {
-  int64 rx = x & 0xffffff;
-  int64 ry = y & 0xffffff;
-  if(rx & 0x800000)rx |= ~0x7fffff;
-  if(ry & 0x800000)ry |= ~0x7fffff;
-
-  rx *= ry;
-
-  rl = (rx)       & 0xffffff;
-  rh = (rx >> 24) & 0xffffff;
-}
-
-static inline uint32 Cx4_sin(uint32 rx) {
-  r0 = rx & 0x1ff;
-  if(r0 & 0x100)r0 ^= 0x1ff;
-  if(r0 & 0x080)r0 ^= 0x0ff;
-  if(rx & 0x100) {
-    return sin_table[r0 + 0x80];
-  } else {
-    return sin_table[r0];
-  }
-}
-
-static inline uint32 Cx4_cos(uint32 rx) {
-  return Cx4_sin(rx + 0x080);
-}
-
-static inline uint32 Cx4_ldr(uint8 r) {
-  uint16 addr = 0x1f80 + (r * 3);
-  return (Memory.C4RAM[addr + 0] <<  0)
-       | (Memory.C4RAM[addr + 1] <<  8)
-       | (Memory.C4RAM[addr + 2] << 16);
-}
-
-static inline void Cx4_str(uint8 r, uint32 data) {
-  uint16 addr = 0x1f80 + (r * 3);
-  Memory.C4RAM[addr + 0] = (data >>  0);
-  Memory.C4RAM[addr + 1] = (data >>  8);
-  Memory.C4RAM[addr + 2] = (data >> 16);
-}
-
-static void C4ConvOAM (void)
+static inline void Cx4_mul(uint32 x, uint32 y, uint32& rl, uint32& rh)
 {
-	uint8	*OAMptr = Memory.C4RAM + (Memory.C4RAM[0x626] << 2);
-	for (uint8 *i = Memory.C4RAM + 0x1fd; i > OAMptr; i -= 4)
+	int64 rx = x & 0xffffff;
+	int64 ry = y & 0xffffff;
+	if (rx & 0x800000)
+		rx |= ~0x7fffff;
+	if (ry & 0x800000)
+		ry |= ~0x7fffff;
+
+	rx *= ry;
+
+	rl = (rx) &0xffffff;
+	rh = (rx >> 24) & 0xffffff;
+}
+
+static inline uint32 Cx4_sin(uint32 rx)
+{
+	r0 = rx & 0x1ff;
+	if (r0 & 0x100)
+		r0 ^= 0x1ff;
+	if (r0 & 0x080)
+		r0 ^= 0x0ff;
+	if (rx & 0x100)
+	{
+		return sin_table[r0 + 0x80];
+	}
+	else
+	{
+		return sin_table[r0];
+	}
+}
+
+static inline uint32 Cx4_cos(uint32 rx)
+{
+	return Cx4_sin(rx + 0x080);
+}
+
+static inline uint32 Cx4_ldr(uint8 r)
+{
+	uint16 addr = 0x1f80 + (r * 3);
+	return (Memory.C4RAM[addr + 0])
+	     | (Memory.C4RAM[addr + 1] <<  8)
+	     | (Memory.C4RAM[addr + 2] << 16);
+}
+
+static inline void Cx4_str(uint8 r, uint32 data)
+{
+	uint16 addr            = 0x1f80 + (r * 3);
+	Memory.C4RAM[addr + 0] = (data >> 0);
+	Memory.C4RAM[addr + 1] = (data >> 8);
+	Memory.C4RAM[addr + 2] = (data >> 16);
+}
+
+static void C4ConvOAM(void)
+{
+	uint8* OAMptr = Memory.C4RAM + (Memory.C4RAM[0x626] << 2);
+	for (uint8* i = Memory.C4RAM + 0x1fd; i > OAMptr; i -= 4)
 		*i = 0xe0; // Clear OAM-to-be
 
-	uint8	*OAMptr2;
-	uint16	globalX, globalY;
-	int16	SprX, SprY;
-	uint8	SprName, SprAttr;
-	uint8	SprCount;
+	uint8* OAMptr2;
+	uint16 globalX, globalY;
+	int16  SprX, SprY;
+	uint8  SprName, SprAttr;
+	uint8  SprCount;
 
 	globalX = READ_WORD(Memory.C4RAM + 0x0621);
 	globalY = READ_WORD(Memory.C4RAM + 0x0623);
@@ -263,20 +275,20 @@ static void C4ConvOAM (void)
 	{
 		SprCount = 128 - Memory.C4RAM[0x626];
 
-		uint8	offset = (Memory.C4RAM[0x626] & 3) * 2;
-		uint8	*srcptr = Memory.C4RAM + 0x220;
+		uint8  offset = (Memory.C4RAM[0x626] & 3) * 2;
+		uint8* srcptr = Memory.C4RAM + 0x220;
 
 		for (int i = Memory.C4RAM[0x0620]; i > 0 && SprCount > 0; i--, srcptr += 16)
 		{
-			SprX = READ_WORD(srcptr)     - globalX;
-			SprY = READ_WORD(srcptr + 2) - globalY;
+			SprX    = READ_WORD(srcptr) - globalX;
+			SprY    = READ_WORD(srcptr + 2) - globalY;
 			SprName = srcptr[5];
 			SprAttr = srcptr[4] | srcptr[0x06]; // XXX: mask bits?
 
-			uint8	*sprptr = C4GetMemPointer(READ_3WORD(srcptr + 7));
+			uint8* sprptr = C4GetMemPointer(READ_3WORD(srcptr + 7));
 			if (*sprptr != 0)
 			{
-				int16	X, Y;
+				int16 X, Y;
 
 				for (int SprCnt = *sprptr++; SprCnt > 0 && SprCount > 0; SprCnt--, sprptr += 4)
 				{
@@ -315,8 +327,7 @@ static void C4ConvOAM (void)
 					}
 				}
 			}
-			else
-			if (SprCount > 0)
+			else if (SprCount > 0)
 			{
 				// XXX: Should we be testing -16<=SprX<=272 and -16<=SprY<=224?
 				OAMptr[0] = (uint8) SprX;
@@ -341,20 +352,20 @@ static void C4ConvOAM (void)
 	}
 }
 
-static void C4DoScaleRotate (int row_padding)
+static void C4DoScaleRotate(int row_padding)
 {
-	int16	A, B, C, D;
+	int16 A, B, C, D;
 
 	// Calculate matrix
-	int32	XScale = READ_WORD(Memory.C4RAM + 0x1f8f);
+	int32 XScale = READ_WORD(Memory.C4RAM + 0x1f8f);
 	if (XScale & 0x8000)
 		XScale = 0x7fff;
 
-	int32	YScale = READ_WORD(Memory.C4RAM + 0x1f92);
+	int32 YScale = READ_WORD(Memory.C4RAM + 0x1f92);
 	if (YScale & 0x8000)
 		YScale = 0x7fff;
 
-	if (READ_WORD(Memory.C4RAM + 0x1f80) == 0)		// no rotation
+	if (READ_WORD(Memory.C4RAM + 0x1f80) == 0) // no rotation
 	{
 		// XXX: only do this for C and D?
 		// XXX: and then only when YScale is 0x1000?
@@ -363,8 +374,7 @@ static void C4DoScaleRotate (int row_padding)
 		C = 0;
 		D = (int16) YScale;
 	}
-	else
-	if (READ_WORD(Memory.C4RAM + 0x1f80) == 128)	// 90 degree rotation
+	else if (READ_WORD(Memory.C4RAM + 0x1f80) == 128) // 90 degree rotation
 	{
 		// XXX: Really do this?
 		A = 0;
@@ -372,8 +382,7 @@ static void C4DoScaleRotate (int row_padding)
 		C = (int16) XScale;
 		D = 0;
 	}
-	else
-	if (READ_WORD(Memory.C4RAM + 0x1f80) == 256)	// 180 degree rotation
+	else if (READ_WORD(Memory.C4RAM + 0x1f80) == 256) // 180 degree rotation
 	{
 		// XXX: Really do this?
 		A = (int16) (-XScale);
@@ -381,8 +390,7 @@ static void C4DoScaleRotate (int row_padding)
 		C = 0;
 		D = (int16) (-YScale);
 	}
-	else
-	if (READ_WORD(Memory.C4RAM + 0x1f80) == 384)	// 270 degree rotation
+	else if (READ_WORD(Memory.C4RAM + 0x1f80) == 384) // 270 degree rotation
 	{
 		// XXX: Really do this?
 		A = 0;
@@ -392,33 +400,33 @@ static void C4DoScaleRotate (int row_padding)
 	}
 	else
 	{
-		A = (int16)   SAR(C4CosTable[READ_WORD(Memory.C4RAM + 0x1f80) & 0x1ff] * XScale, 15);
+		A = (int16) SAR(C4CosTable[READ_WORD(Memory.C4RAM + 0x1f80) & 0x1ff] * XScale, 15);
 		B = (int16) (-SAR(C4SinTable[READ_WORD(Memory.C4RAM + 0x1f80) & 0x1ff] * YScale, 15));
-		C = (int16)   SAR(C4SinTable[READ_WORD(Memory.C4RAM + 0x1f80) & 0x1ff] * XScale, 15);
-		D = (int16)   SAR(C4CosTable[READ_WORD(Memory.C4RAM + 0x1f80) & 0x1ff] * YScale, 15);
+		C = (int16) SAR(C4SinTable[READ_WORD(Memory.C4RAM + 0x1f80) & 0x1ff] * XScale, 15);
+		D = (int16) SAR(C4CosTable[READ_WORD(Memory.C4RAM + 0x1f80) & 0x1ff] * YScale, 15);
 	}
 
 	// Calculate Pixel Resolution
-	uint8	w = Memory.C4RAM[0x1f89] & ~7;
-	uint8	h = Memory.C4RAM[0x1f8c] & ~7;
+	uint8 w = Memory.C4RAM[0x1f89] & ~7;
+	uint8 h = Memory.C4RAM[0x1f8c] & ~7;
 
 	// Clear the output RAM
 	memset(Memory.C4RAM, 0, (w + row_padding / 4) * h / 2);
 
-	int32	Cx = (int16) READ_WORD(Memory.C4RAM + 0x1f83);
-	int32	Cy = (int16) READ_WORD(Memory.C4RAM + 0x1f86);
+	int32 Cx = (int16) READ_WORD(Memory.C4RAM + 0x1f83);
+	int32 Cy = (int16) READ_WORD(Memory.C4RAM + 0x1f86);
 
 	// Calculate start position (i.e. (Ox, Oy) = (0, 0))
 	// The low 12 bits are fractional, so (Cx<<12) gives us the Cx we want in the function.
 	// We do Cx*A etc normally because the matrix parameters already have the fractional parts.
-	int32	LineX = (Cx << 12) - Cx * A - Cx * B;
-	int32	LineY = (Cy << 12) - Cy * C - Cy * D;
+	int32 LineX = (Cx << 12) - Cx * A - Cx * B;
+	int32 LineY = (Cy << 12) - Cy * C - Cy * D;
 
 	// Start loop
-	uint32	X, Y;
-	uint8	byte;
-	int		outidx = 0;
-	uint8	bit = 0x80;
+	uint32 X, Y;
+	uint8  byte;
+	int    outidx = 0;
+	uint8  bit    = 0x80;
 
 	for (int y = 0; y < h; y++)
 	{
@@ -431,17 +439,17 @@ static void C4DoScaleRotate (int row_padding)
 				byte = 0;
 			else
 			{
-				uint32	addr = (Y >> 12) * w + (X >> 12);
-				byte = Memory.C4RAM[0x600 + (addr >> 1)];
+				uint32 addr = (Y >> 12) * w + (X >> 12);
+				byte        = Memory.C4RAM[0x600 + (addr >> 1)];
 				if (addr & 1)
 					byte >>= 4;
 			}
 
 			// De-bitplanify
 			if (byte & 1)
-				Memory.C4RAM[outidx]      |= bit;
+				Memory.C4RAM[outidx] |= bit;
 			if (byte & 2)
-				Memory.C4RAM[outidx + 1]  |= bit;
+				Memory.C4RAM[outidx + 1] |= bit;
 			if (byte & 4)
 				Memory.C4RAM[outidx + 16] |= bit;
 			if (byte & 8)
@@ -469,7 +477,7 @@ static void C4DoScaleRotate (int row_padding)
 	}
 }
 
-static void C4DrawLine (int32 X1, int32 Y1, int16 Z1, int32 X2, int32 Y2, int16 Z2, uint8 Color)
+static void C4DrawLine(int32 X1, int32 Y1, int16 Z1, int32 X2, int32 Y2, int16 Z2, uint8 Color)
 {
 	// Transform coordinates
 	C4WFXVal  = (int16) X1;
@@ -483,9 +491,9 @@ static void C4DrawLine (int32 X1, int32 Y1, int16 Z1, int32 X2, int32 Y2, int16 
 	X1 = (C4WFXVal + 48) << 8;
 	Y1 = (C4WFYVal + 48) << 8;
 
-	C4WFXVal  = (int16) X2;
-	C4WFYVal  = (int16) Y2;
-	C4WFZVal  = Z2;
+	C4WFXVal = (int16) X2;
+	C4WFYVal = (int16) Y2;
+	C4WFZVal = Z2;
 	C4TransfWireFrame2();
 	X2 = (C4WFXVal + 48) << 8;
 	Y2 = (C4WFYVal + 48) << 8;
@@ -504,8 +512,8 @@ static void C4DrawLine (int32 X1, int32 Y1, int16 Z1, int32 X2, int32 Y2, int16 
 	{
 		if (X1 > 0xff && Y1 > 0xff && X1 < 0x6000 && Y1 < 0x6000)
 		{
-			uint16	addr = (((Y1 >> 8) >> 3) << 8) - (((Y1 >> 8) >> 3) << 6) + (((X1 >> 8) >> 3) << 4) + ((Y1 >> 8) & 7) * 2;
-			uint8	bit = 0x80 >> ((X1 >> 8) & 7);
+			uint16 addr = (((Y1 >> 8) >> 3) << 8) - (((Y1 >> 8) >> 3) << 6) + (((X1 >> 8) >> 3) << 4) + ((Y1 >> 8) & 7) * 2;
+			uint8  bit  = 0x80 >> ((X1 >> 8) & 7);
 
 			Memory.C4RAM[addr + 0x300] &= ~bit;
 			Memory.C4RAM[addr + 0x301] &= ~bit;
@@ -520,22 +528,22 @@ static void C4DrawLine (int32 X1, int32 Y1, int16 Z1, int32 X2, int32 Y2, int16 
 	}
 }
 
-static void C4DrawWireFrame (void)
+static void C4DrawWireFrame(void)
 {
-	uint8	*line = C4GetMemPointer(READ_3WORD(Memory.C4RAM + 0x1f80));
-	uint8	*point1, *point2;
-	int16	X1, Y1, Z1;
-	int16	X2, Y2, Z2;
-	uint8	Color;
+	uint8* line = C4GetMemPointer(READ_3WORD(Memory.C4RAM + 0x1f80));
+	uint8 *point1, *point2;
+	int16  X1, Y1, Z1;
+	int16  X2, Y2, Z2;
+	uint8  Color;
 
 	for (int i = Memory.C4RAM[0x0295]; i > 0; i--, line += 5)
 	{
 		if (line[0] == 0xff && line[1] == 0xff)
 		{
-			uint8	*tmp = line - 5;
+			uint8* tmp = line - 5;
 			while (tmp[2] == 0xff && tmp[3] == 0xff)
 				tmp -= 5;
-			point1 = C4GetMemPointer((Memory.C4RAM[0x1f82] << 16) | (tmp[2]  << 8) |  tmp[3]);
+			point1 = C4GetMemPointer((Memory.C4RAM[0x1f82] << 16) | (tmp[2] << 8) | tmp[3]);
 		}
 		else
 			point1 = C4GetMemPointer((Memory.C4RAM[0x1f82] << 16) | (line[0] << 8) | line[1]);
@@ -555,7 +563,7 @@ static void C4DrawWireFrame (void)
 	}
 }
 
-static void C4TransformLines (void)
+static void C4TransformLines(void)
 {
 	C4WFX2Val = Memory.C4RAM[0x1f83];
 	C4WFY2Val = Memory.C4RAM[0x1f86];
@@ -563,7 +571,7 @@ static void C4TransformLines (void)
 	C4WFScale = Memory.C4RAM[0x1f8c];
 
 	// Transform vertices
-	uint8	*ptr = Memory.C4RAM;
+	uint8* ptr = Memory.C4RAM;
 
 	for (int i = READ_WORD(Memory.C4RAM + 0x1f80); i > 0; i--, ptr += 0x10)
 	{
@@ -577,15 +585,15 @@ static void C4TransformLines (void)
 		WRITE_WORD(ptr + 5, C4WFYVal + 0x50);
 	}
 
-	WRITE_WORD(Memory.C4RAM + 0x600,       23);
-	WRITE_WORD(Memory.C4RAM + 0x602,     0x60);
-	WRITE_WORD(Memory.C4RAM + 0x605,     0x40);
-	WRITE_WORD(Memory.C4RAM + 0x600 + 8,   23);
+	WRITE_WORD(Memory.C4RAM + 0x600, 23);
+	WRITE_WORD(Memory.C4RAM + 0x602, 0x60);
+	WRITE_WORD(Memory.C4RAM + 0x605, 0x40);
+	WRITE_WORD(Memory.C4RAM + 0x600 + 8, 23);
 	WRITE_WORD(Memory.C4RAM + 0x602 + 8, 0x60);
 	WRITE_WORD(Memory.C4RAM + 0x605 + 8, 0x40);
 
-	ptr = Memory.C4RAM + 0xb02;
-	uint8	*ptr2 = Memory.C4RAM;
+	ptr         = Memory.C4RAM + 0xb02;
+	uint8* ptr2 = Memory.C4RAM;
 
 	for (int i = READ_WORD(Memory.C4RAM + 0xb00); i > 0; i--, ptr += 2, ptr2 += 8)
 	{
@@ -601,7 +609,7 @@ static void C4TransformLines (void)
 	}
 }
 
-static void C4BitPlaneWave (void)
+static void C4BitPlaneWave(void)
 {
 	static uint16 bmpdata[] =
 	{
@@ -612,20 +620,20 @@ static void C4BitPlaneWave (void)
 		0x0800, 0x0802, 0x0804, 0x0806, 0x0808, 0x080A, 0x080C, 0x080E
 	};
 
-	uint8	*dst = Memory.C4RAM;
-	uint32	waveptr = Memory.C4RAM[0x1f83];
-	uint16	mask1 = 0xc0c0;
-	uint16	mask2 = 0x3f3f;
+	uint8* dst     = Memory.C4RAM;
+	uint32 waveptr = Memory.C4RAM[0x1f83];
+	uint16 mask1   = 0xc0c0;
+	uint16 mask2   = 0x3f3f;
 
 	for (int j = 0; j < 0x10; j++)
 	{
 		do
 		{
-			int16	height = -((int8) Memory.C4RAM[waveptr + 0xb00]) - 16;
+			int16 height = -((int8) Memory.C4RAM[waveptr + 0xb00]) - 16;
 
 			for (int i = 0; i < 40; i++)
 			{
-				uint16	tmp = READ_WORD(dst + bmpdata[i]) & mask2;
+				uint16 tmp = READ_WORD(dst + bmpdata[i]) & mask2;
 				if (height >= 0)
 				{
 					if (height < 8)
@@ -640,20 +648,19 @@ static void C4BitPlaneWave (void)
 			}
 
 			waveptr = (waveptr + 1) & 0x7f;
-			mask1 = (mask1 >> 2) | (mask1 << 6);
-			mask2 = (mask2 >> 2) | (mask2 << 6);
-		}
-		while (mask1 != 0xc0c0);
+			mask1   = (mask1 >> 2) | (mask1 << 6);
+			mask2   = (mask2 >> 2) | (mask2 << 6);
+		} while (mask1 != 0xc0c0);
 
 		dst += 16;
 
 		do
 		{
-			int16	height = -((int8) Memory.C4RAM[waveptr + 0xb00]) - 16;
+			int16 height = -((int8) Memory.C4RAM[waveptr + 0xb00]) - 16;
 
 			for (int i = 0; i < 40; i++)
 			{
-				uint16	tmp = READ_WORD(dst + bmpdata[i]) & mask2;
+				uint16 tmp = READ_WORD(dst + bmpdata[i]) & mask2;
 				if (height >= 0)
 				{
 					if (height < 8)
@@ -668,27 +675,26 @@ static void C4BitPlaneWave (void)
 			}
 
 			waveptr = (waveptr + 1) & 0x7f;
-			mask1 = (mask1 >> 2) | (mask1 << 6);
-			mask2 = (mask2 >> 2) | (mask2 << 6);
-		}
-		while (mask1 != 0xc0c0);
+			mask1   = (mask1 >> 2) | (mask1 << 6);
+			mask2   = (mask2 >> 2) | (mask2 << 6);
+		} while (mask1 != 0xc0c0);
 
 		dst += 16;
 	}
 }
 
-static void C4SprDisintegrate (void)
+static void C4SprDisintegrate(void)
 {
-	uint8	*src;
-	uint8	width, height;
-	uint32	StartX, StartY;
-	int32	scaleX, scaleY;
-	int32	Cx, Cy;
+	uint8* src;
+	uint8  width, height;
+	uint32 StartX, StartY;
+	int32  scaleX, scaleY;
+	int32  Cx, Cy;
 
 	width  = Memory.C4RAM[0x1f89];
 	height = Memory.C4RAM[0x1f8c];
-	Cx = (int16) READ_WORD(Memory.C4RAM + 0x1f80);
-	Cy = (int16) READ_WORD(Memory.C4RAM + 0x1f83);
+	Cx     = (int16) READ_WORD(Memory.C4RAM + 0x1f80);
+	Cy     = (int16) READ_WORD(Memory.C4RAM + 0x1f83);
 
 	scaleX = (int16) READ_WORD(Memory.C4RAM + 0x1f86);
 	scaleY = (int16) READ_WORD(Memory.C4RAM + 0x1f8f);
@@ -705,14 +711,14 @@ static void C4SprDisintegrate (void)
 		{
 			if ((x >> 8) < width && (y >> 8) < height && (y >> 8) * width + (x >> 8) < 0x2000)
 			{
-				uint8	pixel = (j & 1) ? (*src >> 4) : *src;
-				int		idx   = (y >> 11) * width * 4 + (x >> 11) * 32 + ((y >> 8) & 7) * 2;
-				uint8	mask  = 0x80 >> ((x >> 8) & 7);
+				uint8 pixel = (j & 1) ? (*src >> 4) : *src;
+				int   idx   = (y >> 11) * width * 4 + (x >> 11) * 32 + ((y >> 8) & 7) * 2;
+				uint8 mask  = 0x80 >> ((x >> 8) & 7);
 
 				if (pixel & 1)
-					Memory.C4RAM[idx]      |= mask;
+					Memory.C4RAM[idx] |= mask;
 				if (pixel & 2)
-					Memory.C4RAM[idx + 1]  |= mask;
+					Memory.C4RAM[idx + 1] |= mask;
 				if (pixel & 4)
 					Memory.C4RAM[idx + 16] |= mask;
 				if (pixel & 8)
@@ -725,49 +731,49 @@ static void C4SprDisintegrate (void)
 	}
 }
 
-static void C4ProcessSprites (void)
+static void C4ProcessSprites(void)
 {
 	switch (Memory.C4RAM[0x1f4d])
 	{
-		case 0x00: // Build OAM
-			C4ConvOAM();
-			break;
+	case 0x00: // Build OAM
+		C4ConvOAM();
+		break;
 
-		case 0x03: // Scale/Rotate
-			C4DoScaleRotate(0);
-			break;
+	case 0x03: // Scale/Rotate
+		C4DoScaleRotate(0);
+		break;
 
-		case 0x05: // Transform Lines
-			C4TransformLines();
-			break;
+	case 0x05: // Transform Lines
+		C4TransformLines();
+		break;
 
-		case 0x07: // Scale/Rotate
-			C4DoScaleRotate(64);
-			break;
+	case 0x07: // Scale/Rotate
+		C4DoScaleRotate(64);
+		break;
 
-		case 0x08: // Draw wireframe
-			C4DrawWireFrame();
-			break;
+	case 0x08: // Draw wireframe
+		C4DrawWireFrame();
+		break;
 
-		case 0x0b: // Disintegrate
-			C4SprDisintegrate();
-			break;
+	case 0x0b: // Disintegrate
+		C4SprDisintegrate();
+		break;
 
-		case 0x0c: // Wave
-			C4BitPlaneWave();
-			break;
+	case 0x0c: // Wave
+		C4BitPlaneWave();
+		break;
 
-		default:
-			break;
+	default:
+		break;
 	}
 }
 
-void S9xInitC4 (void)
+void S9xInitC4(void)
 {
 	Memory.C4RAM = &Memory.FillRAM[0x6000];
 }
 
-uint8 S9xGetC4 (uint16 Address)
+uint8 S9xGetC4(uint16 Address)
 {
 	if (Address == 0x7f5e)
 		return (0);
@@ -775,7 +781,7 @@ uint8 S9xGetC4 (uint16 Address)
 	return (Memory.C4RAM[Address - 0x6000]);
 }
 
-void S9xSetC4 (uint8 byte, uint16 Address)
+void S9xSetC4(uint8 byte, uint16 Address)
 {
 	Memory.C4RAM[Address - 0x6000] = byte;
 
@@ -789,215 +795,213 @@ void S9xSetC4 (uint8 byte, uint16 Address)
 		{
 			switch (byte)
 			{
-				case 0x00: // Sprite
-					C4ProcessSprites();
-					break;
+			case 0x00: // Sprite
+				C4ProcessSprites();
+				break;
 
-				case 0x01: // Draw wireframe
-					memset(Memory.C4RAM + 0x300, 0, 16 * 12 * 3 * 4);
-					C4DrawWireFrame();
-					break;
+			case 0x01: // Draw wireframe
+				memset(Memory.C4RAM + 0x300, 0, 16 * 12 * 3 * 4);
+				C4DrawWireFrame();
+				break;
 
-				case 0x05: // Propulsion (?)
+			case 0x05: // Propulsion (?)
+			{
+				int32 tmp = 0x10000;
+				if (READ_WORD(Memory.C4RAM + 0x1f83))
+					tmp = SAR((tmp / READ_WORD(Memory.C4RAM + 0x1f83)) * READ_WORD(Memory.C4RAM + 0x1f81), 8);
+
+				WRITE_WORD(Memory.C4RAM + 0x1f80, (uint16) tmp);
+				break;
+			}
+
+			case 0x0d: // Set vector length
+				C41FXVal    = READ_WORD(Memory.C4RAM + 0x1f80);
+				C41FYVal    = READ_WORD(Memory.C4RAM + 0x1f83);
+				C41FDistVal = READ_WORD(Memory.C4RAM + 0x1f86);
+				C4Op0D();
+				WRITE_WORD(Memory.C4RAM + 0x1f89, C41FXVal);
+				WRITE_WORD(Memory.C4RAM + 0x1f8c, C41FYVal);
+				break;
+
+			case 0x10: // Polar to rectangluar
+			{
+				r0 = Cx4_ldr(0);
+				r1 = Cx4_ldr(1);
+
+				r4 = r0 & 0x1ff;
+				if (r1 & 0x8000)
+					r1 |= ~0x7fff;
+				else
+					r1 &= 0x7fff;
+
+				Cx4_mul(Cx4_cos(r4), r1, r5, r2);
+				r5 = (r5 >> 16) & 0xff;
+				r2 = (r2 << 8) + r5;
+
+				Cx4_mul(Cx4_sin(r4), r1, r5, r3);
+				r5 = (r5 >> 16) & 0xff;
+				r3 = (r3 << 8) + r5;
+
+				Cx4_str(0, r0);
+				Cx4_str(1, r1);
+				Cx4_str(2, r2);
+				Cx4_str(3, r3);
+				Cx4_str(4, r4);
+				Cx4_str(5, r5);
+				break;
+			}
+
+			case 0x13: // Polar to rectangluar
+			{
+				r0 = Cx4_ldr(0);
+				r1 = Cx4_ldr(1);
+
+				r4 = r0 & 0x1ff;
+
+				Cx4_mul(Cx4_cos(r4), r1, r5, r2);
+				r5 = (r5 >> 8) & 0xffff;
+				r2 = (r2 << 16) + r5;
+
+				Cx4_mul(Cx4_sin(r4), r1, r5, r3);
+				r5 = (r5 >> 8) & 0xffff;
+				r3 = (r3 << 16) + r5;
+
+				Cx4_str(0, r0);
+				Cx4_str(1, r1);
+				Cx4_str(2, r2);
+				Cx4_str(3, r3);
+				Cx4_str(4, r4);
+				Cx4_str(5, r5);
+				break;
+			}
+
+			case 0x15: // Pythagorean
+				C41FXVal = READ_WORD(Memory.C4RAM + 0x1f80);
+				C41FYVal = READ_WORD(Memory.C4RAM + 0x1f83);
+				// C4Op15(); // optimized to:
+				C41FDist = (int16) sqrt((double) C41FXVal * C41FXVal + (double) C41FYVal * C41FYVal);
+				WRITE_WORD(Memory.C4RAM + 0x1f80, C41FDist);
+				break;
+
+			case 0x1f: // atan
+				C41FXVal = READ_WORD(Memory.C4RAM + 0x1f80);
+				C41FYVal = READ_WORD(Memory.C4RAM + 0x1f83);
+				C4Op1F();
+				WRITE_WORD(Memory.C4RAM + 0x1f86, C41FAngleRes);
+				break;
+
+			case 0x22: // Trapezoid
+			{
+				int16 angle1 = READ_WORD(Memory.C4RAM + 0x1f8c) & 0x1ff;
+				int16 angle2 = READ_WORD(Memory.C4RAM + 0x1f8f) & 0x1ff;
+
+				int32 tan1 = (C4CosTable[angle1] != 0) ? ((((int32) C4SinTable[angle1]) << 16) / C4CosTable[angle1]) : 0x80000000;
+				int32 tan2 = (C4CosTable[angle2] != 0) ? ((((int32) C4SinTable[angle2]) << 16) / C4CosTable[angle2]) : 0x80000000;
+
+				int16 y = READ_WORD(Memory.C4RAM + 0x1f83) - READ_WORD(Memory.C4RAM + 0x1f89);
+				int16 left, right;
+
+				for (int j = 0; j < 225; j++)
 				{
-					int32	tmp = 0x10000;
-					if (READ_WORD(Memory.C4RAM + 0x1f83))
-						tmp = SAR((tmp / READ_WORD(Memory.C4RAM + 0x1f83)) * READ_WORD(Memory.C4RAM + 0x1f81), 8);
-
-					WRITE_WORD(Memory.C4RAM + 0x1f80, (uint16) tmp);
-					break;
-				}
-
-				case 0x0d: // Set vector length
-					C41FXVal    = READ_WORD(Memory.C4RAM + 0x1f80);
-					C41FYVal    = READ_WORD(Memory.C4RAM + 0x1f83);
-					C41FDistVal = READ_WORD(Memory.C4RAM + 0x1f86);
-					C4Op0D();
-					WRITE_WORD(Memory.C4RAM + 0x1f89, C41FXVal);
-					WRITE_WORD(Memory.C4RAM + 0x1f8c, C41FYVal);
-					break;
-
-				case 0x10: // Polar to rectangluar
-				{
-					r0 = Cx4_ldr(0);
-					r1 = Cx4_ldr(1);
-
-					r4 = r0 & 0x1ff;
-					if(r1 & 0x8000)r1 |= ~0x7fff;
-					else r1 &= 0x7fff;
-
-					Cx4_mul(Cx4_cos(r4), r1, r5, r2);
-					r5 = (r5 >> 16) & 0xff;
-					r2 = (r2 << 8) + r5;
-
-					Cx4_mul(Cx4_sin(r4), r1, r5, r3);
-					r5 = (r5 >> 16) & 0xff;
-					r3 = (r3 << 8) + r5;
-
-					Cx4_str(0, r0);
-					Cx4_str(1, r1);
-					Cx4_str(2, r2);
-					Cx4_str(3, r3);
-					Cx4_str(4, r4);
-					Cx4_str(5, r5);
-					break;
-				}
-
-				case 0x13: // Polar to rectangluar
-				{
-					r0 = Cx4_ldr(0);
-					r1 = Cx4_ldr(1);
-
-					r4 = r0 & 0x1ff;
-
-					Cx4_mul(Cx4_cos(r4), r1, r5, r2);
-					r5 = (r5 >> 8) & 0xffff;
-					r2 = (r2 << 16) + r5;
-
-					Cx4_mul(Cx4_sin(r4), r1, r5, r3);
-					r5 = (r5 >> 8) & 0xffff;
-					r3 = (r3 << 16) + r5;
-
-					Cx4_str(0, r0);
-					Cx4_str(1, r1);
-					Cx4_str(2, r2);
-					Cx4_str(3, r3);
-					Cx4_str(4, r4);
-					Cx4_str(5, r5);
-					break;
-				}
-
-				case 0x15: // Pythagorean
-					C41FXVal = READ_WORD(Memory.C4RAM + 0x1f80);
-					C41FYVal = READ_WORD(Memory.C4RAM + 0x1f83);
-					//C4Op15(); // optimized to:
-					C41FDist = (int16) sqrt((double) C41FXVal * C41FXVal + (double) C41FYVal * C41FYVal);
-					WRITE_WORD(Memory.C4RAM + 0x1f80, C41FDist);
-					break;
-
-				case 0x1f: // atan
-					C41FXVal = READ_WORD(Memory.C4RAM + 0x1f80);
-					C41FYVal = READ_WORD(Memory.C4RAM + 0x1f83);
-					C4Op1F();
-					WRITE_WORD(Memory.C4RAM + 0x1f86, C41FAngleRes);
-					break;
-
-				case 0x22: // Trapezoid
-				{
-					int16	angle1 = READ_WORD(Memory.C4RAM + 0x1f8c) & 0x1ff;
-					int16	angle2 = READ_WORD(Memory.C4RAM + 0x1f8f) & 0x1ff;
-
-					int32	tan1 = (C4CosTable[angle1] != 0) ? ((((int32) C4SinTable[angle1]) << 16) / C4CosTable[angle1]) : 0x80000000;
-					int32	tan2 = (C4CosTable[angle2] != 0) ? ((((int32) C4SinTable[angle2]) << 16) / C4CosTable[angle2]) : 0x80000000;
-
-					int16	y = READ_WORD(Memory.C4RAM + 0x1f83) - READ_WORD(Memory.C4RAM + 0x1f89);
-					int16	left, right;
-
-					for (int j = 0; j < 225; j++)
+					if (y >= 0)
 					{
-						if (y >= 0)
-						{
-							left  = SAR((int32) tan1 * y, 16) - READ_WORD(Memory.C4RAM + 0x1f80) + READ_WORD(Memory.C4RAM + 0x1f86);
-							right = SAR((int32) tan2 * y, 16) - READ_WORD(Memory.C4RAM + 0x1f80) + READ_WORD(Memory.C4RAM + 0x1f86) + READ_WORD(Memory.C4RAM + 0x1f93);
+						left  = SAR((int32) tan1 * y, 16) - READ_WORD(Memory.C4RAM + 0x1f80) + READ_WORD(Memory.C4RAM + 0x1f86);
+						right = SAR((int32) tan2 * y, 16) - READ_WORD(Memory.C4RAM + 0x1f80) + READ_WORD(Memory.C4RAM + 0x1f86) + READ_WORD(Memory.C4RAM + 0x1f93);
 
-							if (left < 0 && right < 0)
-							{
-								left  = 1;
-								right = 0;
-							}
-							else
-							if (left  < 0)
-								left  = 0;
-							else
-							if (right < 0)
-								right = 0;
-
-							if (left > 255 && right > 255)
-							{
-								left  = 255;
-								right = 254;
-							}
-							else
-							if (left  > 255)
-								left  = 255;
-							else
-							if (right > 255)
-								right = 255;
-						}
-						else
+						if (left < 0 && right < 0)
 						{
 							left  = 1;
 							right = 0;
 						}
+						else if (left < 0)
+							left = 0;
+						else if (right < 0)
+							right = 0;
 
-						Memory.C4RAM[j + 0x800] = (uint8) left;
-						Memory.C4RAM[j + 0x900] = (uint8) right;
-
-						y++;
+						if (left > 255 && right > 255)
+						{
+							left  = 255;
+							right = 254;
+						}
+						else if (left > 255)
+							left = 255;
+						else if (right > 255)
+							right = 255;
+					}
+					else
+					{
+						left  = 1;
+						right = 0;
 					}
 
-					break;
+					Memory.C4RAM[j + 0x800] = (uint8) left;
+					Memory.C4RAM[j + 0x900] = (uint8) right;
+
+					y++;
 				}
 
-				case 0x25: // Multiply
-				{
-					int32	foo = READ_3WORD(Memory.C4RAM + 0x1f80);
-					int32	bar = READ_3WORD(Memory.C4RAM + 0x1f83);
-					foo *= bar;
-					WRITE_3WORD(Memory.C4RAM + 0x1f80, foo);
-					break;
-				}
+				break;
+			}
 
-				case 0x2d: // Transform Coords
-					C4WFXVal  = READ_WORD(Memory.C4RAM + 0x1f81);
-					C4WFYVal  = READ_WORD(Memory.C4RAM + 0x1f84);
-					C4WFZVal  = READ_WORD(Memory.C4RAM + 0x1f87);
-					C4WFX2Val = Memory.C4RAM[0x1f89];
-					C4WFY2Val = Memory.C4RAM[0x1f8a];
-					C4WFDist  = Memory.C4RAM[0x1f8b];
-					C4WFScale = READ_WORD(Memory.C4RAM + 0x1f90);
-					C4TransfWireFrame2();
-					WRITE_WORD(Memory.C4RAM + 0x1f80, C4WFXVal);
-					WRITE_WORD(Memory.C4RAM + 0x1f83, C4WFYVal);
-					break;
+			case 0x25: // Multiply
+			{
+				int32 foo = READ_3WORD(Memory.C4RAM + 0x1f80);
+				int32 bar = READ_3WORD(Memory.C4RAM + 0x1f83);
+				foo *= bar;
+				WRITE_3WORD(Memory.C4RAM + 0x1f80, foo);
+				break;
+			}
 
-				case 0x40: // Sum
-				{
-					uint16	sum = 0;
-					for (int i = 0; i < 0x800; sum += Memory.C4RAM[i++]) ;
-					WRITE_WORD(Memory.C4RAM + 0x1f80, sum);
-					break;
-				}
+			case 0x2d: // Transform Coords
+				C4WFXVal  = READ_WORD(Memory.C4RAM + 0x1f81);
+				C4WFYVal  = READ_WORD(Memory.C4RAM + 0x1f84);
+				C4WFZVal  = READ_WORD(Memory.C4RAM + 0x1f87);
+				C4WFX2Val = Memory.C4RAM[0x1f89];
+				C4WFY2Val = Memory.C4RAM[0x1f8a];
+				C4WFDist  = Memory.C4RAM[0x1f8b];
+				C4WFScale = READ_WORD(Memory.C4RAM + 0x1f90);
+				C4TransfWireFrame2();
+				WRITE_WORD(Memory.C4RAM + 0x1f80, C4WFXVal);
+				WRITE_WORD(Memory.C4RAM + 0x1f83, C4WFYVal);
+				break;
 
-				case 0x54: // Square
-				{
-					int64	a = SAR((int64) READ_3WORD(Memory.C4RAM + 0x1f80) << 40, 40);
-					//printf("%08X%08X\n", (uint32) (a>>32), (uint32) (a&0xFFFFFFFF));
-					a *= a;
-					//printf("%08X%08X\n", (uint32) (a>>32), (uint32) (a&0xFFFFFFFF));
-					WRITE_3WORD(Memory.C4RAM + 0x1f83, a);
-					WRITE_3WORD(Memory.C4RAM + 0x1f86, (a >> 24));
-					break;
-				}
+			case 0x40: // Sum
+			{
+				uint16 sum = 0;
+				for (int i = 0; i < 0x800; sum += Memory.C4RAM[i++])
+					;
+				WRITE_WORD(Memory.C4RAM + 0x1f80, sum);
+				break;
+			}
 
-				case 0x5c: // Immediate Reg
-					for (int i = 0; i < 12 * 4; i++)
-						Memory.C4RAM[i] = C4TestPattern[i];
-					break;
+			case 0x54: // Square
+			{
+				int64 a = SAR((int64) READ_3WORD(Memory.C4RAM + 0x1f80) << 40, 40);
+				// printf("%08X%08X\n", (uint32) (a>>32), (uint32) (a&0xFFFFFFFF));
+				a *= a;
+				// printf("%08X%08X\n", (uint32) (a>>32), (uint32) (a&0xFFFFFFFF));
+				WRITE_3WORD(Memory.C4RAM + 0x1f83, a);
+				WRITE_3WORD(Memory.C4RAM + 0x1f86, (a >> 24));
+				break;
+			}
 
-				case 0x89: // Immediate ROM
-					Memory.C4RAM[0x1f80] = 0x36;
-					Memory.C4RAM[0x1f81] = 0x43;
-					Memory.C4RAM[0x1f82] = 0x05;
-					break;
+			case 0x5c: // Immediate Reg
+				for (int i = 0; i < 12 * 4; i++)
+					Memory.C4RAM[i] = C4TestPattern[i];
+				break;
 
-				default:
-					break;
+			case 0x89: // Immediate ROM
+				Memory.C4RAM[0x1f80] = 0x36;
+				Memory.C4RAM[0x1f81] = 0x43;
+				Memory.C4RAM[0x1f82] = 0x05;
+				break;
+
+			default:
+				break;
 			}
 		}
 	}
-	else
-	if (Address == 0x7f47)
+	else if (Address == 0x7f47)
 	{
 		memmove(Memory.C4RAM + (READ_WORD(Memory.C4RAM + 0x1f45) & 0x1fff), C4GetMemPointer(READ_3WORD(Memory.C4RAM + 0x1f40)), READ_WORD(Memory.C4RAM + 0x1f43));
 	}

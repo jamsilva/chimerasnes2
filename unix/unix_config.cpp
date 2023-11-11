@@ -1,20 +1,18 @@
-#include "snes9x.h"
+#include "chisnes.h"
 #include "memmap.h"
 #include "soundux.h"
 #ifdef HAVE_IO_H
-#include <io.h>
+	#include <io.h>
 #elif HAVE_SYS_IO_H
-#include <sys/io.h>
+	#include <sys/io.h>
 #endif
 
-void
-read_port_config ()
+void read_port_config()
 {
-  return;
+	return;
 }
 
-void
-write_port_config ()
+void write_port_config()
 {
-  return;
+	return;
 }

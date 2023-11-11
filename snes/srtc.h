@@ -3,25 +3,25 @@
 
 struct SRTCData
 {
-	uint8	reg[20];
+	uint8 reg[20];
 };
 
 // for snapshot only
 struct SSRTCSnapshot
 {
-	int32	rtc_mode;	// enum RTC_Mode
-	int32	rtc_index;	// signed
+	int32 rtc_mode;  // enum RTC_Mode
+	int32 rtc_index; // signed
 };
 
-extern struct SRTCData		RTCData;
-extern struct SSRTCSnapshot	srtcsnap;
+extern struct SRTCData      RTCData;
+extern struct SSRTCSnapshot srtcsnap;
 
-void S9xInitSRTC (void);
-void S9xResetSRTC (void);
-void S9xSRTCPreSaveState (void);
-void S9xSRTCPostLoadState (int);
-void S9xSetSRTC (uint8, uint16);
-uint8 S9xGetSRTC (uint16);
-void S9xSyncSRTC(time_t);
+void  S9xInitSRTC(void);
+void  S9xResetSRTC(void);
+void  S9xSRTCPreSaveState(void);
+void  S9xSRTCPostLoadState(int);
+void  S9xSetSRTC(uint8, uint16);
+uint8 S9xGetSRTC(uint16);
+void  S9xSyncSRTC(time_t);
 
 #endif

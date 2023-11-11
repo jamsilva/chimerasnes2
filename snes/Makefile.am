@@ -3,16 +3,14 @@ lib_LIBRARIES = libsnes.a
 AM_CPPFLAGS =\
  -I$(top_srcdir)/src\
  -I$(top_srcdir)/snes/apu\
- @UOSNES_PORT_INCLUDES@\
- @PORT_CPPFLAGS@ @UOSNES_CPPFLAGS@ @SNES_CPPFLAGS@
+ @UOSNES_PORT_INCLUDES@
 
 AM_CCASFLAGS =\
  -x assembler-with-cpp\
- -I${top_srcdir}/snes -I.\
- @PORT_CPPFLAGS@ @UOSNES_CPPFLAGS@ @SNES_CPPFLAGS@
+ -I${top_srcdir}/snes -I.
 
 libsnes_a_SOURCES =\
- snes9x.cpp\
+ chisnes.cpp\
  c4.cpp\
  dsp.cpp\
  dsp1.cpp\

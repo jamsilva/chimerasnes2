@@ -1,91 +1,87 @@
-#include "snes9x.h"
+#include "chisnes.h"
 #include "memmap.h"
 #include "dma.h"
-#include "apu.h"//uosnes
-#include "soundux.h"//uosnes
+#include "apu.h"     //uosnes
+#include "soundux.h" //uosnes
 #include "fxinst.h"
 #include "fxemu.h"
 #include "srtc.h"
 #include "cheats.h"
 
-struct SCPUState		CPU;
-struct SICPU			ICPU;
-struct SRegisters		Registers;
-struct SPPU				PPU;
-struct InternalPPU		IPPU;
-struct SDMA				DMA[8];
-struct STimings			Timings;
-struct SGFX				GFX;
-struct SBG				BG;
-struct SLineData		LineData[240];
-struct SLineMatrixData	LineMatrixData[240];
-struct SDSP0			DSP0;
-struct SDSP1			DSP1;
-struct SDSP2			DSP2;
-struct SDSP3			DSP3;
-struct SDSP4			DSP4;
-struct SSA1				SA1;
-struct SSA1Registers	SA1Registers;
-struct SST010			ST010;
-struct SST011			ST011;
-struct SST018			ST018;
-struct SOBC1			OBC1;
-struct SSPC7110Snapshot	s7snap;
-struct SSRTCSnapshot	srtcsnap;
-struct SRTCData			RTCData;
-struct SBSX				BSX;
-struct SMulti			Multi;
-struct SSettings		Settings;
-struct SSettings		DefaultSettings;//uosnes
-struct SSNESGameFixes	SNESGameFixes;
-struct SCheatData		Cheat;
-struct Watch			watches[16];
-#ifndef ZSNES_FX
-struct FxRegs_s			GSU;
-struct FxInfo_s			SuperFX;
-#endif
-CMemory					Memory;
+struct SCPUState        CPU;
+struct SICPU            ICPU;
+struct SRegisters       Registers;
+struct SPPU             PPU;
+struct InternalPPU      IPPU;
+struct SDMA             DMA[8];
+struct STimings         Timings;
+struct SGFX             GFX;
+struct SBG              BG;
+struct SLineData        LineData[240];
+struct SLineMatrixData  LineMatrixData[240];
+struct SDSP0            DSP0;
+struct SDSP1            DSP1;
+struct SDSP2            DSP2;
+struct SDSP3            DSP3;
+struct SDSP4            DSP4;
+struct SSA1             SA1;
+struct SSA1Registers    SA1Registers;
+struct SST010           ST010;
+struct SST011           ST011;
+struct SST018           ST018;
+struct SOBC1            OBC1;
+struct SSPC7110Snapshot s7snap;
+struct SSRTCSnapshot    srtcsnap;
+struct SRTCData         RTCData;
+struct SBSX             BSX;
+struct SMulti           Multi;
+struct SSettings        Settings;
+struct SSettings        DefaultSettings; // uosnes
+struct SCheatData       Cheat;
+struct Watch            watches[16];
+struct FxRegs_s FxRegs;
+struct FxInfo_s SuperFX;
+CMemory Memory;
 
-struct SEXTState EXT;//uosnes
-struct SAPU APU;//uosnes
-struct SIAPU IAPU;//uosnes
-struct SAPURegisters APURegisters;//uosnes
-SoundStatus so;//uosnes
-SSoundData SoundData;//uosnes
+struct SEXTState     EXT;          // uosnes
+struct SAPU          APU;          // uosnes
+struct SIAPU         IAPU;         // uosnes
+struct SAPURegisters APURegisters; // uosnes
+SoundStatus          so;           // uosnes
+SSoundData           SoundData;    // uosnes
 
-char	String[513];
-uint8	OpenBus = 0;
-uint8	*HDMAMemPointers[8];
-uint16	BlackColourMap[256];
-uint16	DirectColourMaps[8][256];
+uint8  OpenBus = 0;
+uint8* HDMAMemPointers[8];
+uint16 BlackColourMap[256];
+uint16 DirectColourMaps[8][256];
 
-SnesModel	M1SNES = { 1, 3, 2 };
-SnesModel	M2SNES = { 2, 4, 3 };
-SnesModel	*Model = &M1SNES;
+SnesModel  M1SNES = { 1, 3, 2 };
+SnesModel  M2SNES = { 2, 4, 3 };
+SnesModel* Model  = &M1SNES;
 
 #ifdef GFX_MULTI_FORMAT
-uint32	RED_LOW_BIT_MASK           = RED_LOW_BIT_MASK_RGB565;
-uint32	GREEN_LOW_BIT_MASK         = GREEN_LOW_BIT_MASK_RGB565;
-uint32	BLUE_LOW_BIT_MASK          = BLUE_LOW_BIT_MASK_RGB565;
-uint32	RED_HI_BIT_MASK            = RED_HI_BIT_MASK_RGB565;
-uint32	GREEN_HI_BIT_MASK          = GREEN_HI_BIT_MASK_RGB565;
-uint32	BLUE_HI_BIT_MASK           = BLUE_HI_BIT_MASK_RGB565;
-uint32	MAX_RED                    = MAX_RED_RGB565;
-uint32	MAX_GREEN                  = MAX_GREEN_RGB565;
-uint32	MAX_BLUE                   = MAX_BLUE_RGB565;
-uint32	SPARE_RGB_BIT_MASK         = SPARE_RGB_BIT_MASK_RGB565;
-uint32	GREEN_HI_BIT               = (MAX_GREEN_RGB565 + 1) >> 1;
-uint32	RGB_LOW_BITS_MASK          = (RED_LOW_BIT_MASK_RGB565 | GREEN_LOW_BIT_MASK_RGB565 | BLUE_LOW_BIT_MASK_RGB565);
-uint32	RGB_HI_BITS_MASK           = (RED_HI_BIT_MASK_RGB565  | GREEN_HI_BIT_MASK_RGB565  | BLUE_HI_BIT_MASK_RGB565);
-uint32	RGB_HI_BITS_MASKx2         = (RED_HI_BIT_MASK_RGB565  | GREEN_HI_BIT_MASK_RGB565  | BLUE_HI_BIT_MASK_RGB565) << 1;
-uint32	RGB_REMOVE_LOW_BITS_MASK   = ~RGB_LOW_BITS_MASK;
-uint32	FIRST_COLOR_MASK           = FIRST_COLOR_MASK_RGB565;
-uint32	SECOND_COLOR_MASK          = SECOND_COLOR_MASK_RGB565;
-uint32	THIRD_COLOR_MASK           = THIRD_COLOR_MASK_RGB565;
-uint32	ALPHA_BITS_MASK            = ALPHA_BITS_MASK_RGB565;
-uint32	FIRST_THIRD_COLOR_MASK     = 0;
-uint32	TWO_LOW_BITS_MASK          = 0;
-uint32	HIGH_BITS_SHIFTED_TWO_MASK = 0;
+uint32 RED_LOW_BIT_MASK           = RED_LOW_BIT_MASK_RGB565;
+uint32 GREEN_LOW_BIT_MASK         = GREEN_LOW_BIT_MASK_RGB565;
+uint32 BLUE_LOW_BIT_MASK          = BLUE_LOW_BIT_MASK_RGB565;
+uint32 RED_HI_BIT_MASK            = RED_HI_BIT_MASK_RGB565;
+uint32 GREEN_HI_BIT_MASK          = GREEN_HI_BIT_MASK_RGB565;
+uint32 BLUE_HI_BIT_MASK           = BLUE_HI_BIT_MASK_RGB565;
+uint32 MAX_RED                    = MAX_RED_RGB565;
+uint32 MAX_GREEN                  = MAX_GREEN_RGB565;
+uint32 MAX_BLUE                   = MAX_BLUE_RGB565;
+uint32 SPARE_RGB_BIT_MASK         = SPARE_RGB_BIT_MASK_RGB565;
+uint32 GREEN_HI_BIT               = (MAX_GREEN_RGB565 + 1) >> 1;
+uint32 RGB_LOW_BITS_MASK          = (RED_LOW_BIT_MASK_RGB565 | GREEN_LOW_BIT_MASK_RGB565 | BLUE_LOW_BIT_MASK_RGB565);
+uint32 RGB_HI_BITS_MASK           = (RED_HI_BIT_MASK_RGB565 | GREEN_HI_BIT_MASK_RGB565 | BLUE_HI_BIT_MASK_RGB565);
+uint32 RGB_HI_BITS_MASKx2         = (RED_HI_BIT_MASK_RGB565 | GREEN_HI_BIT_MASK_RGB565 | BLUE_HI_BIT_MASK_RGB565) << 1;
+uint32 RGB_REMOVE_LOW_BITS_MASK   = ~RGB_LOW_BITS_MASK;
+uint32 FIRST_COLOR_MASK           = FIRST_COLOR_MASK_RGB565;
+uint32 SECOND_COLOR_MASK          = SECOND_COLOR_MASK_RGB565;
+uint32 THIRD_COLOR_MASK           = THIRD_COLOR_MASK_RGB565;
+uint32 ALPHA_BITS_MASK            = ALPHA_BITS_MASK_RGB565;
+uint32 FIRST_THIRD_COLOR_MASK     = 0;
+uint32 TWO_LOW_BITS_MASK          = 0;
+uint32 HIGH_BITS_SHIFTED_TWO_MASK = 0;
 #endif
 
 uint16 SignExtend[2] =
@@ -137,7 +133,7 @@ uint8 mul_brightness[16][32] =
 
 uint8 S9xOpLengthsM0X0[256] =
 {
-//  0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F
+	//  0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F
 	2, 2, 2, 2, 2, 2, 2, 2, 1, 3, 1, 1, 3, 3, 3, 4, // 0
 	2, 2, 2, 2, 2, 2, 2, 2, 1, 3, 1, 1, 3, 3, 3, 4, // 1
 	3, 2, 4, 2, 2, 2, 2, 2, 1, 3, 1, 1, 3, 3, 3, 4, // 2
@@ -158,7 +154,7 @@ uint8 S9xOpLengthsM0X0[256] =
 
 uint8 S9xOpLengthsM0X1[256] =
 {
-//  0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F
+	//  0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F
 	2, 2, 2, 2, 2, 2, 2, 2, 1, 3, 1, 1, 3, 3, 3, 4, // 0
 	2, 2, 2, 2, 2, 2, 2, 2, 1, 3, 1, 1, 3, 3, 3, 4, // 1
 	3, 2, 4, 2, 2, 2, 2, 2, 1, 3, 1, 1, 3, 3, 3, 4, // 2
@@ -179,7 +175,7 @@ uint8 S9xOpLengthsM0X1[256] =
 
 uint8 S9xOpLengthsM1X0[256] =
 {
-//  0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F
+	//  0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F
 	2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 1, 3, 3, 3, 4, // 0
 	2, 2, 2, 2, 2, 2, 2, 2, 1, 3, 1, 1, 3, 3, 3, 4, // 1
 	3, 2, 4, 2, 2, 2, 2, 2, 1, 2, 1, 1, 3, 3, 3, 4, // 2
@@ -200,7 +196,7 @@ uint8 S9xOpLengthsM1X0[256] =
 
 uint8 S9xOpLengthsM1X1[256] =
 {
-//  0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F
+	//  0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F
 	2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 1, 3, 3, 3, 4, // 0
 	2, 2, 2, 2, 2, 2, 2, 2, 1, 3, 1, 1, 3, 3, 3, 4, // 1
 	3, 2, 4, 2, 2, 2, 2, 2, 1, 2, 1, 1, 3, 3, 3, 4, // 2
@@ -222,21 +218,21 @@ uint8 S9xOpLengthsM1X1[256] =
 // Raw SPC700 instruction cycle lengths
 int32 S9xAPUCycleLengths [256] =
 {
-    /*        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, a, b, c, d, e, f, */
-    /* 00 */  2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 5, 4, 5, 4, 6, 8,
-    /* 10 */  2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 6, 5, 2, 2, 4, 6,
-    /* 20 */  2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 5, 4, 5, 4, 5, 4,
-    /* 30 */  2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 6, 5, 2, 2, 3, 8,
-    /* 40 */  2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 4, 4, 5, 4, 6, 6,
-    /* 50 */  2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 4, 5, 2, 2, 4, 3,
-    /* 60 */  2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 4, 4, 5, 4, 5, 5,
-    /* 70 */  2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 5, 5, 2, 2, 3, 6,
-    /* 80 */  2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 5, 4, 5, 2, 4, 5,
-    /* 90 */  2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 5, 5, 2, 2,12, 5,
-    /* a0 */  3, 8, 4, 5, 3, 4, 3, 6, 2, 6, 4, 4, 5, 2, 4, 4,
-    /* b0 */  2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 5, 5, 2, 2, 3, 4,
-    /* c0 */  3, 8, 4, 5, 4, 5, 4, 7, 2, 5, 6, 4, 5, 2, 4, 9,
-    /* d0 */  2, 8, 4, 5, 5, 6, 6, 7, 4, 5, 4, 5, 2, 2, 6, 3,
-    /* e0 */  2, 8, 4, 5, 3, 4, 3, 6, 2, 4, 5, 3, 4, 3, 4, 3,
-    /* f0 */  2, 8, 4, 5, 4, 5, 5, 6, 3, 4, 5, 4, 2, 2, 4, 3
+	/*        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, a, b, c, d, e, f, */
+	/* 00 */ 2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 5, 4, 5, 4, 6,  8,
+	/* 10 */ 2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 6, 5, 2, 2, 4,  6,
+	/* 20 */ 2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 5, 4, 5, 4, 5,  4,
+	/* 30 */ 2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 6, 5, 2, 2, 3,  8,
+	/* 40 */ 2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 4, 4, 5, 4, 6,  6,
+	/* 50 */ 2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 4, 5, 2, 2, 4,  3,
+	/* 60 */ 2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 4, 4, 5, 4, 5,  5,
+	/* 70 */ 2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 5, 5, 2, 2, 3,  6,
+	/* 80 */ 2, 8, 4, 5, 3, 4, 3, 6, 2, 6, 5, 4, 5, 2, 4,  5,
+	/* 90 */ 2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 5, 5, 2, 2, 12, 5,
+	/* a0 */ 3, 8, 4, 5, 3, 4, 3, 6, 2, 6, 4, 4, 5, 2, 4,  4,
+	/* b0 */ 2, 8, 4, 5, 4, 5, 5, 6, 5, 5, 5, 5, 2, 2, 3,  4,
+	/* c0 */ 3, 8, 4, 5, 4, 5, 4, 7, 2, 5, 6, 4, 5, 2, 4,  9,
+	/* d0 */ 2, 8, 4, 5, 5, 6, 6, 7, 4, 5, 4, 5, 2, 2, 6,  3,
+	/* e0 */ 2, 8, 4, 5, 3, 4, 3, 6, 2, 4, 5, 3, 4, 3, 4,  3,
+	/* f0 */ 2, 8, 4, 5, 4, 5, 5, 6, 3, 4, 5, 4, 2, 2, 4,  3
 };

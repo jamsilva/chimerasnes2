@@ -1,4 +1,4 @@
-#include "snes9x.h"
+#include "chisnes.h"
 #include "memmap.h"
 #include "cpuops.h"
 #include "dma.h"
@@ -12,124 +12,123 @@ static bool8 exit_loop;
 //"HIOUDEN" "ZAN3 SFC"
 void scpu_sync()
 {
-  if(APU.Cycles - CPU.Cycles <= ONE_CYCLE)
-    return;
+	if (APU.Cycles - CPU.Cycles <= ONE_CYCLE)
+		return;
 
-  APU.scpu_sync = TRUE;
-  S9xMainLoop ();
-  APU.scpu_sync = FALSE;
+	APU.scpu_sync = TRUE;
+	S9xMainLoop();
+	APU.scpu_sync = FALSE;
 }
 
-void S9xMainLoop (void)
+void S9xMainLoop(void)
 {
-  for (;;) {
-    bool8 exec_int = FALSE;
+	for (;;)
+	{
+		bool8 exec_int = FALSE;
 
-    if (CPU.Flags)
-      {
-	if (CPU.Flags & SCAN_KEYS_FLAG)
-	  {
-	    CPU.Flags &= ~SCAN_KEYS_FLAG;
-	    if(APU.scpu_sync)
-	      exit_loop = TRUE;
-	    else
-	      break;
-	  }
+		if (CPU.Flags)
+		{
+			if (CPU.Flags & SCAN_KEYS_FLAG)
+			{
+				CPU.Flags &= ~SCAN_KEYS_FLAG;
+				if (APU.scpu_sync)
+					exit_loop = TRUE;
+				else
+					break;
+			}
 
-	if (CPU.Flags & NMI_FLAG)
-	  {
-	    if (Timings.NMITriggerPos <= CPU.Cycles)
-	      {
-		CPU.Flags &= ~NMI_FLAG;
-		Timings.NMITriggerPos = 0xffff;
-		if (CPU.WaitingForInterrupt)
-		  {
-		    CPU.WaitingForInterrupt = FALSE;
-		    Registers.PCw++;
-		  }
-		S9xOpcode_NMI ();
-		exec_int = TRUE;
-	      }
-	  }
+			if (CPU.Flags & NMI_FLAG)
+			{
+				if (Timings.NMITriggerPos <= CPU.Cycles)
+				{
+					CPU.Flags &= ~NMI_FLAG;
+					Timings.NMITriggerPos = 0xffff;
+					if (CPU.WaitingForInterrupt)
+					{
+						CPU.WaitingForInterrupt = FALSE;
+						Registers.PCw++;
+					}
+					S9xOpcode_NMI();
+					exec_int = TRUE;
+				}
+			}
 
-	if (CPU.Flags & IRQ_FLAG)
-	  {
-	    if (CPU.IRQPending == 0)
-	      {
-		if (CPU.WaitingForInterrupt)
-		  {
-		    CPU.WaitingForInterrupt = FALSE;
-		    Registers.PCw++;
-		  }
-		if (CPU.IRQActive)
-		  {
-		    if (!CheckFlag (IRQ) && !Settings.DisableIRQ)
-		      {
-			S9xOpcode_IRQ ();
-			exec_int = TRUE;
-		      }
-		  }
-		else
-		  CPU.Flags &= ~IRQ_FLAG;
-	      }
-	    else if(--CPU.IRQPending == 0 && CheckFlag (IRQ))
-	      {
-		CPU.IRQPending = 1;
-	      }
-	  }
+			if (CPU.Flags & IRQ_FLAG)
+			{
+				if (CPU.IRQPending == 0)
+				{
+					if (CPU.WaitingForInterrupt)
+					{
+						CPU.WaitingForInterrupt = FALSE;
+						Registers.PCw++;
+					}
+					if (CPU.IRQActive)
+					{
+						if (!CheckFlag(IRQ))
+						{
+							S9xOpcode_IRQ();
+							exec_int = TRUE;
+						}
+					}
+					else
+						CPU.Flags &= ~IRQ_FLAG;
+				}
+				else if (--CPU.IRQPending == 0 && CheckFlag(IRQ))
+				{
+					CPU.IRQPending = 1;
+				}
+			}
+		}
 
-      }
+		if (!exec_int && CPU.Cycles <= APU.Cycles)
+		{
+			CPU.PBPCAtOpcodeStart = Registers.PBPC;
+			uint8            Op;
+			struct SOpcodes* Opcodes;
 
-    if(!exec_int && CPU.Cycles <= APU.Cycles)
-      {
-	CPU.PBPCAtOpcodeStart = Registers.PBPC;
-	uint8				Op;
-	struct	SOpcodes	*Opcodes;
+			CPU.PrevCycles = CPU.Cycles;
 
-	CPU.PrevCycles = CPU.Cycles;
+			if (CPU.PCBase)
+			{
+				Op = CPU.PCBase[Registers.PCw];
+				CPU.Cycles += CPU.MemSpeed;
+				Opcodes = ICPU.S9xOpcodes;
+			}
+			else
+			{
+				Op      = S9xGetByte(Registers.PBPC);
+				OpenBus = Op;
+				Opcodes = S9xOpcodesSlow;
+			}
 
-	if (CPU.PCBase)
-	  {
-	    Op = CPU.PCBase[Registers.PCw];
-	    CPU.Cycles += CPU.MemSpeed;
-	    Opcodes = ICPU.S9xOpcodes;
-	  }
-	else
-	  {
-	    Op = S9xGetByte(Registers.PBPC);
-	    OpenBus = Op;
-	    Opcodes = S9xOpcodesSlow;
-	  }
+			if ((Registers.PCw & MEMMAP_MASK) + ICPU.S9xOpLengths[Op] >= MEMMAP_BLOCK_SIZE)
+			{
+				uint8* oldPCBase = CPU.PCBase;
 
-	if ((Registers.PCw & MEMMAP_MASK) + ICPU.S9xOpLengths[Op] >= MEMMAP_BLOCK_SIZE)
-	  {
-	    uint8	*oldPCBase = CPU.PCBase;
+				CPU.PCBase = S9xGetBasePointer(ICPU.ShiftedPB + ((uint16) (Registers.PCw + 4)));
+				if (oldPCBase != CPU.PCBase || (Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
+					Opcodes = S9xOpcodesSlow;
+			}
 
-	    CPU.PCBase = S9xGetBasePointer(ICPU.ShiftedPB + ((uint16) (Registers.PCw + 4)));
-	    if (oldPCBase != CPU.PCBase || (Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
-	      Opcodes = S9xOpcodesSlow;
-	  }
+			Registers.PCw++;
+			(*Opcodes[Op].S9xOpcode)();
+		}
 
-	Registers.PCw++;
-	(*Opcodes[Op].S9xOpcode)();
-      }
+		if (SA1.Executing)
+			S9xSA1MainLoop();
 
-    if (SA1.Executing)
-      S9xSA1MainLoop ();
+		if (CPU.Cycles >= CPU.NextEvent)
+			S9xDoHEventProcessing();
 
-    if (CPU.Cycles >= CPU.NextEvent)
-      S9xDoHEventProcessing ();
+		if (APU.scpu_sync)
+			return;
 
-    if(APU.scpu_sync)
-      return;
+		S9xAPUMainLoop();
 
-    S9xAPUMainLoop ();
-
-    if(exit_loop)
-      {
-	exit_loop = FALSE;
-	break;
-      }
-  } // for (;;)
+		if (exit_loop)
+		{
+			exit_loop = FALSE;
+			break;
+		}
+	} // for (;;)
 }
-

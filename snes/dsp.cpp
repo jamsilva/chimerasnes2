@@ -1,11 +1,10 @@
-#include "snes9x.h"
+#include "chisnes.h"
 #include "memmap.h"
 
-uint8	(*GetDSP) (uint16)        = NULL;
-void	(*SetDSP) (uint8, uint16) = NULL;
+uint8 (*GetDSP)(uint16)       = NULL;
+void (*SetDSP)(uint8, uint16) = NULL;
 
-
-void S9xResetDSP (void)
+void S9xResetDSP(void)
 {
 	memset(&DSP1, 0, sizeof(DSP1));
 	DSP1.waiting4command = TRUE;
@@ -21,12 +20,12 @@ void S9xResetDSP (void)
 	DSP4.waiting4command = TRUE;
 }
 
-uint8 S9xGetDSP (uint16 address)
+uint8 S9xGetDSP(uint16 address)
 {
 	return ((*GetDSP)(address));
 }
 
-void S9xSetDSP (uint8 byte, uint16 address)
+void S9xSetDSP(uint8 byte, uint16 address)
 {
 	(*SetDSP)(byte, address);
 }
