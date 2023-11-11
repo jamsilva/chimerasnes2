@@ -50,7 +50,7 @@ void S9xResetAPU()
 {
 	int i;
 
-	Settings.APUEnabled = Settings.NextAPUEnabled;
+	Settings.APUEnabled = TRUE;
 
 	ZeroMemory(spc_dump_dsp, 0x100);
 

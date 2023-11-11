@@ -3944,7 +3944,7 @@ uint32 fx_run(uint32 nInstructions)
 
 // Special table for the different plot configurations
 
-void (*fx_PlotTable[]) (void) =
+void (*fx_PlotTable[])(void) =
 {
 	&fx_plot_2bit, &fx_plot_4bit, &fx_plot_4bit, &fx_plot_8bit, &fx_plot_obj,
 	&fx_rpix_2bit, &fx_rpix_4bit, &fx_rpix_4bit, &fx_rpix_8bit, &fx_rpix_obj

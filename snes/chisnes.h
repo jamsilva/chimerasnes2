@@ -230,7 +230,6 @@ struct STimings
 	int32 DMACPUSync;   // The cycles to synchronize DMA and CPU. Snes9x cannot emulate correctly.
 	int32 NMIDMADelay;  // The delay of NMI trigger after DMA transfers. Snes9x cannot emulate correctly.
 	int32 IRQPendCount; // This value is just a hack, because Snes9x cannot emulate any events in an opcode.
-	int32 APUSpeedup;
 };
 
 enum
@@ -283,13 +282,6 @@ enum
 
 struct SSettings
 {
-	bool8 TraceDMA;
-	bool8 TraceHDMA;
-	bool8 TraceVRAM;
-	bool8 TraceUnknownRegisters;
-	bool8 TraceDSP;
-	bool8 TraceHCEvent;
-
 	uint8 Chip;
 	bool8 MouseMaster;
 	bool8 SuperScopeMaster;
@@ -303,7 +295,6 @@ struct SSettings
 	uint32 FrameTimeNTSC;
 	uint32 FrameTime;
 
-	bool8  SoundSync;
 	uint32 SoundPlaybackRate;
 	uint32 SoundInputRate;
 	bool8  Mute;
@@ -312,7 +303,6 @@ struct SSettings
 	char  CartAName[PATH_MAX + 1];
 	char  CartBName[PATH_MAX + 1];
 
-	bool8 DisableGameSpecificHacks;
 	bool8 Shutdown;
 	bool8 BlockInvalidVRAMAccess;
 	int32 HDMATimingHack;
@@ -333,15 +323,6 @@ struct SSettings
 	int   SoundBufferSize;
 	int   SoundMixInterval;
 	bool8 DisableMasterVolume;
-	bool8 NextAPUEnabled;
-
-	/* Fixes for individual games */
-	bool8  StarfoxHack;
-	bool8  WinterGold;
-	bool8  DaffyDuck;
-	bool8  SampleCatchup;
-	int    SoundDriver;
-	int    AIDOShmId;
 
 	uint8 APURAMInitialValue;
 	uint8 APURAMInitialValueMaster;

@@ -842,48 +842,48 @@ void CMemory::InitROM(bool8 Interleaved)
 
 	switch (Settings.Chip)
 	{
-		case DSP_1:
-			if (HiROM)
-			{
-				DSP0.boundary = 0x7000;
-				DSP0.maptype  = M_DSP1_HIROM;
-			}
-			else if (CalculatedSize > 0x100000)
-			{
-				DSP0.boundary = 0x4000;
-				DSP0.maptype  = M_DSP1_LOROM_L;
-			}
-			else
-			{
-				DSP0.boundary = 0xc000;
-				DSP0.maptype  = M_DSP1_LOROM_S;
-			}
+	case DSP_1:
+		if (HiROM)
+		{
+			DSP0.boundary = 0x7000;
+			DSP0.maptype  = M_DSP1_HIROM;
+		}
+		else if (CalculatedSize > 0x100000)
+		{
+			DSP0.boundary = 0x4000;
+			DSP0.maptype  = M_DSP1_LOROM_L;
+		}
+		else
+		{
+			DSP0.boundary = 0xc000;
+			DSP0.maptype  = M_DSP1_LOROM_S;
+		}
 
-			SetDSP = &DSP1SetByte;
-			GetDSP = &DSP1GetByte;
-			break;
-		case DSP_2:
-			DSP0.boundary = 0x10000;
-			DSP0.maptype  = M_DSP2_LOROM;
-			SetDSP        = &DSP2SetByte;
-			GetDSP        = &DSP2GetByte;
-			break;
-		case DSP_3:
-			DSP0.boundary = 0xc000;
-			DSP0.maptype  = M_DSP3_LOROM;
-			SetDSP        = &DSP3SetByte;
-			GetDSP        = &DSP3GetByte;
-			break;
-		case DSP_4:
-			DSP0.boundary = 0xc000;
-			DSP0.maptype  = M_DSP4_LOROM;
-			SetDSP        = &DSP4SetByte;
-			GetDSP        = &DSP4GetByte;
-			break;
-		default:
-			SetDSP = NULL;
-			GetDSP = NULL;
-			break;
+		SetDSP = &DSP1SetByte;
+		GetDSP = &DSP1GetByte;
+		break;
+	case DSP_2:
+		DSP0.boundary = 0x10000;
+		DSP0.maptype  = M_DSP2_LOROM;
+		SetDSP        = &DSP2SetByte;
+		GetDSP        = &DSP2GetByte;
+		break;
+	case DSP_3:
+		DSP0.boundary = 0xc000;
+		DSP0.maptype  = M_DSP3_LOROM;
+		SetDSP        = &DSP3SetByte;
+		GetDSP        = &DSP3GetByte;
+		break;
+	case DSP_4:
+		DSP0.boundary = 0xc000;
+		DSP0.maptype  = M_DSP4_LOROM;
+		SetDSP        = &DSP4SetByte;
+		GetDSP        = &DSP4GetByte;
+		break;
+	default:
+		SetDSP = NULL;
+		GetDSP = NULL;
+		break;
 	}
 
 	Map_Initialize();
@@ -1178,10 +1178,7 @@ void CMemory::InitROM(bool8 Interleaved)
 	SA1.WaitAddress      = 0xffffffff;
 	SA1.WaitByteAddress1 = NULL;
 	SA1.WaitByteAddress2 = NULL;
-
-	if (!Settings.DisableGameSpecificHacks) // uosnes
-		ApplyROMFixes();
-
+	ApplyROMFixes();
 	sprintf(ROMName, "%s", Safe(ROMName));
 	strcpy(RawROMName, ROMName);
 	sprintf(ROMId, "%s", Safe(ROMId));
@@ -2951,88 +2948,66 @@ void CMemory::ApplyROMFixes()
 		BlockIsROM[0x005] = FALSE;
 	}
 
-	//// APU timing hacks :(
-	Timings.APUSpeedup = 0;
-
-	if (!Settings.DisableGameSpecificHacks)
+	// The HC counter (CPU.Cycles for snes9x) passes over the WRAM refresh point (HC~536)
+	// while preparing to jump to the IRQ vector address.
+	// That is to say, the WRAM refresh point is passed over in S9xOpcode_IRQ().
+	// Then, HDMA starts just after $210e is half updated, and it causes the flicker of the ground.
+	// IRQ timing is bad? HDMA timing is bad? else?
+	if (match_na("GUNDAMW ENDLESSDUEL")) // Shin Kidou Senki Gundam W - Endless Duel
 	{
-		// The HC counter (CPU.Cycles for snes9x) passes over the WRAM refresh point (HC~536)
-		// while preparing to jump to the IRQ vector address.
-		// That is to say, the WRAM refresh point is passed over in S9xOpcode_IRQ().
-		// Then, HDMA starts just after $210e is half updated, and it causes the flicker of the ground.
-		// IRQ timing is bad? HDMA timing is bad? else?
-		if (match_na("GUNDAMW ENDLESSDUEL")) // Shin Kidou Senki Gundam W - Endless Duel
-		{
-			Timings.HDMAStart -= 10;
-			Timings.HBlankStart -= 10;
-			printf("HDMA timing hack: %d\n", Timings.HDMAStart);
-		}
-
-		// Due to Snes9x's very inaccurate timings,
-		// HDMA transfer to $210D-$2114 between the first and second writings to the same addresses.
-		if (match_na("POWER RANGERS FIGHT")) // Mighty Morphin Power Rangers - The Fighting Edition
-		{
-			Timings.HDMAStart -= 10;
-			Timings.HBlankStart -= 10;
-			printf("HDMA timing hack: %d\n", Timings.HDMAStart);
-		}
-
-		if (match_na("SFX SUPERBUTOUDEN2")) // Dragon Ball Z - Super Butouden 2
-		{
-			Timings.HDMAStart += 20;
-			Timings.HBlankStart += 20;
-			printf("HDMA timing hack: %d\n", Timings.HDMAStart);
-		}
+		Timings.HDMAStart -= 10;
+		Timings.HBlankStart -= 10;
+		printf("HDMA timing hack: %d\n", Timings.HDMAStart);
 	}
 
-	if (!Settings.DisableGameSpecificHacks)
+	// Due to Snes9x's very inaccurate timings,
+	// HDMA transfer to $210D-$2114 between the first and second writings to the same addresses.
+	if (match_na("POWER RANGERS FIGHT")) // Mighty Morphin Power Rangers - The Fighting Edition
 	{
-		// The delay to sync CPU and DMA which Snes9x cannot emulate.
-		// Some games need really severe delay timing...
-		if (match_na("BATTLE GRANDPRIX")) // Battle Grandprix
-		{
-			Timings.DMACPUSync = 20;
-			printf("DMA sync: %d\n", Timings.DMACPUSync);
-		}
+		Timings.HDMAStart -= 10;
+		Timings.HBlankStart -= 10;
+		printf("HDMA timing hack: %d\n", Timings.HDMAStart);
 	}
 
-	if (!Settings.DisableGameSpecificHacks)
+	if (match_na("SFX SUPERBUTOUDEN2")) // Dragon Ball Z - Super Butouden 2
 	{
-		// Opcode-based emulators cannot escape from "reading $4211/BPL" infinite loop...
-		// The true IRQ can be triggered inside an opcode.
-		if (match_na("TRAVERSE")) // Traverse - Starlight & Prairie
-		{
-			Timings.IRQPendCount = 1;
-			printf("IRQ count hack: %d\n", Timings.IRQPendCount);
-		}
-
-		// An infinite loop reads $4212 and waits V-blank end, whereas VIRQ is set V=0.
-		// If Snes9x succeeds to escape from the loop before jumping into the IRQ handler, the game goes further.
-		// If Snes9x jumps into the IRQ handler before escaping from the loop,
-		// Snes9x cannot escape from the loop permanently because the RTI is in the next V-blank.
-		if (match_na("Aero the AcroBat 2"))
-		{
-			Timings.IRQPendCount = 2;
-			printf("IRQ count hack: %d\n", Timings.IRQPendCount);
-		}
+		Timings.HDMAStart += 20;
+		Timings.HBlankStart += 20;
+		printf("HDMA timing hack: %d\n", Timings.HDMAStart);
 	}
 
-	if (!Settings.DisableGameSpecificHacks)
+	// The delay to sync CPU and DMA which Snes9x cannot emulate.
+	// Some games need really severe delay timing...
+	if (match_na("BATTLE GRANDPRIX")) // Battle Grandprix
 	{
-		// XXX: What's happening?
-		if (match_na("X-MEN")) // Spider-Man and the X-Men
-		{
-			Settings.BlockInvalidVRAMAccess = FALSE;
-			printf("Invalid VRAM access hack\n");
-		}
+		Timings.DMACPUSync = 20;
+		printf("DMA sync: %d\n", Timings.DMACPUSync);
 	}
 
-	// Specific game fixes
+	// Opcode-based emulators cannot escape from "reading $4211/BPL" infinite loop...
+	// The true IRQ can be triggered inside an opcode.
+	if (match_na("TRAVERSE")) // Traverse - Starlight & Prairie
+	{
+		Timings.IRQPendCount = 1;
+		printf("IRQ count hack: %d\n", Timings.IRQPendCount);
+	}
 
-	Settings.StarfoxHack = strcmp(ROMName, "STAR FOX") == 0 || strcmp(ROMName, "STAR WING") == 0;
-	Settings.WinterGold  = strcmp(ROMName, "FX SKIING NINTENDO 96") == 0 || strcmp(ROMName, "DIRT RACER") == 0 || Settings.StarfoxHack;
+	// An infinite loop reads $4212 and waits V-blank end, whereas VIRQ is set V=0.
+	// If Snes9x succeeds to escape from the loop before jumping into the IRQ handler, the game goes further.
+	// If Snes9x jumps into the IRQ handler before escaping from the loop,
+	// Snes9x cannot escape from the loop permanently because the RTI is in the next V-blank.
+	if (match_na("Aero the AcroBat 2"))
+	{
+		Timings.IRQPendCount = 2;
+		printf("IRQ count hack: %d\n", Timings.IRQPendCount);
+	}
 
-	Settings.DaffyDuck = (strcmp(ROMName, "DAFFY DUCK: MARV MISS") == 0) || (strcmp(ROMName, "ROBOCOP VS THE TERMIN") == 0) || (strcmp(ROMName, "ROBOCOP VS TERMINATOR") == 0); // ROBOCOP VS THE TERMIN
+	// XXX: What's happening?
+	if (match_na("X-MEN")) // Spider-Man and the X-Men
+	{
+		Settings.BlockInvalidVRAMAccess = FALSE;
+		printf("Invalid VRAM access hack\n");
+	}
 
 	// OAM hacks because we don't fully understand the
 	// behavior of the SNES.

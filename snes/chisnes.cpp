@@ -26,14 +26,6 @@ char* S9xParseArgs(char** argv, int argc)
 				// FIXME: Actual tests. But at least this checks for coredumps.
 				exit(0);
 			}
-			if (strcasecmp(argv[i], "-so") == 0 || strcasecmp(argv[i], "-sound") == 0)
-			{
-				Settings.NextAPUEnabled = TRUE;
-			}
-			else if (strcasecmp(argv[i], "-ns") == 0 || strcasecmp(argv[i], "-nosound") == 0)
-			{
-				Settings.NextAPUEnabled = FALSE;
-			}
 			else if (strcasecmp(argv[i], "-soundskip") == 0 || strcasecmp(argv[i], "-sk") == 0)
 			{
 				if (i + 1 < argc)
@@ -67,16 +59,6 @@ char* S9xParseArgs(char** argv, int argc)
 			else if (strcasecmp(argv[i], "-cheat") == 0)
 			{
 				Settings.ApplyCheats = TRUE;
-			}
-			else if (strcasecmp(argv[i], "-aidoshm") == 0)
-			{
-				if (i + 1 < argc)
-				{
-					Settings.AIDOShmId = atoi(argv[++i]);
-					fprintf(stderr, "uosnes running in AIDO mode. shmid: %d\n", Settings.AIDOShmId);
-				}
-				else
-					S9xUsage();
 			}
 			else if (strcasecmp(argv[i], "-gg") == 0 || strcasecmp(argv[i], "-gamegenie") == 0)
 			{
@@ -147,14 +129,6 @@ char* S9xParseArgs(char** argv, int argc)
 			{
 				Settings.DisableMasterVolume = TRUE;
 			}
-			else if (strcasecmp(argv[i], "-soundsync") == 0 || strcasecmp(argv[i], "-sy") == 0)
-			{
-				Settings.SoundSync                  = TRUE;
-			}
-			else if (strcasecmp(argv[i], "-soundsync2") == 0 || strcasecmp(argv[i], "-sy2") == 0)
-			{
-				Settings.SoundSync                  = 2;
-			}
 			else
 				S9xParseArg(argv, i, argc);
 		}
@@ -214,13 +188,6 @@ void S9xLoadDefaultSettings()
 	DefaultSettings.SoundSkipMethod  = 0;
 	DefaultSettings.Paused           = FALSE;
 
-	/* Tracing options */
-	DefaultSettings.TraceDMA              = FALSE;
-	DefaultSettings.TraceHDMA             = FALSE;
-	DefaultSettings.TraceVRAM             = FALSE;
-	DefaultSettings.TraceUnknownRegisters = FALSE;
-	DefaultSettings.TraceDSP              = FALSE;
-
 	/* Joystick options */
 	DefaultSettings.JoystickEnabled = TRUE;
 
@@ -261,15 +228,12 @@ void S9xLoadDefaultSettings()
 	DefaultSettings.SoundBufferSize            = 3;
 	DefaultSettings.SoundMixInterval           = 30;
 	DefaultSettings.DisableMasterVolume        = FALSE;
-	DefaultSettings.SoundSync                  = TRUE;
 	DefaultSettings.Mute                       = FALSE;
-	DefaultSettings.NextAPUEnabled             = TRUE;
 
 	/* Others */
 	DefaultSettings.ApplyCheats                  = FALSE;
 	DefaultSettings.HDMATimingHack               = 100;
 	DefaultSettings.H_MaxTimingHack              = 250;
-	DefaultSettings.DisableGameSpecificHacks     = FALSE;
 	DefaultSettings.ControllerOption             = SNES_JOYPAD;
 
 	Settings = DefaultSettings;

@@ -1111,14 +1111,6 @@ void S9xProcessEvents(bool8 block)
 				ChangeInputDevice();
 				break;
 			}
-			case KeyboardSetup::TOGGLE_SYNCSOUND:
-			{
-				if (event.type != KeyPress)
-					break;
-
-				Settings.SoundSync ^= 1;
-				break;
-			}
 			case KeyboardSetup::SUPERSCOPE_TURBO:
 			{
 				if (event.type != KeyPress)
@@ -1151,14 +1143,11 @@ void S9xProcessEvents(bool8 block)
 			break;
 		}
 		case FocusIn:
-			// XAutoRepeatOff (GUI.display);
 			XFlush(GUI.display);
-			// Settings.Paused &= ~2;
 			break;
 		case FocusOut:
 			XAutoRepeatOn(GUI.display);
 			XFlush(GUI.display);
-			// Settings.Paused |= 2;
 			break;
 		case ConfigureNotify:
 			if (event.xany.window == GUI.window && (GUI.window_width != event.xconfigure.width || GUI.window_height != event.xconfigure.height))
@@ -1172,9 +1161,8 @@ void S9xProcessEvents(bool8 block)
 
 		case ClientMessage:
 			if (event.xclient.message_type == XInternAtom(GUI.display, "WM_PROTOCOLS", True) && event.xclient.data.l[0] == XInternAtom(GUI.display, "WM_DELETE_WINDOW", True))
-			{
 				S9xExit();
-			}
+
 			break;
 		}
 	}

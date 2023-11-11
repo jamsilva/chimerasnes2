@@ -65,7 +65,6 @@ bool8 S9xInitAPU();
 void  S9xSetAPUCycle(int32 onecycle);
 void  S9xDeinitAPU();
 void  S9xDecacheSamples();
-int   S9xTraceAPU();
 int   S9xAPUOPrint(char* buffer, uint16 Address);
 void  S9xSetAPUControl(uint8 byte);
 void  S9xSetAPUDSP(uint8 byte, uint8 reg);

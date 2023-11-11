@@ -318,7 +318,7 @@ extern struct FxRegs_s FxRegs;
 	// Test and/or read R14
 	#define TESTR14             \
 		if (FxRegs.pvDreg == &R14) \
-			READR14
+		READR14
 
 #endif
 

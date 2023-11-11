@@ -389,7 +389,7 @@ static FreezeData SnapControls[] = { { OFFSET(ver), 1, INT_V }, { OFFSET(port1_r
 #undef OFFSET
 #define OFFSET(f) Offset(f, struct STimings*)
 
-static FreezeData SnapTimings[] = { { OFFSET(H_Max_Master), 4, INT_V }, { OFFSET(H_Max), 4, INT_V }, { OFFSET(V_Max_Master), 4, INT_V }, { OFFSET(V_Max), 4, INT_V }, { OFFSET(HBlankStart), 4, INT_V }, { OFFSET(HBlankEnd), 4, INT_V }, { OFFSET(HDMAInit), 4, INT_V }, { OFFSET(HDMAStart), 4, INT_V }, { OFFSET(NMITriggerPos), 4, INT_V }, { OFFSET(WRAMRefreshPos), 4, INT_V }, { OFFSET(RenderPos), 4, INT_V }, { OFFSET(InterlaceField), 1, INT_V }, { OFFSET(DMACPUSync), 4, INT_V }, { OFFSET(NMIDMADelay), 4, INT_V }, { OFFSET(IRQPendCount), 4, INT_V }, { OFFSET(APUSpeedup), 4, INT_V } };
+static FreezeData SnapTimings[] = { { OFFSET(H_Max_Master), 4, INT_V }, { OFFSET(H_Max), 4, INT_V }, { OFFSET(V_Max_Master), 4, INT_V }, { OFFSET(V_Max), 4, INT_V }, { OFFSET(HBlankStart), 4, INT_V }, { OFFSET(HBlankEnd), 4, INT_V }, { OFFSET(HDMAInit), 4, INT_V }, { OFFSET(HDMAStart), 4, INT_V }, { OFFSET(NMITriggerPos), 4, INT_V }, { OFFSET(WRAMRefreshPos), 4, INT_V }, { OFFSET(RenderPos), 4, INT_V }, { OFFSET(InterlaceField), 1, INT_V }, { OFFSET(DMACPUSync), 4, INT_V }, { OFFSET(NMIDMADelay), 4, INT_V }, { OFFSET(IRQPendCount), 4, INT_V } };
 
 #ifndef ZSNES_FX
 
@@ -1471,7 +1471,6 @@ int S9xUnfreezeFromStream(STREAM stream)
 			Timings.DMACPUSync   = 18;
 			Timings.NMIDMADelay  = 24;
 			Timings.IRQPendCount = 0;
-			Timings.APUSpeedup   = 0;
 			Timings.HDMAStart   = SNES_HDMA_START_HC + Settings.HDMATimingHack - 100;
 			Timings.HBlankStart = SNES_HBLANK_START_HC + Timings.HDMAStart - SNES_HDMA_START_HC;
 			Timings.InterlaceField = FALSE;

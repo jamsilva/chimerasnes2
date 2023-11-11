@@ -441,15 +441,15 @@ int main(int argc, char** argv)
 	LoadDefaultSettings();
 	S9xLoadDefaultSettings();
 
-	Settings.JoystickEnabled = TRUE;
-	Settings.SoundPlaybackRate = 4; // 32000Hz
-	Settings.SoundBufferSize   = 0;
-	Settings.APUEnabled = Settings.NextAPUEnabled = TRUE;
-	Settings.FrameTimePAL                         = 19997;
-	Settings.FrameTimeNTSC                        = 16639;
-	Settings.FrameTime                            = Settings.FrameTimeNTSC;
-	Settings.DisableMasterVolume                  = FALSE;
-	Settings.ApplyCheats                          = FALSE;
+	Settings.JoystickEnabled     = TRUE;
+	Settings.SoundPlaybackRate   = 4; // 32000Hz
+	Settings.SoundBufferSize     = 0;
+	Settings.APUEnabled          = TRUE;
+	Settings.FrameTimePAL        = 19997;
+	Settings.FrameTimeNTSC       = 16639;
+	Settings.FrameTime           = Settings.FrameTimeNTSC;
+	Settings.DisableMasterVolume = FALSE;
+	Settings.ApplyCheats         = FALSE;
 
 	GUI.FilterMethod = 0;
 
