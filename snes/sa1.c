@@ -2,8 +2,6 @@
 #include "memmap.h"
 #include "sa1.h"
 
-uint8_t SA1OpenBus;
-
 static void SA1Reset();
 static void SA1SetBWRAMMemMap(uint8_t);
 static void SetSA1MemMap(uint32_t, uint8_t);
@@ -13,7 +11,6 @@ static void SA1ReadVariableLengthData(bool8, bool8);
 
 void SA1Init()
 {
-	SA1.NMIActive           = false; // old
 	SA1.IRQActive           = false;
 	SA1.WaitingForInterrupt = false;
 	SA1.Waiting             = false;
@@ -21,7 +18,6 @@ void SA1Init()
 	SA1.Executing           = false;
 
 	SA1.WaitCounter = 0; // old
-	// SA1.WaitAddress = 0xffffffff;//old
 
 	memset(&Memory.FillRAM[0x2200], 0, 0x200);
 	Memory.FillRAM[0x2200] = 0x20;
@@ -42,16 +38,16 @@ void SA1Init()
 
 static void SA1Reset()
 {
-	SA1Registers.PBPC = 0;
-	SA1Registers.PB   = 0;
-	SA1Registers.PCw  = Memory.FillRAM[0x2203] | (Memory.FillRAM[0x2204] << 8);
-	SA1Registers.D.W  = 0;
-	SA1Registers.DB   = 0;
-	SA1Registers.SH   = 1;
-	SA1Registers.SL   = 0xFF;
-	SA1Registers.XH   = 0;
-	SA1Registers.YH   = 0;
-	SA1Registers.P.W  = 0;
+	SA1.Registers.PBPC = 0;
+	SA1.Registers.PB   = 0;
+	SA1.Registers.PCw  = Memory.FillRAM[0x2203] | (Memory.FillRAM[0x2204] << 8);
+	SA1.Registers.D.W  = 0;
+	SA1.Registers.DB   = 0;
+	SA1.Registers.SH   = 1;
+	SA1.Registers.SL   = 0xFF;
+	SA1.Registers.XH   = 0;
+	SA1.Registers.YH   = 0;
+	SA1.Registers.P.W  = 0;
 
 	SA1.ShiftedPB = 0;
 	SA1.ShiftedDB = 0;
@@ -62,7 +58,7 @@ static void SA1Reset()
 	SA1.PCBase              = NULL;
 	EXT.SA1NMICycleCount    = MAX_CYCLES; // old
 	EXT.SA1IRQCycleCount    = 0;          // old
-	SA1SetPCBase(SA1Registers.PBPC);
+	SA1SetPCBase(SA1.Registers.PBPC);
 
 	SA1.Opcodes   = SA1OpcodesE1;
 	SA1.OpLengths = OpLengthsM1X1;
@@ -72,7 +68,6 @@ static void SA1Reset()
 	SA1.Executing = true;
 
 	SA1.WaitCounter = 0; // old
-	// SA1.WaitAddress = 0xffffffff;//old
 
 	SA1.BWRAM              = Memory.SRAM;
 	Memory.FillRAM[0x2225] = 0;
@@ -108,10 +103,10 @@ static void SA1SetBWRAMMemMap(uint8_t val)
 
 void SA1PostLoadState()
 {
-	SA1.ShiftedPB = (uint32_t) SA1Registers.PB << 16;
-	SA1.ShiftedDB = (uint32_t) SA1Registers.DB << 16;
+	SA1.ShiftedPB = (uint32_t) SA1.Registers.PB << 16;
+	SA1.ShiftedDB = (uint32_t) SA1.Registers.DB << 16;
 
-	SA1SetPCBase(SA1Registers.PBPC);
+	SA1SetPCBase(SA1.Registers.PBPC);
 	SA1UnpackStatus();
 	SA1FixCycles();
 	SA1.VirtualBitmapFormat = (Memory.FillRAM[0x223f] & 0x80) ? 2 : 4;
@@ -120,10 +115,6 @@ void SA1PostLoadState()
 
 	SA1.Waiting   = (Memory.FillRAM[0x2200] & 0x60) != 0;
 	SA1.Executing = !SA1.Waiting;
-}
-
-void SA1ExecuteDuringSleep()
-{
 }
 
 static void SetSA1MemMap(uint32_t which1, uint8_t map)
@@ -663,7 +654,6 @@ static void SA1DMA()
 	{
 		SA1.Flags |= IRQ_FLAG;
 		SA1.IRQActive |= DMA_IRQ_SOURCE;
-		// SA1.Executing = !SA1.Waiting;
 	}
 }
 
@@ -734,31 +724,31 @@ uint8_t SA1GetByte(uint32_t address)
 			return ((SA1.BWRAM[(address >> 1) & 0xffff] >> ((address & 1) << 2)) & 15);
 
 	default:
-		return (SA1OpenBus);
+		return (SA1.OpenBus);
 	}
 }
 
-uint16_t SA1GetWord(uint32_t address, s9xwrap_t w)
+uint16_t SA1GetWord(uint32_t address, wrap_t w)
 {
 	PC_t a;
 
-	SA1OpenBus = SA1GetByte(address);
+	SA1.OpenBus = SA1GetByte(address);
 
 	switch (w)
 	{
 	case WRAP_PAGE:
 		a.xPBPC = address;
 		a.B.xPCl++;
-		return (SA1OpenBus | (SA1GetByte(a.xPBPC) << 8));
+		return (SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8));
 
 	case WRAP_BANK:
 		a.xPBPC = address;
 		a.W.xPC++;
-		return (SA1OpenBus | (SA1GetByte(a.xPBPC) << 8));
+		return (SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8));
 
 	case WRAP_NONE:
 	default:
-		return (SA1OpenBus | (SA1GetByte(address + 1) << 8));
+		return (SA1.OpenBus | (SA1GetByte(address + 1) << 8));
 	}
 }
 
@@ -828,7 +818,7 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 	}
 }
 
-void SA1SetWord(uint16_t Word, uint32_t address, s9xwrap_t w, s9xwriteorder_t o)
+void SA1SetWord(uint16_t Word, uint32_t address, wrap_t w, writeorder_t o)
 {
 	PC_t a;
 
@@ -861,7 +851,7 @@ void SA1SetWord(uint16_t Word, uint32_t address, s9xwrap_t w, s9xwriteorder_t o)
 
 void SA1SetPCBase(uint32_t address)
 {
-	SA1Registers.PBPC = address & 0xffffff;
+	SA1.Registers.PBPC = address & 0xffffff;
 	SA1.ShiftedPB     = address & 0xff0000;
 
 	uint8_t* GetAddress = SA1.Map[(address & 0xffffff) >> MEMMAP_SHIFT];

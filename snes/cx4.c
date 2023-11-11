@@ -613,7 +613,7 @@ static void CX4ProcessSprites()
 
 void InitCX4()
 {
-	Memory.CX4RAM = &Memory.FillRAM [0x6000];
+	Memory.CX4RAM = Memory.FillRAM + 0x6000;
 }
 
 uint8_t GetCX4(uint16_t Address)
@@ -739,8 +739,8 @@ void SetCX4(uint8_t byte, uint16_t Address)
 			int16_t y, left, right;
 			angleS1 >>= 1;
 			angleS2 >>= 1;
-			tan1 = (sinTable[angleC1] != 0) ? ((((int32_t) sinTable[angleS1]) << 16) / sinTable[angleC1]) : 0x80000000;
-			tan2 = (sinTable[angleC2] != 0) ? ((((int32_t) sinTable[angleS2]) << 16) / sinTable[angleC2]) : 0x80000000;
+			tan1 = (sinTable[angleC1] != 0) ? ((((int32_t) sinTable[angleS1]) << 16) / sinTable[angleC1]) : (int32_t) 0x80000000;
+			tan2 = (sinTable[angleC2] != 0) ? ((((int32_t) sinTable[angleS2]) << 16) / sinTable[angleC2]) : (int32_t) 0x80000000;
 			y = READ_WORD(Memory.CX4RAM + 0x1f83) - READ_WORD(Memory.CX4RAM + 0x1f89);
 
 			for (j = 0; j < 225; j++)
@@ -814,7 +814,8 @@ void SetCX4(uint8_t byte, uint16_t Address)
 		}
 		case 0x54: /* Square */
 		{
-			int64_t a = SAR64((int64_t) READ_3WORD(Memory.CX4RAM + 0x1f80) << 40, 10);
+			int64_t a = (int64_t) READ_3WORD(Memory.CX4RAM + 0x1f80);
+			a |= 0xffffffffff000000 * ((a >> 23) & 1);
 			a *= a;
 			WRITE_3WORD(Memory.CX4RAM + 0x1f83, a);
 			WRITE_3WORD(Memory.CX4RAM + 0x1f86, (a >> 24));
@@ -846,5 +847,5 @@ uint8_t* GetMemPointerCX4(uint16_t Address)
 	if (Address >= 0x7f40 && Address <= 0x7f5e)
 		return NULL;
 
-	return Memory.CX4RAM - 0x6000 + (Address & 0xffff);
+	return Memory.CX4RAM + (Address & 0xffff) - 0x6000;
 }

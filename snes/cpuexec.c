@@ -48,7 +48,7 @@ void MainLoop()
 					if (CPU.WaitingForInterrupt)
 					{
 						CPU.WaitingForInterrupt = false;
-						Registers.PCw++;
+						ICPU.Registers.PCw++;
 					}
 					OpcodeNMI();
 					exec_int = true;
@@ -62,7 +62,7 @@ void MainLoop()
 					if (CPU.WaitingForInterrupt)
 					{
 						CPU.WaitingForInterrupt = false;
-						Registers.PCw++;
+						ICPU.Registers.PCw++;
 					}
 					if (CPU.IRQActive)
 					{
@@ -84,7 +84,7 @@ void MainLoop()
 
 		if (!exec_int && CPU.Cycles <= APU.Cycles)
 		{
-			CPU.PBPCAtOpcodeStart = Registers.PBPC;
+			CPU.PBPCAtOpcodeStart = ICPU.Registers.PBPC;
 			uint8_t Op;
 			SOpcodes* Opcodes;
 
@@ -92,27 +92,27 @@ void MainLoop()
 
 			if (CPU.PCBase)
 			{
-				Op = CPU.PCBase[Registers.PCw];
+				Op = CPU.PCBase[ICPU.Registers.PCw];
 				CPU.Cycles += CPU.MemSpeed;
 				Opcodes = ICPU.Opcodes;
 			}
 			else
 			{
-				Op      = GetByte(Registers.PBPC);
-				OpenBus = Op;
+				Op = GetByte(ICPU.Registers.PBPC);
+				ICPU.OpenBus = Op;
 				Opcodes = OpcodesSlow;
 			}
 
-			if ((Registers.PCw & MEMMAP_MASK) + ICPU.OpLengths[Op] >= MEMMAP_BLOCK_SIZE)
+			if ((ICPU.Registers.PCw & MEMMAP_MASK) + ICPU.OpLengths[Op] >= MEMMAP_BLOCK_SIZE)
 			{
 				uint8_t* oldPCBase = CPU.PCBase;
 
-				CPU.PCBase = GetBasePointer(ICPU.ShiftedPB + ((uint16_t) (Registers.PCw + 4)));
-				if (oldPCBase != CPU.PCBase || (Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
+				CPU.PCBase = GetBasePointer(ICPU.ShiftedPB + ((uint16_t) (ICPU.Registers.PCw + 4)));
+				if (oldPCBase != CPU.PCBase || (ICPU.Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
 					Opcodes = OpcodesSlow;
 			}
 
-			Registers.PCw++;
+			ICPU.Registers.PCw++;
 			(*Opcodes[Op].Opcode)();
 		}
 

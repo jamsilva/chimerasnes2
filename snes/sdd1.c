@@ -1,3 +1,5 @@
+#include <stdbool.h>
+
 #include "chisnes.h"
 #include "memmap.h"
 #include "sdd1.h"
@@ -7,7 +9,7 @@ static uint16_t in_stream;
 static uint8_t* in_buf;
 static uint8_t  bit_ctr[8];
 static uint8_t  context_states[32];
-static int32_t  context_MPS[32];
+static bool     context_MPS[32];
 static int32_t  bitplane_type;
 static int32_t  high_context_bits;
 static int32_t  low_context_bits;
@@ -57,10 +59,14 @@ static struct
 
 static uint8_t run_table[128] =
 {
-	128, 64, 96, 32, 112, 48, 80, 16, 120, 56, 88, 24, 104, 40, 72, 8, 124, 60, 92, 28, 108, 44, 76, 12, 116, 52, 84, 20, 100, 36, 68, 4,
-	126, 62, 94, 30, 110, 46, 78, 14, 118, 54, 86, 22, 102, 38, 70, 6, 122, 58, 90, 26, 106, 42, 74, 10, 114, 50, 82, 18, 98,  34, 66, 2,
-	127, 63, 95, 31, 111, 47, 79, 15, 119, 55, 87, 23, 103, 39, 71, 7, 123, 59, 91, 27, 107, 43, 75, 11, 115, 51, 83, 19, 99,  35, 67, 3,
-	125, 61, 93, 29, 109, 45, 77, 13, 117, 53, 85, 21, 101, 37, 69, 5, 121, 57, 89, 25, 105, 41, 73, 9,  113, 49, 81, 17, 97,  33, 65, 1
+	128, 64, 96, 32, 112, 48, 80, 16, 120, 56, 88, 24, 104, 40, 72, 8,
+	124, 60, 92, 28, 108, 44, 76, 12, 116, 52, 84, 20, 100, 36, 68, 4,
+	126, 62, 94, 30, 110, 46, 78, 14, 118, 54, 86, 22, 102, 38, 70, 6,
+	122, 58, 90, 26, 106, 42, 74, 10, 114, 50, 82, 18, 98,  34, 66, 2,
+	127, 63, 95, 31, 111, 47, 79, 15, 119, 55, 87, 23, 103, 39, 71, 7,
+	123, 59, 91, 27, 107, 43, 75, 11, 115, 51, 83, 19, 99,  35, 67, 3,
+	125, 61, 93, 29, 109, 45, 77, 13, 117, 53, 85, 21, 101, 37, 69, 5,
+	121, 57, 89, 25, 105, 41, 73, 9,  113, 49, 81, 17, 97,  33, 65, 1
 };
 
 void SetSDD1MemoryMap(uint32_t bank, uint32_t value)
@@ -72,7 +78,7 @@ void SetSDD1MemoryMap(uint32_t bank, uint32_t value)
 	for (c = 0; c < 0x100; c += 16)
 	{
 		int32_t i;
-		uint8_t* block = &Memory.ROM[value + (c << 12)];
+		uint8_t* block = Memory.ROM + (value + (c << 12));
 
 		for (i = c; i < c + 16; i++)
 			Memory.Map[i + bank] = block;
@@ -82,7 +88,7 @@ void SetSDD1MemoryMap(uint32_t bank, uint32_t value)
 void ResetSDD1()
 {
 	int32_t i;
-	memset(&Memory.FillRAM[0x4800], 0, 4);
+	memset(Memory.FillRAM + 0x4800, 0, 4);
 
 	for (i = 0; i < 4; i++)
 	{
@@ -137,7 +143,7 @@ static inline uint8_t GolombGetBit(int32_t code_size)
 	return !bit_ctr[code_size];
 }
 
-static inline uint8_t ProbGetBit(uint8_t context)
+static inline bool ProbGetBit(uint8_t context)
 {
 	uint8_t state = context_states[context];
 	uint8_t bit = GolombGetBit(evolution_table[state].code_size);
@@ -148,11 +154,11 @@ static inline uint8_t ProbGetBit(uint8_t context)
 
 		if (state < 2)
 		{
-			context_MPS[context] ^= 1;
+			context_MPS[context] = !context_MPS[context];
 			return context_MPS[context]; /* just inverted, so just return it */
 		}
 		else
-			return context_MPS[context] ^ 1; /* we know bit is 1, so use a constant */
+			return !context_MPS[context]; /* we know bit is 1, so use a constant */
 	}
 	else if (bit)
 		context_states[context] = evolution_table[state].MPS_next;
@@ -162,7 +168,7 @@ static inline uint8_t ProbGetBit(uint8_t context)
 
 static inline uint8_t GetBit(uint8_t cur_bitplane)
 {
-	uint8_t bit = ProbGetBit(((cur_bitplane & 1) << 4) | ((prev_bits[cur_bitplane] & high_context_bits) >> 5) | (prev_bits[cur_bitplane] & low_context_bits));
+	bool bit = ProbGetBit(((cur_bitplane & 1) << 4) | ((prev_bits[cur_bitplane] & high_context_bits) >> 5) | (prev_bits[cur_bitplane] & low_context_bits));
 	prev_bits[cur_bitplane] <<= 1;
 	prev_bits[cur_bitplane] |= bit;
 	return bit;
@@ -201,10 +207,10 @@ void SDD1_decompress(uint8_t* out, uint8_t* in, int32_t len)
 	in_stream = (in[0] << 11) | (in[1] << 3);
 	valid_bits = 5;
 	in_buf = in + 2;
-	memset(bit_ctr, 0, sizeof(bit_ctr));
+	memset(bit_ctr,        0, sizeof(bit_ctr));
 	memset(context_states, 0, sizeof(context_states));
-	memset(context_MPS, 0, sizeof(context_MPS));
-	memset(prev_bits, 0, sizeof(prev_bits));
+	memset(context_MPS,    0, sizeof(context_MPS));
+	memset(prev_bits,      0, sizeof(prev_bits));
 
 	switch (bitplane_type)
 	{

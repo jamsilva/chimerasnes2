@@ -21,7 +21,7 @@ extern FXInfo_s SuperFX;
 
 uint8_t GetSuperFX(uint16_t address);
 void    SetSuperFX(uint8_t Byte, uint16_t Address);
-void    SuperFXExec();
+void    SuperFXExec(bool setOneLineDone);
 void    FxReset(FXInfo_s* psFXInfo);       /* Reset the FxChip */
 void    FxEmulate(uint32_t nInstructions); /* Execute until the next stop instruction */
 void    FxFlushCache();                    /* Write access to the cache - Called when the G flag in SFR is set to zero */

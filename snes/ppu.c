@@ -920,7 +920,7 @@ uint8_t GetPPU(uint16_t Address)
 	// MAP_PPU: $2000-$3FFF
 
 	if (Address < 0x2100)
-		return (OpenBus);
+		return (ICPU.OpenBus);
 
 	if (CPU.InDMAorHDMA)
 	{
@@ -929,7 +929,7 @@ uint8_t GetPPU(uint16_t Address)
 			// GetPPU() is called to read from DMA[].AAddress
 			if ((Address & 0xff00) == 0x2100)
 				// Cannot access to Address Bus B ($2100-$21FF) via (H)DMA
-				// return (OpenBus);
+				// return (ICPU.OpenBus);
 				// refer getset.h
 				return 0x00; // Funaki Masakatsu Hybrid Wrestler - Tougi Denshou (J)
 
@@ -937,7 +937,7 @@ uint8_t GetPPU(uint16_t Address)
 				// $2200-$3FFF are connected to Address Bus A
 				// SA1, SuperFX and SRTC are mapped here
 				// I don't bother for now...
-				return (OpenBus);
+				return (ICPU.OpenBus);
 		}
 		else
 		{
@@ -1025,7 +1025,7 @@ uint8_t GetPPU(uint16_t Address)
 
 		case 0x2137: // SLHV
 			LatchCounters(0);
-			return (OpenBus);
+			return (ICPU.OpenBus);
 
 		case 0x2138: // OAMDATAREAD
 			if (PPU.OAMAddr & 0x100)
@@ -1155,11 +1155,11 @@ uint8_t GetPPU(uint16_t Address)
 				PPU.WRAM &= 0x1ffff;
 			}
 			else
-				byte = OpenBus;
+				byte = ICPU.OpenBus;
 			return (byte);
 
 		default:
-			return (OpenBus);
+			return (ICPU.OpenBus);
 		}
 	}
 	else
@@ -1178,21 +1178,21 @@ uint8_t GetPPU(uint16_t Address)
 			case 0x21c2:
 				if (Model->_5C77 == 2)
 					return (0x20);
-				return (OpenBus);
+				return (ICPU.OpenBus);
 
 			case 0x21c3:
 				if (Model->_5C77 == 2)
 					return (0);
-				return (OpenBus);
+				return (ICPU.OpenBus);
 
 			case 0x22F1:
-				return (OpenBus);
+				return (ICPU.OpenBus);
 
 			case 0x3303:
-				return (OpenBus);
+				return (ICPU.OpenBus);
 
 			default:
-				return (OpenBus);
+				return (ICPU.OpenBus);
 			}
 	}
 }
@@ -1516,13 +1516,13 @@ uint8_t GetCPU(uint16_t Address)
 			return (ReadJOYSERn(Address));
 
 		default:
-			return (OpenBus);
+			return (ICPU.OpenBus);
 		}
 	}
 	else if ((Address & 0xff80) == 0x4300)
 	{
 		if (CPU.InDMAorHDMA)
-			return (OpenBus);
+			return (ICPU.OpenBus);
 
 		int d = (Address >> 4) & 0x7;
 
@@ -1566,7 +1566,7 @@ uint8_t GetCPU(uint16_t Address)
 			return (DMA[d].UnknownByte);
 
 		default:
-			return (OpenBus);
+			return (ICPU.OpenBus);
 		}
 	}
 	else
@@ -1579,16 +1579,16 @@ uint8_t GetCPU(uint16_t Address)
 			CPU.WaitAddress        = CPU.PBPCAtOpcodeStart;
 			byte                   = Memory.FillRAM[0x4210];
 			Memory.FillRAM[0x4210] = Model->_5A22;
-			return ((byte & 0x80) | (OpenBus & 0x70) | Model->_5A22);
+			return ((byte & 0x80) | (ICPU.OpenBus & 0x70) | Model->_5A22);
 
 		case 0x4211: // TIMEUP
 			byte = (CPU.IRQActive & PPU_IRQ_SOURCE) ? 0x80 : 0;
 			ClearIRQSource(PPU_IRQ_SOURCE);
-			return (byte | (OpenBus & 0x7f));
+			return (byte | (ICPU.OpenBus & 0x7f));
 
 		case 0x4212: // HVBJOY
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
-			return (REGISTER_4212() | (OpenBus & 0x3e));
+			return (REGISTER_4212() | (ICPU.OpenBus & 0x3e));
 
 		case 0x4213: // RDIO
 			return (Memory.FillRAM[0x4213]);
@@ -1623,7 +1623,7 @@ uint8_t GetCPU(uint16_t Address)
 			if (Settings.Chip == S_DD1 && Address >= 0x4800 && Address <= 0x4807)
 				return (Memory.FillRAM[Address]);
 
-			return (OpenBus);
+			return (ICPU.OpenBus);
 		}
 	}
 }

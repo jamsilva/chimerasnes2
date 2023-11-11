@@ -33,7 +33,7 @@ void SetSuperFX(uint8_t Byte, uint16_t Address)
 {
 	uint8_t old_fill_ram;
 
-	if ((Settings.Chip & GSU) != GSU)
+	if (Settings.Chip != GSU)
 		return;
 
 	old_fill_ram = Memory.FillRAM[Address];
@@ -46,13 +46,7 @@ void SetSuperFX(uint8_t Byte, uint16_t Address)
 				break;
 
 			if (Byte & FLG_G) /* Go flag has been changed */
-			{
-				if (!SuperFX.oneLineDone)
-				{
-					SuperFXExec();
-					SuperFX.oneLineDone = true;
-				}
-			}
+				SuperFXExec(true);
 			else
 				FxFlushCache();
 
@@ -69,30 +63,30 @@ void SetSuperFX(uint8_t Byte, uint16_t Address)
 			break;
 		case 0x301f:
 			Memory.FillRAM[0x3000 + GSU_SFR] |= FLG_G;
-
-			if (!SuperFX.oneLineDone)
-			{
-				SuperFXExec();
-				SuperFX.oneLineDone = true;
-			}
-
+			SuperFXExec(true);
 			break;
 		default:
 			break;
 	}
 }
 
-void SuperFXExec()
+void SuperFXExec(bool setOneLineDone)
 {
-	if ((Memory.FillRAM[0x3000 + GSU_SFR] & FLG_G) && (Memory.FillRAM[0x3000 + GSU_SCMR] & 0x18) == 0x18)
-	{
-		uint16_t GSUStatus;
-		FxEmulate((Memory.FillRAM[0x3000 + GSU_CLSR] & 1) ? (SuperFX.speedPerLine << 1) : SuperFX.speedPerLine);
-		GSUStatus = Memory.FillRAM[0x3000 + GSU_SFR] | (Memory.FillRAM[0x3000 + GSU_SFR + 1] << 8);
+	uint16_t GSUStatus;
+	bool oneLineDone = SuperFX.oneLineDone;
+	SuperFX.oneLineDone = setOneLineDone;
 
-		if ((GSUStatus & (FLG_G | FLG_IRQ)) == FLG_IRQ)
-			SetIRQSource(GSU_IRQ_SOURCE);
-	}
+	if (oneLineDone)
+		return;
+
+	if (!(Memory.FillRAM[0x3000 + GSU_SFR] & FLG_G) || (Memory.FillRAM[0x3000 + GSU_SCMR] & 0x18) != 0x18)
+		return;
+
+	FxEmulate((Memory.FillRAM[0x3000 + GSU_CLSR] & 1) ? (SuperFX.speedPerLine << 1) : SuperFX.speedPerLine);
+	GSUStatus = Memory.FillRAM[0x3000 + GSU_SFR] | (Memory.FillRAM[0x3000 + GSU_SFR + 1] << 8);
+
+	if ((GSUStatus & (FLG_G | FLG_IRQ)) == FLG_IRQ)
+		SetIRQSource(GSU_IRQ_SOURCE);
 }
 
 void FxFlushCache()
@@ -345,7 +339,6 @@ static bool fx_checkStartAddress()
 
 void FxEmulate(uint32_t nInstructions) /* Execute until the next stop instruction */
 {
-	uint32_t vCount;
 	fx_readRegisterSpaceForCheck(); /* Read registers and initialize GSU session */
 
 	if (!fx_checkStartAddress()) /* Check if the start address is valid */

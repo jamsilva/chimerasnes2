@@ -10,17 +10,19 @@ typedef struct
 
 typedef struct
 {
-	SOpcodes* Opcodes;
-	uint8_t*           OpLengths;
-	uint8_t            Carry;
-	uint8_t            Zero;
-	uint8_t            Negative;
-	uint8_t            Overflow;
-	bool8            Executing;
-	uint32_t           ShiftedPB;
-	uint32_t           ShiftedDB;
-	uint32_t           Frame;
-	uint32_t           FrameAdvanceCount;
+	uint8_t    Carry;
+	uint8_t    Zero;
+	uint8_t    Negative;
+	uint8_t    Overflow;
+	bool8      Executing;
+	uint8_t    OpenBus;
+	uint32_t   ShiftedDB;
+	uint32_t   ShiftedPB;
+	uint32_t   Frame;
+	uint32_t   FrameAdvanceCount;
+	SRegisters Registers;
+	uint8_t*   OpLengths;
+	SOpcodes*  Opcodes;
 } SICPU;
 
 extern SICPU ICPU;
@@ -31,10 +33,10 @@ extern SOpcodes OpcodesM1X0[256];
 extern SOpcodes OpcodesM0X1[256];
 extern SOpcodes OpcodesM0X0[256];
 extern SOpcodes OpcodesSlow[256];
-extern uint8_t           OpLengthsM1X1[256];
-extern uint8_t           OpLengthsM1X0[256];
-extern uint8_t           OpLengthsM0X1[256];
-extern uint8_t           OpLengthsM0X0[256];
+extern uint8_t  OpLengthsM1X1[256];
+extern uint8_t  OpLengthsM1X0[256];
+extern uint8_t  OpLengthsM0X1[256];
+extern uint8_t  OpLengthsM0X0[256];
 
 void MainLoop();
 void Reset();
@@ -47,16 +49,16 @@ void scpu_sync();
 
 static inline void UnpackStatus()
 {
-	ICPU.Zero     = (Registers.PL & ZERO) == 0;
-	ICPU.Negative = (Registers.PL & NEGATIVE);
-	ICPU.Carry    = (Registers.PL & CARRY);
-	ICPU.Overflow = (Registers.PL & OVERFLOW) >> 6;
+	ICPU.Zero     = !(ICPU.Registers.PL & ZERO);
+	ICPU.Negative =  (ICPU.Registers.PL & NEGATIVE);
+	ICPU.Carry    =  (ICPU.Registers.PL & CARRY);
+	ICPU.Overflow =  (ICPU.Registers.PL & OVERFLOW) >> 6;
 }
 
 static inline void PackStatus()
 {
-	Registers.PL &= ~(ZERO | NEGATIVE | CARRY | OVERFLOW);
-	Registers.PL |= ICPU.Carry | ((ICPU.Zero == 0) << 1) | (ICPU.Negative & 0x80) | (ICPU.Overflow << 6);
+	ICPU.Registers.PL &= ~(ZERO | NEGATIVE | CARRY | OVERFLOW);
+	ICPU.Registers.PL |= ICPU.Carry | (!ICPU.Zero << 1) | (ICPU.Negative & 0x80) | (ICPU.Overflow << 6);
 }
 
 static inline void FixCycles()
@@ -66,7 +68,7 @@ static inline void FixCycles()
 		ICPU.Opcodes   = OpcodesE1;
 		ICPU.OpLengths = OpLengthsM1X1;
 	}
-	else if (CheckMemory())
+	else if (CheckMem())
 	{
 		if (CheckIndex())
 		{

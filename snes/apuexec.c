@@ -20,14 +20,13 @@ static inline int calc_t64kCycles(int add)
 
 static inline void APU_EXECUTE1()
 {
-	// 0% speed -- locks S-SMP
-	if ((IAPU.RAM[0xf0] & 0xC0) == 0x80)
+	if ((IAPU.RAM[0xf0] & 0xC0) == 0x80) /* 0% speed -- locks S-SMP */
 	{
 		APU.Cycles = CPU.Cycles;
 		return;
 	}
 
-	uint8_t op = APUGetByte(APURegisters.PC);
+	uint8_t op = APUGetByte(IAPU.Registers.PC);
 	smp_add_clocks(APUCycleLengths[op]);
 	(*ApuOpcodes[op])();
 }
@@ -99,26 +98,28 @@ void smp_add_clocks(int32_t clocks)
 	}
 
 	int speed;
+
 	switch ((IAPU.RAM[0xf0] & 0xC0))
 	{
-	case 0x00:
-		speed = 1;
-	case 0x40:
-		speed = 2;
-	case 0xC0:
-		speed = 10;
-	default:
-		speed = 1;
+		case 0x00:
+			speed = 1;
+		case 0x40:
+			speed = 2;
+		case 0xC0:
+			speed = 10;
+		default:
+			speed = 1;
 	}
 
-	int   addc = IAPU.OneCycle * clocks * speed;
-	int64_t x    = (int64_t) SNES_CYCLES_PER_SECOND * addc;
-	int64_t y    = (int64_t) SMP_MASTER_CLOCK;
+	int addc = IAPU.OneCycle * clocks * speed;
+	int64_t x = (int64_t) SNES_CYCLES_PER_SECOND * addc;
+	int64_t y = (int64_t) SMP_MASTER_CLOCK;
 
 	APU.Cycles += (x + APU.Cycles_err) / y;
 	APU.Cycles_err = (x + APU.Cycles_err) % y;
 
 	int tc = calc_t64kCycles(addc);
+
 	for (c = 0; c < tc; c++, EXT.t64Cnt++)
 		if (!(EXT.t64Cnt & 1))
 			smpdsp_run();
@@ -128,5 +129,6 @@ void APUMainLoop()
 {
 	if (APU.scpu_sync)
 		return;
+
 	APU_EXECUTE();
 }

@@ -26,9 +26,10 @@ bool8 InitAPU()
 	if (!IAPU.RAM || !InitAPUDSP())
 	{
 		DeinitAPU();
-		return (false);
+		return false;
 	}
-	return (true);
+
+	return true;
 }
 
 void DeinitAPU()
@@ -38,17 +39,15 @@ void DeinitAPU()
 		free((char*) IAPU.RAM);
 		IAPU.RAM = NULL;
 	}
+
 	DeinitAPUDSP();
 }
 
 void ResetAPU()
 {
 	int i;
-
 	Settings.APUEnabled = true;
-
 	memset(IAPU.RAM, 0, 0x10000);
-
 	memset(APU.OutPorts, 0, 4);
 
 	APU.Cycles      = CPU.Cycles;
@@ -65,12 +64,12 @@ void ResetAPU()
 	APU.t64kCycles     = 0;
 	APU.t64kCycles_err = 0;
 
-	APURegisters.PC     = 0xffc0;
-	APURegisters.YA.B.A = 0x00;
-	APURegisters.X      = 0x00;
-	APURegisters.YA.B.Y = 0x00;
-	APURegisters.S      = 0xef;
-	APURegisters.P      = 0x02;
+	IAPU.Registers.PC     = 0xffc0;
+	IAPU.Registers.YA.B.A = 0x00;
+	IAPU.Registers.X      = 0x00;
+	IAPU.Registers.YA.B.Y = 0x00;
+	IAPU.Registers.S      = 0xef;
+	IAPU.Registers.P      = 0x02;
 
 	APUUnpackStatus();
 

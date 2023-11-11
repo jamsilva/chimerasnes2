@@ -1,6 +1,8 @@
 #ifndef CHISNES_65C816_H_
 #define CHISNES_65C816_H_
 
+#include "port.h"
+
 #define AL   A.B.l
 #define AH   A.B.h
 #define XL   X.B.l
@@ -36,84 +38,77 @@ enum
 #define SetCarry()       (ICPU.Carry = 1)
 #define ClearCarry()     (ICPU.Carry = 0)
 #define CheckZero()      (ICPU.Zero == 0)
-#define SetZero()        (ICPU.Zero = 0)
-#define ClearZero()      (ICPU.Zero = 1)
-#define CheckIRQ()       (Registers.PL &   IRQ)
-#define SetIRQ()         (Registers.PL |=  IRQ)
-#define ClearIRQ()       (Registers.PL &= ~IRQ)
-#define CheckDecimal()   (Registers.PL &   DECIMAL)
-#define SetDecimal()     (Registers.PL |=  DECIMAL)
-#define ClearDecimal()   (Registers.PL &= ~DECIMAL)
-#define CheckIndex()     (Registers.PL &   INDEX_FLAG)
-#define SetIndex()       (Registers.PL |=  INDEX_FLAG)
-#define ClearIndex()     (Registers.PL &= ~INDEX_FLAG)
-#define SetMemory()      (Registers.PL |=  MEMORY_FLAG)
-#define CheckMemory()    (Registers.PL &   MEMORY_FLAG)
-#define ClearMemory()    (Registers.PL &= ~MEMORY_FLAG)
+#define SetZero()        (ICPU.Zero  = 0)
+#define ClearZero()      (ICPU.Zero  = 1)
+#define CheckIRQ()       (ICPU.Registers.PL &   IRQ)
+#define SetIRQ()         (ICPU.Registers.PL |=  IRQ)
+#define ClearIRQ()       (ICPU.Registers.PL &= ~IRQ)
+#define CheckDecimal()   (ICPU.Registers.PL &   DECIMAL)
+#define SetDecimal()     (ICPU.Registers.PL |=  DECIMAL)
+#define ClearDecimal()   (ICPU.Registers.PL &= ~DECIMAL)
+#define CheckIndex()     (ICPU.Registers.PL &   INDEX_FLAG)
+#define SetIndex()       (ICPU.Registers.PL |=  INDEX_FLAG)
+#define ClearIndex()     (ICPU.Registers.PL &= ~INDEX_FLAG)
+#define CheckMem()       (ICPU.Registers.PL &   MEMORY_FLAG)
+#define SetMemory()      (ICPU.Registers.PL |=  MEMORY_FLAG)
+#define ClearMemory()    (ICPU.Registers.PL &= ~MEMORY_FLAG)
 #define CheckOverflow()  (ICPU.Overflow)
 #define SetOverflow()    (ICPU.Overflow = 1)
 #define ClearOverflow()  (ICPU.Overflow = 0)
 #define CheckNegative()  (ICPU.Negative & 0x80)
 #define SetNegative()    (ICPU.Negative = 0x80)
 #define ClearNegative()  (ICPU.Negative = 0)
-#define SetFlags(f)      (Registers.P.W |=  (f))
-#define ClearFlags(f)    (Registers.P.W &= ~(f))
-#define CheckEmulation() (Registers.P.W & EMULATION)
-
-#define CheckFlag(f)  (Registers.PL & (f))
+#define SetFlags(f)      (ICPU.Registers.P.W |=  (f))
+#define ClearFlags(f)    (ICPU.Registers.P.W &= ~(f))
+#define CheckEmulation() (ICPU.Registers.P.W & EMULATION)
 
 typedef union
 {
-#ifdef LSB_FIRST
 	struct
 	{
-		uint8_t l, h;
-	} B;
-#else
-	struct
-	{
+	#ifdef MSB_FIRST
 		uint8_t h, l;
+	#else
+		uint8_t l, h;
+	#endif
 	} B;
-#endif
+
 	uint16_t W;
 } pair;
 
 typedef union
 {
-#ifdef LSB_FIRST
 	struct
 	{
-		uint8_t xPCl, xPCh, xPB, z;
-	} B;
-	struct
-	{
-		uint16_t xPC, d;
-	} W;
-#else
-	struct
-	{
+	#ifdef MSB_FIRST
 		uint8_t z, xPB, xPCh, xPCl;
+	#else
+		uint8_t xPCl, xPCh, xPB, z;
+	#endif
 	} B;
+
 	struct
 	{
+	#ifdef MSB_FIRST
 		uint16_t d, xPC;
+	#else
+		uint16_t xPC, d;
+	#endif
 	} W;
-#endif
+
 	uint32_t xPBPC;
 } PC_t;
 
 typedef struct
 {
-	uint8_t DB;
-	pair  A;
-	pair  D;
-	pair  P;
-	pair  S;
-	pair  X;
-	pair  Y;
-	PC_t  PC;
+	uint8_t  DB;
+	uint8_t  _SRegisters_PAD1;
+	pair     A;
+	pair     D;
+	pair     P;
+	pair     S;
+	pair     X;
+	pair     Y;
+	PC_t     PC;
 } SRegisters;
-
-extern SRegisters Registers;
-
 #endif

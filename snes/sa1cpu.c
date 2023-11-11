@@ -4,24 +4,22 @@
 
 #define CPU                          SA1
 #define ICPU                         SA1
-#define Registers                    SA1Registers
-#define OpenBus                      SA1OpenBus
-#define GetByte                   SA1GetByte
-#define GetWord                   SA1GetWord
-#define SetByte                   SA1SetByte
-#define SetWord                   SA1SetWord
-#define SetPCBase                 SA1SetPCBase
-#define OpcodesM1X1               SA1OpcodesM1X1
-#define OpcodesM1X0               SA1OpcodesM1X0
-#define OpcodesM0X1               SA1OpcodesM0X1
-#define OpcodesM0X0               SA1OpcodesM0X0
-#define OpcodesE1                 SA1OpcodesE1
-#define OpcodesSlow               SA1OpcodesSlow
-#define OpcodeIRQ                SA1OpcodeIRQ
-#define OpcodeNMI                SA1OpcodeNMI
-#define UnpackStatus              SA1UnpackStatus
-#define PackStatus                SA1PackStatus
-#define FixCycles                 SA1FixCycles
+#define GetByte                      SA1GetByte
+#define GetWord                      SA1GetWord
+#define SetByte                      SA1SetByte
+#define SetWord                      SA1SetWord
+#define SetPCBase                    SA1SetPCBase
+#define OpcodesM1X1                  SA1OpcodesM1X1
+#define OpcodesM1X0                  SA1OpcodesM1X0
+#define OpcodesM0X1                  SA1OpcodesM0X1
+#define OpcodesM0X0                  SA1OpcodesM0X0
+#define OpcodesE1                    SA1OpcodesE1
+#define OpcodesSlow                  SA1OpcodesSlow
+#define OpcodeIRQ                    SA1OpcodeIRQ
+#define OpcodeNMI                    SA1OpcodeNMI
+#define UnpackStatus                 SA1UnpackStatus
+#define PackStatus                   SA1PackStatus
+#define FixCycles                    SA1FixCycles
 #define Immediate8                   SA1Immediate8
 #define Immediate16                  SA1Immediate16
 #define Relative                     SA1Relative
@@ -45,36 +43,17 @@
 #define StackRelative                SA1StackRelative
 #define StackRelativeIndirectIndexed SA1StackRelativeIndirectIndexed
 
-#define Immediate8_old                   SA1Immediate8_old
-#define Immediate16_old                  SA1Immediate16_old
-#define Relative_old                     SA1Relative_old
-#define RelativeLong_old                 SA1RelativeLong_old
-#define Absolute_old                     SA1Absolute_old
-#define AbsoluteLong_old                 SA1AbsoluteLong_old
-#define AbsoluteIndirect_old             SA1AbsoluteIndirect_old
-#define AbsoluteIndirectLong_old         SA1AbsoluteIndirectLong_old
-#define AbsoluteIndexedIndirect_old      SA1AbsoluteIndexedIndirect_old
-#define Direct_old                       SA1Direct_old
-#define DirectIndirectIndexed_old        SA1DirectIndirectIndexed_old
-#define DirectIndirectIndexedLong_old    SA1DirectIndirectIndexedLong_old
-#define DirectIndexedIndirect_old        SA1DirectIndexedIndirect_old
-#define DirectIndexedX_old               SA1DirectIndexedX_old
-#define DirectIndexedY_old               SA1DirectIndexedY_old
-#define AbsoluteIndexedX_old             SA1AbsoluteIndexedX_old
-#define AbsoluteIndexedY_old             SA1AbsoluteIndexedY_old
-#define AbsoluteLongIndexedX_old         SA1AbsoluteLongIndexedX_old
-#define DirectIndirect_old               SA1DirectIndirect_old
-#define DirectIndirectLong_old           SA1DirectIndirectLong_old
-#define StackRelative_old                SA1StackRelative_old
-#define StackRelativeIndirectIndexed_old SA1StackRelativeIndirectIndexed_old
-
 #define SA1_OPCODES
 
 #include "cpuops.c"
 
 void SA1MainLoop()
 {
-	for (int i = 0; i < 3 && SA1.Executing; i++)
+	int32_t i;
+	uint8_t Op;
+	SOpcodes* Opcodes;
+
+	for (i = 0; i < 3 && SA1.Executing; i++)
 	{
 		if (SA1.Flags & IRQ_FLAG)
 		{
@@ -83,7 +62,7 @@ void SA1MainLoop()
 				if (SA1.WaitingForInterrupt)
 				{
 					SA1.WaitingForInterrupt = false;
-					SA1Registers.PCw++;
+					SA1.Registers.PCw++;
 				}
 
 				if (!SA1CheckIRQ())
@@ -93,31 +72,28 @@ void SA1MainLoop()
 				SA1.Flags &= ~IRQ_FLAG;
 		}
 
-		SA1.PBPCAtOpcodeStart = SA1Registers.PBPC;
-
-		uint8_t     Op;
-		SOpcodes* Opcodes;
+		SA1.PBPCAtOpcodeStart = SA1.Registers.PBPC;
 
 		if (SA1.PCBase)
 		{
-			SA1OpenBus = Op = SA1.PCBase[Registers.PCw];
-			Opcodes         = SA1.Opcodes;
+			SA1.OpenBus = Op = SA1.PCBase[SA1.Registers.PCw];
+			Opcodes = SA1.Opcodes;
 		}
 		else
 		{
-			Op      = SA1GetByte(Registers.PBPC);
-			Opcodes = OpcodesSlow;
+			Op = SA1GetByte(SA1.Registers.PBPC);
+			Opcodes = SA1OpcodesSlow;
 		}
 
-		if ((SA1Registers.PCw & MEMMAP_MASK) + SA1.OpLengths[Op] >= MEMMAP_BLOCK_SIZE)
+		if ((SA1.Registers.PCw & MEMMAP_MASK) + SA1.OpLengths[Op] >= MEMMAP_BLOCK_SIZE)
 		{
-			uint32_t oldPC = SA1Registers.PBPC;
-			SA1SetPCBase(SA1Registers.PBPC);
-			SA1Registers.PBPC = oldPC;
-			Opcodes           = SA1OpcodesSlow;
+			uint32_t oldPC = SA1.Registers.PBPC;
+			SA1SetPCBase(SA1.Registers.PBPC);
+			SA1.Registers.PBPC = oldPC;
+			Opcodes = SA1OpcodesSlow;
 		}
 
-		Registers.PCw++;
+		SA1.Registers.PCw++;
 		(*Opcodes[Op].Opcode)();
 	}
 }

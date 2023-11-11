@@ -9,11 +9,13 @@
 #define MEMMAP_SHIFT           12
 #define MEMMAP_MASK            (MEMMAP_BLOCK_SIZE - 1)
 
-// Extended ROM Formats
-#define NOPE       0
-#define YEAH       1
-#define BIGFIRST   2
-#define SMALLFIRST 3
+enum /* Extended ROM Formats */
+{
+	NOPE,
+	YEAH,
+	BIGFIRST,
+	SMALLFIRST
+};
 
 enum
 {
@@ -204,13 +206,13 @@ typedef enum
 	WRAP_NONE,
 	WRAP_BANK,
 	WRAP_PAGE
-} s9xwrap_t;
+} wrap_t;
 
 typedef enum
 {
 	WRITE_01,
 	WRITE_10
-} s9xwriteorder_t;
+} writeorder_t;
 
 #include "getset.h"
 

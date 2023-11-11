@@ -19,7 +19,6 @@
 
 SCPUState        CPU;
 SICPU            ICPU;
-SRegisters       Registers;
 SPPU             PPU;
 InternalPPU      IPPU;
 SDMA             DMA[8];
@@ -34,7 +33,6 @@ SDSP2            DSP2;
 SDSP3            DSP3;
 SDSP4            DSP4;
 SSA1             SA1;
-SSA1Registers    SA1Registers;
 SST010           ST010;
 SOBC1            OBC1;
 SSRTCSnap        srtcsnap;
@@ -55,11 +53,9 @@ uint8_t (*GetSETA)(uint32_t);
 SEXTState     EXT;          // uosnes
 SAPU          APU;          // uosnes
 SIAPU         IAPU;         // uosnes
-SAPURegisters APURegisters; // uosnes
 SoundStatus   so;           // uosnes
 SSoundData    SoundData;    // uosnes
 
-uint8_t  OpenBus = 0;
 uint8_t* HDMAMemPointers[8];
 uint16_t BlackColourMap[256];
 uint16_t DirectColourMaps[8][256];

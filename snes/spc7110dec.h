@@ -7,7 +7,7 @@
 
 void     spc7110dec_init();
 void     spc7110dec_deinit();
-void     spc7110dec_clear(uint32_t mode, uint32_t offset, uint32_t index);
+void     spc7110dec_clear(uint8_t mode, uint32_t offset, uint8_t index);
 void     spc7110dec_reset();
 uint8_t  spc7110dec_read();
 void     spc7110dec_write(uint8_t data);

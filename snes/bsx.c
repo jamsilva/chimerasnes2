@@ -4,6 +4,7 @@
 #include "memmap.h"
 #include "display.h"
 #include "bsx.h"
+#include "cpuexec.h"
 
 #define BIOS_SIZE  0x100000
 #define FLASH_SIZE 0x100000
@@ -78,7 +79,6 @@ static void BSX_Map_SNES()
 		Memory.Map[c + 1] = Memory.Map[c + 0x801] = Memory.RAM;
 		Memory.BlockIsRAM[c + 0] = Memory.BlockIsRAM[c + 0x800] = true;
 		Memory.BlockIsRAM[c + 1] = Memory.BlockIsRAM[c + 0x801] = true;
-
 		Memory.Map[c + 2] = Memory.Map[c + 0x802] = (uint8_t*) MAP_PPU;
 		Memory.Map[c + 3] = Memory.Map[c + 0x803] = (uint8_t*) MAP_PPU;
 		Memory.Map[c + 4] = Memory.Map[c + 0x804] = (uint8_t*) MAP_CPU;
@@ -707,7 +707,7 @@ uint8_t GetBSXPPU(uint16_t address)
 		break;
 
 	default:
-		t = OpenBus;
+		t = ICPU.OpenBus;
 		break;
 	}
 
@@ -992,8 +992,8 @@ void ResetBSX(bool8 full)
 	BSX_Map();
 
 	// memmap was changed
-	Registers.PCw = GetWord(0xFFFC, WRAP_NONE);
-	SetPCBase(Registers.PCw);
+	ICPU.Registers.PCw = GetWord(0xFFFC, WRAP_NONE);
+	SetPCBase(ICPU.Registers.PCw);
 
 	Memory.BSXInitialized = BSX_YES_INITIALIZED;
 }

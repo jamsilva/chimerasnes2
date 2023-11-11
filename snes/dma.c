@@ -8,7 +8,7 @@
 #include "spc7110.h"
 #include "spc7110dec.h"
 
-extern uint8_t*   HDMAMemPointers[8];
+extern uint8_t* HDMAMemPointers[8];
 extern int      HDMA_ModeByteCounts[8];
 
 static uint8_t sdd1_decode_buffer[0x10000];
@@ -63,7 +63,7 @@ bool8 DoDMA(uint8_t Channel)
 	{
 		// Attempting a DMA from WRAM to $2180 will not work, WRAM will not be written.
 		// Attempting a DMA from $2180 to WRAM will similarly not work,
-		// the value written is (initially) the OpenBus value.
+		// the value written is (initially) the ICPU.OpenBus value.
 		// In either case, the address in $2181-3 is not incremented.
 
 		// Does an invalid DMA actually take time?
@@ -155,7 +155,7 @@ bool8 DoDMA(uint8_t Channel)
 	{
 		if (d->AAddress == 0x4800 || d->ABank == 0x50)
 		{
-			spc7110_dma = malloc(sizeof(uint8_t) * d->DMACount_Or_HDMAIndirectAddress);
+			spc7110_dma = (uint8_t*) malloc(sizeof(uint8_t) * d->DMACount_Or_HDMAIndirectAddress);
 			for (int i = 0; i < d->DMACount_Or_HDMAIndirectAddress; i++)
 				spc7110_dma[i] = spc7110dec_read();
 
@@ -371,8 +371,8 @@ bool8 DoDMA(uint8_t Channel)
 				{
 					do
 					{
-						OpenBus = GetByte((d->ABank << 16) + p);
-						SetPPU(OpenBus, 0x2100 + d->BAddress);
+						ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+						SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 						UPDATE_COUNTERS;
 					} while (--count > 0);
 				}
@@ -384,14 +384,14 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						while (count > 1)
 						{
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2100 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							count--;
 
 						case 1:
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2101 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							count--;
 						}
@@ -399,8 +399,8 @@ bool8 DoDMA(uint8_t Channel)
 
 					if (count == 1)
 					{
-						OpenBus = GetByte((d->ABank << 16) + p);
-						SetPPU(OpenBus, 0x2100 + d->BAddress);
+						ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+						SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 						UPDATE_COUNTERS;
 						b = 1;
 					}
@@ -414,8 +414,8 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2100 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -424,8 +424,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 1:
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2100 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -434,8 +434,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 2:
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2101 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -444,8 +444,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 3:
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2101 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -462,8 +462,8 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2100 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -472,8 +472,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 1:
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2101 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -482,8 +482,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 2:
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2102 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2102 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -492,8 +492,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 3:
-							OpenBus = GetByte((d->ABank << 16) + p);
-							SetPPU(OpenBus, 0x2103 + d->BAddress);
+							ICPU.OpenBus = GetByte((d->ABank << 16) + p);
+							SetPPU(ICPU.OpenBus, 0x2103 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -514,8 +514,8 @@ bool8 DoDMA(uint8_t Channel)
 					case 0x04: // OAMDATA
 						do
 						{
-							OpenBus = *(base + p);
-							REGISTER_2104(OpenBus);
+							ICPU.OpenBus = *(base + p);
+							REGISTER_2104(ICPU.OpenBus);
 							UPDATE_COUNTERS;
 						} while (--count > 0);
 
@@ -526,8 +526,8 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								OpenBus = *(base + p);
-								REGISTER_2118_linear(OpenBus);
+								ICPU.OpenBus = *(base + p);
+								REGISTER_2118_linear(ICPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
 						}
@@ -535,8 +535,8 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								OpenBus = *(base + p);
-								REGISTER_2118_tile(OpenBus);
+								ICPU.OpenBus = *(base + p);
+								REGISTER_2118_tile(ICPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
 						}
@@ -548,8 +548,8 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								OpenBus = *(base + p);
-								REGISTER_2119_linear(OpenBus);
+								ICPU.OpenBus = *(base + p);
+								REGISTER_2119_linear(ICPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
 						}
@@ -557,8 +557,8 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								OpenBus = *(base + p);
-								REGISTER_2119_tile(OpenBus);
+								ICPU.OpenBus = *(base + p);
+								REGISTER_2119_tile(ICPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
 						}
@@ -568,8 +568,8 @@ bool8 DoDMA(uint8_t Channel)
 					case 0x22: // CGDATA
 						do
 						{
-							OpenBus = *(base + p);
-							REGISTER_2122(OpenBus);
+							ICPU.OpenBus = *(base + p);
+							REGISTER_2122(ICPU.OpenBus);
 							UPDATE_COUNTERS;
 						} while (--count > 0);
 
@@ -580,8 +580,8 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								OpenBus = *(base + p);
-								REGISTER_2180(OpenBus);
+								ICPU.OpenBus = *(base + p);
+								REGISTER_2180(ICPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
 						}
@@ -598,8 +598,8 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2100 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 						} while (--count > 0);
 
@@ -618,14 +618,14 @@ bool8 DoDMA(uint8_t Channel)
 							default:
 								while (count > 1)
 								{
-									OpenBus = *(base + p);
-									REGISTER_2118_linear(OpenBus);
+									ICPU.OpenBus = *(base + p);
+									REGISTER_2118_linear(ICPU.OpenBus);
 									UPDATE_COUNTERS;
 									count--;
 
 								case 1:
-									OpenBus = *(base + p);
-									REGISTER_2119_linear(OpenBus);
+									ICPU.OpenBus = *(base + p);
+									REGISTER_2119_linear(ICPU.OpenBus);
 									UPDATE_COUNTERS;
 									count--;
 								}
@@ -633,8 +633,8 @@ bool8 DoDMA(uint8_t Channel)
 
 							if (count == 1)
 							{
-								OpenBus = *(base + p);
-								REGISTER_2118_linear(OpenBus);
+								ICPU.OpenBus = *(base + p);
+								REGISTER_2118_linear(ICPU.OpenBus);
 								UPDATE_COUNTERS;
 								b = 1;
 							}
@@ -648,14 +648,14 @@ bool8 DoDMA(uint8_t Channel)
 							default:
 								while (count > 1)
 								{
-									OpenBus = *(base + p);
-									REGISTER_2118_tile(OpenBus);
+									ICPU.OpenBus = *(base + p);
+									REGISTER_2118_tile(ICPU.OpenBus);
 									UPDATE_COUNTERS;
 									count--;
 
 								case 1:
-									OpenBus = *(base + p);
-									REGISTER_2119_tile(OpenBus);
+									ICPU.OpenBus = *(base + p);
+									REGISTER_2119_tile(ICPU.OpenBus);
 									UPDATE_COUNTERS;
 									count--;
 								}
@@ -663,8 +663,8 @@ bool8 DoDMA(uint8_t Channel)
 
 							if (count == 1)
 							{
-								OpenBus = *(base + p);
-								REGISTER_2118_tile(OpenBus);
+								ICPU.OpenBus = *(base + p);
+								REGISTER_2118_tile(ICPU.OpenBus);
 								UPDATE_COUNTERS;
 								b = 1;
 							}
@@ -680,14 +680,14 @@ bool8 DoDMA(uint8_t Channel)
 						default:
 							while (count > 1)
 							{
-								OpenBus = *(base + p);
-								SetPPU(OpenBus, 0x2100 + d->BAddress);
+								ICPU.OpenBus = *(base + p);
+								SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 								UPDATE_COUNTERS;
 								count--;
 
 							case 1:
-								OpenBus = *(base + p);
-								SetPPU(OpenBus, 0x2101 + d->BAddress);
+								ICPU.OpenBus = *(base + p);
+								SetPPU(ICPU.OpenBus, 0x2101 + d->BAddress);
 								UPDATE_COUNTERS;
 								count--;
 							}
@@ -695,8 +695,8 @@ bool8 DoDMA(uint8_t Channel)
 
 						if (count == 1)
 						{
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2100 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							b = 1;
 						}
@@ -711,8 +711,8 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2100 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -721,8 +721,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 1:
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2100 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -731,8 +731,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 2:
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2101 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -741,8 +741,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 3:
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2101 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -759,8 +759,8 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2100 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -769,8 +769,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 1:
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2101 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -779,8 +779,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 2:
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2102 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2102 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -789,8 +789,8 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 3:
-							OpenBus = *(base + p);
-							SetPPU(OpenBus, 0x2103 + d->BAddress);
+							ICPU.OpenBus = *(base + p);
+							SetPPU(ICPU.OpenBus, 0x2103 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
 							{
@@ -846,8 +846,8 @@ bool8 DoDMA(uint8_t Channel)
 				case 2:
 				case 6:
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -856,15 +856,15 @@ bool8 DoDMA(uint8_t Channel)
 				case 1:
 				case 5:
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2101 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -873,29 +873,29 @@ bool8 DoDMA(uint8_t Channel)
 				case 3:
 				case 7:
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2101 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2101 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -903,29 +903,29 @@ bool8 DoDMA(uint8_t Channel)
 
 				case 4:
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2101 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2101 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2102 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2102 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
 					CPU.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
-					OpenBus             = GetPPU(0x2103 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus             = GetPPU(0x2103 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -953,8 +953,8 @@ bool8 DoDMA(uint8_t Channel)
 				case 0:
 				case 2:
 				case 6:
-					OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -962,14 +962,14 @@ bool8 DoDMA(uint8_t Channel)
 
 				case 1:
 				case 5:
-					OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					OpenBus = GetPPU(0x2101 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2101 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
@@ -977,52 +977,52 @@ bool8 DoDMA(uint8_t Channel)
 
 				case 3:
 				case 7:
-					OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					OpenBus = GetPPU(0x2101 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2101 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					OpenBus = GetPPU(0x2101 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2101 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 
 					break;
 
 				case 4:
-					OpenBus = GetPPU(0x2100 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2100 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					OpenBus = GetPPU(0x2101 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2101 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					OpenBus = GetPPU(0x2102 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2102 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					if (!--count)
 						break;
 
-					OpenBus = GetPPU(0x2103 + d->BAddress);
-					SetByte(OpenBus, (d->ABank << 16) + d->AAddress);
+					ICPU.OpenBus = GetPPU(0x2103 + d->BAddress);
+					SetByte(ICPU.OpenBus, (d->ABank << 16) + d->AAddress);
 					UPDATE_COUNTERS;
 					count--;
 

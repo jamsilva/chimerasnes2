@@ -31,6 +31,31 @@ extern "C"
 #include "display.h"
 #include "ppu.h"
 
+/* WORKAROUND; FIXME */
+typedef struct
+{
+	void (*Opcode)();
+} SOpcodes;
+
+typedef struct
+{
+	uint8_t    Carry;
+	uint8_t    Zero;
+	uint8_t    Negative;
+	uint8_t    Overflow;
+	bool8      Executing;
+	uint8_t    OpenBus;
+	uint32_t   ShiftedDB;
+	uint32_t   ShiftedPB;
+	uint32_t   Frame;
+	uint32_t   FrameAdvanceCount;
+	SRegisters Registers;
+	uint8_t*   OpLengths;
+	SOpcodes*  Opcodes;
+} SICPU;
+
+extern SICPU ICPU;
+
 #define NONE           (-2)
 #define MP5            (-1)
 #define JOYPAD0        0
@@ -2599,7 +2624,7 @@ uint8_t ReadJOYSERn(int n)
 		n -= 0x4016;
 	assert(n == 0 || n == 1);
 
-	uint8_t bits = (OpenBus & ~3) | ((n == 1) ? 0x1c : 0);
+	uint8_t bits = (ICPU.OpenBus & ~3) | ((n == 1) ? 0x1c : 0);
 
 	if (FLAG_LATCH)
 	{

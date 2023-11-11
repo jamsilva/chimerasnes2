@@ -38,7 +38,7 @@ uint8_t GetByte(uint32_t Address)
 	case MAP_PPU:
 		//$[00-3f|80-bf]:[2100-21ff]
 		if (CPU.InDMAorHDMA && (Address & 0xff00) == 0x2100) // new code
-			// return OpenBus;
+			// return ICPU.OpenBus;
 			return 0x00; // Funaki Masakatsu Hybrid Wrestler - Tougi Denshou (J)
 
 		return GetPPU(Address & 0xffff);
@@ -74,11 +74,11 @@ uint8_t GetByte(uint32_t Address)
 		return GetXBAND(Address);
 	case MAP_NONE:
 	default:
-		return OpenBus;
+		return ICPU.OpenBus;
 	}
 }
 
-uint16_t GetWord(uint32_t Address, s9xwrap_t w)
+uint16_t GetWord(uint32_t Address, wrap_t w)
 {
 	uint16_t ret;
 	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
@@ -86,21 +86,21 @@ uint16_t GetWord(uint32_t Address, s9xwrap_t w)
 	if ((Address & mask) == mask)
 	{
 		PC_t a;
-		OpenBus = GetByte(Address);
+		ICPU.OpenBus = GetByte(Address);
 
 		switch (w)
 		{
 		case WRAP_PAGE:
 			a.xPBPC = Address;
 			a.B.xPCl++;
-			return OpenBus | (GetByte(a.xPBPC) << 8);
+			return ICPU.OpenBus | (GetByte(a.xPBPC) << 8);
 		case WRAP_BANK:
 			a.xPBPC = Address;
 			a.W.xPC++;
-			return OpenBus | (GetByte(a.xPBPC) << 8);
+			return ICPU.OpenBus | (GetByte(a.xPBPC) << 8);
 		case WRAP_NONE:
 		default:
-			return OpenBus | (GetByte(Address + 1) << 8);
+			return ICPU.OpenBus | (GetByte(Address + 1) << 8);
 		}
 	}
 
@@ -123,8 +123,8 @@ uint16_t GetWord(uint32_t Address, s9xwrap_t w)
 	case MAP_CPU:
 		if (CPU.InDMAorHDMA)
 		{
-			OpenBus = GetByte(Address);
-			return OpenBus | (GetByte(Address + 1) << 8);
+			ICPU.OpenBus = GetByte(Address);
+			return ICPU.OpenBus | (GetByte(Address + 1) << 8);
 		}
 
 		ret = GetCPU(Address & 0xffff);
@@ -132,8 +132,8 @@ uint16_t GetWord(uint32_t Address, s9xwrap_t w)
 	case MAP_PPU:
 		if (CPU.InDMAorHDMA)
 		{
-			OpenBus = GetByte(Address);
-			return OpenBus | (GetByte(Address + 1) << 8);
+			ICPU.OpenBus = GetByte(Address);
+			return ICPU.OpenBus | (GetByte(Address + 1) << 8);
 		}
 
 		ret = GetPPU(Address & 0xffff);
@@ -182,7 +182,7 @@ uint16_t GetWord(uint32_t Address, s9xwrap_t w)
 		return GetXBAND(Address) | (GetXBAND(Address + 1) << 8);
 	case MAP_NONE:
 	default:
-		return OpenBus | (OpenBus << 8);
+		return ICPU.OpenBus | (ICPU.OpenBus << 8);
 	}
 }
 
@@ -280,7 +280,7 @@ void SetByte(uint8_t Byte, uint32_t Address)
 	}
 }
 
-void SetWord(uint16_t Word, uint32_t Address, s9xwrap_t w, s9xwriteorder_t o)
+void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 {
 	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
 
@@ -614,7 +614,7 @@ uint8_t* GetMemPointer(uint32_t Address)
 
 void SetPCBase(uint32_t Address)
 {
-	Registers.PBPC = Address & 0xffffff; // new
+	ICPU.Registers.PBPC = Address & 0xffffff; // new
 	ICPU.ShiftedPB = Address & 0xff0000; // new
 
 	int    block;

@@ -103,15 +103,17 @@ bool8 AllASCII(uint8_t* b, int size)
 int ScoreHiROM(bool8 skip_header, int32_t romoff)
 {
 	int score = 0;
-	int o     = skip_header ? 0xff00 + 0x200 : 0xff00;
+	int o     = romoff + 0xff00 + (skip_header ?  0x200 : 0);
 
-	o += romoff;
+	/* Check for extended HiROM expansion used in Mother 2 Deluxe et al.*/
+	/* Looks for size byte 13 (8MB) and an actual ROM size greater than 4MB */
+	if (Memory.ROM[o + 0xd7] == 13 && Memory.CalculatedSize > 1024 * 1024 * 4)
+		score += 5;
 
 	if (Memory.ROM[o + 0xd5] & 0x1)
 		score += 2;
 
-	// Mode23 is SA-1
-	if (Memory.ROM[o + 0xd5] == 0x23)
+	if (Memory.ROM[o + 0xd5] == 0x23) /* Mode 23 is SA-1 */
 		score -= 2;
 
 	if (Memory.ROM[o + 0xd4] == 0x20)
@@ -121,7 +123,7 @@ int ScoreHiROM(bool8 skip_header, int32_t romoff)
 	{
 		score += 2;
 
-		if (0 != (Memory.ROM[o + 0xde] + (Memory.ROM[o + 0xdf] << 8)))
+		if (Memory.ROM[o + 0xde] + (Memory.ROM[o + 0xdf] << 8))
 			score++;
 	}
 
@@ -134,8 +136,8 @@ int ScoreHiROM(bool8 skip_header, int32_t romoff)
 	if (!(Memory.ROM[o + 0xfd] & 0x80))
 		score -= 6;
 
-	if ((Memory.ROM[o + 0xfc] | (Memory.ROM[o + 0xfd] << 8)) > 0xFFB0)
-		score -= 2; // reduced after looking at a scan by Cowering
+	if ((Memory.ROM[o + 0xfc] | (Memory.ROM[o + 0xfd] << 8)) > 0xffb0)
+		score -= 2; /* reduced after looking at a scan by Cowering */
 
 	if (Memory.CalculatedSize > 1024 * 1024 * 3)
 		score += 4;
@@ -143,27 +145,24 @@ int ScoreHiROM(bool8 skip_header, int32_t romoff)
 	if ((1 << (Memory.ROM[o + 0xd7] - 7)) > 48)
 		score -= 1;
 
-	if (!AllASCII(&Memory.ROM[o + 0xb0], 6))
+	if (!AllASCII(Memory.ROM + o + 0xb0, 6))
 		score -= 1;
 
-	if (!AllASCII(&Memory.ROM[o + 0xc0], ROM_NAME_LEN - 1))
+	if (!AllASCII(Memory.ROM + o + 0xc0, ROM_NAME_LEN - 1))
 		score -= 1;
 
-	return (score);
+	return score;
 }
 
 int ScoreLoROM(bool8 skip_header, int32_t romoff)
 {
 	int score = 0;
-	int o     = skip_header ? 0x7f00 + 0x200 : 0x7f00;
-
-	o += romoff;
+	int o = romoff + 0x7f00 + (skip_header ? 0x200 : 0);
 
 	if (!(Memory.ROM[o + 0xd5] & 0x1))
 		score += 3;
 
-	// Mode23 is SA-1
-	if (Memory.ROM[o + 0xd5] == 0x23)
+	if (Memory.ROM[o + 0xd5] == 0x23) /* Mode23 is SA-1 */
 		score += 2;
 
 	if ((Memory.ROM[o + 0xdc] + (Memory.ROM[o + 0xdd] << 8) + Memory.ROM[o + 0xde] + (Memory.ROM[o + 0xdf] << 8)) == 0xffff)
@@ -180,25 +179,25 @@ int ScoreLoROM(bool8 skip_header, int32_t romoff)
 	if ((Memory.ROM[o + 0xd5] & 0xf) < 4)
 		score += 2;
 
-	if (Memory.CalculatedSize <= 1024 * 1024 * 16)
-		score += 2;
-
 	if (!(Memory.ROM[o + 0xfd] & 0x80))
 		score -= 6;
 
-	if ((Memory.ROM[o + 0xfc] | (Memory.ROM[o + 0xfd] << 8)) > 0xFFB0)
-		score -= 2; // reduced per Cowering suggestion
+	if ((Memory.ROM[o + 0xfc] | (Memory.ROM[o + 0xfd] << 8)) > 0xffb0)
+		score -= 2; /* reduced per Cowering suggestion */
+
+	if (Memory.CalculatedSize <= 1024 * 1024 * 16)
+		score += 2;
 
 	if ((1 << (Memory.ROM[o + 0xd7] - 7)) > 48)
 		score -= 1;
 
-	if (!AllASCII(&Memory.ROM[o + 0xb0], 6))
+	if (!AllASCII(Memory.ROM + o + 0xb0, 6))
 		score -= 1;
 
-	if (!AllASCII(&Memory.ROM[o + 0xc0], ROM_NAME_LEN - 1))
+	if (!AllASCII(Memory.ROM + o + 0xc0, ROM_NAME_LEN - 1))
 		score -= 1;
 
-	return (score);
+	return score;
 }
 
 uint32_t HeaderRemove(uint32_t size, uint8_t* buf)
@@ -1079,22 +1078,22 @@ void InitROM(bool8 Interleaved)
 
 uint32_t map_mirror(uint32_t size, uint32_t pos)
 {
-	// from bsnes
+	/* from bsnes */
+	uint32_t mask = 1 << 31;
+
 	if (size == 0)
-		return (0);
+		return 0;
 
 	if (pos < size)
-		return (pos);
-
-	uint32_t mask = 1 << 31;
+		return pos;
 
 	while (!(pos & mask))
 		mask >>= 1;
 
 	if (size <= (pos & mask))
-		return (map_mirror(size, pos - mask));
-	else
-		return (mask + map_mirror(size - mask, pos - mask));
+		return map_mirror(size, pos - mask);
+
+	return mask + map_mirror(size - mask, pos - mask);
 }
 
 void map_lorom(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_e, uint32_t size)
@@ -1105,8 +1104,8 @@ void map_lorom(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_
 	{
 		for (i = addr_s; i <= addr_e; i += 0x1000)
 		{
-			p             = (c << 4) | (i >> 12);
-			addr          = (c & 0x7f) * 0x8000;
+			p = (c << 4) | (i >> 12);
+			addr = (c & 0x7f) * 0x8000;
 			Memory.Map[p] = Memory.ROM + map_mirror(size, addr) - (i & 0x8000);
 			Memory.BlockIsROM[p] = true;
 			Memory.BlockIsRAM[p] = false;
@@ -1122,9 +1121,9 @@ void map_hirom(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_
 	{
 		for (i = addr_s; i <= addr_e; i += 0x1000)
 		{
-			p             = (c << 4) | (i >> 12);
-			addr          = c << 16;
-			Memory.Map[p]        = Memory.ROM + map_mirror(size, addr);
+			p = (c << 4) | (i >> 12);
+			addr = c << 16;
+			Memory.Map[p] = Memory.ROM + map_mirror(size, addr);
 			Memory.BlockIsROM[p] = true;
 			Memory.BlockIsRAM[p] = false;
 		}
@@ -1139,9 +1138,9 @@ void map_lorom_offset(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_
 	{
 		for (i = addr_s; i <= addr_e; i += 0x1000)
 		{
-			p             = (c << 4) | (i >> 12);
-			addr          = ((c - bank_s) & 0x7f) * 0x8000;
-			Memory.Map[p]        = Memory.ROM + offset + map_mirror(size, addr) - (i & 0x8000);
+			p = (c << 4) | (i >> 12);
+			addr = ((c - bank_s) & 0x7f) * 0x8000;
+			Memory.Map[p] = Memory.ROM + offset + map_mirror(size, addr) - (i & 0x8000);
 			Memory.BlockIsROM[p] = true;
 			Memory.BlockIsRAM[p] = false;
 		}
@@ -1156,9 +1155,9 @@ void map_hirom_offset(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_
 	{
 		for (i = addr_s; i <= addr_e; i += 0x1000)
 		{
-			p             = (c << 4) | (i >> 12);
-			addr          = (c - bank_s) << 16;
-			Memory.Map[p]        = Memory.ROM + offset + map_mirror(size, addr);
+			p = (c << 4) | (i >> 12);
+			addr = (c - bank_s) << 16;
+			Memory.Map[p] = Memory.ROM + offset + map_mirror(size, addr);
 			Memory.BlockIsROM[p] = true;
 			Memory.BlockIsRAM[p] = false;
 		}
@@ -1173,8 +1172,8 @@ void map_space(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_
 	{
 		for (i = addr_s; i <= addr_e; i += 0x1000)
 		{
-			p             = (c << 4) | (i >> 12);
-			Memory.Map[p]        = data;
+			p = (c << 4) | (i >> 12);
+			Memory.Map[p] = data;
 			Memory.BlockIsROM[p] = false;
 			Memory.BlockIsRAM[p] = true;
 		}
@@ -1202,7 +1201,7 @@ void map_index(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_
 
 void map_System()
 {
-	// will be overwritten
+	/* will be overwritten */
 	map_space(0x00, 0x3f, 0x0000, 0x1fff, Memory.RAM);
 	map_index(0x00, 0x3f, 0x2000, 0x3fff, MAP_PPU, MAP_TYPE_I_O);
 	map_index(0x00, 0x3f, 0x4000, 0x5fff, MAP_CPU, MAP_TYPE_I_O);
@@ -1213,7 +1212,7 @@ void map_System()
 
 void map_WRAM()
 {
-	// will overwrite others
+	/* will overwrite others */
 	map_space(0x7e, 0x7e, 0x0000, 0xffff, Memory.RAM);
 	map_space(0x7f, 0x7f, 0x0000, 0xffff, Memory.RAM + 0x10000);
 }
@@ -1228,32 +1227,32 @@ void map_DSP()
 {
 	switch (DSP0.maptype)
 	{
-	case M_DSP1_LOROM_S:
-		map_index(0x20, 0x3f, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
-		map_index(0xa0, 0xbf, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
-		break;
-	case M_DSP1_LOROM_L:
-		map_index(0x60, 0x6f, 0x0000, 0x7fff, MAP_DSP, MAP_TYPE_I_O);
-		map_index(0xe0, 0xef, 0x0000, 0x7fff, MAP_DSP, MAP_TYPE_I_O);
-		break;
-	case M_DSP1_HIROM:
-		map_index(0x00, 0x1f, 0x6000, 0x7fff, MAP_DSP, MAP_TYPE_I_O);
-		map_index(0x80, 0x9f, 0x6000, 0x7fff, MAP_DSP, MAP_TYPE_I_O);
-		break;
-	case M_DSP2_LOROM:
-		map_index(0x20, 0x3f, 0x6000, 0x6fff, MAP_DSP, MAP_TYPE_I_O);
-		map_index(0x20, 0x3f, 0x8000, 0xbfff, MAP_DSP, MAP_TYPE_I_O);
-		map_index(0xa0, 0xbf, 0x6000, 0x6fff, MAP_DSP, MAP_TYPE_I_O);
-		map_index(0xa0, 0xbf, 0x8000, 0xbfff, MAP_DSP, MAP_TYPE_I_O);
-		break;
-	case M_DSP3_LOROM:
-		map_index(0x20, 0x3f, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
-		map_index(0xa0, 0xbf, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
-		break;
-	case M_DSP4_LOROM:
-		map_index(0x30, 0x3f, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
-		map_index(0xb0, 0xbf, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
-		break;
+		case M_DSP1_LOROM_S:
+			map_index(0x20, 0x3f, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
+			map_index(0xa0, 0xbf, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
+			break;
+		case M_DSP1_LOROM_L:
+			map_index(0x60, 0x6f, 0x0000, 0x7fff, MAP_DSP, MAP_TYPE_I_O);
+			map_index(0xe0, 0xef, 0x0000, 0x7fff, MAP_DSP, MAP_TYPE_I_O);
+			break;
+		case M_DSP1_HIROM:
+			map_index(0x00, 0x1f, 0x6000, 0x7fff, MAP_DSP, MAP_TYPE_I_O);
+			map_index(0x80, 0x9f, 0x6000, 0x7fff, MAP_DSP, MAP_TYPE_I_O);
+			break;
+		case M_DSP2_LOROM:
+			map_index(0x20, 0x3f, 0x6000, 0x6fff, MAP_DSP, MAP_TYPE_I_O);
+			map_index(0x20, 0x3f, 0x8000, 0xbfff, MAP_DSP, MAP_TYPE_I_O);
+			map_index(0xa0, 0xbf, 0x6000, 0x6fff, MAP_DSP, MAP_TYPE_I_O);
+			map_index(0xa0, 0xbf, 0x8000, 0xbfff, MAP_DSP, MAP_TYPE_I_O);
+			break;
+		case M_DSP3_LOROM:
+			map_index(0x20, 0x3f, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
+			map_index(0xa0, 0xbf, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
+			break;
+		case M_DSP4_LOROM:
+			map_index(0x30, 0x3f, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
+			map_index(0xb0, 0xbf, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
+			break;
 	}
 }
 
@@ -1277,22 +1276,21 @@ void map_SetaRISC()
 
 void map_SetaDSP()
 {
-	// where does the SETA chip access, anyway?
-	// please confirm this?
+	/* where does the SETA chip access, anyway? please confirm these? */
 	map_index(0x68, 0x6f, 0x0000, 0x7fff, MAP_SETA_DSP, MAP_TYPE_RAM);
-	// and this!
 	map_index(0x60, 0x67, 0x0000, 0x3fff, MAP_SETA_DSP, MAP_TYPE_I_O);
 }
 
 void map_WriteProtectROM()
 {
-	memmove((void*) Memory.WriteMap, (void*) Memory.Map, sizeof(Memory.Map));
+	int32_t c;
 
-	for (int c = 0; c < 0x1000; c++)
-	{
+	/* memmove converted: Different mallocs [Neb] */
+	memcpy(Memory.WriteMap, Memory.Map, sizeof(Memory.Map));
+
+	for (c = 0; c < 0x1000; c++)
 		if (Memory.BlockIsROM[c])
 			Memory.WriteMap[c] = (uint8_t*) MAP_NONE;
-	}
 }
 
 void Map_Initialize()
@@ -2698,7 +2696,7 @@ const char* KartContents()
 		sprintf(tmp, "%s+%s", tmp, "SPC7110");
 	else if (Settings.Chip == CX_4)
 		sprintf(tmp, "%s+%s", tmp, "CX4");
-	else if (Settings.Chip & SETA)
+	else if (Settings.Chip == ST_010 || Settings.Chip == ST_011 || Settings.Chip == ST_018)
 	{
 		switch (Settings.Chip)
 		{

@@ -218,7 +218,7 @@ uint8_t GetSRTC(uint16_t address)
 	address &= 0xffff;
 
 	if (address != 0x2800)
-		return OpenBus;
+		return ICPU.OpenBus;
 
 	if (srtcsnap.rtc_mode != RTCM_READ)
 		return 0x00;

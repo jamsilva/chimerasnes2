@@ -859,7 +859,7 @@ static unsigned long now()
 
 void OutputFrameRate()
 {
-	static int           FrameCount = 0;
+	static int FrameCount     = 0;
 	static unsigned long then = 0;
 
 	if (++FrameCount % 60 == 0)
@@ -1075,58 +1075,60 @@ static int BufferSizes[7] = { 0, 256, 256, 512, 512, 1024, 1024 };
 
 bool8 OpenSoundDevice(int mode, bool8 stereo, int buffer_size)
 {
-  /* Linux version (OSS) */
-  int J, K;
+	/* Linux version (OSS) */
+	int J, K, istereo = stereo;
 
-  if ((so.sound_fd = open ("/dev/dsp", O_WRONLY)) < 0)
-    {
-      perror ("/dev/dsp");
+	if ((so.sound_fd = open("/dev/dsp", O_WRONLY)) < 0)
+	{
+		perror("/dev/dsp");
 		return (false);
-    }
+	}
 
-  //Test and check back to http://snes9x.com/forum/topic.asp?TOPIC_ID=8512
-//    J = AFMT_U8;
-  J = AFMT_S16_NE;
-  if (ioctl (so.sound_fd, SNDCTL_DSP_SETFMT, &J) < 0)
-    {
-      perror ("ioctl SNDCTL_DSP_SETFMT");
-		return (false);
-    }
+	// Test and check back to http://snes9x.com/forum/topic.asp?TOPIC_ID=8512
+	J = AFMT_S16_NE;
 
-	if (ioctl(so.sound_fd, SNDCTL_DSP_STEREO, &stereo) < 0)
+	if (ioctl(so.sound_fd, SNDCTL_DSP_SETFMT, &J) < 0)
+	{
+		perror("ioctl SNDCTL_DSP_SETFMT");
+		return false;
+	}
+
+	if (ioctl(so.sound_fd, SNDCTL_DSP_STEREO, &istereo) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_STEREO");
-		return (false);
+		return false;
 	}
 
 	so.playback_rate = Rates[mode & 0x07];
+
 	if (ioctl(so.sound_fd, SNDCTL_DSP_SPEED, &so.playback_rate) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_SPEED");
-		return (false);
+		return false;
 	}
 
 	SetPlaybackRate(so.playback_rate);
-	// SetBufferSize (BufferSizes[mode & 7] / (Rates[mode & 0x07] / 1000));
 
 	if (buffer_size == 0)
 		buffer_size = BufferSizes[mode & 7];
 
 	if (buffer_size > MAX_BUFFER_SIZE / 4)
 		buffer_size = MAX_BUFFER_SIZE / 4;
+
 	buffer_size *= 2;
 	buffer_size *= 2;
 
 	int power2 = long_log2(buffer_size);
 	J = K = power2 | (3 << 16);
+
 	if (ioctl(so.sound_fd, SNDCTL_DSP_SETFRAGMENT, &J) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_SETFRAGMENT");
-		return (false);
+		return false;
 	}
 
 	ioctl(so.sound_fd, SNDCTL_DSP_GETBLKSIZE, &so.buffer_size);
-	return (true);
+	return true;
 }
 
 static uint8_t Buf[MAX_BUFFER_SIZE];

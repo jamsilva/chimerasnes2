@@ -5,16 +5,16 @@
 
 static const uint8_t evolution_table[53][4] = /* { prob, nextlps, nextmps, toggle invert } */
 {
-	{0x5a, 1, 1, 1},   {0x25, 6, 2, 0},   {0x11, 8, 3, 0},   {0x08, 10, 4, 0},
-	{0x03, 12, 5, 0},  {0x01, 15, 5, 0},  {0x5a, 7, 7, 1},   {0x3f, 19, 8, 0},
-	{0x2c, 21, 9, 0},  {0x20, 22, 10, 0}, {0x17, 23, 11, 0}, {0x11, 25, 12, 0},
+	{0x5a, 1,  1,  1}, {0x25, 6,  2,  0}, {0x11, 8,  3,  0}, {0x08, 10, 4,  0},
+	{0x03, 12, 5,  0}, {0x01, 15, 5,  0}, {0x5a, 7,  7,  1}, {0x3f, 19, 8,  0},
+	{0x2c, 21, 9,  0}, {0x20, 22, 10, 0}, {0x17, 23, 11, 0}, {0x11, 25, 12, 0},
 	{0x0c, 26, 13, 0}, {0x09, 28, 14, 0}, {0x07, 29, 15, 0}, {0x05, 31, 16, 0},
-	{0x04, 32, 17, 0}, {0x03, 34, 18, 0}, {0x02, 35, 5, 0},  {0x5a, 20, 20, 1},
+	{0x04, 32, 17, 0}, {0x03, 34, 18, 0}, {0x02, 35, 5,  0}, {0x5a, 20, 20, 1},
 	{0x48, 39, 21, 0}, {0x3a, 40, 22, 0}, {0x2e, 42, 23, 0}, {0x26, 44, 24, 0},
 	{0x1f, 45, 25, 0}, {0x19, 46, 26, 0}, {0x15, 25, 27, 0}, {0x11, 26, 28, 0},
 	{0x0e, 26, 29, 0}, {0x0b, 27, 30, 0}, {0x09, 28, 31, 0}, {0x08, 29, 32, 0},
 	{0x07, 30, 33, 0}, {0x05, 31, 34, 0}, {0x04, 33, 35, 0}, {0x04, 33, 36, 0},
-	{0x03, 34, 37, 0}, {0x02, 35, 38, 0}, {0x02, 36, 5, 0},  {0x58, 39, 40, 1},
+	{0x03, 34, 37, 0}, {0x02, 35, 38, 0}, {0x02, 36, 5,  0}, {0x58, 39, 40, 1},
 	{0x4d, 47, 41, 0}, {0x43, 48, 42, 0}, {0x3b, 49, 43, 0}, {0x34, 50, 44, 0},
 	{0x2e, 51, 45, 0}, {0x29, 44, 46, 0}, {0x25, 45, 24, 0}, {0x56, 47, 48, 1},
 	{0x4f, 47, 49, 0}, {0x47, 48, 50, 0}, {0x41, 49, 51, 0}, {0x3c, 50, 52, 0},
@@ -23,7 +23,7 @@ static const uint8_t evolution_table[53][4] = /* { prob, nextlps, nextmps, toggl
 
 static const uint8_t mode2_context_table[32][2] = /* { next 0, next 1 } */
 {
-	{1, 2},   {3, 8},   {13, 14}, {15, 16}, {17, 18}, {19, 20}, {21, 22}, {23, 24},
+	{1,  2},  {3,  8},  {13, 14}, {15, 16}, {17, 18}, {19, 20}, {21, 22}, {23, 24},
 	{25, 26}, {25, 26}, {25, 26}, {25, 26}, {25, 26}, {27, 28}, {29, 30}, {31, 31},
 	{31, 31}, {31, 31}, {31, 31}, {31, 31}, {31, 31}, {31, 31}, {31, 31}, {31, 31},
 	{31, 31}, {31, 31}, {31, 31}, {31, 31}, {31, 31}, {31, 31}, {31, 31}, {31, 31}
@@ -31,13 +31,13 @@ static const uint8_t mode2_context_table[32][2] = /* { next 0, next 1 } */
 
 typedef struct
 {
-	uint32_t buffer_length;
-	uint32_t buffer_rdoffset;
-	uint32_t buffer_wroffset;
-	uint32_t mode;
+	uint8_t  buffer_length;
+	uint8_t  buffer_rdoffset;
+	uint8_t  buffer_wroffset;
+	uint8_t  mode;
+	uint8_t  original_mode;
+	uint8_t  original_index;
 	uint32_t offset;
-	uint32_t original_mode;
-	uint32_t original_index;
 	uint32_t original_offset;
 	uint32_t read_counter;
 	uint32_t morton16[2][256];
@@ -46,8 +46,8 @@ typedef struct
 
 	struct
 	{
-		uint8_t index;
-		uint8_t invert;
+		bool    invert : 1;
+		uint8_t index  : 7;
 	} context[32];
 } SPC7110Decomp;
 
@@ -104,7 +104,7 @@ uint8_t spc7110dec_dataread()
 	return Memory.ROM[0x100000 + decomp.offset++];
 }
 
-void spc7110dec_clear(uint32_t mode, uint32_t offset, uint32_t index)
+void spc7110dec_clear(uint8_t mode, uint32_t offset, uint8_t index)
 {
 	uint32_t i;
 	decomp.original_mode = mode;
@@ -119,7 +119,7 @@ void spc7110dec_clear(uint32_t mode, uint32_t offset, uint32_t index)
 	for (i = 0; i < 32; i++) /* reset decomp.context states */
 	{
 		decomp.context[i].index = 0;
-		decomp.context[i].invert = 0;
+		decomp.context[i].invert = false;
 	}
 
 	switch (decomp.mode)
@@ -211,7 +211,7 @@ void spc7110dec_mode0(bool init)
 			inverts = (inverts << 1) + decomp.context[con].invert;
 
 			if (flag_lps & spc7110dec_toggle_invert(con)) /* Update context state */
-				decomp.context[con].invert ^= 1;
+				decomp.context[con].invert = !decomp.context[con].invert;
 
 			if (flag_lps)
 				decomp.context[con].index = spc7110dec_next_lps(con);
@@ -336,7 +336,7 @@ void spc7110dec_mode1(bool init)
 				inverts = (inverts << 1) + decomp.context[con].invert;
 
 				if (flag_lps & spc7110dec_toggle_invert(con)) /* Update context state */
-					decomp.context[con].invert ^= 1;
+					decomp.context[con].invert = !decomp.context[con].invert;
 
 				if (flag_lps)
 					decomp.context[con].index = spc7110dec_next_lps(con);
@@ -438,7 +438,7 @@ void spc7110dec_mode2(bool init)
 			{
 				/* Get prob */
 				uint32_t prob = spc7110dec_probability(con);
-				uint32_t invertbit;
+				bool     invertbit;
 				uint32_t shift = 0;
 				uint32_t flag_lps;
 
@@ -475,7 +475,7 @@ void spc7110dec_mode2(bool init)
 				inverts = (inverts << 1) + invertbit;
 
 				if (flag_lps & spc7110dec_toggle_invert(con)) /* Update decomp.context state */
-					decomp.context[con].invert ^= 1;
+					decomp.context[con].invert = !decomp.context[con].invert;
 
 				if (flag_lps)
 					decomp.context[con].index = spc7110dec_next_lps(con);

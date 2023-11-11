@@ -1,6 +1,8 @@
 #ifndef CHISNES_SPC700_H_
 #define CHISNES_SPC700_H_
 
+#include "port.h"
+
 enum
 {
 	APU_CARRY       = 1 << 0,
@@ -18,18 +20,18 @@ enum
 #define APUCheckCarry()      (IAPU.Carry)
 #define APUClearCarry()      (IAPU.Carry = 0)
 #define APUSetCarry()        (IAPU.Carry = 1)
-#define APUCheckInterrupt()  (APURegisters.P &   APU_INTERRUPT)
-#define APUSetInterrupt()    (APURegisters.P |=  APU_INTERRUPT)
-#define APUClearInterrupt()  (APURegisters.P &= ~APU_INTERRUPT)
-#define APUCheckHalfCarry()  (APURegisters.P &   APU_HALF_CARRY)
-#define APUSetHalfCarry()    (APURegisters.P |=  APU_HALF_CARRY)
-#define APUClearHalfCarry()  (APURegisters.P &= ~APU_HALF_CARRY)
-#define APUCheckBreak()      (APURegisters.P &   APU_BREAK)
-#define APUSetBreak()        (APURegisters.P |=  APU_BREAK)
-#define APUClearBreak()      (APURegisters.P &= ~APU_BREAK)
-#define APUCheckDirectPage() (APURegisters.P &   APU_DIRECT_PAGE)
-#define APUSetDirectPage()   (APURegisters.P |=  APU_DIRECT_PAGE)
-#define APUClearDirectPage() (APURegisters.P &= ~APU_DIRECT_PAGE)
+#define APUCheckInterrupt()  (IAPU.Registers.P &   APU_INTERRUPT)
+#define APUSetInterrupt()    (IAPU.Registers.P |=  APU_INTERRUPT)
+#define APUClearInterrupt()  (IAPU.Registers.P &= ~APU_INTERRUPT)
+#define APUCheckHalfCarry()  (IAPU.Registers.P &   APU_HALF_CARRY)
+#define APUSetHalfCarry()    (IAPU.Registers.P |=  APU_HALF_CARRY)
+#define APUClearHalfCarry()  (IAPU.Registers.P &= ~APU_HALF_CARRY)
+#define APUCheckBreak()      (IAPU.Registers.P &   APU_BREAK)
+#define APUSetBreak()        (IAPU.Registers.P |=  APU_BREAK)
+#define APUClearBreak()      (IAPU.Registers.P &= ~APU_BREAK)
+#define APUCheckDirectPage() (IAPU.Registers.P &   APU_DIRECT_PAGE)
+#define APUSetDirectPage()   (IAPU.Registers.P |=  APU_DIRECT_PAGE)
+#define APUClearDirectPage() (IAPU.Registers.P &= ~APU_DIRECT_PAGE)
 #define APUCheckOverflow()   (IAPU.Overflow)
 #define APUSetOverflow()     (IAPU.Overflow = 1)
 #define APUClearOverflow()   (IAPU.Overflow = 0)
@@ -38,24 +40,23 @@ typedef union
 {
 	struct
 	{
-#ifdef LSB_FIRST
-		uint8_t A, Y;
-#else
+#ifdef MSB_FIRST
 		uint8_t Y, A;
+#else
+		uint8_t A, Y;
 #endif
 	} B;
+
 	uint16_t W;
 } YAndA;
 
 typedef struct
 {
+	int8_t   _SAPURegisters_PAD1 : 8;
 	uint8_t  P;
 	uint8_t  X;
 	uint8_t  S;
 	uint16_t PC;
 	YAndA    YA;
 } SAPURegisters;
-
-extern SAPURegisters APURegisters;
-
 #endif
