@@ -1,6 +1,8 @@
 #ifndef CHISNES_PPU_H_
 #define CHISNES_PPU_H_
 
+#include <stdbool.h>
+
 #include "port.h"
 #include "gfx.h"
 #include "memmap.h"

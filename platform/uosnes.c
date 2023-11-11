@@ -1,3 +1,5 @@
+#include <stdbool.h>
+
 #include "uosnes.h"
 #include "chisnes.h"
 

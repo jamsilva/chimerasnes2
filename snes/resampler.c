@@ -1,3 +1,5 @@
+#include <stdbool.h>
+
 #include "resampler.h"
 
 static double hermite(double mu1, double a, double b, double c, double d)

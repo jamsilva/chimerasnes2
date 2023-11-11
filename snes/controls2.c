@@ -1,3 +1,5 @@
+#include <stdbool.h>
+
 #include "chisnes.h"
 #include "controls.h"
 #include "controls2.h"

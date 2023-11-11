@@ -2,11 +2,7 @@
 #include "memmap.h"
 #include "soundux.h"
 #include "display.h"
-#ifdef HAVE_IO_H
-	#include <io.h>
-#elif HAVE_SYS_IO_H
-	#include <sys/io.h>
-#endif
+#include <sys/io.h>
 #include "config_tpl.h"
 
 static char cfgfilename[_MAX_PATH + 1];

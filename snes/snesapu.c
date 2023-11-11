@@ -1,3 +1,5 @@
+#include <stdbool.h>
+
 #include "chisnes.h"
 #include "memmap.h"
 #include "apu.h"
@@ -272,7 +274,7 @@ static uint32_t pitchAdj; // Amount to adjust pitch rates [16.16]
 static uint8_t  dspOpts;  // Option flags passed to SetDSPOpt
 
 // Prototypes for functions that will go in dspDecmp
-static inline void UnpckSrc(uint8_t, uint16_t&, int16_t*, int32_t&, int32_t&);
+static inline void UnpckSrc(uint8_t, uint16_t*, int16_t*, int32_t*, int32_t*);
 
 // Volume ----------------------------------
 static int32_t volAdj;   // Amount to adjust main volumes [-15.16]
@@ -404,7 +406,7 @@ static inline void UpdateSrc(int ch, bool8 firstblk)
 	}
 
 	if (!(mix[ch].mFlg & MFLG_OFF))
-		UnpckSrc(mix[ch].bHdr, mix[ch].bCur, &mix[ch].sBuf[mix[ch].sIdx & 0x10], mix[ch].sP1, mix[ch].sP2);
+		UnpckSrc(mix[ch].bHdr, &mix[ch].bCur, &mix[ch].sBuf[mix[ch].sIdx & 0x10], &mix[ch].sP1, &mix[ch].sP2);
 	else
 		mix[ch].bCur += 9;
 }
@@ -1737,36 +1739,34 @@ static inline int32_t ProcessSample(int ch)
  * this method really only works if the output rate is a multiple of 32k. In order to get accurate
  * results, some sort of interpolation method needs to be introduced. I went the cheap route and used
  * linear interpolation. */
-static inline void FIRFilter(int32_t& l, int32_t& r)
+static inline void FIRFilter(int32_t* l, int32_t* r)
 {
-	l = 0;
-	r = 0;
-
-	// Reset decimal overflow, so filtering is consistant
-	uint8_t fi = firCur;
+	int32_t tmpl = 0;
+	int32_t tmpr = 0;
+	uint8_t fi   = firCur; /* Reset decimal overflow, so filtering is consistant */
 
 	for (int i = 0; i < 8; i++)
 	{
-		l += (Loop[fi + 0] * FilterTaps[i]) >> 6;
-		r += (Loop[fi + 1] * FilterTaps[i]) >> 6;
+		tmpl += (Loop[fi + 0] * FilterTaps[i]) >> 6;
+		tmpr += (Loop[fi + 1] * FilterTaps[i]) >> 6;
 		fi = (fi - 2) & (FIRBUF - 2);
 	}
+
+	*l = tmpl;
+	*r = tmpr;
 }
 
-static inline void ECHOFilter(int32_t& l, int32_t& r, int32_t ll, int32_t rr)
+static inline void ECHOFilter(int32_t* l, int32_t* r, int32_t ll, int32_t rr)
 {
 	Loop[firCur + 0] = (int16_t) DSP_GET_WORD((echoStart + echoCur + 0) << 1) >> 1;
 	Loop[firCur + 1] = (int16_t) DSP_GET_WORD((echoStart + echoCur + 1) << 1) >> 1;
-
-	// Filter echo
-	FIRFilter(l, r);
+	FIRFilter(l, r); /* Filter echo */
 	firCur = (firCur + 2) & (FIRBUF - 2);
 
-	// Add feedback
-	if (!(APU.DSP[APU_FLG] & APU_ECHO_DISABLED))
+	if (!(APU.DSP[APU_FLG] & APU_ECHO_DISABLED)) /* Add feedback */
 	{
-		DSP_SET_WORD((echoStart + echoCur + 0) << 1, sclamp16(ll + ((l * echoFB) >> 7)) & ~1);
-		DSP_SET_WORD((echoStart + echoCur + 1) << 1, sclamp16(rr + ((r * echoFB) >> 7)) & ~1);
+		DSP_SET_WORD((echoStart + echoCur + 0) << 1, sclamp16(ll + ((*l * echoFB) >> 7)) & ~1);
+		DSP_SET_WORD((echoStart + echoCur + 1) << 1, sclamp16(rr + ((*r * echoFB) >> 7)) & ~1);
 	}
 
 	echoCur = (echoCur + 2) % echoDel;
@@ -1948,7 +1948,7 @@ void smpdsp_run()
 	} // for(i = 0; i < 8; i++)
 
 	int32_t l, r;
-	ECHOFilter(l, r, EchoSampleL, EchoSampleR);
+	ECHOFilter(&l, &r, EchoSampleL, EchoSampleR);
 
 	if (!(APU.DSP[APU_FLG] & APU_MUTE)) // Is the DSP not muted?
 	{
@@ -2012,28 +2012,27 @@ static inline int UnpckSrcFilter(int f, int p1, int p2)
 	return 0;
 }
 
-static void UnpckSrc(uint8_t blk_hdr, uint16_t& xsample_blk, int16_t* output_buf, int32_t& smp_1, int32_t& smp_2)
+static void UnpckSrc(uint8_t blk_hdr, uint16_t* xsample_blk, int16_t* output_buf, int32_t* smp_1, int32_t* smp_2)
 {
-	uint8_t* sample_blk = DSP_GET_SRC_P(xsample_blk);
-	xsample_blk += 9;
-
-	// skip header
-	sample_blk++;
+	uint8_t* sample_blk = DSP_GET_SRC_P(*xsample_blk) + 1; /* skip header */
+	int32_t tmp1 = *smp_1;
+	int32_t tmp2 = *smp_2;
 	const int* BRR_row = &brrTab[(blk_hdr & 0xf0)];
-
 	int f = (blk_hdr & 0x0c) >> 2;
+	*xsample_blk += 9;
 
 	for (int i = 0; i < 8; i++)
 	{
-		smp_2         = BRR_row[sample_blk[0] >> 4] + UnpckSrcFilter(f, smp_1, smp_2);
-		smp_2         = (int16_t) (sclamp16(smp_2) << 1);
-		output_buf[0] = smp_2;
-
-		smp_1         = BRR_row[sample_blk[0] & 0x0f] + UnpckSrcFilter(f, smp_2, smp_1);
-		smp_1         = (int16_t) (sclamp16(smp_1) << 1);
-		output_buf[1] = smp_1;
-
+		tmp2          = BRR_row[sample_blk[0] >> 4] + UnpckSrcFilter(f, tmp1, tmp2);
+		tmp2          = (int16_t) (sclamp16(tmp2) << 1);
+		output_buf[0] = tmp2;
+		tmp1          = BRR_row[sample_blk[0] & 0x0f] + UnpckSrcFilter(f, tmp2, tmp1);
+		tmp1          = (int16_t) (sclamp16(tmp1) << 1);
+		output_buf[1] = tmp1;
 		sample_blk++;
 		output_buf += 2;
 	}
+
+	*smp_1 = tmp1;
+	*smp_2 = tmp2;
 }

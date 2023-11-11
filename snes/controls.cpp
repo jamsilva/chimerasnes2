@@ -3,6 +3,25 @@
 #include <vector>
 #include <string>
 #include <algorithm>
+
+static char buf[256];
+
+static std::string& operator+=(std::string& s, int i)
+{
+	snprintf(buf, sizeof(buf), "%d", i);
+	s.append(buf);
+	return (s);
+}
+
+static std::string& operator+=(std::string& s, double d)
+{
+	snprintf(buf, sizeof(buf), "%g", d);
+	s.append(buf);
+	return (s);
+}
+
+extern "C"
+{
 #include <assert.h>
 
 #include "chisnes.h"
@@ -11,8 +30,6 @@
 #include "controls.h"
 #include "display.h"
 #include "ppu.h"
-
-using namespace std;
 
 #define NONE           (-2)
 #define MP5            (-1)
@@ -123,16 +140,15 @@ static struct
 	int8_t pads[4];
 } mp5[2];
 
-static set<struct exemulti*>     exemultis;
-static set<uint32_t>               pollmap[NUMCTLS + 1];
-static map<uint32_t, command_t> keymap;
-static vector<command_t*>     multis;
+static std::set<struct exemulti*>     exemultis;
+static std::set<uint32_t>               pollmap[NUMCTLS + 1];
+static std::map<uint32_t, command_t> keymap;
+static std::vector<command_t*>     multis;
 static uint8_t                     turbo_time;
 static uint8_t                     pseudobuttons[256];
 static bool8                     FLAG_LATCH        = false;
 static int32_t                     curcontrollers[2] = { NONE, NONE };
 static int32_t                     newcontrollers[2] = { JOYPAD0, NONE };
-static char                      buf[256];
 
 static const char* color_names[32] = { "Trans", "Black", "25Grey", "50Grey", "75Grey", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Sky", "Blue", "Violet", "MagicPink", "Purple", NULL, "tBlack", "t25Grey", "t50Grey", "t75Grey", "tWhite", "tRed", "tOrange", "tYellow", "tGreen", "tCyan", "tSky", "tBlue", "tViolet", "tMagicPink", "tPurple" };
 
@@ -169,20 +185,6 @@ static const char* maptypename(int);
 static int32_t       ApplyMulti(command_t*, int32_t, int16_t);
 static void        do_polling(int);
 static void        UpdatePolledMouse(int);
-
-static string& operator+=(string& s, int i)
-{
-	snprintf(buf, sizeof(buf), "%d", i);
-	s.append(buf);
-	return (s);
-}
-
-static string& operator+=(string& s, double d)
-{
-	snprintf(buf, sizeof(buf), "%g", d);
-	s.append(buf);
-	return (s);
-}
 
 static void DisplayStateChange(const char* str, bool8 on)
 {
@@ -248,7 +250,7 @@ void ControlsReset(void)
 
 void ControlsSoftReset(void)
 {
-	for (set<struct exemulti*>::iterator it = exemultis.begin(); it != exemultis.end(); it++)
+	for (std::set<struct exemulti*>::iterator it = exemultis.begin(); it != exemultis.end(); it++)
 		delete *it;
 	exemultis.clear();
 
@@ -531,7 +533,7 @@ void GetController(int port, controllers* controller, int8_t* id1, int8_t* id2, 
 
 char* GetCommandName(command_t command)
 {
-	string s;
+	std::string s;
 	char   c;
 
 	switch (command.type)
@@ -904,7 +906,7 @@ static int findstr(const char* needle, const char** haystack, int numstr)
 {
 	const char** r;
 
-	r = lower_bound(haystack, haystack + numstr, needle, strless);
+	r = std::lower_bound(haystack, haystack + numstr, needle, strless);
 	if (r >= haystack + numstr || strcmp(needle, *r))
 		return (-1);
 
@@ -1445,7 +1447,7 @@ command_t GetCommandT(const char* name)
 			return (cmd);
 		}
 
-		string x;
+		std::string x;
 		int    n;
 
 		j = 2;
@@ -2412,7 +2414,7 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 
 static void do_polling(int mp)
 {
-	set<uint32_t>::iterator itr;
+	std::set<uint32_t>::iterator itr;
 
 	if (pollmap[mp].empty())
 		return;
@@ -2937,7 +2939,7 @@ void ControlEOF(void)
 		ReportPointer(PseudoPointerBase + n, pseudopointer[n].x, pseudopointer[n].y);
 	}
 
-	set<struct exemulti*>::iterator it, jt;
+	std::set<struct exemulti*>::iterator it, jt;
 
 	for (it = exemultis.begin(); it != exemultis.end(); it++)
 	{
@@ -3226,3 +3228,4 @@ void MovieSetJustifier(int i, uint8_t in[11])
 	justifier.offscreen[0] = *ptr++;
 	justifier.offscreen[1] = *ptr;
 }
+} // extern "C"

@@ -1,19 +1,13 @@
 #ifndef _PORT_H_
 #define _PORT_H_
 
-#ifdef HAVE_CONFIG_H
-	#include <config.h>
-#endif
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <limits.h>
 #include <memory.h>
 #include <time.h>
 #include <string.h>
-#ifdef HAVE_STRINGS_H
-	#include <strings.h>
-#endif
+#include <strings.h>
 #include <sys/types.h>
 
 #include <stdint.h>

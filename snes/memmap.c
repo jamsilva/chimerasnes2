@@ -2,11 +2,9 @@
 /* ‚ ‚¢‚¤‚¦‚¨ */
 /* ½°Êß°Ì§Ð½À */
 
-#include <string>
-#include <numeric>
 #include <assert.h>
-
 #include <unistd.h>
+#include <ctype.h>
 
 #include "chisnes.h"
 #include "memmap.h"
@@ -39,7 +37,6 @@ static int   is_bsx(unsigned char*);
 static int   bs_name(unsigned char*);
 static bool8 SufamiTurboBIOSSig(uint8_t* file, int32_t size);
 static bool8 BSXBIOSSig(uint8_t* file, int32_t size);
-void         DeinterleaveType2(bool8 reset = true);
 
 extern char* rom_filename;
 
@@ -217,7 +214,12 @@ uint32_t HeaderRemove(uint32_t size, uint8_t* buf)
 		{
 			if (NSRTHead[28] == 22)
 			{
-				if (((std::accumulate(NSRTHead, NSRTHead + sizeof(Memory.NSRTHeader), 0) & 0xFF) == NSRTHead[30]) && (NSRTHead[30] + NSRTHead[31] == 255) && ((NSRTHead[0] & 0x0F) <= 13) && (((NSRTHead[0] & 0xF0) >> 4) <= 3) && ((NSRTHead[0] & 0xF0) >> 4))
+				uint8_t sum = 0;
+
+				while(NSRTHead != NSRTHead + sizeof(Memory.NSRTHeader))
+					sum += *NSRTHead++;
+
+				if ((sum & 0xFF == NSRTHead[30]) && (NSRTHead[30] + NSRTHead[31] == 255) && ((NSRTHead[0] & 0x0F) <= 13) && (((NSRTHead[0] & 0xF0) >> 4) <= 3) && ((NSRTHead[0] & 0xF0) >> 4))
 					memcpy(Memory.NSRTHeader, NSRTHead, sizeof(Memory.NSRTHeader));
 			}
 		}
@@ -699,53 +701,6 @@ uint32_t FileLoader(uint8_t* buffer, const char* filename, int32_t maxsize)
 	} while (more && (fp = OPEN_STREAM(fname, "rb")) != NULL);
 
 	return ((uint32_t) totalSize);
-}
-
-void DeinterleaveType2(bool8 reset)
-{
-	int nblocks = Memory.CalculatedSize >> 16;
-	int step    = 64;
-
-	while (nblocks <= step)
-		step >>= 1;
-
-	nblocks = step;
-	uint8_t blocks[256];
-	int   i;
-
-	for (i = 0; i < nblocks * 2; i++)
-		blocks[i] = (i & ~0xF) | ((i & 3) << 2) | ((i & 12) >> 2);
-
-	uint8_t* tmp = (uint8_t*) malloc(0x10000);
-
-	if (tmp)
-	{
-		for (i = 0; i < nblocks * 2; i++)
-		{
-			for (int j = i; j < nblocks * 2; j++)
-			{
-				if (blocks[j] == i)
-				{
-					memmove(tmp, &Memory.ROM[blocks[j] * 0x10000], 0x10000);
-					memmove(&Memory.ROM[blocks[j] * 0x10000], &Memory.ROM[blocks[i] * 0x10000], 0x10000);
-					memmove(&Memory.ROM[blocks[i] * 0x10000], tmp, 0x10000);
-					uint8_t b   = blocks[j];
-					blocks[j] = blocks[i];
-					blocks[i] = b;
-					break;
-				}
-			}
-		}
-
-		free((char*) tmp);
-		tmp = NULL;
-	}
-
-	if (reset)
-	{
-		InitROM(false);
-		Reset();
-	}
 }
 
 void InitROM(bool8 Interleaved)

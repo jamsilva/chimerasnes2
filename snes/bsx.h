@@ -18,7 +18,7 @@ typedef struct
 	uint8_t  MMC[16];
 	uint8_t  prevMMC[16];
 	uint8_t  test2192[32];
-} SBSX;
+}  SBSX;
 
 extern SBSX BSX;
 

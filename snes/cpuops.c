@@ -10,6 +10,168 @@
 	#define AddCycles(n) CPU.Cycles += n
 #endif
 
+#define rOP8(OP, ADDR, WRAP, FUNC)                    \
+	static void Op##OP()                          \
+	{                                                 \
+		uint8_t val = OpenBus = GetByte(ADDR(READ)); \
+		FUNC##8(val);                                 \
+	}
+
+#define rOP16(OP, ADDR, WRAP, FUNC)                \
+	static void Op##OP()                       \
+	{                                              \
+		uint16_t val = GetWord(ADDR(READ), WRAP); \
+		OpenBus    = (uint8_t) (val >> 8);           \
+		FUNC##16(val);                             \
+	}
+
+#define rOPC(OP, COND, ADDR, WRAP, FUNC)                  \
+	static void Op##OP()                              \
+	{                                                     \
+		if (Check##COND())                                \
+		{                                                 \
+			uint8_t val = OpenBus = GetByte(ADDR(READ)); \
+			FUNC##16(val);                                \
+		}                                                 \
+		else                                              \
+		{                                                 \
+			uint16_t val = GetWord(ADDR(READ), WRAP);    \
+			OpenBus    = (uint8_t) (val >> 8);              \
+			FUNC##8(val);                                 \
+		}                                                 \
+	}
+
+#define rOPM(OP, ADDR, WRAP, FUNC) rOPC(OP, Memory, ADDR, WRAP, FUNC)
+
+#define rOPX(OP, ADDR, WRAP, FUNC) rOPC(OP, Index, ADDR, WRAP, FUNC)
+
+#define wOP8(OP, ADDR, WRAP, FUNC) \
+	static void Op##OP()       \
+	{                              \
+		FUNC##8(ADDR(WRITE));      \
+	}
+
+#define wOP16(OP, ADDR, WRAP, FUNC)  \
+	static void Op##OP()         \
+	{                                \
+		FUNC##16(ADDR(WRITE), WRAP); \
+	}
+
+#define wOPC(OP, COND, ADDR, WRAP, FUNC) \
+	static void Op##OP()             \
+	{                                    \
+		if (Check##COND())               \
+			FUNC##8(ADDR(WRITE));        \
+		else                             \
+			FUNC##16(ADDR(WRITE), WRAP); \
+	}
+
+#define wOPM(OP, ADDR, WRAP, FUNC) wOPC(OP, Memory, ADDR, WRAP, FUNC)
+
+#define wOPX(OP, ADDR, WRAP, FUNC) wOPC(OP, Index, ADDR, WRAP, FUNC)
+
+#define mOP8(OP, ADDR, WRAP, FUNC) \
+	static void Op##OP()       \
+	{                              \
+		FUNC##8(ADDR(MODIFY));     \
+	}
+
+#define mOP16(OP, ADDR, WRAP, FUNC)   \
+	static void Op##OP()          \
+	{                                 \
+		FUNC##16(ADDR(MODIFY), WRAP); \
+	}
+
+#define mOPC(OP, COND, ADDR, WRAP, FUNC)  \
+	static void Op##OP()              \
+	{                                     \
+		if (Check##COND())                \
+			FUNC##8(ADDR(MODIFY));        \
+		else                              \
+			FUNC##16(ADDR(MODIFY), WRAP); \
+	}
+
+#define mOPM(OP, ADDR, WRAP, FUNC) mOPC(OP, Memory, ADDR, WRAP, FUNC)
+
+#ifdef SA1_OPCODES
+	#define bOPElse
+#else
+	#define bOPElse else CPU.WaitCounter = 1;
+#endif
+
+#define bOP(OP, REL, COND, CHK, E, BC)                                      \
+	static void Op##OP()                                                    \
+	{                                                                       \
+		pair newPC;                                                         \
+		newPC.W = REL(JUMP);                                                \
+		BC();                                                               \
+		if (COND)                                                           \
+		{                                                                   \
+			AddCycles(ONE_CYCLE);                                           \
+			if (E && Registers.PCh != newPC.B.h)                            \
+				AddCycles(ONE_CYCLE);                                       \
+			if ((Registers.PCw & ~MEMMAP_MASK) != (newPC.W & ~MEMMAP_MASK)) \
+				SetPCBase(ICPU.ShiftedPB + newPC.W);                        \
+			else                                                            \
+				Registers.PCw = newPC.W;                                    \
+			CPUShutdown();                                                  \
+		}                                                                   \
+		bOPElse                                                             \
+	}
+
+#ifdef SA1_OPCODES
+	static inline void CPUShutdown()
+	{
+		if (SA1Registers.PBPC != SA1.WaitAddress)
+			return;
+
+		if (SA1.WaitCounter >= 1)
+		{
+			SA1.Executing    = false;
+			SA1.Executing = false; // old
+		}
+		else
+			SA1.WaitCounter++;
+	}
+#else
+	static inline void CPUShutdown()
+	{
+		if (Registers.PBPC != CPU.WaitAddress)
+			return;
+
+		// Don't skip cycles with a pending NMI or IRQ - could cause delayed
+		// interrupt. Interrupts are delayed for a few cycles already, but
+		// the delay could allow the shutdown code to cycle skip again.
+		// Was causing screen flashing on Top Gear 3000.
+
+		if (CPU.WaitCounter == 0 && !(CPU.Flags & (IRQ_FLAG | NMI_FLAG)))
+		{
+			CPU.WaitAddress = 0xffffffff;
+
+			if (Settings.Chip == SA_1)
+				SA1ExecuteDuringSleep();
+
+			if (CPU.Cycles < CPU.NextEvent)
+			{
+				CPU.Cycles        = CPU.NextEvent;
+				ICPU.Executing = false;
+				APUMainLoop();
+				ICPU.Executing = true;
+				CPU.WaitCounter   = 1; // This might be unnecessary.
+			}
+		}
+		else if (CPU.WaitCounter >= 2)
+		{
+			CPU.WaitCounter = 1;
+		}
+		else
+		{
+			CPU.PrevCycles = CPU.Cycles;
+			CPU.WaitCounter--;
+		}
+	}
+#endif
+
 #include "cpuaddr.h"
 #include "cpumacro.h"
 
@@ -1294,59 +1456,6 @@ mOPM(0CSlow, AbsoluteSlow, WRAP_BANK, TSB);
 	#define BranchCheck1()
 	#define BranchCheck2()
 	#define BranchCheck3()
-#endif
-
-#ifdef SA1_OPCODES
-	static inline void CPUShutdown()
-	{
-		if (SA1Registers.PBPC != SA1.WaitAddress)
-			return;
-
-		if (SA1.WaitCounter >= 1)
-		{
-			SA1.Executing    = false;
-			SA1.Executing = false; // old
-		}
-		else
-			SA1.WaitCounter++;
-	}
-#else
-	inline void CPUShutdown()
-	{
-		if (Registers.PBPC != CPU.WaitAddress)
-			return;
-
-		// Don't skip cycles with a pending NMI or IRQ - could cause delayed
-		// interrupt. Interrupts are delayed for a few cycles already, but
-		// the delay could allow the shutdown code to cycle skip again.
-		// Was causing screen flashing on Top Gear 3000.
-
-		if (CPU.WaitCounter == 0 && !(CPU.Flags & (IRQ_FLAG | NMI_FLAG)))
-		{
-			CPU.WaitAddress = 0xffffffff;
-
-			if (Settings.Chip == SA_1)
-				SA1ExecuteDuringSleep();
-
-			if (CPU.Cycles < CPU.NextEvent)
-			{
-				CPU.Cycles        = CPU.NextEvent;
-				ICPU.Executing = false;
-				APUMainLoop();
-				ICPU.Executing = true;
-				CPU.WaitCounter   = 1; // This might be unnecessary.
-			}
-		}
-		else if (CPU.WaitCounter >= 2)
-		{
-			CPU.WaitCounter = 1;
-		}
-		else
-		{
-			CPU.PrevCycles = CPU.Cycles;
-			CPU.WaitCounter--;
-		}
-	}
 #endif
 
 // BCC

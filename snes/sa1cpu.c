@@ -70,7 +70,7 @@
 
 #define SA1_OPCODES
 
-#include "cpuops.cpp"
+#include "cpuops.c"
 
 void SA1MainLoop()
 {

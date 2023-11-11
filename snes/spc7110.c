@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <time.h>
 
 #include "spc7110.h"

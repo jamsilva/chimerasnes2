@@ -155,7 +155,7 @@ bool8 DoDMA(uint8_t Channel)
 	{
 		if (d->AAddress == 0x4800 || d->ABank == 0x50)
 		{
-			spc7110_dma = new uint8_t[d->DMACount_Or_HDMAIndirectAddress];
+			spc7110_dma = malloc(sizeof(uint8_t) * d->DMACount_Or_HDMAIndirectAddress);
 			for (int i = 0; i < d->DMACount_Or_HDMAIndirectAddress; i++)
 				spc7110_dma[i] = spc7110dec_read();
 
@@ -338,7 +338,7 @@ bool8 DoDMA(uint8_t Channel)
 
 // 8 cycles per byte
 #define UPDATE_COUNTERS                           \
-	d->DMACount_Or_HDMAIndirectAddress--;                           \
+	d->DMACount_Or_HDMAIndirectAddress--;         \
 	d->AAddress += inc;                           \
 	p += inc;                                     \
 	if (!addCyclesInDMA(Channel))                 \
@@ -347,7 +347,7 @@ bool8 DoDMA(uint8_t Channel)
 		if ((Settings.Chip & SPC7110) == SPC7110) \
 		{                                         \
 			if (spc7110_dma)                      \
-				delete[] spc7110_dma;             \
+				free(spc7110_dma);                \
 		}                                         \
 		CPU.InDMA                   = false;      \
 		CPU.InDMAorHDMA             = false;      \
@@ -826,7 +826,7 @@ bool8 DoDMA(uint8_t Channel)
 		if ((Settings.Chip & SPC7110) == SPC7110) \
 		{                                         \
 			if (spc7110_dma)                      \
-				delete[] spc7110_dma;             \
+				free(spc7110_dma);                \
 		}                                         \
 		CPU.InDMA                   = false;      \
 		CPU.InDMAorHDMA             = false;      \
@@ -1047,7 +1047,7 @@ bool8 DoDMA(uint8_t Channel)
 	if ((Settings.Chip & SPC7110) == SPC7110)
 	{
 		if (spc7110_dma)
-			delete[] spc7110_dma;
+			free(spc7110_dma);
 	}
 
 	CPU.InDMA                   = false;

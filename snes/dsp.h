@@ -1,6 +1,8 @@
 #ifndef CHISNES_DSP_H_
 #define CHISNES_DSP_H_
 
+#include <stdbool.h>
+
 enum
 {
 	M_DSP1_LOROM_S,

@@ -1,4 +1,6 @@
 #include <ctype.h>
+#include <stdbool.h>
+
 #include "chisnes.h"
 #include "memmap.h"
 #include "cheats.h"

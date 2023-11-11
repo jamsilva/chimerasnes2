@@ -1,6 +1,8 @@
 #ifndef CHISNES_SPC7110DEC_H_
 #define CHISNES_SPC7110DEC_H_
 
+#include <stdbool.h>
+
 #include "port.h"
 
 void     spc7110dec_init();

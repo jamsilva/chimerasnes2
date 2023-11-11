@@ -9,6 +9,7 @@
 
 	#include "chisnes.h"
 	#include "ppu.h"
+	#include "gfx.h"
 	#include "tile.h"
 
 	static uint32_t pixbit[8][16];
@@ -297,7 +298,7 @@
 
 	// First-level include: Get all the renderers.
 
-	#include "tile.cpp"
+	#include "tile.c"
 
 	// Functions to select which converter and renderer to use.
 
@@ -639,7 +640,7 @@
 
 	// Second-level include: Get the DrawTile16 renderers.
 
-		#include "tile.cpp"
+		#include "tile.c"
 
 		#undef NAME1
 		#undef ARGS
@@ -836,7 +837,7 @@
 
 	// Second-level include: Get the DrawClippedTile16 renderers.
 
-		#include "tile.cpp"
+		#include "tile.c"
 
 		#undef NAME1
 		#undef ARGS
@@ -882,7 +883,7 @@
 
 	// Second-level include: Get the DrawMosaicPixel16 renderers.
 
-		#include "tile.cpp"
+		#include "tile.c"
 
 		#undef NAME1
 		#undef ARGS
@@ -917,7 +918,7 @@
 
 	// Second-level include: Get the DrawBackdrop16 renderers.
 
-		#include "tile.cpp"
+		#include "tile.c"
 
 		#undef NAME1
 		#undef ARGS
@@ -1190,7 +1191,7 @@ extern SLineMatrixData LineMatrixData[240];
 
 	// Second-level include: Get the DrawMode7BG1 renderers.
 
-		#include "tile.cpp"
+		#include "tile.c"
 
 		#undef NAME1
 		#undef DRAW_TILE
@@ -1200,7 +1201,7 @@ extern SLineMatrixData LineMatrixData[240];
 
 	// Second-level include: Get the DrawMode7MosaicBG1 renderers.
 
-		#include "tile.cpp"
+		#include "tile.c"
 
 		#undef DRAW_TILE
 		#undef NAME1
@@ -1220,7 +1221,7 @@ extern SLineMatrixData LineMatrixData[240];
 
 	// Second-level include: Get the DrawMode7BG2 renderers.
 
-		#include "tile.cpp"
+		#include "tile.c"
 
 		#undef NAME1
 		#undef DRAW_TILE
@@ -1230,7 +1231,7 @@ extern SLineMatrixData LineMatrixData[240];
 
 	// Second-level include: Get the DrawMode7MosaicBG2 renderers.
 
-		#include "tile.cpp"
+		#include "tile.c"
 
 		#undef MASK
 		#undef DCMODE
@@ -1265,7 +1266,7 @@ extern SLineMatrixData LineMatrixData[240];
 
 		// Third-level include: Get the Normal1x1 renderers.
 
-			#include "tile.cpp"
+			#include "tile.c"
 
 			#undef NAME2
 			#undef DRAW_PIXEL
@@ -1284,7 +1285,7 @@ extern SLineMatrixData LineMatrixData[240];
 
 		// Third-level include: Get the Normal2x1 renderers.
 
-			#include "tile.cpp"
+			#include "tile.c"
 
 			#undef NAME2
 			#undef DRAW_PIXEL
@@ -1311,7 +1312,7 @@ extern SLineMatrixData LineMatrixData[240];
 
 		// Third-level include: Get the Hires renderers.
 
-			#include "tile.cpp"
+			#include "tile.c"
 
 			#undef NAME2
 			#undef DRAW_PIXEL
@@ -1332,7 +1333,7 @@ extern SLineMatrixData LineMatrixData[240];
 
 			// Third-level include: Get the Interlace renderers.
 
-				#include "tile.cpp"
+				#include "tile.c"
 
 				#undef NAME2
 				#undef DRAW_PIXEL
@@ -1342,7 +1343,7 @@ extern SLineMatrixData LineMatrixData[240];
 
 			// Third-level include: Get the HiresInterlace renderers.
 
-				#include "tile.cpp"
+				#include "tile.c"
 
 				#undef NAME2
 				#undef DRAW_PIXEL

@@ -134,7 +134,7 @@ extern SGFX   GFX;
 
 #define COLOR_SUB1_2(C1, C2) GFX.ZERO[(((C1) | RGB_HI_BITS_MASKx2) - ((C2) &RGB_REMOVE_LOW_BITS_MASK)) >> 1]
 
-inline uint16_t COLOR_SUB(uint16_t C1, uint16_t C2)
+static inline uint16_t COLOR_SUB(uint16_t C1, uint16_t C2)
 {
 	uint16_t mC1, mC2, v = ALPHA_BITS_MASK;
 

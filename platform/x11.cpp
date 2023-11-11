@@ -1,3 +1,5 @@
+extern "C"
+{
 #include "uosnes.h"
 #include "chisnes.h"
 #include "memmap.h"
@@ -432,6 +434,7 @@ static void SetSpeedPercentage(unsigned p)
 	const uint32_t normalspeed = GetNormalSpeed();
 	Settings.FrameTime       = normalspeed * 100 / p;
 }
+} // extern "C"
 
 #include <map>
 using namespace std;
@@ -856,6 +859,8 @@ static class KeyboardSetup
 
 KBSetup;
 
+extern "C"
+{
 void ProcessEvents(bool8 block)
 {
 	while (block || XPending(GUI.display))
@@ -1866,3 +1871,4 @@ bool8 ContinueUpdate(int Width, int Height)
 {
 	return true;
 }
+} // extern "C"

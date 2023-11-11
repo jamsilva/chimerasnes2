@@ -860,7 +860,7 @@ static unsigned long now()
 void OutputFrameRate()
 {
 	static int           FrameCount = 0;
-	static unsigned long then       = now();
+	static unsigned long then = 0;
 
 	if (++FrameCount % 60 == 0)
 	{
@@ -1055,7 +1055,7 @@ void SyncSpeed()
 	}
 }
 
-static long log2(long num)
+static long long_log2(long num)
 {
 	long n = 0;
 
@@ -1117,15 +1117,15 @@ bool8 OpenSoundDevice(int mode, bool8 stereo, int buffer_size)
 	buffer_size *= 2;
 	buffer_size *= 2;
 
-	int power2 = log2(buffer_size);
+	int power2 = long_log2(buffer_size);
 	J = K = power2 | (3 << 16);
 	if (ioctl(so.sound_fd, SNDCTL_DSP_SETFRAGMENT, &J) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_SETFRAGMENT");
 		return (false);
 	}
-	ioctl(so.sound_fd, SNDCTL_DSP_GETBLKSIZE, &so.buffer_size);
 
+	ioctl(so.sound_fd, SNDCTL_DSP_GETBLKSIZE, &so.buffer_size);
 	return (true);
 }
 
