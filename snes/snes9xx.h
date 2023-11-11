@@ -19,10 +19,7 @@ if (Memory.HiROM && strncmp ((char *) &Memory.ROM [0xffc0], cartname, lan) == 0)
 
 START_EXTERN_C
 
-void ROMSETEXTRA ();
 void VOICERKUN_MEMORYFIX ();
-
-void Xxx_Lock_Cheat();
 
 void XXX_ROMCHEAT_CODE (int codetype);
 
@@ -51,11 +48,6 @@ void BIOS_BSXBIOS_LOAD ();
 void BIOS_BSXPSRAM_LOAD ();
 void BIOS_BSXFONT_SET ();
 void BIOS_SFMT_LOAD ();
-
-void XXX_REPLAY_LOAD ();
-void XXX_REPLAY_SAVE ();
-void XXX_REPLAY_START ();
-void XXX_REPLAY_END ();
 
 void XXX_CDPLAY ();
 void XXX_CDSTOP ();

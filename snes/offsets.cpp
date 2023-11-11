@@ -91,7 +91,7 @@
 #include "65c816.h"
 #include "memmap.h"
 #include "ppu.h"
-#include "apu_orig.h"
+#include "apu.h"
 #include "cpuexec.h"
 #include "sa1.h"
 

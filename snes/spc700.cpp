@@ -89,7 +89,7 @@
 #include "snes9x.h"
 #include "memmap.h"
 #include "spc700.h"
-#include "apu_orig.h"
+#include "apu.h"
 
 // SPC700/Sound DSP chips have a 24.57MHz crystal on their PCB.
 

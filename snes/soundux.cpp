@@ -90,7 +90,7 @@
 #include "snes9x.h"
 #include "memmap.h"
 #include "soundux.h"
-#include "apu_orig.h"
+#include "apu.h"
 #include "snesapu.h"
 
 extern int8 FilterTaps [8];

@@ -537,7 +537,6 @@ struct SSettings
 
 	bool8	DisplayFrameRate;
 	bool8	DisplayWatchedAddresses;
-	bool8	DisplayPressedKeys;
 	bool8	DisplayMovieFrame;
 	bool8	AutoDisplayMessages;
 	uint32	InitialInfoStringTimeout;
@@ -625,11 +624,11 @@ struct SSettings
     bool8  ForceNoSDD1;
     bool8  ForceBS;
     bool8  ForceNoBS;
-    
+
     bool8  DSP1Master;
     bool8  SFT; /* Sufami Turbo */
  	bool8  XBAND;
- 
+
 	/* Sound options */
     bool8  TraceSoundDSP;
     int    SoundBufferSize;
@@ -645,7 +644,7 @@ struct SSettings
     bool8  NextAPUEnabled;
     uint8  AltSampleDecode;
     bool8  FixFrequency;
-    
+
     /* Graphics options */
     bool8  SixteenBit;
     bool8  Mode7Interpolate;
@@ -661,7 +660,7 @@ struct SSettings
     bool8  GlideEnable;
 	bool8  DisableIRQCycleCount;
 	bool8  SPCPlaying;
-  
+
 	/* Fixes for individual games */
     bool8  StarfoxHack;
     uint32 Mode7CentreMask; /* Old */

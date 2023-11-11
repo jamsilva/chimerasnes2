@@ -1,6 +1,6 @@
 /*******************************************************************************
   Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
- 
+
   (c) Copyright 1996 - 2002 Gary Henderson (gary.henderson@ntlworld.com) and
                             Jerremy Koot (jkoot@snes9x.com)
 
@@ -43,46 +43,46 @@
   S-DD1 C emulator code
   (c) Copyright 2003 Brad Jorsch with research by
                      Andreas Naive and John Weidman
- 
+
   S-RTC C emulator code
   (c) Copyright 2001 John Weidman
-  
+
   ST010 C++ emulator code
   (c) Copyright 2003 Feather, Kris Bleakley, John Weidman and Matthew Kendora
 
-  Super FX x86 assembler emulator code 
-  (c) Copyright 1998 - 2003 zsKnight, _Demo_, and pagefault 
+  Super FX x86 assembler emulator code
+  (c) Copyright 1998 - 2003 zsKnight, _Demo_, and pagefault
 
-  Super FX C emulator code 
+  Super FX C emulator code
   (c) Copyright 1997 - 1999 Ivar, Gary Henderson and John Weidman
 
 
   SH assembler code partly based on x86 assembler code
-  (c) Copyright 2002 - 2004 Marcus Comstedt (marcus@mc.pp.se) 
+  (c) Copyright 2002 - 2004 Marcus Comstedt (marcus@mc.pp.se)
 
- 
+
   Specific ports contains the works of other authors. See headers in
   individual files.
- 
+
   Snes9x homepage: http://www.snes9x.com
- 
+
   Permission to use, copy, modify and distribute Snes9x in both binary and
   source form, for non-commercial purposes, is hereby granted without fee,
   providing that this license information and copyright notice appear with
   all copies and any derived work.
- 
+
   This software is provided 'as-is', without any express or implied
   warranty. In no event shall the authors be held liable for any damages
   arising from the use of this software.
- 
+
   Snes9x is freeware for PERSONAL USE only. Commercial users should
   seek permission of the copyright holders first. Commercial use includes
   charging money for Snes9x or software derived from Snes9x.
- 
+
   The copyright holders request that bug fixes and improvements to the code
   should be forwarded to them so everyone can benefit from the modifications
   in future versions.
- 
+
   Super NES and Super Nintendo Entertainment System are trademarks of
   Nintendo Co., Limited and its subsidiary companies.
 *******************************************************************************/
@@ -95,7 +95,6 @@
 #include "soundux.h"
 #include "display.h"
 #include "cheats.h"
-#include "commutil.h"
 
 #ifdef DEBUGGER
 extern FILE *trace;
@@ -105,7 +104,7 @@ void S9xUsage ()
 {
     S9xMessage (S9X_INFO, S9X_USAGE, "uosnes: usage: uosnes <options> <rom image filename>\n\n");
     S9xMessage (S9X_INFO, S9X_USAGE, "Where <options> can be:\n");
-    
+
     S9xMessage (S9X_INFO, S9X_USAGE, "\
 -cycles or -h <num>       Percentage of CPU cycles to execute every scan line (default 90)\n");
     S9xMessage (S9X_INFO, S9X_USAGE, "\
@@ -181,7 +180,7 @@ void S9xUsage ()
 -debug or -d              Enter debug mode once ROM has loaded\n");
     S9xMessage (S9X_INFO, S9X_USAGE, "\
 -trace or -t              Trace CPU instructions to file (WARNING: file gets very large!)\n");
-#endif    
+#endif
 
 #ifdef JOYSTICK_SUPPORT
 #ifdef __linux
@@ -197,7 +196,7 @@ void S9xUsage ()
 #endif
     S9xMessage (S9X_INFO, S9X_USAGE, "\
 -nojoy or -j              Disable joystick support\n");
-#endif    
+#endif
 
     S9xMessage (S9X_INFO, S9X_USAGE, "\
 \nROM image needs to be in Super MagiCom (*.smc), Super FamiCom (*.sfc),\n\
@@ -379,7 +378,7 @@ char *S9xParseArgs (char **argv, int argc)
 		Settings.ForceNoTransparency = TRUE;
 		Settings.ForceTransparency = FALSE;
 	    }
-	    else if (strcasecmp (argv [i], "-hi") == 0 ||   
+	    else if (strcasecmp (argv [i], "-hi") == 0 ||
 		     strcasecmp (argv [i], "-hires") == 0)
 	    {
 		Settings.SupportHiRes = TRUE;
@@ -706,7 +705,7 @@ void S9xParseCheatsFile (const char *rom_filename)
     {
         while(fgets(buf, 80, f) != NULL)
         {
-	    if ((p = strrchr (buf, '\n')) != NULL) 
+	    if ((p = strrchr (buf, '\n')) != NULL)
 		*p = '\0';
 	    if (((error = S9xGameGenieToRaw (buf, address, byte)) == NULL) ||
 		((error = S9xProActionReplayToRaw (buf, address, byte)) == NULL))

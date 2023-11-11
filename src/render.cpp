@@ -16,7 +16,6 @@ struct SSurface
 #endif
 
 #include "render.h"
-#include "blit.h"
 
 #define READ_PIXEL_16(s) (*(uint16 *) (s))
 
@@ -523,15 +522,15 @@ RENDER_METHOD (Scanline, 12, 12, 1, _16to16, RENDER_SCANLINE_W12H12)
 RENDER_METHOD (, 11, 11, 1, _16to8, RENDER_LINE_W11H11)
 RENDER_METHOD (, 11, 11, 1, _16to24, RENDER_LINE_W11H11)
 RENDER_METHOD (, 11, 11, 1, _16to32, RENDER_LINE_W11H11)
-// depth convert W2 render 
+// depth convert W2 render
 RENDER_METHOD (, 12, 11, 1, _16to8, RENDER_LINE_W12H11)
 RENDER_METHOD (, 12, 11, 1, _16to24, RENDER_LINE_W12H11)
 RENDER_METHOD (, 12, 11, 1, _16to32, RENDER_LINE_W12H11)
-// depth convert H2 render 
+// depth convert H2 render
 RENDER_METHOD (, 11, 12, 1, _16to8, RENDER_LINE_W11H12)
 RENDER_METHOD (, 11, 12, 1, _16to24, RENDER_LINE_W11H12)
 RENDER_METHOD (, 11, 12, 1, _16to32, RENDER_LINE_W11H12)
-// depth convert W2H2 render 
+// depth convert W2H2 render
 RENDER_METHOD (, 12, 12, 1, _16to8, RENDER_LINE_W12H12)
 RENDER_METHOD (, 12, 12, 1, _16to24, RENDER_LINE_W12H12)
 RENDER_METHOD (, 12, 12, 1, _16to32, RENDER_LINE_W12H12)
@@ -575,183 +574,6 @@ RENDER_METHOD (, 23, 13, 1, _16to32, RENDER_LINE_W23H13)
 RENDER_METHOD (, 13, 23, 2, _16to32, RENDER_LINE_W13H23)
 RENDER_METHOD (, 14, 12, 1, _16to32, RENDER_LINE_W14H12)
 RENDER_METHOD (, 12, 14, 1, _16to32, RENDER_LINE_W12H14)
-
-/***********************
- filter defines       */
-void TVMode (uint8 * srcPtr, uint32 srcPitch,
-	     uint8 * dstPtr, uint32 dstPitch, int width, int height);
-
-void hq2x (uint8 * srcPtr, uint32 srcPitch,
-	   uint8 * dstPtr, uint32 dstPitch, int width, int height);
-
-void lq2x (uint8 * srcPtr, uint32 srcPitch,
-	   uint8 * dstPtr, uint32 dstPitch, int width, int height);
-
-
-/***********************
- filter method macros */
-
-#define RENDER_2xSaI(depth)\
-  S9xBlitPix2xSaI16 (pSrc, Src->Pitch,		\
-		     pDst, Dst->Pitch, width, height);
-
-#define RENDER_Super2xSaI(depth)\
-  S9xBlitPixSuper2xSaI16 (pSrc, Src->Pitch,	\
-			  pDst, Dst->Pitch, width, height);
-
-#define RENDER_SuperEagle(depth)\
-  S9xBlitPixSuperEagle16 (pSrc, Src->Pitch,			\
-			  pDst, Dst->Pitch, width, height);
-
-#define RENDER_TVMode(depth)\
-  TVMode (pSrc, Src->Pitch,			\
-	  pDst, Dst->Pitch, width, height);
-
-#define RENDER_hq2x(depth)\
-  S9xBlitPixHQ2x16 (pSrc, Src->Pitch,			\
-		    pDst, Dst->Pitch, width, height);
-
-#define RENDER_hq3x(depth)\
-  S9xBlitPixHQ3x16 (pSrc, Src->Pitch,			\
-		    pDst, Dst->Pitch, width, height);
-
-#define RENDER_hq4x(depth)\
-  S9xBlitPixHQ4x16 (pSrc, Src->Pitch,			\
-		    pDst, Dst->Pitch, width, height);
-
-#define RENDER_HiRes_hq2x(depth)\
-  hq2x (pSrc, Src->Pitch,			\
-	pDst, Dst->Pitch, width, height);
-
-#define RENDER_lq2x(depth)\
-  lq2x (pSrc, Src->Pitch,			\
-	pDst, Dst->Pitch, width, height);
-
-#define RENDER_EPX(depth)\
-  EPX_16 (pSrc, Src->Pitch,			\
-	  pDst, Dst->Pitch, width, height);
-
-#define RENDER_NTSC(depth)\
-  S9xBlitPixNTSC16 (pSrc, Src->Pitch,		\
-		    pDst, Dst->Pitch, width, height);
-
-#define RENDER_HiRes_NTSC(depth)\
-  S9xBlitPixHiResNTSC16 (pSrc, Src->Pitch,		\
-			 pDst, Dst->Pitch, width, height);
-
-#define RENDER_FILTER(depth, filter, convert_depth)\
-  if(convert_depth)							\
-    {									\
-      uint8 *pdst = pDst;						\
-      SSurface *dst = Dst;						\
-      SSurface ddst;							\
-      pDst = ddst.Surface = depthconv_buf;				\
-      ddst.Width = dstRect->right - dstRect->left;			\
-      ddst.Height = dstRect->bottom - dstRect->top;			\
-      ddst.Pitch = buffer_pitch;					\
-      Dst = &ddst;							\
-      RECT *dstrect = dstRect;						\
-      RECT ddstrect;							\
-      ddstrect.top = 0;							\
-      ddstrect.left = 0;						\
-      ddstrect.right = ddst.Width;					\
-      ddstrect.bottom = ddst.Height;					\
-      dstRect = &ddstrect;						\
-      filter(depth);							\
-      Src = Dst;							\
-      srcRect = dstRect;						\
-      pSrc = pDst;							\
-      Dst = dst;							\
-      dstRect = dstrect;						\
-      pDst = pdst;							\
-      for(int height = (srcRect->bottom - srcRect->top); height; height--)\
-	{								\
-	  RENDER_LINE_W11H11(depth);					\
-	}								\
-    }									\
-  else {								\
-    filter(depth);							\
-  }
-
-#define FILTER_METHOD(name, w, h, depth, filter, convert_depth)\
-static void Render##name##W##w##H##h##depth(SSurface *Src, SSurface *Dst, RECT *srcRect, RECT *dstRect) \
-{									\
-  uint8 *pSrc = (Src->Surface + srcRect->top * Src->Pitch + srcRect->left * SRC_PIXSIZE##depth); \
-  uint8 *pDst = (Dst->Surface + dstRect->top * Dst->Pitch + dstRect->left * DST_PIXSIZE##depth); \
-  int width = (srcRect->right - srcRect->left);				\
-  int height = (srcRect->bottom - srcRect->top);			\
-  RENDER_FILTER(depth, filter, convert_depth);				\
-  ExtendHeight_previos = ExtendHeight;					\
-}
-
-// 2xSaI
-  FILTER_METHOD (_2xSaI, 12, 12, _16to8, RENDER_2xSaI, TRUE)
-FILTER_METHOD (_2xSaI, 12, 12, _16to16, RENDER_2xSaI, FALSE)
-FILTER_METHOD (_2xSaI, 12, 12, _16to24, RENDER_2xSaI, TRUE)
-FILTER_METHOD (_2xSaI, 12, 12, _16to32, RENDER_2xSaI, TRUE)
-// Super2xSaI
-  FILTER_METHOD (Super2xSaI, 12, 12, _16to8, RENDER_Super2xSaI, TRUE)
-FILTER_METHOD (Super2xSaI, 12, 12, _16to16, RENDER_Super2xSaI, FALSE)
-FILTER_METHOD (Super2xSaI, 12, 12, _16to24, RENDER_Super2xSaI, TRUE)
-FILTER_METHOD (Super2xSaI, 12, 12, _16to32, RENDER_Super2xSaI, TRUE)
-// SuperEagle
-FILTER_METHOD (SuperEagle, 12, 12, _16to8, RENDER_SuperEagle, TRUE)
-FILTER_METHOD (SuperEagle, 12, 12, _16to16, RENDER_SuperEagle, FALSE)
-FILTER_METHOD (SuperEagle, 12, 12, _16to24, RENDER_SuperEagle, TRUE)
-FILTER_METHOD (SuperEagle, 12, 12, _16to32, RENDER_SuperEagle, TRUE)
-// TV
-  FILTER_METHOD (TV, 12, 12, _16to8, RENDER_TVMode, TRUE)
-FILTER_METHOD (TV, 12, 12, _16to16, RENDER_TVMode, FALSE)
-FILTER_METHOD (TV, 12, 12, _16to24, RENDER_TVMode, TRUE)
-FILTER_METHOD (TV, 12, 12, _16to32, RENDER_TVMode, TRUE)
-FILTER_METHOD (TV, 11, 12, _16to8, RENDER_TVMode, TRUE)
-FILTER_METHOD (TV, 11, 12, _16to16, RENDER_TVMode, FALSE)
-FILTER_METHOD (TV, 11, 12, _16to24, RENDER_TVMode, TRUE)
-FILTER_METHOD (TV, 11, 12, _16to32, RENDER_TVMode, TRUE)
-
-// HQ2X
-FILTER_METHOD (HQ2X, 12, 12, _16to8, RENDER_hq2x, TRUE)
-FILTER_METHOD (HQ2X, 12, 12, _16to16, RENDER_hq2x, FALSE)
-FILTER_METHOD (HQ2X, 12, 12, _16to24, RENDER_hq2x, TRUE)
-FILTER_METHOD (HQ2X, 12, 12, _16to32, RENDER_hq2x, TRUE)
-FILTER_METHOD (HiRes_HQ2X, 11, 12, _16to8, RENDER_HiRes_hq2x, TRUE)
-FILTER_METHOD (HiRes_HQ2X, 11, 12, _16to16, RENDER_HiRes_hq2x, FALSE)
-FILTER_METHOD (HiRes_HQ2X, 11, 12, _16to24, RENDER_HiRes_hq2x, TRUE)
-FILTER_METHOD (HiRes_HQ2X, 11, 12, _16to32, RENDER_HiRes_hq2x, TRUE)
-FILTER_METHOD (HQ3X, 13, 13, _16to8, RENDER_hq3x, TRUE)
-FILTER_METHOD (HQ3X, 13, 13, _16to16, RENDER_hq3x, FALSE)
-FILTER_METHOD (HQ3X, 13, 13, _16to24, RENDER_hq3x, TRUE)
-FILTER_METHOD (HQ3X, 13, 13, _16to32, RENDER_hq3x, TRUE)
-FILTER_METHOD (HQ4X, 14, 14, _16to8, RENDER_hq4x, TRUE)
-FILTER_METHOD (HQ4X, 14, 14, _16to16, RENDER_hq4x, FALSE)
-FILTER_METHOD (HQ4X, 14, 14, _16to24, RENDER_hq4x, TRUE)
-FILTER_METHOD (HQ4X, 14, 14, _16to32, RENDER_hq4x, TRUE)
-
-// LQ2X
-  FILTER_METHOD (LQ2X, 12, 12, _16to8, RENDER_lq2x, TRUE)
-FILTER_METHOD (LQ2X, 12, 12, _16to16, RENDER_lq2x, FALSE)
-FILTER_METHOD (LQ2X, 12, 12, _16to24, RENDER_lq2x, TRUE)
-FILTER_METHOD (LQ2X, 12, 12, _16to32, RENDER_lq2x, TRUE)
-FILTER_METHOD (LQ2X, 11, 12, _16to8, RENDER_lq2x, TRUE)
-FILTER_METHOD (LQ2X, 11, 12, _16to16, RENDER_lq2x, FALSE)
-FILTER_METHOD (LQ2X, 11, 12, _16to24, RENDER_lq2x, TRUE)
-FILTER_METHOD (LQ2X, 11, 12, _16to32, RENDER_lq2x, TRUE)
-
-// EPX
-FILTER_METHOD (EPX, 12, 12, _16to8, RENDER_EPX, TRUE)
-FILTER_METHOD (EPX, 12, 12, _16to16, RENDER_EPX, FALSE)
-FILTER_METHOD (EPX, 12, 12, _16to24, RENDER_EPX, TRUE)
-FILTER_METHOD (EPX, 12, 12, _16to32, RENDER_EPX, TRUE)
-
-//NTSC
-FILTER_METHOD (NTSC, 12, 11, _16to8, RENDER_NTSC, TRUE)
-FILTER_METHOD (NTSC, 12, 11, _16to16, RENDER_NTSC, FALSE)
-FILTER_METHOD (NTSC, 12, 11, _16to24, RENDER_NTSC, TRUE)
-FILTER_METHOD (NTSC, 12, 11, _16to32, RENDER_NTSC, TRUE)
-FILTER_METHOD (HiRes_NTSC, 11, 11, _16to8, RENDER_HiRes_NTSC, TRUE)
-FILTER_METHOD (HiRes_NTSC, 11, 11, _16to16, RENDER_HiRes_NTSC, FALSE)
-FILTER_METHOD (HiRes_NTSC, 11, 11, _16to24, RENDER_HiRes_NTSC, TRUE)
-FILTER_METHOD (HiRes_NTSC, 11, 11, _16to32, RENDER_HiRes_NTSC, TRUE)
 
 static inline void
 CreatePalette16to24 ()
@@ -896,8 +718,6 @@ CreatePalette16to32 ()
 	RenderMethod = RenderW12H11##depth;				\
       else if(DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW11H11##depth;				\
-      else								\
-	RenderMethod = Render_2xSaIW12H12##depth;			\
       imageWidth = 512;							\
       imageHeight = (!ExtendHeight ? 448 : 478);			\
     }									\
@@ -919,8 +739,6 @@ CreatePalette16to32 ()
 	RenderMethod = RenderW12H11##depth;				\
       else if(DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW11H11##depth;				\
-      else								\
-	RenderMethod = RenderSuper2xSaIW12H12##depth;			\
       imageWidth = 512;							\
       imageHeight = (!ExtendHeight ? 448 : 478);			\
     }									\
@@ -942,8 +760,6 @@ CreatePalette16to32 ()
 	RenderMethod = RenderW12H11##depth;				\
       else if(DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW11H11##depth;				\
-      else								\
-	RenderMethod = RenderSuperEagleW12H12##depth;			\
       imageWidth = 512;							\
       imageHeight = (!ExtendHeight ? 448 : 478);			\
     }									\
@@ -959,16 +775,10 @@ CreatePalette16to32 ()
   case 6:								\
   if(dox >= 2)								\
     {									\
-      if(DoubleWidth && !DoubleHeight)					\
-	RenderMethod = RenderTVW11H12##depth;				\
-      else if(!DoubleWidth && DoubleHeight)				\
+      if(!DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW12H11##depth;				\
       else if(DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW11H11##depth;				\
-      else								\
-	RenderMethod = RenderTVW12H12##depth;				\
-      imageWidth = 512;							\
-      imageHeight = (!ExtendHeight ? 448 : 478);			\
     }									\
   else									\
     {									\
@@ -986,10 +796,6 @@ CreatePalette16to32 ()
 	RenderMethod = RenderW12H14##depth;				\
       else if(!DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW14H12##depth;				\
-      else if(DoubleWidth && DoubleHeight)				\
-	RenderMethod = RenderHQ2XW12H12##depth;				\
-      else								\
-	RenderMethod = RenderHQ4XW14H14##depth;				\
       imageWidth = 1024;						\
       imageHeight = (!ExtendHeight ? 896 : 956);			\
     }									\
@@ -1001,21 +807,15 @@ CreatePalette16to32 ()
 	RenderMethod = RenderW13H23##depth;				\
       else if(DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW23H23##depth;				\
-      else								\
-	RenderMethod = RenderHQ3XW13H13##depth;				\
       imageWidth = 768;							\
       imageHeight = (!ExtendHeight ? 672 : 717);			\
     }									\
   else if(dox >= 2)							\
     {									\
-      if(DoubleWidth && !DoubleHeight)					\
-	RenderMethod = RenderHiRes_HQ2XW11H12##depth;			\
-      else if(!DoubleWidth && DoubleHeight)				\
+      if(!DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW12H11##depth;				\
       else if(DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW11H11##depth;				\
-      else								\
-	RenderMethod = RenderHQ2XW12H12##depth;				\
       imageWidth = 512;							\
       imageHeight = (!ExtendHeight ? 448 : 478);			\
     }									\
@@ -1031,14 +831,10 @@ CreatePalette16to32 ()
   case 8:								\
   if(dox >= 2)								\
     {									\
-      if(DoubleWidth && !DoubleHeight)					\
-	RenderMethod = RenderLQ2XW11H12##depth;				\
-      else if(!DoubleWidth && DoubleHeight)				\
+      if(!DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW12H11##depth;				\
       else if(DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW11H11##depth;				\
-      else								\
-	RenderMethod = RenderLQ2XW12H12##depth;				\
       imageWidth = 512;							\
       imageHeight = (!ExtendHeight ? 448 : 478);			\
     }									\
@@ -1060,8 +856,6 @@ CreatePalette16to32 ()
 	RenderMethod = RenderW12H11##depth;				\
       else if(DoubleWidth && DoubleHeight)				\
 	RenderMethod = RenderW11H11##depth;				\
-      else								\
-	RenderMethod = RenderEPXW12H12##depth;				\
       imageWidth = 512;							\
       imageHeight = (!ExtendHeight ? 448 : 478);			\
     }									\
@@ -1077,25 +871,9 @@ CreatePalette16to32 ()
   case 10:								\
   case 11:								\
   case 12:								\
-  if(dox >= 3)								\
-    {									\
-      if(DoubleWidth && !DoubleHeight)					\
-	RenderMethod = RenderHiRes_NTSCW11H11##depth;			\
-      else if(!DoubleWidth && DoubleHeight)				\
-	RenderMethod = RenderNTSCW12H11##depth;				\
-      else if(DoubleWidth && DoubleHeight)				\
-	RenderMethod = RenderHiRes_NTSCW11H11##depth;			\
-      else								\
-	RenderMethod = RenderNTSCW12H11##depth;				\
-      imageWidth = 602;							\
-      imageHeight = srcHeight;						\
-    }									\
-  else									\
-    {									\
       RenderMethod = RenderW11H11##depth;				\
       imageWidth = srcWidth;						\
       imageHeight = srcHeight;						\
-    }									\
   break;
 
 #define RENDER_METHOD_CASE(depth)\
@@ -1138,17 +916,9 @@ RenderInit (int filtermethod,
 
   depthconv_buf = new uint8 [buffer_size];
 
-  if(!depthconv_buf ||
-     !S9xBlitFilterInit () ||
-     !S9xBlit2xSaIFilterInit () ||
-     !S9xBlitHQ2xFilterInit() ||
-     !S9xBlitNTSCFilterInit())
+  if(!depthconv_buf)
     {
       RenderDeinit();
-      S9xBlitFilterDeinit();
-      S9xBlit2xSaIFilterDeinit();
-      S9xBlitHQ2xFilterDeinit();
-      S9xBlitNTSCFilterDeinit();
       return FALSE;
     }
 
@@ -1167,19 +937,6 @@ RenderInit (int filtermethod,
       break;
     }
 
-  switch (filtermethod)
-    {
-    case 10:
-      S9xBlitNTSCFilterSet(&snes_ntsc_composite);
-      break;
-    case 11:
-      S9xBlitNTSCFilterSet(&snes_ntsc_svideo);
-      break;
-    case 12:
-      S9xBlitNTSCFilterSet(&snes_ntsc_rgb);
-      break;
-    }
-
   return TRUE;
 }
 
@@ -1190,11 +947,6 @@ void RenderDeinit()
       delete [] depthconv_buf;
       depthconv_buf = NULL;
     }
-
-  S9xBlitFilterDeinit();
-  S9xBlit2xSaIFilterDeinit();
-  S9xBlitHQ2xFilterDeinit();
-  S9xBlitNTSCFilterDeinit();
 }
 
 void
@@ -1269,13 +1021,13 @@ int GetFilterScale(int FilterMethod)
       scale = 2;
       break;
 
-    case 10: 
+    case 10:
     case 11:
     case 12:
       scale = 3;
       break;
 
-    case 1: 
+    case 1:
     case 7:
       scale = 4;
       break;

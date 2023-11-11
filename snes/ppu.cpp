@@ -178,21 +178,12 @@
 #include "snes9x.h"
 #include "memmap.h"
 #include "dma.h"
-//#include "apu/apu.h"
-#include "apu_orig.h"//uosnes
+#include "apu.h"//uosnes
 #include "fxemu.h"
 #include "sdd1.h"
 #include "srtc.h"
 #include "controls.h"
-#include "movie.h"
 #include "display.h"
-#ifdef NETPLAY_SUPPORT
-#include "netplay.h"
-#endif
-#ifdef DEBUGGER
-#include "debug.h"
-#include "missing.h"
-#endif
 
 extern uint8	*HDMAMemPointers[8];
 
@@ -1565,7 +1556,7 @@ uint8 S9xGetPPU (uint16 Address)
 				missing.cgram_read = 1;
 			#endif
 				return (PPU.OpenBus2 = byte);
-	    
+
 			case 0x213c: // OPHCT
 				S9xTryGunLatch(false);
 				if (PPU.HBeamFlip)
@@ -1629,7 +1620,7 @@ uint8 S9xGetPPU (uint16 Address)
 		else
 		if (Settings.BS      && Address >= 0x2188 && Address <= 0x219f)
 			return (S9xGetBSXPPU(Address));
-		else	
+		else
 		if (Settings.SRTC    && Address == 0x2800)
 			return (S9xGetSRTC(Address));
 		else
@@ -1808,7 +1799,7 @@ void S9xSetCPU (uint8 Byte, uint16 Address)
 
 				if ((Memory.FillRAM [0x4200] ^ Byte) & 0x30)
 				  S9xUpdateHVTimerPosition ();
-			
+
 				// The case that IRQ will trigger in an instruction such as STA $4200.
 				// FIXME: not true but good enough for Snes9x, I think.
 				S9xCheckMissingHTimerRange(CPU.PrevCycles, CYCLES - CPU.PrevCycles);
@@ -2130,7 +2121,6 @@ uint8 S9xGetCPU (uint16 Address)
 			case 0x421d: // JOY3H
 			case 0x421e: // JOY4L
 			case 0x421f: // JOY4H
-			  XXX_REPLAY_START (); // unco original replay code
 			#ifdef SNES_JOY_READ_CALLBACKS
 				extern bool8 pad_read;
 				if (Memory.FillRAM[0x4200] & 1)
@@ -2259,7 +2249,7 @@ void S9xSoftResetPPU (void)
 	PPU.BGMosaic[1] = FALSE;
 	PPU.BGMosaic[2] = FALSE;
 	PPU.BGMosaic[3] = FALSE;
-	
+
 	PPU.Window1Left = 1;
 	PPU.Window1Right = 0;
 	PPU.Window2Left = 1;

@@ -178,7 +178,7 @@
 #include "cpuops.h"
 #include "dma.h"
 //#include "apu/apu.h"
-#include "apu_orig.h"
+#include "apu.h"
 #include "snesapu.h"
 #include "fxemu.h"
 #include "snapshot.h"

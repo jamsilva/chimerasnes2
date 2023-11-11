@@ -1,6 +1,6 @@
 #include "snes9x.h"
 #include "memmap.h"
-#include "apu_orig.h"
+#include "apu.h"
 #include "snesapu.h"
 #include "apumem.h"
 

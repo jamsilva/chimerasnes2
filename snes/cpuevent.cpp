@@ -181,7 +181,7 @@
 #include "dma.h"
 //#include "apu/apu.h"
 #include "soundux.h"
-#include "apu_orig.h"
+#include "apu.h"
 #include "fxemu.h"
 #include "snapshot.h"
 #ifdef DEBUGGER

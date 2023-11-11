@@ -179,7 +179,7 @@
 #include "memmap.h"
 #include "dma.h"
 //#include "apu/apu.h"
-#include "apu_orig.h"//uosnes
+#include "apu.h"//uosnes
 #include "soundux.h"//uosnes
 #include "fxinst.h"
 #include "fxemu.h"

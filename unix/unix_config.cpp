@@ -6,8 +6,6 @@
 #elif HAVE_SYS_IO_H
 #include <sys/io.h>
 #endif
-#include "cfgfile.h"
-#include "commutil.h"
 
 void
 read_port_config ()

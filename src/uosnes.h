@@ -5,14 +5,13 @@
 #ifndef _UOSNES_H_
 #define _UOSNES_H_
 
-#include "common.h"
 #include "port.h"
 
 typedef struct
 {
-  b8 JPenvFlag;
+  bool8 JPenvFlag;
   int VolumeLevel;
-  b8 inactive_x;
+  bool8 inactive_x;
 
   //Sound
   int SoundRate;
@@ -21,31 +20,31 @@ typedef struct
 
   //screenshot
   int SaveImagefileFormat;
-  b8 ReduceTheColorTo256;
-  b8 ReduceTheColorTo256IfWithin;
-  b8 ImagefileHiresStretch;
-  b8 RLEcompression256bitmap;
+  bool8 ReduceTheColorTo256;
+  bool8 ReduceTheColorTo256IfWithin;
+  bool8 ImagefileHiresStretch;
+  bool8 RLEcompression256bitmap;
 
   //debug settings
-  b8 DisplayScreenBufferAll;
+  bool8 DisplayScreenBufferAll;
 
   //condition
-  b8 MovieRecording;
-  b8 toggle;
+  bool8 MovieRecording;
+  bool8 toggle;
 
   //directory
   char HomeDirectory[PATH_MAX + 1];
   char LastHomeDirectory[PATH_MAX + 1];
   char ModuleDirectory[PATH_MAX + 1];
   char BinaryDumpDirectory[PATH_MAX + 1];
-  b8 HomeDirectoryMoved;
+  bool8 HomeDirectoryMoved;
 
   //clock
   time_t ClockDiff;
 
   //other
-  b8 LoadLastImageStartup;
-  b8 TurboShotEnable;
+  bool8 LoadLastImageStartup;
+  bool8 TurboShotEnable;
 
 #ifdef __WIN32__
   OSVERSIONINFO osvi;

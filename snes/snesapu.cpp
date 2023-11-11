@@ -12,7 +12,7 @@
 
 #include "snes9x.h"
 #include "memmap.h"
-#include "apu_orig.h"
+#include "apu.h"
 #include "soundux.h"
 #include "snesapu.h"
 #include "display.h"

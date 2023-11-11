@@ -200,7 +200,7 @@
 //#include "cpumacro_old.h"//old
 
 #ifndef SA1_OPCODES
-#include "apu_orig.h"//old
+#include "apu.h"//old
 #endif
 
 /* ADC ********************************************************************* */

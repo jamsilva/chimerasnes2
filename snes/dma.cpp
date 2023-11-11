@@ -179,7 +179,7 @@
 #include "memmap.h"
 #include "dma.h"
 //#include "apu/apu.h"
-#include "apu_orig.h"
+#include "apu.h"
 #include "sdd1emu.h"
 #include "spc7110emu.h"
 #ifdef DEBUGGER

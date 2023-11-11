@@ -1,6 +1,6 @@
 /*******************************************************************************
   Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
- 
+
   (c) Copyright 1996 - 2002 Gary Henderson (gary.henderson@ntlworld.com) and
                             Jerremy Koot (jkoot@snes9x.com)
 
@@ -43,58 +43,57 @@
   S-DD1 C emulator code
   (c) Copyright 2003 Brad Jorsch with research by
                      Andreas Naive and John Weidman
- 
+
   S-RTC C emulator code
   (c) Copyright 2001 John Weidman
-  
+
   ST010 C++ emulator code
   (c) Copyright 2003 Feather, Kris Bleakley, John Weidman and Matthew Kendora
 
-  Super FX x86 assembler emulator code 
-  (c) Copyright 1998 - 2003 zsKnight, _Demo_, and pagefault 
+  Super FX x86 assembler emulator code
+  (c) Copyright 1998 - 2003 zsKnight, _Demo_, and pagefault
 
-  Super FX C emulator code 
+  Super FX C emulator code
   (c) Copyright 1997 - 1999 Ivar, Gary Henderson and John Weidman
 
 
   SH assembler code partly based on x86 assembler code
-  (c) Copyright 2002 - 2004 Marcus Comstedt (marcus@mc.pp.se) 
+  (c) Copyright 2002 - 2004 Marcus Comstedt (marcus@mc.pp.se)
 
- 
+
   Specific ports contains the works of other authors. See headers in
   individual files.
- 
+
   Snes9x homepage: http://www.snes9x.com
- 
+
   Permission to use, copy, modify and distribute Snes9x in both binary and
   source form, for non-commercial purposes, is hereby granted without fee,
   providing that this license information and copyright notice appear with
   all copies and any derived work.
- 
+
   This software is provided 'as-is', without any express or implied
   warranty. In no event shall the authors be held liable for any damages
   arising from the use of this software.
- 
+
   Snes9x is freeware for PERSONAL USE only. Commercial users should
   seek permission of the copyright holders first. Commercial use includes
   charging money for Snes9x or software derived from Snes9x.
- 
+
   The copyright holders request that bug fixes and improvements to the code
   should be forwarded to them so everyone can benefit from the modifications
   in future versions.
- 
+
   Super NES and Super Nintendo Entertainment System are trademarks of
   Nintendo Co., Limited and its subsidiary companies.
 *******************************************************************************/
 
 #include "snes9x.h"
 #include "memmap.h"
-#include "debug.h"
 #include "ppu.h"
 #include "snapshot.h"
 #include "gfx.h"
 #include "display.h"
-#include "apu_orig.h"
+#include "apu.h"
 #include "soundux.h"
 #include "controls.h"
 #include "controls2.h"
@@ -580,8 +579,6 @@ JustifierButtons (uint32 & justifiers)
     }
 }
 
-#include "movie.h"
-
 static void
 S9xInfoMessage (const char *msg)
 {
@@ -649,11 +646,8 @@ public:
     SUPERSCOPE_TURBO,
     SUPERSCOPE_PAUSE_ENABLE,
     EXIT,
-    WRITE_MOVIE_ASK,
-    LOAD_MOVIE_ASK,
-    STOP_MOVIE,
 
-    FUNC_LAST = STOP_MOVIE	/* update this to match the last token */
+    FUNC_LAST = EXIT	/* update this to match the last token */
   };
   static const char *GetFuncName (functiontype func)
   {
@@ -690,9 +684,6 @@ public:
 	case SUPERSCOPE_TURBO:return "SUPERSCOPE_TURBO";
 	case SUPERSCOPE_PAUSE_ENABLE:return "SUPERSCOPE_PAUSE_ENABLE";
 	case EXIT:return "EXIT";
-	case WRITE_MOVIE_ASK:return "WRITE_MOVIE_ASK";
-	case LOAD_MOVIE_ASK:return "LOAD_MOVIE_ASK";
-	case STOP_MOVIE:return "STOP_MOVIE";
 	default:return "unknown";
       }
   }
@@ -955,10 +946,6 @@ public:
     Define (SUPERSCOPE_PAUSE_ENABLE, 0, XK_slash);
     // escape from fullscreen, escape from emulator
     Define (EXIT, 0, XK_Escape);
-    // movie functions
-    Define (WRITE_MOVIE_ASK, 0, Shift (XK_1));
-    Define (LOAD_MOVIE_ASK, 0, Shift (XK_2));
-    Define (STOP_MOVIE, 0, Shift (XK_3));
 
     VerifySetup ();
   }
@@ -1442,38 +1429,6 @@ S9xProcessEvents (bool8 block)
 		    break;
 		  S9xExit ();
 
-		  break;
-		}
-	      case KeyboardSetup::WRITE_MOVIE_ASK:
-		{
-		  if (event.type != KeyPress)
-		    break;
-
-		  wchar_t name[MOVIE_MAX_METADATA] = { 0 };
-		  if (S9xMovieActive ())
-		    S9xMovieStop (FALSE);
-		  S9xMovieCreate (S9xChooseMovieFilename (FALSE), 0x1F,
-				  //MOVIE_OPT_FROM_SNAPSHOT
-				  MOVIE_OPT_FROM_RESET, name, 0);
-		  break;
-		}
-	      case KeyboardSetup::LOAD_MOVIE_ASK:
-		{
-		  if (event.type != KeyPress)
-		    break;
-
-		  if (S9xMovieActive ())
-		    S9xMovieStop (FALSE);
-		  S9xMovieOpen (S9xChooseMovieFilename (TRUE), FALSE);
-		  break;
-		}
-	      case KeyboardSetup::STOP_MOVIE:
-		{
-		  if (event.type != KeyPress)
-		    break;
-
-		  if (S9xMovieActive ())
-		    S9xMovieStop (FALSE);
 		  break;
 		}
 

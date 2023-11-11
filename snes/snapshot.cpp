@@ -1,6 +1,6 @@
 /*******************************************************************************
   Snes9x - Portable Super Nintendo Entertainment System (TM) emulator.
- 
+
   (c) Copyright 1996 - 2002 Gary Henderson (gary.henderson@ntlworld.com) and
                             Jerremy Koot (jkoot@snes9x.com)
 
@@ -43,46 +43,46 @@
   S-DD1 C emulator code
   (c) Copyright 2003 Brad Jorsch with research by
                      Andreas Naive and John Weidman
- 
+
   S-RTC C emulator code
   (c) Copyright 2001 John Weidman
-  
+
   ST010 C++ emulator code
   (c) Copyright 2003 Feather, Kris Bleakley, John Weidman and Matthew Kendora
 
-  Super FX x86 assembler emulator code 
-  (c) Copyright 1998 - 2003 zsKnight, _Demo_, and pagefault 
+  Super FX x86 assembler emulator code
+  (c) Copyright 1998 - 2003 zsKnight, _Demo_, and pagefault
 
-  Super FX C emulator code 
+  Super FX C emulator code
   (c) Copyright 1997 - 1999 Ivar, Gary Henderson and John Weidman
 
 
   SH assembler code partly based on x86 assembler code
-  (c) Copyright 2002 - 2004 Marcus Comstedt (marcus@mc.pp.se) 
+  (c) Copyright 2002 - 2004 Marcus Comstedt (marcus@mc.pp.se)
 
- 
+
   Specific ports contains the works of other authors. See headers in
   individual files.
- 
+
   Snes9x homepage: http://www.snes9x.com
- 
+
   Permission to use, copy, modify and distribute Snes9x in both binary and
   source form, for non-commercial purposes, is hereby granted without fee,
   providing that this license information and copyright notice appear with
   all copies and any derived work.
- 
+
   This software is provided 'as-is', without any express or implied
   warranty. In no event shall the authors be held liable for any damages
   arising from the use of this software.
- 
+
   Snes9x is freeware for PERSONAL USE only. Commercial users should
   seek permission of the copyright holders first. Commercial use includes
   charging money for Snes9x or software derived from Snes9x.
- 
+
   The copyright holders request that bug fixes and improvements to the code
   should be forwarded to them so everyone can benefit from the modifications
   in future versions.
- 
+
   Super NES and Super Nintendo Entertainment System are trademarks of
   Nintendo Co., Limited and its subsidiary companies.
 *******************************************************************************/
@@ -107,7 +107,7 @@
 #include "cpuexec.h"
 #include "display.h"
 #include "controls.h"
-#include "apu_orig.h"
+#include "apu.h"
 #include "soundux.h"
 #include "snesapu.h"
 #include "fxinst.h"
@@ -117,7 +117,6 @@
 #include "sdd1.h"
 #include "spc7110.h"
 #include "bsx.h"
-#include "movie.h"
 #include "language.h"
 
 //#undef TransferBytes
@@ -229,28 +228,28 @@ static FreezeData SnapPPU [] = {
     {OFFSET (BG[0].BGSize), 1, INT_V},
     {OFFSET (BG[0].NameBase), 2, INT_V},
     {OFFSET (BG[0].SCSize), 2, INT_V},
-	
+
     {OFFSET (BG[1].SCBase), 2, INT_V},
     {OFFSET (BG[1].VOffset), 2, INT_V},
     {OFFSET (BG[1].HOffset), 2, INT_V},
     {OFFSET (BG[1].BGSize), 1, INT_V},
     {OFFSET (BG[1].NameBase), 2, INT_V},
     {OFFSET (BG[1].SCSize), 2, INT_V},
-	
+
     {OFFSET (BG[2].SCBase), 2, INT_V},
     {OFFSET (BG[2].VOffset), 2, INT_V},
     {OFFSET (BG[2].HOffset), 2, INT_V},
     {OFFSET (BG[2].BGSize), 1, INT_V},
     {OFFSET (BG[2].NameBase), 2, INT_V},
     {OFFSET (BG[2].SCSize), 2, INT_V},
-	
+
     {OFFSET (BG[3].SCBase), 2, INT_V},
     {OFFSET (BG[3].VOffset), 2, INT_V},
     {OFFSET (BG[3].HOffset), 2, INT_V},
     {OFFSET (BG[3].BGSize), 1, INT_V},
     {OFFSET (BG[3].NameBase), 2, INT_V},
     {OFFSET (BG[3].SCSize), 2, INT_V},
-	
+
     {OFFSET (CGFLIP), 1, INT_V},
     {OFFSET (CGDATA), 256, uint16_ARRAY_V},
     {OFFSET (FirstSprite), 1, INT_V},
@@ -263,7 +262,7 @@ static FreezeData SnapPPU [] = {
     {OFFSET (OBJ[N].Priority), 1, INT_V}, \
     {OFFSET (OBJ[N].Palette), 1, INT_V}, \
     {OFFSET (OBJ[N].Size), 1, INT_V}
-	
+
     O(  0), O(  1), O(  2), O(  3), O(  4), O(  5), O(  6), O(  7),
     O(  8), O(  9), O( 10), O( 11), O( 12), O( 13), O( 14), O( 15),
     O( 16), O( 17), O( 18), O( 19), O( 20), O( 21), O( 22), O( 23),
@@ -330,11 +329,11 @@ static FreezeData SnapPPU [] = {
     {OFFSET (ClipWindow2Enable[N]), 1, INT_V}, \
     {OFFSET (ClipWindow1Inside[N]), 1, INT_V}, \
     {OFFSET (ClipWindow2Inside[N]), 1, INT_V}
-	
+
     O(0), O(1), O(2), O(3), O(4), O(5),
-	
+
 #undef O
-	
+
     {OFFSET (CGFLIPRead), 1, INT_V},
     {OFFSET (Need16x8Mulitply), 1, INT_V},
     {OFFSET (BGMosaic), 4, uint8_ARRAY_V},
@@ -393,7 +392,7 @@ static FreezeData SnapDMA [] = {
     {OFFSET (Repeat) + N * sizeof (struct SDMA), 1, INT_V}, \
     {OFFSET (LineCount) + N * sizeof (struct SDMA), 1, INT_V}, \
     {OFFSET (UnknownByte) + N * sizeof (struct SDMA), 1, INT_V}, \
-    {OFFSET (DoTransfer) + N * sizeof (struct SDMA), 1, INT_V} 
+    {OFFSET (DoTransfer) + N * sizeof (struct SDMA), 1, INT_V}
 
     O(0), O(1), O(2), O(3), O(4), O(5), O(6), O(7)
 #undef O
@@ -474,7 +473,7 @@ static FreezeData SnapSoundData [] = {
     {OFFSET (channels [N].block_pointer), 4, INT_V}, \
     {OFFSET (channels [N].sample_pointer), 4, INT_V}, \
     {OFFSET (channels [N].mode), 4, INT_V}
-	
+
     O(0), O(1), O(2), O(3), O(4), O(5), O(6), O(7)
 #undef O
 };
@@ -1070,22 +1069,14 @@ bool8 Snapshot (const char *filename)
 bool8 S9xFreezeGame (const char *filename)
 {
     STREAM stream = NULL;
-	
+
     if (S9xOpenSnapshotFile (filename, FALSE, &stream))
     {
 		S9xFreezeToStream (stream);
 		S9xCloseSnapshotFile (stream);
 
-		if(S9xMovieActive())
-		{
-			sprintf(String, "Movie snapshot %s", S9xBasename (filename));
-			S9xMessage (S9X_INFO, S9X_FREEZE_FILE_INFO, String);
-		}
-		else
-		{
 			sprintf(String, "Saved %s", S9xBasename (filename));
 			S9xMessage (S9X_INFO, S9X_FREEZE_FILE_INFO, String);
-		}
 
 		return (TRUE);
     }
@@ -1108,7 +1099,7 @@ bool8 S9xUnfreezeGame (const char *filename)
 			switch (result)
 			{
 			case WRONG_FORMAT:
-				S9xMessage (S9X_ERROR, S9X_WRONG_FORMAT, 
+				S9xMessage (S9X_ERROR, S9X_WRONG_FORMAT,
 					"File not in Snes9x freeze format");
 				break;
 			case WRONG_VERSION:
@@ -1132,11 +1123,8 @@ bool8 S9xUnfreezeGame (const char *filename)
 			return (FALSE);
 		}
 
-		if(!S9xMovieActive())
-		{
 			sprintf(String, "Loaded %s", S9xBasename (filename));
 			S9xMessage (S9X_INFO, S9X_FREEZE_FILE_INFO, String);
-		}
 
 		S9xCloseSnapshotFile (snapshot);
 
@@ -1149,7 +1137,7 @@ void S9xFreezeToStream (STREAM stream)
 {
     char buffer [1024];
     int i;
-	
+
     S9xSetSoundMute (TRUE);
 #ifdef ZSNES_FX
     if (Settings.SuperFX)
@@ -1262,10 +1250,10 @@ void S9xFreezeToStream (STREAM stream)
       //SA1Registers.PCw = SA1.PC - SA1.PCBase;
 		S9xSA1PackStatus ();
 		FreezeStruct (stream, "SA1", &SA1, SnapSA1, COUNT (SnapSA1));
-		FreezeStruct (stream, "SAR", &SA1Registers, SnapSA1Registers, 
+		FreezeStruct (stream, "SAR", &SA1Registers, SnapSA1Registers,
 			COUNT (SnapSA1Registers));
     }
-	
+
 	if (Settings.DSP == 1)
 		FreezeStruct(stream, "DP1", &DSP1, SnapDSP1, COUNT(SnapDSP1));
 
@@ -1309,22 +1297,6 @@ void S9xFreezeToStream (STREAM stream)
 	if (Settings.BS)
 		FreezeStruct(stream, "BSX", &BSX, SnapBSX, COUNT(SnapBSX));
 
-	if (S9xMovieActive ())
-	{
-		uint8* movie_freeze_buf;
-		uint32 movie_freeze_size;
-
-		S9xMovieFreeze(&movie_freeze_buf, &movie_freeze_size);
-		if(movie_freeze_buf)
-		{
-			struct SnapshotMovieInfo mi;
-			mi.MovieInputDataSize = movie_freeze_size;
-			FreezeStruct (stream, "MOV", &mi, SnapMovie, COUNT (SnapMovie));
-		    FreezeBlock (stream, "MID", movie_freeze_buf, movie_freeze_size);
-			delete [] movie_freeze_buf;
-		}
-	}
-
     if (Settings.BS)
     {
 		FreezeBlock (stream, "PSR", Memory.BSRAM, 0x80000);
@@ -1347,7 +1319,7 @@ int S9xUnfreezeFromStream (STREAM stream)
     char buffer [_MAX_PATH + 1];
     char rom_filename [_MAX_PATH + 1];
     int result;
-	
+
     int version;
     int len = strlen (SNAPSHOT_MAGIC) + 1 + 4 + 1;
     if (READ_STREAM (buffer, len, stream) != len)
@@ -1356,17 +1328,17 @@ int S9xUnfreezeFromStream (STREAM stream)
 		return (WRONG_FORMAT);
     if ((version = atoi (&buffer [strlen (SNAPSHOT_MAGIC) + 1])) > SNAPSHOT_VERSION)
 		return (WRONG_VERSION);
-	
+
     if ((result = UnfreezeBlock (stream, "NAM", (uint8 *) rom_filename, _MAX_PATH)) != SUCCESS)
 		return (result);
-	
+
     if (strcasecmp (rom_filename, Memory.ROMFilename) != 0 &&
 		strcasecmp (S9xBasename (rom_filename), S9xBasename (Memory.ROMFilename)) != 0)
     {
 		S9xMessage (S9X_WARNING, S9X_FREEZE_ROM_NAME,
 			"Current loaded ROM image doesn't match that required by freeze-game file.");
     }
-	
+
 // ## begin load ##
 	uint8* local_cpu = NULL;
 	uint8* local_registers = NULL;
@@ -1484,28 +1456,6 @@ int S9xUnfreezeFromStream (STREAM stream)
 		if (result != SUCCESS && Settings.BS)
 			break;
 
-		if (S9xMovieActive ())
-		{
-			SnapshotMovieInfo mi;
-			if ((result = UnfreezeStruct (stream, "MOV", &mi, SnapMovie, COUNT(SnapMovie))) != SUCCESS)
-			{
-				result = NOT_A_MOVIE_SNAPSHOT;
-				break;
-			}
-
-			if ((result = UnfreezeBlockCopy (stream, "MID", &local_movie_data, mi.MovieInputDataSize)) != SUCCESS)
-			{
-				result = NOT_A_MOVIE_SNAPSHOT;
-				break;
-			}
-
-			if (!S9xMovieUnfreeze(local_movie_data, mi.MovieInputDataSize))
-			{
-				result = WRONG_MOVIE_SNAPSHOT;
-				break;
-			}
-		}
-
 		UnfreezeBlockCopy (stream, "PSR", &local_bsram, 0x80000);
 		UnfreezeStructCopy (stream, "EXT", &local_ext, SnapEXT, COUNT (SnapEXT));
 		UnfreezeStructCopy(stream, "CTL", &local_control_data, SnapControls, COUNT(SnapControls));
@@ -1567,7 +1517,7 @@ int S9xUnfreezeFromStream (STREAM stream)
 			UnfreezeStructFromCopy (&APU, SnapAPU, COUNT (SnapAPU), local_apu);
 			UnfreezeStructFromCopy (&APURegisters, SnapAPURegisters, COUNT (SnapAPURegisters), local_apu_registers);
 			memcpy (IAPU.RAM, local_apu_ram, 0x10000);
-			
+
 			//direct access iplrom
 			memcpy(&IAPU.RAM[0xffc0], APU.ExtraRAM, 64);
 
@@ -1812,7 +1762,7 @@ int S9xUnfreezeFromStream (STREAM stream)
 			S9xSDD1PostLoadState ();
 
 		//EXT.NextAPUTimerPos = CPU.Cycles * 10000L;
-		//EXT.APUTimerCounter = 0; 
+		//EXT.APUTimerCounter = 0;
 	}
 
 	if (local_cpu)            delete [] local_cpu;
@@ -1874,17 +1824,17 @@ static void FreezeStruct (STREAM stream, const char *name, void *base, FreezeDat
     int len = 0;
     int i;
     int j;
-	
+
     for (i = 0; i < num_fields; i++)
     {
 		int offset = fields [i].type == POINTER_V ? (fields [i].offset & 0xffff) : fields [i].offset;
 
-		if (offset + FreezeSize (fields [i].size, 
+		if (offset + FreezeSize (fields [i].size,
 			fields [i].type) > len)
-			len = offset + FreezeSize (fields [i].size, 
+			len = offset + FreezeSize (fields [i].size,
 			fields [i].type);
     }
-	
+
     uint8 *block = new uint8 [len];
     uint8 *ptr = block;
     uint8 *addr;
@@ -1892,7 +1842,7 @@ static void FreezeStruct (STREAM stream, const char *name, void *base, FreezeDat
     uint32 dword;
     int64  qword;
     int	relativeAddr;
-	
+
     // Build the block ready to be streamed out
     for (i = 0; i < num_fields; i++)
     {
@@ -1985,7 +1935,7 @@ static void FreezeStruct (STREAM stream, const char *name, void *base, FreezeDat
 		}
 
     }
-	
+
     FreezeBlock (stream, name, block, len);
     delete[] block;
 }
@@ -1996,7 +1946,7 @@ static void FreezeBlock (STREAM stream, const char *name, uint8 *block, int size
     sprintf (buffer, "%s:%06d:", name, size);
     WRITE_STREAM (buffer, strlen (buffer), stream);
     WRITE_STREAM (block, size, stream);
-    
+
 }
 
 static int UnfreezeBlock (STREAM stream, const char *name, uint8 *block, int size)
@@ -2029,7 +1979,7 @@ static int UnfreezeBlock (STREAM stream, const char *name, uint8 *block, int siz
 		READ_STREAM (junk, rem, stream);
 		delete [] junk;
     }
-	
+
     return (SUCCESS);
 }
 
@@ -2037,14 +1987,14 @@ static int UnfreezeBlockCopy (STREAM stream, const char *name, uint8** block, in
 {
     *block = new uint8 [size];
     int result;
-	
+
     if ((result = UnfreezeBlock (stream, name, *block, size)) != SUCCESS)
     {
 		delete [] (*block);
 		*block = NULL;
 		return (result);
     }
-	
+
     return (result);
 }
 
@@ -2073,17 +2023,17 @@ static int UnfreezeStructCopy (STREAM stream, const char *name, uint8** block, F
     // Work out the size of the required block
     int len = 0;
     int i;
-	
+
     for (i = 0; i < num_fields; i++)
     {
 		int offset = fields [i].type == POINTER_V ? (fields [i].offset & 0xffff) : fields [i].offset;
 
-		if (offset + FreezeSize (fields [i].size, 
+		if (offset + FreezeSize (fields [i].size,
 			fields [i].type) > len)
-			len = offset + FreezeSize (fields [i].size, 
+			len = offset + FreezeSize (fields [i].size,
 			fields [i].type);
     }
-	
+
     return (UnfreezeBlockCopy (stream, name, block, len));
 }
 
@@ -2097,7 +2047,7 @@ static void UnfreezeStructFromCopy (void *sbase, FreezeData *fields, int num_fie
 	void	*base;
 	int		relativeAddr;
 	int		i, j;
-	
+
     // Unpack the block of data into a C structure
     for (i = 0; i < num_fields; i++)
     {
@@ -2118,7 +2068,7 @@ static void UnfreezeStructFromCopy (void *sbase, FreezeData *fields, int num_fie
 					case 1:
 						if (offset < 0)
 						{
-							ptr++; 
+							ptr++;
 							break;
 						}
 
@@ -2242,12 +2192,12 @@ bool8 S9xSPCDump (const char *filename)
     static uint8 version = {
 		0x1e
     };
-	
+
     FILE *fs;
-	
+
     if (!(fs = fopen (filename, "wb")))
 		return (FALSE);
-	
+
     bool8 old = S9xSetSoundMute (TRUE);
 
 	// SNESAPU
@@ -2260,7 +2210,7 @@ bool8 S9xSPCDump (const char *filename)
 	memcpy(&spc_dump_dsp[0x00], APU.DSP, 0x80);
 	memcpy(&spc_dump_dsp[0x80], APU.DSP, 0x80);
 	memcpy(APU.ExtraRAM, &IAPU.RAM[0xffc0], 64);
-	
+
     // The SPC file format:
     // 0000: header:	'SNES-SPC700 Sound File Data v0.30',26,26,26
     // 0036: version:	$1e
@@ -2283,7 +2233,7 @@ bool8 S9xSPCDump (const char *filename)
     // 0000: Reserved: 36 bytes
     // 0256: SPC700 RAM: 64K
     // ----: DSP Registers: 256 bytes
-	
+
     if (fwrite (header, sizeof (header), 1, fs) != 1 ||
 		fputc (version, fs) == EOF ||
 		fseek (fs, 37, SEEK_SET) == EOF ||
