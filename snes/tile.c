@@ -87,7 +87,7 @@
 
 	static uint8_t ConvertTile2(uint8_t* pCache, uint32_t TileAddr, uint32_t)
 	{
-		uint8_t*  tp       = &Memory.VRAM[TileAddr];
+		uint8_t*  tp       = &Memory->VRAM[TileAddr];
 		uint32_t* p        = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
@@ -110,7 +110,7 @@
 
 	static uint8_t ConvertTile4(uint8_t* pCache, uint32_t TileAddr, uint32_t)
 	{
-		uint8_t*  tp       = &Memory.VRAM[TileAddr];
+		uint8_t*  tp       = &Memory->VRAM[TileAddr];
 		uint32_t* p        = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
@@ -135,7 +135,7 @@
 
 	static uint8_t ConvertTile8(uint8_t* pCache, uint32_t TileAddr, uint32_t)
 	{
-		uint8_t*  tp       = &Memory.VRAM[TileAddr];
+		uint8_t*  tp       = &Memory->VRAM[TileAddr];
 		uint32_t* p        = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
@@ -172,7 +172,7 @@
 
 	static uint8_t ConvertTile2h_odd(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8_t * tp1      = &Memory.VRAM[TileAddr], *tp2;
+		uint8_t * tp1      = &Memory->VRAM[TileAddr], *tp2;
 		uint32_t* p        = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
@@ -200,7 +200,7 @@
 
 	static uint8_t ConvertTile4h_odd(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8_t * tp1      = &Memory.VRAM[TileAddr], *tp2;
+		uint8_t * tp1      = &Memory->VRAM[TileAddr], *tp2;
 		uint32_t* p        = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
@@ -238,7 +238,7 @@
 
 	static uint8_t ConvertTile2h_even(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8_t * tp1      = &Memory.VRAM[TileAddr], *tp2;
+		uint8_t * tp1      = &Memory->VRAM[TileAddr], *tp2;
 		uint32_t* p        = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
@@ -266,7 +266,7 @@
 
 	static uint8_t ConvertTile4h_even(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8_t * tp1      = &Memory.VRAM[TileAddr], *tp2;
+		uint8_t * tp1      = &Memory->VRAM[TileAddr], *tp2;
 		uint32_t* p        = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
@@ -312,8 +312,8 @@
 		void (**DM7BG2)(uint32_t, uint32_t, int);
 		bool8 M7M1, M7M2;
 
-		M7M1 = PPU.BGMosaic[0] && PPU.Mosaic > 1;
-		M7M2 = PPU.BGMosaic[1] && PPU.Mosaic > 1;
+		M7M1 = (PPU.BGMosaic & BIT_AT(0)) && PPU.Mosaic > 1;
+		M7M2 = (PPU.BGMosaic & BIT_AT(1)) && PPU.Mosaic > 1;
 
 		if (!IPPU.DoubleWidthPixels)
 		{
@@ -331,7 +331,7 @@
 
 			if (obj) // OBJ
 			{
-				hires     = (BGMode == 5 || BGMode == 6 || IPPU.PseudoHires);
+				hires     = (BGMode == 5 || BGMode == 6 || IPPU.PseudoHiRes);
 				interlace = IPPU.InterlaceOBJ;
 			}
 			else if (BGMode == 5 || BGMode == 6)
@@ -341,7 +341,7 @@
 			}
 			else
 			{
-				hires     = IPPU.PseudoHires;
+				hires     = IPPU.PseudoHiRes;
 				interlace = false;
 			}
 
@@ -397,13 +397,13 @@
 		GFX.DrawMode7BG1Nomath    = DM7BG1[0];
 		GFX.DrawMode7BG2Nomath    = DM7BG2[0];
 
-		int i = (Memory.FillRAM[0x2131] & 0x80) ? 4 : 1;
+		int i = (Memory->FillRAM[0x2131] & 0x80) ? 4 : 1;
 
-		if (Memory.FillRAM[0x2131] & 0x40)
+		if (Memory->FillRAM[0x2131] & 0x40)
 		{
 			i++;
 
-			if (Memory.FillRAM[0x2130] & 2)
+			if (Memory->FillRAM[0x2130] & 2)
 				i++;
 		}
 
@@ -426,7 +426,7 @@
 			BG.TileShift                  = 6;
 			BG.PaletteShift               = 0;
 			BG.PaletteMask                = 0;
-			BG.DirectColourMode           = Memory.FillRAM[0x2130] & 1;
+			BG.DirectColourMode           = Memory->FillRAM[0x2130] & 1;
 
 			break;
 
@@ -944,11 +944,11 @@ extern SLineMatrixData LineMatrixData[240];
 		#define Z1           (D + 7)
 		#define Z2           (D + 7)
 		#define MASK         0xff
-		#define DCMODE       (Memory.FillRAM[0x2130] & 1)
+		#define DCMODE       (Memory->FillRAM[0x2130] & 1)
 		#define BG           0
 
 		#define DRAW_TILE_NORMAL()                                                                           \
-			uint8_t* VRAM1 = Memory.VRAM + 1;                                                                  \
+			uint8_t* VRAM1 = Memory->VRAM + 1;                                                                  \
                                                                                                              \
 			if (DCMODE)                                                                                      \
 			{                                                                                                \
@@ -1013,7 +1013,7 @@ extern SLineMatrixData LineMatrixData[240];
 						int X = ((AA + BB) >> 8) & 0x3ff;                                                    \
 						int Y = ((CC + DD) >> 8) & 0x3ff;                                                    \
                                                                                                              \
-						uint8_t* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
+						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
 						uint8_t  b        = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                     \
                                                                                                              \
 						DRAW_PIXEL(x, Pix = (b & MASK));                                                     \
@@ -1030,7 +1030,7 @@ extern SLineMatrixData LineMatrixData[240];
                                                                                                              \
 						if (((X | Y) & ~0x3ff) == 0)                                                         \
 						{                                                                                    \
-							uint8_t* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7); \
+							uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7); \
 							b               = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                 \
 						}                                                                                    \
 						else if (PPU.Mode7Repeat == 3)                                                       \
@@ -1044,7 +1044,7 @@ extern SLineMatrixData LineMatrixData[240];
 			}
 
 		#define DRAW_TILE_MOSAIC()                                                                                   \
-			uint8_t* VRAM1 = Memory.VRAM + 1;                                                                          \
+			uint8_t* VRAM1 = Memory->VRAM + 1;                                                                          \
                                                                                                                      \
 			if (DCMODE)                                                                                              \
 			{                                                                                                        \
@@ -1063,14 +1063,14 @@ extern SLineMatrixData LineMatrixData[240];
 			int   HMosaic = 1, VMosaic = 1, MosaicStart = 0;                                                         \
 			int32_t MLeft = Left, MRight = Right;                                                                      \
                                                                                                                      \
-			if (PPU.BGMosaic[0])                                                                                     \
+			if ((PPU.BGMosaic & BIT_AT(0)))                                                                                     \
 			{                                                                                                        \
 				VMosaic     = PPU.Mosaic;                                                                            \
 				MosaicStart = ((uint32_t) GFX.StartY - PPU.MosaicStart) % VMosaic;                                     \
 				StartY -= MosaicStart;                                                                               \
 			}                                                                                                        \
                                                                                                                      \
-			if (PPU.BGMosaic[BG])                                                                                    \
+			if ((PPU.BGMosaic & BIT_AT(BG)))                                                                                    \
 			{                                                                                                        \
 				HMosaic = PPU.Mosaic;                                                                                \
 				MLeft -= MLeft % HMosaic;                                                                            \
@@ -1135,7 +1135,7 @@ extern SLineMatrixData LineMatrixData[240];
 						int X = ((AA + BB) >> 8) & 0x3ff;                                                            \
 						int Y = ((CC + DD) >> 8) & 0x3ff;                                                            \
                                                                                                                      \
-						uint8_t* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
+						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
 						uint8_t  b        = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                             \
                                                                                                                      \
 						if ((Pix = (b & MASK)))                                                                      \
@@ -1163,7 +1163,7 @@ extern SLineMatrixData LineMatrixData[240];
                                                                                                                      \
 						if (((X | Y) & ~0x3ff) == 0)                                                                 \
 						{                                                                                            \
-							uint8_t* TileData = VRAM1 + (Memory.VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);         \
+							uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);         \
 							b               = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                         \
 						}                                                                                            \
 						else if (PPU.Mode7Repeat == 3)                                                               \

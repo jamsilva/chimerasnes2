@@ -12,10 +12,11 @@
 	#pragma intrinsic(_BitScanReverse)
 #endif
 
-#define BITS(n, name)         uint8_t name : n
-#define BIT(name)             bool    name : 1
-#define BIT_ARRAY(bits, name) uint##bits##_t name
-#define BIT_AT(index)         (1 << (index))
+#define BITS(n, name)                         uint8_t name : n
+#define BIT(name)                             bool    name : 1
+#define BIT_ARRAY(bits, name)                 uint##bits##_t name
+#define BIT_AT(index)                         (1 << (index))
+#define SET_VALUE_OF_BIT_AT(name, index, val) ((val) ? ((name) |= BIT_AT(index)) : ((name) &= ~BIT_AT(index)))
 
 #define CONCAT_(a, b) a##b
 #define CONCAT(a, b)  CONCAT_(a, b)

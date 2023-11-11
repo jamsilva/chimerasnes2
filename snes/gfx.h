@@ -1,7 +1,8 @@
 #ifndef CHISNES_GFX_H_
 #define CHISNES_GFX_H_
 
-#include "port.h"
+#include "basedefs.h"
+#include "chisnes.h"
 
 typedef struct
 {

@@ -3,10 +3,7 @@
 
 #include "ppu.h"
 
-typedef struct
-{
-	void (*Opcode)();
-} SOpcodes;
+typedef void (*SOpcode)();
 
 typedef struct
 {
@@ -15,37 +12,36 @@ typedef struct
 	uint8_t    Negative;
 	uint8_t    Overflow;
 	bool8      Executing;
-	uint8_t    OpenBus;
 	uint32_t   ShiftedDB;
 	uint32_t   ShiftedPB;
 	uint32_t   Frame;
 	uint32_t   FrameAdvanceCount;
 	SRegisters Registers;
 	uint8_t*   OpLengths;
-	SOpcodes*  Opcodes;
+	SOpcode*   Opcodes;
 } SICPU;
 
 extern SICPU ICPU;
 
-extern SOpcodes OpcodesE1[256];
-extern SOpcodes OpcodesM1X1[256];
-extern SOpcodes OpcodesM1X0[256];
-extern SOpcodes OpcodesM0X1[256];
-extern SOpcodes OpcodesM0X0[256];
-extern SOpcodes OpcodesSlow[256];
-extern uint8_t  OpLengthsM1X1[256];
-extern uint8_t  OpLengthsM1X0[256];
-extern uint8_t  OpLengthsM0X1[256];
-extern uint8_t  OpLengthsM0X0[256];
+extern SOpcode OpcodesE1[256];
+extern SOpcode OpcodesM1X1[256];
+extern SOpcode OpcodesM1X0[256];
+extern SOpcode OpcodesM0X1[256];
+extern SOpcode OpcodesM0X0[256];
+extern SOpcode OpcodesSlow[256];
+extern uint8_t OpLengthsM1X1[256];
+extern uint8_t OpLengthsM1X0[256];
+extern uint8_t OpLengthsM0X1[256];
+extern uint8_t OpLengthsM0X0[256];
 
 void MainLoop();
 void Reset();
 void SoftReset();
-void SetHCycles(int32_t H_MaxTimingHack, int32_t HDMATimingHack, bool8 OldTiming); // uosnes
+void SetHCycles(int32_t HMaxTimingHack, int32_t HDMATimingHack, bool8 OldTiming); // uosnes
 void DoHEventProcessing();
 void ClearIRQSource(uint32_t);
 void SetIRQSource(uint32_t);
-void scpu_sync();
+void CPUSync();
 
 static inline void UnpackStatus()
 {
@@ -96,9 +92,9 @@ static inline void FixCycles()
 	}
 }
 
-static inline void SetVIRQ(long V_Counter)
+static inline void SetVIRQ(long VCounter)
 {
-	if (PPU.VTimerEnabled && !PPU.HTimerEnabled && V_Counter == PPU.VTimerPosition)
+	if (PPU.VTimerEnabled && !PPU.HTimerEnabled && VCounter == PPU.VTimerPosition)
 		SetIRQSource(PPU_IRQ_SOURCE);
 }
 

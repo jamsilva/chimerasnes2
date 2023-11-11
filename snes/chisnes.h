@@ -1,6 +1,7 @@
 #ifndef CHISNES_CHISNES_H_
 #define CHISNES_CHISNES_H_
 
+#include "basedefs.h"
 #include "port.h"
 #include "65c816.h"
 
@@ -96,8 +97,7 @@
 // old definition End
 ///////////////////////
 
-#define SNES_WRAM_REFRESH_HC_v1  530
-#define SNES_WRAM_REFRESH_HC_v2  538
+#define SNES_WRAM_REFRESH_HC     538
 #define SNES_WRAM_REFRESH_CYCLES 40
 
 #define SNES_HBLANK_START_HC 1096                 // H=274
@@ -149,7 +149,7 @@ typedef struct
 {
 	int32_t  Cycles;
 	int32_t  PrevCycles;
-	int32_t  V_Counter;
+	int32_t  VCounter;
 	uint32_t Flags;
 	uint8_t* PCBase;
 	bool8  BranchSkip; // old
@@ -171,7 +171,8 @@ typedef struct
 	uint32_t WaitCounter;
 	uint32_t PBPCAtOpcodeStart;
 	bool8  SRAMModified;
-	bool8  ssmp_sync;
+	bool8  SSMPSync;
+	uint8_t    OpenBus;
 } SCPUState;
 
 typedef struct
@@ -212,10 +213,17 @@ enum
 
 typedef struct
 {
-	int32_t H_Max_Master;
-	int32_t H_Max;
-	int32_t V_Max_Master;
-	int32_t V_Max;
+	BIT(    InterlaceField);
+	BITS(2, IRQPendCount); /* At most 2.  Hack - we can't emulate any events in an opcode. */
+	BITS(5, NMIDMADelay);  /* At most 24. Hack - delay of NMI trigger after DMA transfers, that we can't emulate correctly. */
+	BITS(5, DMACPUSync);   /* At most 20. Hack - cycles to synchronize DMA and CPU, that we can't emulate correctly. */
+	BITS(3, OneCycle);     /* At most 6. */
+	BITS(4, SlowOneCycle); /* At most 8. */
+	BITS(4, TwoCycles);    /* At most 12. */
+	int32_t HMaxMaster;
+	int32_t HMax;
+	int32_t VMaxMaster;
+	int32_t VMax;
 	int32_t HBlankStart;
 	int32_t HBlankEnd;
 	int32_t HDMAInit;
@@ -223,10 +231,6 @@ typedef struct
 	int32_t NMITriggerPos;
 	int32_t WRAMRefreshPos;
 	int32_t RenderPos;
-	bool8   InterlaceField;
-	int32_t DMACPUSync;   // The cycles to synchronize DMA and CPU. Snes9x cannot emulate correctly.
-	int32_t NMIDMADelay;  // The delay of NMI trigger after DMA transfers. Snes9x cannot emulate correctly.
-	int32_t IRQPendCount; // This value is just a hack, because Snes9x cannot emulate any events in an opcode.
 } STimings;
 
 enum
@@ -277,51 +281,35 @@ enum
 
 typedef struct
 {
-	uint8_t Chip;
-	int ControllerOption; // uosnes
-
-	bool8  PAL;
-	uint32_t FrameTimePAL;
-	uint32_t FrameTimeNTSC;
-	uint32_t FrameTime;
-
-	uint32_t SoundPlaybackRate;
-	uint32_t SoundInputRate;
-	bool8  Mute;
-
-	bool8 Multi;
-	char  CartAName[PATH_MAX + 1];
-	char  CartBName[PATH_MAX + 1];
-
-	bool8 BlockInvalidVRAMAccess;
-	int32_t HDMATimingHack;
-	int32_t H_MaxTimingHack;  // uosnes
-	bool8 Paused;
-
-	bool8 ApplyCheats;
-
-	/* CPU options */
-	bool8 APUEnabled;
-	uint8_t SoundSkipMethod;
-
-	/* Joystick options */
-	bool8 JoystickEnabled;
-	bool8 JoystickConnected[8];
-
-	/* Sound options */
-	int   SoundBufferSize;
-	int   SoundMixInterval;
-	bool8 DisableMasterVolume;
-
-	uint8_t SRAMInitialValue;
-	uint8_t RAMInitialValue;
+	BIT(         PAL);
+	BIT(         Mute);
+	BIT(         Paused);
+	BIT(         ApplyCheats);
+	BIT(         APUEnabled);
+	BIT(         BlockInvalidVRAMAccess);
+	BIT(         JoystickEnabled);
+	BIT(         DisableMasterVolume);
+	BITS(7,      Chip); /* Bitmask, see the related enum above */
+	BIT_ARRAY(8, JoystickConnected);
+	uint8_t      SRAMInitialValue;
+	uint8_t      RAMInitialValue;
+	uint8_t      SoundSkipMethod;
+	uint32_t     FrameTimePAL;
+	uint32_t     FrameTimeNTSC;
+	uint32_t     FrameTime;
+	uint32_t     SoundPlaybackRate;
+	uint32_t     SoundInputRate;
+	int32_t      ControllerOption; /* uosnes */
+	int32_t      HDMATimingHack;
+	int32_t      HMaxTimingHack;  /* uosnes */
+	int32_t      SoundBufferSize;
+	int32_t      SoundMixInterval;
 } SSettings;
 
 void Exit();
-void LoadDefaultSettings(); // old
+void LoadSettings(); // old
 
 extern SSettings Settings;
-extern SSettings DefaultSettings; // old
 extern SCPUState CPU;
 extern SEXTState EXT; // old
 extern STimings  Timings;

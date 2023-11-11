@@ -154,9 +154,9 @@ static inline void ASL16(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16 = GetWord(OpAddress, w);
 	ICPU.Carry = (bool) (Work16 & 0x8000);
 	Work16 <<= 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetWord(Work16, OpAddress, w, WRITE_10);
-	ICPU.OpenBus = Work16 & 0xff;
+	CPU.OpenBus = Work16 & 0xff;
 	SetZN16(Work16);
 }
 
@@ -165,9 +165,9 @@ static inline void ASL8(uint32_t OpAddress)
 	uint8_t Work8 = GetByte(OpAddress);
 	ICPU.Carry = (bool) (Work8 & 0x80);
 	Work8 <<= 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetByte(Work8, OpAddress);
-	ICPU.OpenBus = Work8;
+	CPU.OpenBus = Work8;
 	SetZN8(Work8);
 }
 
@@ -234,9 +234,9 @@ static inline void DEC16(uint32_t OpAddress, wrap_t w)
 	CPU.WaitCounter = 1;
 #endif
 	uint16_t Work16 = GetWord(OpAddress, w) - 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetWord(Work16, OpAddress, w, WRITE_10);
-	ICPU.OpenBus = Work16 & 0xff;
+	CPU.OpenBus = Work16 & 0xff;
 	SetZN16(Work16);
 }
 
@@ -247,9 +247,9 @@ static inline void DEC8(uint32_t OpAddress)
 	CPU.WaitCounter = 1;
 #endif
 	uint8_t Work8 = GetByte(OpAddress) - 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetByte(Work8, OpAddress);
-	ICPU.OpenBus = Work8;
+	CPU.OpenBus = Work8;
 	SetZN8(Work8);
 }
 
@@ -272,9 +272,9 @@ static inline void INC16(uint32_t OpAddress, wrap_t w)
 	CPU.WaitCounter = 1;
 #endif
 	uint16_t Work16 = GetWord(OpAddress, w) + 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetWord(Work16, OpAddress, w, WRITE_10);
-	ICPU.OpenBus = Work16 & 0xff;
+	CPU.OpenBus = Work16 & 0xff;
 	SetZN16(Work16);
 }
 
@@ -285,9 +285,9 @@ static inline void INC8(uint32_t OpAddress)
 	CPU.WaitCounter = 1;
 #endif
 	uint8_t Work8 = GetByte(OpAddress) + 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetByte(Work8, OpAddress);
-	ICPU.OpenBus = Work8;
+	CPU.OpenBus = Work8;
 	SetZN8(Work8);
 }
 
@@ -332,9 +332,9 @@ static inline void LSR16(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16 = GetWord(OpAddress, w);
 	ICPU.Carry = Work16 & 1;
 	Work16 >>= 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetWord(Work16, OpAddress, w, WRITE_10);
-	ICPU.OpenBus = Work16 & 0xff;
+	CPU.OpenBus = Work16 & 0xff;
 	SetZN16(Work16);
 }
 
@@ -343,9 +343,9 @@ static inline void LSR8(uint32_t OpAddress)
 	uint8_t Work8 = GetByte(OpAddress);
 	ICPU.Carry = Work8 & 1;
 	Work8 >>= 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetByte(Work8, OpAddress);
-	ICPU.OpenBus = Work8;
+	CPU.OpenBus = Work8;
 	SetZN8(Work8);
 }
 
@@ -365,9 +365,9 @@ static inline void ROL16(uint32_t OpAddress, wrap_t w)
 {
 	uint32_t Work32 = (((uint32_t) GetWord(OpAddress, w)) << 1) | CheckCarry();
 	ICPU.Carry = (Work32 > 0xffff);
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetWord((uint16_t) Work32, OpAddress, w, WRITE_10);
-	ICPU.OpenBus = Work32 & 0xff;
+	CPU.OpenBus = Work32 & 0xff;
 	SetZN16((uint16_t) Work32);
 }
 
@@ -375,9 +375,9 @@ static inline void ROL8(uint32_t OpAddress)
 {
 	uint16_t Work16 = (((uint16_t) GetByte(OpAddress)) << 1) | CheckCarry();
 	ICPU.Carry = (Work16 > 0xff);
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetByte((uint8_t) Work16, OpAddress);
-	ICPU.OpenBus = Work16 & 0xff;
+	CPU.OpenBus = Work16 & 0xff;
 	SetZN8((uint8_t) Work16);
 }
 
@@ -386,9 +386,9 @@ static inline void ROR16(uint32_t OpAddress, wrap_t w)
 	uint32_t Work32 = ((uint32_t) GetWord(OpAddress, w)) | (((uint32_t) CheckCarry()) << 16);
 	ICPU.Carry = Work32 & 1;
 	Work32 >>= 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetWord((uint16_t) Work32, OpAddress, w, WRITE_10);
-	ICPU.OpenBus = Work32 & 0xff;
+	CPU.OpenBus = Work32 & 0xff;
 	SetZN16((uint16_t) Work32);
 }
 
@@ -397,9 +397,9 @@ static inline void ROR8(uint32_t OpAddress)
 	uint16_t Work16 = ((uint16_t) GetByte(OpAddress)) | (((uint16_t) CheckCarry()) << 8);
 	ICPU.Carry = (bool) (Work16 & 1);
 	Work16 >>= 1;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetByte((uint8_t) Work16, OpAddress);
-	ICPU.OpenBus = Work16 & 0xff;
+	CPU.OpenBus = Work16 & 0xff;
 	SetZN8((uint8_t) Work16);
 }
 
@@ -532,49 +532,49 @@ static inline void SBC8(uint8_t Work8)
 static inline void STA16(uint32_t OpAddress, wrap_t w)
 {
 	SetWord(ICPU.Registers.A.W, OpAddress, w, WRITE_01);
-	ICPU.OpenBus = ICPU.Registers.AH;
+	CPU.OpenBus = ICPU.Registers.AH;
 }
 
 static inline void STA8(uint32_t OpAddress)
 {
 	SetByte(ICPU.Registers.AL, OpAddress);
-	ICPU.OpenBus = ICPU.Registers.AL;
+	CPU.OpenBus = ICPU.Registers.AL;
 }
 
 static inline void STX16(uint32_t OpAddress, wrap_t w)
 {
 	SetWord(ICPU.Registers.X.W, OpAddress, w, WRITE_01);
-	ICPU.OpenBus = ICPU.Registers.XH;
+	CPU.OpenBus = ICPU.Registers.XH;
 }
 
 static inline void STX8(uint32_t OpAddress)
 {
 	SetByte(ICPU.Registers.XL, OpAddress);
-	ICPU.OpenBus = ICPU.Registers.XL;
+	CPU.OpenBus = ICPU.Registers.XL;
 }
 
 static inline void STY16(uint32_t OpAddress, wrap_t w)
 {
 	SetWord(ICPU.Registers.Y.W, OpAddress, w, WRITE_01);
-	ICPU.OpenBus = ICPU.Registers.YH;
+	CPU.OpenBus = ICPU.Registers.YH;
 }
 
 static inline void STY8(uint32_t OpAddress)
 {
 	SetByte(ICPU.Registers.YL, OpAddress);
-	ICPU.OpenBus = ICPU.Registers.YL;
+	CPU.OpenBus = ICPU.Registers.YL;
 }
 
 static inline void STZ16(uint32_t OpAddress, wrap_t w)
 {
 	SetWord(0, OpAddress, w, WRITE_01);
-	ICPU.OpenBus = 0;
+	CPU.OpenBus = 0;
 }
 
 static inline void STZ8(uint32_t OpAddress)
 {
 	SetByte(0, OpAddress);
-	ICPU.OpenBus = 0;
+	CPU.OpenBus = 0;
 }
 
 static inline void TSB16(uint32_t OpAddress, wrap_t w)
@@ -582,9 +582,9 @@ static inline void TSB16(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16 = GetWord(OpAddress, w);
 	ICPU.Zero = (bool) (Work16 & ICPU.Registers.A.W);
 	Work16 |= ICPU.Registers.A.W;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetWord(Work16, OpAddress, w, WRITE_10);
-	ICPU.OpenBus = Work16 & 0xff;
+	CPU.OpenBus = Work16 & 0xff;
 }
 
 static inline void TSB8(uint32_t OpAddress)
@@ -592,9 +592,9 @@ static inline void TSB8(uint32_t OpAddress)
 	uint8_t Work8 = GetByte(OpAddress);
 	ICPU.Zero = (bool) (Work8 & ICPU.Registers.AL);
 	Work8 |= ICPU.Registers.AL;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetByte(Work8, OpAddress);
-	ICPU.OpenBus = Work8;
+	CPU.OpenBus = Work8;
 }
 
 static inline void TRB16(uint32_t OpAddress, wrap_t w)
@@ -602,9 +602,9 @@ static inline void TRB16(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16 = GetWord(OpAddress, w);
 	ICPU.Zero = (bool) (Work16 & ICPU.Registers.A.W);
 	Work16 &= ~ICPU.Registers.A.W;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetWord(Work16, OpAddress, w, WRITE_10);
-	ICPU.OpenBus = Work16 & 0xff;
+	CPU.OpenBus = Work16 & 0xff;
 }
 
 static inline void TRB8(uint32_t OpAddress)
@@ -612,8 +612,8 @@ static inline void TRB8(uint32_t OpAddress)
 	uint8_t Work8 = GetByte(OpAddress);
 	ICPU.Zero = Work8 & ICPU.Registers.AL;
 	Work8 &= ~ICPU.Registers.AL;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	SetByte(Work8, OpAddress);
-	ICPU.OpenBus = Work8;
+	CPU.OpenBus = Work8;
 }
 #endif

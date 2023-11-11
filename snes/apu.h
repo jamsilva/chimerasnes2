@@ -93,7 +93,7 @@ typedef struct
 	uint16_t Timer[3];
 	uint16_t TimerTarget[3];
 	bool8    TimerEnabled[3];
-	bool8    scpu_sync;
+	bool8    CPUSync;
 } SAPU;
 
 extern SAPU    APU;

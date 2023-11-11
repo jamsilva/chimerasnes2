@@ -4,6 +4,7 @@
 #include "spc7110.h"
 #include "spc7110dec.h"
 #include "memmap.h"
+#include "config.h"
 
 SPC7110Regs s7r; /* SPC7110 registers, about 33KB */
 S7RTC rtc_f9; /* FEOEZ (and Shounen Jump no Shou) RTC */
@@ -15,7 +16,7 @@ void InitSPC7110() /* Emulate power on state */
 	spc7110dec_init();
 	memset(&s7r, 0, sizeof(SPC7110Regs));
 	s7r.DataRomOffset = 0x00100000; /* handy constant! */
-	s7r.DataRomSize = Memory.CalculatedSize - s7r.DataRomOffset;
+	s7r.DataRomSize = Memory->CalculatedSize - s7r.DataRomOffset;
 	s7r.reg4832 = 1;
 	s7r.reg4833 = 2;
 	s7r.AlignBy = 1;
@@ -25,17 +26,17 @@ static void SetSPC7110SRAMMap(uint8_t newstate)
 {
 	if (newstate & 0x80)
 	{
-		Memory.Map[0x006] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory.Map[0x007] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory.Map[0x306] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory.Map[0x307] = (uint8_t*) MAP_HIROM_SRAM;
+		Memory->Map[0x006] = (uint8_t*) MAP_HIROM_SRAM;
+		Memory->Map[0x007] = (uint8_t*) MAP_HIROM_SRAM;
+		Memory->Map[0x306] = (uint8_t*) MAP_HIROM_SRAM;
+		Memory->Map[0x307] = (uint8_t*) MAP_HIROM_SRAM;
 	}
 	else
 	{
-		Memory.Map[0x006] = (uint8_t*) MAP_RONLY_SRAM;
-		Memory.Map[0x007] = (uint8_t*) MAP_RONLY_SRAM;
-		Memory.Map[0x306] = (uint8_t*) MAP_RONLY_SRAM;
-		Memory.Map[0x307] = (uint8_t*) MAP_RONLY_SRAM;
+		Memory->Map[0x006] = (uint8_t*) MAP_RONLY_SRAM;
+		Memory->Map[0x007] = (uint8_t*) MAP_RONLY_SRAM;
+		Memory->Map[0x306] = (uint8_t*) MAP_RONLY_SRAM;
+		Memory->Map[0x307] = (uint8_t*) MAP_RONLY_SRAM;
 	}
 }
 
@@ -134,7 +135,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 			}
 
 			i += s7r.DataRomOffset;
-			tmp = Memory.ROM[i];
+			tmp = Memory->ROM[i];
 			i = (s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811;
 
 			if (s7r.reg4818 & 0x02)
@@ -258,7 +259,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 
 			i %= s7r.DataRomSize;
 			i += s7r.DataRomOffset;
-			tmp = Memory.ROM[i];
+			tmp = Memory->ROM[i];
 
 			if ((s7r.reg4818 & 0x60) != 0x60)
 				return tmp;
@@ -379,10 +380,10 @@ static uint32_t datarom_addr(uint32_t addr)
 {
 	uint32_t size;
 
-	if (Memory.CalculatedSize > 0x500000)
-		size = Memory.CalculatedSize - 0x200000;
+	if (Memory->CalculatedSize > 0x500000)
+		size = Memory->CalculatedSize - 0x200000;
 	else
-		size = Memory.CalculatedSize - 0x100000;
+		size = Memory->CalculatedSize - 0x100000;
 
 	while (addr >= size)
 		addr -= size;
@@ -414,8 +415,8 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 			uint32_t table = (s7r.reg4801 + (s7r.reg4802 << 8) + (s7r.reg4803 << 16));
 			uint32_t index = (s7r.reg4804 << 2);
 			uint32_t addr = datarom_addr(table + index);
-			uint32_t mode = (Memory.ROM[addr + 0]);
-			uint32_t offset = (Memory.ROM[addr + 1] << 16) + (Memory.ROM[addr + 2] << 8) + (Memory.ROM[addr + 3]);
+			uint32_t mode = (Memory->ROM[addr + 0]);
+			uint32_t offset = (Memory->ROM[addr + 1] << 16) + (Memory->ROM[addr + 2] << 8) + (Memory->ROM[addr + 3]);
 			s7r.reg4806 = data;
 			spc7110dec_clear(mode, offset, (s7r.reg4805 + (s7r.reg4806 << 8)) << mode);
 			s7r.reg480C &= 0x7F;
@@ -446,7 +447,7 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 				break;
 			}
 
-			switch (Memory.ROM[j])
+			switch (Memory->ROM[j])
 			{
 				default:
 					s7r.AlignBy = 1;
@@ -454,7 +455,7 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 				case 0x01:
 				case 0x02:
 				case 0x03:
-					s7r.AlignBy = 1 << Memory.ROM[j];
+					s7r.AlignBy = 1 << Memory->ROM[j];
 					break;
 			}
 
@@ -834,7 +835,7 @@ uint8_t GetSPC7110Byte(uint32_t Address) /* emulate the SPC7110's ability to rem
 	i <<= 20;
 	i += Address & 0x0FFFFF;
 	i += s7r.DataRomOffset;
-	return Memory.ROM[i];
+	return Memory->ROM[i];
 }
 
 int32_t RTCDaysInMonth(int32_t month, int32_t year)
@@ -990,7 +991,7 @@ uint8_t* GetBasePointerSPC7110(uint32_t Address) /* allows DMA from the ROM (is 
 
 	i <<= 20;
 	i += Address & 0x0F0000;
-	return Memory.ROM + i;
+	return Memory->ROM + i;
 }
 
 void DeinitSPC7110()
@@ -1003,7 +1004,7 @@ void ResetSPC7110() /* emulate a reset. */
 {
 	memset(&s7r, 0, sizeof(SPC7110Regs));
 	s7r.DataRomOffset = 0x00100000; /* handy constant! */
-	s7r.DataRomSize = Memory.CalculatedSize - s7r.DataRomOffset;
+	s7r.DataRomSize = Memory->CalculatedSize - s7r.DataRomOffset;
 	s7r.reg4832 = 1;
 	s7r.reg4833 = 2;
 	s7r.AlignBy = 1;

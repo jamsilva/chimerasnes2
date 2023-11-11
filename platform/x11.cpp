@@ -1,3 +1,4 @@
+#define __auto_type auto
 extern "C"
 {
 #include "uosnes.h"

@@ -181,14 +181,14 @@ void StartScreenRefresh()
 
 			IPPU.MaxBrightness = PPU.Brightness;
 
-			IPPU.PseudoHires = Memory.FillRAM[0x2133] & 8;
+			IPPU.PseudoHiRes = Memory->FillRAM[0x2133] & 8;
 			if (PPU.BGMode == 5 || PPU.BGMode == 6)
 			{
-				IPPU.Interlace    = Memory.FillRAM[0x2133] & 1;
-				IPPU.InterlaceOBJ = Memory.FillRAM[0x2133] & 2;
+				IPPU.Interlace    = Memory->FillRAM[0x2133] & 1;
+				IPPU.InterlaceOBJ = Memory->FillRAM[0x2133] & 2;
 			}
 
-			if (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.PseudoHires || IPPU.Interlace || IPPU.InterlaceOBJ)
+			if (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.PseudoHiRes || IPPU.Interlace || IPPU.InterlaceOBJ)
 			{
 				GFX.RealPPL              = GFX.Pitch >> 1;
 				IPPU.DoubleWidthPixels   = true;
@@ -215,30 +215,19 @@ void StartScreenRefresh()
 				IPPU.RenderedScreenHeight = PPU.ScreenHeight;
 				GFX.RealPPL = GFX.PPL = GFX.Pitch >> 1;
 			}
-
-			IPPU.RenderedFramesCount++;
 		}
 
 		PPU.MosaicStart          = 0;
 		PPU.RecomputeClipWindows = true;
 		IPPU.PreviousLine = IPPU.CurrentLine = 0;
 	}
-
-	if (++IPPU.FrameCount % Memory.ROMFramesPerSecond == 0)
-	{
-		IPPU.DisplayedRenderedFrameCount = IPPU.RenderedFramesCount;
-		IPPU.RenderedFramesCount         = 0;
-		IPPU.FrameCount                  = 0;
-	}
-
-	IPPU.TotalEmulatedFrames++;
 }
 
 void EndScreenRefresh()
 {
 	if (IPPU.RenderThisFrame)
 	{
-		FLUSH_REDRAW();
+		FlushRedraw();
 
 		if (GFX.DoInterlace && GFX.InterlaceFrame == 0)
 		{
@@ -322,7 +311,7 @@ static inline void RenderScreen(bool8 sub)
 			GFX.S += GFX.RealPPL;
 		GFX.DB   = GFX.ZBuffer;
 		GFX.Clip = IPPU.Clip[0];
-		BGActive = Memory.FillRAM[0x212c];
+		BGActive = Memory->FillRAM[0x212c];
 		D        = 32;
 	}
 	else
@@ -330,15 +319,15 @@ static inline void RenderScreen(bool8 sub)
 		GFX.S    = GFX.SubScreen;
 		GFX.DB   = GFX.SubZBuffer;
 		GFX.Clip = IPPU.Clip[1];
-		BGActive = Memory.FillRAM[0x212d];
-		D        = (Memory.FillRAM[0x2130] & 2) << 4; // 'do math' depth flag
+		BGActive = Memory->FillRAM[0x212d];
+		D        = (Memory->FillRAM[0x2130] & 2) << 4; // 'do math' depth flag
 	}
 
 	if (BGActive & 0x10)
 	{
 		BG.TileAddress  = PPU.OBJNameBase;
 		BG.NameSelect   = PPU.OBJNameSelect;
-		BG.EnableMath   = !sub && (Memory.FillRAM[0x2131] & 0x10);
+		BG.EnableMath   = !sub && (Memory->FillRAM[0x2131] & 0x10);
 		BG.StartPalette = 128;
 		SelectTileConverter(4, false, sub, false);
 		SelectTileRenderers(PPU.BGMode, sub, true);
@@ -352,24 +341,24 @@ static inline void RenderScreen(bool8 sub)
 	if (BGActive & (1 << n))                                            \
 	{                                                                   \
 		BG.StartPalette = pal;                                          \
-		BG.EnableMath   = !sub && (Memory.FillRAM[0x2131] & (1 << n));  \
+		BG.EnableMath   = !sub && (Memory->FillRAM[0x2131] & (1 << n));  \
 		BG.TileSizeH    = (!hires && PPU.BG[n].BGSize) ? 16 : 8;        \
 		BG.TileSizeV    = (PPU.BG[n].BGSize) ? 16 : 8;                  \
-		SelectTileConverter(depth, hires, sub, PPU.BGMosaic[n]);     \
+		SelectTileConverter(depth, hires, sub, PPU.BGMosaic & BIT_AT(n));     \
                                                                         \
 		if (offset)                                                     \
 		{                                                               \
 			BG.OffsetSizeH = (!hires && PPU.BG[2].BGSize) ? 16 : 8;     \
 			BG.OffsetSizeV = (PPU.BG[2].BGSize) ? 16 : 8;               \
                                                                         \
-			if (PPU.BGMosaic[n] && (hires || PPU.Mosaic > 1))           \
+			if (PPU.BGMosaic & BIT_AT(n) && (hires || PPU.Mosaic > 1))           \
 				DrawBackgroundOffsetMosaic(n, D + Zh, D + Zl, voffoff); \
 			else                                                        \
 				DrawBackgroundOffset(n, D + Zh, D + Zl, voffoff);       \
 		}                                                               \
 		else                                                            \
 		{                                                               \
-			if (PPU.BGMosaic[n] && (hires || PPU.Mosaic > 1))           \
+			if (PPU.BGMosaic & BIT_AT(n) && (hires || PPU.Mosaic > 1))           \
 				DrawBackgroundMosaic(n, D + Zh, D + Zl);                \
 			else                                                        \
 				DrawBackground(n, D + Zh, D + Zl);                      \
@@ -418,13 +407,13 @@ static inline void RenderScreen(bool8 sub)
 	case 7:
 		if (BGActive & 0x01)
 		{
-			BG.EnableMath = !sub && (Memory.FillRAM[0x2131] & 1);
+			BG.EnableMath = !sub && (Memory->FillRAM[0x2131] & 1);
 			DrawBackgroundMode7(0, GFX.DrawMode7BG1Math, GFX.DrawMode7BG1Nomath, D);
 		}
 
-		if ((Memory.FillRAM[0x2133] & 0x40) && (BGActive & 0x02))
+		if ((Memory->FillRAM[0x2133] & 0x40) && (BGActive & 0x02))
 		{
-			BG.EnableMath = !sub && (Memory.FillRAM[0x2131] & 2);
+			BG.EnableMath = !sub && (Memory->FillRAM[0x2131] & 2);
 			DrawBackgroundMode7(1, GFX.DrawMode7BG2Math, GFX.DrawMode7BG2Nomath, D);
 		}
 
@@ -433,14 +422,14 @@ static inline void RenderScreen(bool8 sub)
 
 #undef DO_BG
 
-	BG.EnableMath = !sub && (Memory.FillRAM[0x2131] & 0x20);
+	BG.EnableMath = !sub && (Memory->FillRAM[0x2131] & 0x20);
 
 	DrawBackdrop();
 }
 
 void UpdateClearScreen()
 {
-	IPPU.PreviousLine = IPPU.CurrentLine = (int) CPU.V_Counter;
+	IPPU.PreviousLine = IPPU.CurrentLine = (int) CPU.VCounter;
 }
 
 void UpdateScreen()
@@ -466,7 +455,7 @@ void UpdateScreen()
 			PPU.RecomputeClipWindows = false;
 		}
 
-		if (!IPPU.DoubleWidthPixels && (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.PseudoHires || IPPU.Interlace || IPPU.InterlaceOBJ))
+		if (!IPPU.DoubleWidthPixels && (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.PseudoHiRes || IPPU.Interlace || IPPU.InterlaceOBJ))
 		{
 			// Have to back out of the regular speed hack
 			for (uint32_t y = 0; y < GFX.StartY; y++)
@@ -497,10 +486,10 @@ void UpdateScreen()
 			}
 		}
 
-		if ((Memory.FillRAM[0x2130] & 0x30) != 0x30 && (Memory.FillRAM[0x2131] & 0x3f))
+		if ((Memory->FillRAM[0x2130] & 0x30) != 0x30 && (Memory->FillRAM[0x2131] & 0x3f))
 			GFX.FixedColour = BUILD_PIXEL(IPPU.XB[PPU.FixedColourRed], IPPU.XB[PPU.FixedColourGreen], IPPU.XB[PPU.FixedColourBlue]);
 
-		if (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.PseudoHires || ((Memory.FillRAM[0x2130] & 0x30) != 0x30 && (Memory.FillRAM[0x2130] & 2) && (Memory.FillRAM[0x2131] & 0x3f) && (Memory.FillRAM[0x212d] & 0x1f)))
+		if (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.PseudoHiRes || ((Memory->FillRAM[0x2130] & 0x30) != 0x30 && (Memory->FillRAM[0x2130] & 2) && (Memory->FillRAM[0x2131] & 0x3f) && (Memory->FillRAM[0x212d] & 0x1f)))
 			// If hires (Mode 5/6 or pseudo-hires) or math is to be done
 			// involving the subscreen, then we need to render the subscreen...
 			RenderScreen(true);
@@ -847,15 +836,15 @@ static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;
 
-	SC0 = (uint16_t*) &Memory.VRAM[PPU.BG[bg].SCBase << 1];
+	SC0 = (uint16_t*) &Memory->VRAM[PPU.BG[bg].SCBase << 1];
 	SC1 = (PPU.BG[bg].SCSize & 1) ? SC0 + 1024 : SC0;
-	if (SC1 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC1 -= 0x8000;
 	SC2 = (PPU.BG[bg].SCSize & 2) ? SC1 + 1024 : SC0;
-	if (SC2 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC2 -= 0x8000;
 	SC3 = (PPU.BG[bg].SCSize & 1) ? SC2 + 1024 : SC2;
-	if (SC3 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC3 -= 0x8000;
 
 	uint32_t Lines;
@@ -1059,15 +1048,15 @@ static void DrawBackgroundMosaic(int bg, uint8_t Zh, uint8_t Zl)
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;
 
-	SC0 = (uint16_t*) &Memory.VRAM[PPU.BG[bg].SCBase << 1];
+	SC0 = (uint16_t*) &Memory->VRAM[PPU.BG[bg].SCBase << 1];
 	SC1 = (PPU.BG[bg].SCSize & 1) ? SC0 + 1024 : SC0;
-	if (SC1 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC1 -= 0x8000;
 	SC2 = (PPU.BG[bg].SCSize & 2) ? SC1 + 1024 : SC0;
-	if (SC2 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC2 -= 0x8000;
 	SC3 = (PPU.BG[bg].SCSize & 1) ? SC2 + 1024 : SC2;
-	if (SC3 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC3 -= 0x8000;
 
 	int Lines;
@@ -1223,26 +1212,26 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 	uint16_t *SC0, *SC1, *SC2, *SC3;
 	uint16_t *BPS0, *BPS1, *BPS2, *BPS3;
 
-	BPS0 = (uint16_t*) &Memory.VRAM[PPU.BG[2].SCBase << 1];
+	BPS0 = (uint16_t*) &Memory->VRAM[PPU.BG[2].SCBase << 1];
 	BPS1 = (PPU.BG[2].SCSize & 1) ? BPS0 + 1024 : BPS0;
-	if (BPS1 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (BPS1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS1 -= 0x8000;
 	BPS2 = (PPU.BG[2].SCSize & 2) ? BPS1 + 1024 : BPS0;
-	if (BPS2 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (BPS2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS2 -= 0x8000;
 	BPS3 = (PPU.BG[2].SCSize & 1) ? BPS2 + 1024 : BPS2;
-	if (BPS3 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (BPS3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS3 -= 0x8000;
 
-	SC0 = (uint16_t*) &Memory.VRAM[PPU.BG[bg].SCBase << 1];
+	SC0 = (uint16_t*) &Memory->VRAM[PPU.BG[bg].SCBase << 1];
 	SC1 = (PPU.BG[bg].SCSize & 1) ? SC0 + 1024 : SC0;
-	if (SC1 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC1 -= 0x8000;
 	SC2 = (PPU.BG[bg].SCSize & 2) ? SC1 + 1024 : SC0;
-	if (SC2 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC2 -= 0x8000;
 	SC3 = (PPU.BG[bg].SCSize & 1) ? SC2 + 1024 : SC2;
-	if (SC3 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC3 -= 0x8000;
 
 	int OffsetMask       = (BG.TileSizeH == 16) ? 0x3ff : 0x1ff;
@@ -1453,26 +1442,26 @@ static void DrawBackgroundOffsetMosaic(int bg, uint8_t Zh, uint8_t Zl, int VOffO
 	uint16_t *SC0, *SC1, *SC2, *SC3;
 	uint16_t *BPS0, *BPS1, *BPS2, *BPS3;
 
-	BPS0 = (uint16_t*) &Memory.VRAM[PPU.BG[2].SCBase << 1];
+	BPS0 = (uint16_t*) &Memory->VRAM[PPU.BG[2].SCBase << 1];
 	BPS1 = (PPU.BG[2].SCSize & 1) ? BPS0 + 1024 : BPS0;
-	if (BPS1 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (BPS1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS1 -= 0x8000;
 	BPS2 = (PPU.BG[2].SCSize & 2) ? BPS1 + 1024 : BPS0;
-	if (BPS2 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (BPS2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS2 -= 0x8000;
 	BPS3 = (PPU.BG[2].SCSize & 1) ? BPS2 + 1024 : BPS2;
-	if (BPS3 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (BPS3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS3 -= 0x8000;
 
-	SC0 = (uint16_t*) &Memory.VRAM[PPU.BG[bg].SCBase << 1];
+	SC0 = (uint16_t*) &Memory->VRAM[PPU.BG[bg].SCBase << 1];
 	SC1 = (PPU.BG[bg].SCSize & 1) ? SC0 + 1024 : SC0;
-	if (SC1 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC1 -= 0x8000;
 	SC2 = (PPU.BG[bg].SCSize & 2) ? SC1 + 1024 : SC0;
-	if (SC2 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC2 -= 0x8000;
 	SC3 = (PPU.BG[bg].SCSize & 1) ? SC2 + 1024 : SC2;
-	if (SC3 >= (uint16_t*) (Memory.VRAM + 0x10000))
+	if (SC3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC3 -= 0x8000;
 
 	int Lines;

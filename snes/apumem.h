@@ -79,8 +79,8 @@ static inline void APUSetByte(uint8_t byte, uint16_t addr)
 	case 0xf5: /* CPUIO1 */
 	case 0xf6: /* CPUIO2 */
 	case 0xf7: /* CPUIO3 */
-		if (!CPU.ssmp_sync && !CPU.InDMAorHDMA)
-			scpu_sync(); /* "HIOUDEN" "ZAN3 SFC" */
+		if (!CPU.SSMPSync && !CPU.InDMAorHDMA)
+			CPUSync(); /* "HIOUDEN" "ZAN3 SFC" */
 
 		APU.OutPorts[addr - 0xf4] = byte;
 		break;

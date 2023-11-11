@@ -3,6 +3,7 @@
 
 #include "port.h"
 #include "cpuexec.h"
+#include "basedefs.h"
 
 typedef struct
 {
@@ -19,7 +20,10 @@ typedef struct
 
 typedef struct
 {
-	SOpcodes* Opcodes;
+	BIT(     Waiting);
+	BITS(3,  InCharDMA);
+	BITS(3,  VirtualBitmapFormat);
+	SOpcode* Opcodes;
 	uint8_t*           OpLengths;
 	uint8_t            Carry;
 	uint8_t            Zero;
@@ -33,7 +37,6 @@ typedef struct
 	uint32_t Flags;
 	uint8_t* PCBase;
 	bool  IRQActive;
-	bool  Waiting;
 	bool  WaitingForInterrupt;
 	uint32_t WaitAddress;
 	uint32_t WaitCounter;
@@ -46,13 +49,11 @@ typedef struct
 	uint8_t* BWRAM;
 
 	bool overflow;
-	bool in_char_dma;
 	int16_t op1;
 	int16_t op2;
 	int32_t arithmetic_op;
 	int64_t sum;
 	SSA1Registers Registers;
-	uint8_t VirtualBitmapFormat;
 	uint8_t variable_bit_pos;
 } SSA1;
 
@@ -71,11 +72,11 @@ typedef struct
 #define SA1CheckFlag(f)     (SA1.Registers.PL  &   (f))
 
 extern SSA1     SA1;
-extern SOpcodes SA1OpcodesE1[256];
-extern SOpcodes SA1OpcodesM1X1[256];
-extern SOpcodes SA1OpcodesM1X0[256];
-extern SOpcodes SA1OpcodesM0X1[256];
-extern SOpcodes SA1OpcodesM0X0[256];
+extern SOpcode SA1OpcodesE1[256];
+extern SOpcode SA1OpcodesM1X1[256];
+extern SOpcode SA1OpcodesM1X0[256];
+extern SOpcode SA1OpcodesM0X1[256];
+extern SOpcode SA1OpcodesM0X0[256];
 extern uint8_t  OpLengthsM1X1[256];
 extern uint8_t  OpLengthsM1X0[256];
 extern uint8_t  OpLengthsM0X1[256];

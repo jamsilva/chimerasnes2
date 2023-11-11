@@ -1,6 +1,8 @@
 #ifndef CHISNES_CHEATS_H_
 #define CHISNES_CHEATS_H_
 
+#include "basedefs.h"
+
 #define MAX_CHEATS 256
 
 typedef struct

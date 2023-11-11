@@ -10,11 +10,11 @@ uint8_t GetXBAND(uint32_t Address)
 			return 0x46;
 		case 0xF0C1B6:
 		case 0xF0C1BA:
-			return Memory.SRAM[Address & 0xFFFF] & 0x7F;
+			return Memory->SRAM[Address & 0xFFFF] & 0x7F;
 		case 0xF0C1BE:
-			return Memory.SRAM[Address & 0xFFFF] & 0xFE;
+			return Memory->SRAM[Address & 0xFFFF] & 0xFE;
 		default:
-			return Memory.SRAM[Address & 0xFFFF];
+			return Memory->SRAM[Address & 0xFFFF];
 	}
 }
 
@@ -26,7 +26,7 @@ void SetXBAND(uint8_t Byte, uint32_t Address)
 		case 0xF0FE00:
 			return;
 		default:
-			Memory.SRAM[Address & 0xFFFF] = Byte;
+			Memory->SRAM[Address & 0xFFFF] = Byte;
 			return;
 	}
 }

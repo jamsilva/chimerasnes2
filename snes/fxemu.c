@@ -15,7 +15,7 @@ extern void SetIRQSource(uint32_t source);
 
 uint8_t GetSuperFX(uint16_t address)
 {
-	uint8_t byte = Memory.FillRAM[address];
+	uint8_t byte = Memory->FillRAM[address];
 
 	if (address == 0x3030)
 		CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
@@ -23,7 +23,7 @@ uint8_t GetSuperFX(uint16_t address)
 	if (address == 0x3031)
 	{
 		ClearIRQSource(GSU_IRQ_SOURCE);
-		Memory.FillRAM[0x3031] = byte & 0x7f;
+		Memory->FillRAM[0x3031] = byte & 0x7f;
 	}
 
 	return byte;
@@ -36,8 +36,8 @@ void SetSuperFX(uint8_t Byte, uint16_t Address)
 	if (Settings.Chip != GSU)
 		return;
 
-	old_fill_ram = Memory.FillRAM[Address];
-	Memory.FillRAM[Address] = Byte;
+	old_fill_ram = Memory->FillRAM[Address];
+	Memory->FillRAM[Address] = Byte;
 
 	switch (Address)
 	{
@@ -53,7 +53,7 @@ void SetSuperFX(uint8_t Byte, uint16_t Address)
 			break;
 		case 0x3034:
 		case 0x3036:
-			Memory.FillRAM[Address] &= 0x7f;
+			Memory->FillRAM[Address] &= 0x7f;
 			break;
 		case 0x3038:
 			fx_dirtySCBR();
@@ -62,7 +62,7 @@ void SetSuperFX(uint8_t Byte, uint16_t Address)
 			fx_updateRamBank(Byte);
 			break;
 		case 0x301f:
-			Memory.FillRAM[0x3000 + GSU_SFR] |= FLG_G;
+			Memory->FillRAM[0x3000 + GSU_SFR] |= FLG_G;
 			SuperFXExec(true);
 			break;
 		default:
@@ -79,11 +79,11 @@ void SuperFXExec(bool setOneLineDone)
 	if (oneLineDone)
 		return;
 
-	if (!(Memory.FillRAM[0x3000 + GSU_SFR] & FLG_G) || (Memory.FillRAM[0x3000 + GSU_SCMR] & 0x18) != 0x18)
+	if (!(Memory->FillRAM[0x3000 + GSU_SFR] & FLG_G) || (Memory->FillRAM[0x3000 + GSU_SCMR] & 0x18) != 0x18)
 		return;
 
-	FxEmulate((Memory.FillRAM[0x3000 + GSU_CLSR] & 1) ? (SuperFX.speedPerLine << 1) : SuperFX.speedPerLine);
-	GSUStatus = Memory.FillRAM[0x3000 + GSU_SFR] | (Memory.FillRAM[0x3000 + GSU_SFR + 1] << 8);
+	FxEmulate((Memory->FillRAM[0x3000 + GSU_CLSR] & 1) ? (SuperFX.speedPerLine << 1) : SuperFX.speedPerLine);
+	GSUStatus = Memory->FillRAM[0x3000 + GSU_SFR] | (Memory->FillRAM[0x3000 + GSU_SFR + 1] << 8);
 
 	if ((GSUStatus & (FLG_G | FLG_IRQ)) == FLG_IRQ)
 		SetIRQSource(GSU_IRQ_SOURCE);
@@ -271,7 +271,7 @@ void FxReset(FXInfo_s* psFXInfo) /* Reset the FxChip */
 {
 	int32_t i;
 	SuperFX.oneLineDone  = false;
-	SuperFX.speedPerLine = (uint32_t) (0.417 * 10.5e6 * ((1.0 / (float) Memory.ROMFramesPerSecond) / ((float) (Timings.V_Max))));
+	SuperFX.speedPerLine = (uint32_t) (0.417 * 10.5e6 * ((1.0 / (float) Memory->ROMFramesPerSecond) / ((float) (Timings.VMax))));
 	memset(&FXRegs, 0, sizeof(FXRegs_s)); /* Clear all internal variables */
 	FXRegs.pvSreg = FXRegs.pvDreg = &R0; /* Set default registers */
 

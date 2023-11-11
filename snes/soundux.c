@@ -5,6 +5,7 @@
 #include "soundux.h"
 #include "apu.h"
 #include "snesapu.h"
+#include "config.h"
 
 extern int8_t FilterTaps[8];
 

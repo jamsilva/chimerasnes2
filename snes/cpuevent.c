@@ -46,7 +46,7 @@ static inline void Reschedule()
 		case HC_HDMA_START_EVENT:
 		case HC_IRQ_3_5_EVENT:
 			next = HC_HCOUNTER_MAX_EVENT;
-			hpos = Timings.H_Max;
+			hpos = Timings.HMax;
 			break;
 		case HC_HCOUNTER_MAX_EVENT:
 		case HC_IRQ_5_7_EVENT:
@@ -70,7 +70,7 @@ static inline void Reschedule()
 			break;
 	}
 
-	if (PPU.HTimerEnabled && ((int32_t) PPU.HTimerPosition > CPU.NextEvent) && ((int32_t) PPU.HTimerPosition < hpos) && (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPU.V_Counter == PPU.IRQVBeamPos)))
+	if (PPU.HTimerEnabled && ((int32_t) PPU.HTimerPosition > CPU.NextEvent) && ((int32_t) PPU.HTimerPosition < hpos) && (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPU.VCounter == PPU.IRQVBeamPos)))
 	{
 		hpos = (int32_t) PPU.HTimerPosition;
 
@@ -113,7 +113,7 @@ void DoHEventProcessing()
 		case HC_HDMA_START_EVENT:
 			CheckMissingHTimerPosition(Timings.HDMAStart);
 
-			if (PPU.HDMA && CPU.V_Counter <= PPU.ScreenHeight)
+			if (PPU.HDMA && CPU.VCounter <= PPU.ScreenHeight)
 				PPU.HDMA = DoHDMA(PPU.HDMA);
 
 			break;
@@ -121,28 +121,28 @@ void DoHEventProcessing()
 			if (Settings.Chip == GSU)
 				SuperFXExec(false);
 
-			CPU.Cycles -= Timings.H_Max;
-			APU.Cycles -= Timings.H_Max;
-			EXT.NextAPUTimerPos -= Timings.H_Max;
+			CPU.Cycles -= Timings.HMax;
+			APU.Cycles -= Timings.HMax;
+			EXT.NextAPUTimerPos -= Timings.HMax;
 
-			if ((Timings.NMITriggerPos != 0xffff) && (Timings.NMITriggerPos >= Timings.H_Max))
-				Timings.NMITriggerPos -= Timings.H_Max;
+			if ((Timings.NMITriggerPos != 0xffff) && (Timings.NMITriggerPos >= Timings.HMax))
+				Timings.NMITriggerPos -= Timings.HMax;
 
 			CheckMissingHTimerPosition(CPU.NextEvent);
-			CPU.V_Counter++;
+			CPU.VCounter++;
 
-			if (CPU.V_Counter == FIRST_VISIBLE_LINE)
+			if (CPU.VCounter == FIRST_VISIBLE_LINE)
 			{
 				StartScreenRefresh();
 			}
-			else if (CPU.V_Counter == PPU.ScreenHeight + FIRST_VISIBLE_LINE)
+			else if (CPU.VCounter == PPU.ScreenHeight + FIRST_VISIBLE_LINE)
 			{
 				EndScreenRefresh();
 				// Start of V-blank
 				PPU.HDMA = 0;
 				// Bits 7 and 6 of $4212 are computed when read in GetPPU.
 				IPPU.MaxBrightness = PPU.Brightness;
-				PPU.ForcedBlanking = (Memory.FillRAM[0x2100] >> 7) & 1;
+				PPU.ForcedBlanking = (Memory->FillRAM[0x2100] >> 7) & 1;
 
 				if (!PPU.ForcedBlanking)
 				{
@@ -160,8 +160,8 @@ void DoHEventProcessing()
 					PPU.OAMFlip = 0;
 				}
 
-				Memory.FillRAM[0x4210] = 0x80 | Model->_5A22;
-				if (Memory.FillRAM[0x4200] & 0x80)
+				Memory->FillRAM[0x4210] = 0x80 | Model->_5A22;
+				if (Memory->FillRAM[0x4200] & 0x80)
 				{
 					// FIXME: triggered at HC=6, checked just before the final CPU cycle,
 					// then, when to call OpcodeNMI()?
@@ -169,14 +169,14 @@ void DoHEventProcessing()
 					Timings.NMITriggerPos = 6 + 6;
 				}
 			}
-			else if (CPU.V_Counter == PPU.ScreenHeight + 3)
+			else if (CPU.VCounter == PPU.ScreenHeight + 3)
 			{
-				if (Memory.FillRAM[0x4200] & 1)
+				if (Memory->FillRAM[0x4200] & 1)
 					DoAutoJoypad();
 			}
-			else if (CPU.V_Counter >= Timings.V_Max)
+			else if (CPU.VCounter >= Timings.VMax)
 			{
-				CPU.V_Counter = 0;
+				CPU.VCounter = 0;
 				Timings.InterlaceField ^= 1;
 
 				// From byuu:
@@ -187,15 +187,15 @@ void DoHEventProcessing()
 				// interlace mode has 625 scanlines: 313 on the even frame, and 312 on the odd.
 				// non-interlace mode has 624 scanlines: 312 scanlines on both even and odd frames.
 				if (IPPU.Interlace && !Timings.InterlaceField)
-					Timings.V_Max = Timings.V_Max_Master + 1; // 263 (NTSC), 313?(PAL)
+					Timings.VMax = Timings.VMaxMaster + 1; // 263 (NTSC), 313?(PAL)
 				else
-					Timings.V_Max = Timings.V_Max_Master; // 262 (NTSC), 312?(PAL)
+					Timings.VMax = Timings.VMaxMaster; // 262 (NTSC), 312?(PAL)
 
-				Memory.FillRAM[0x213f] = ((uint8_t) Timings.InterlaceField << 7) | (Memory.FillRAM[0x213f] & 0x7f);
+				Memory->FillRAM[0x213f] = ((uint8_t) Timings.InterlaceField << 7) | (Memory->FillRAM[0x213f] & 0x7f);
 				PPU.RangeTimeOver      = 0;
 
 				// FIXME: reading $4210 will wait 2 cycles, then perform reading, then wait 4 more cycles.
-				Memory.FillRAM[0x4210] = Model->_5A22;
+				Memory->FillRAM[0x4210] = Model->_5A22;
 				CPU.Flags &= ~NMI_FLAG;
 				Timings.NMITriggerPos = 0xffff;
 
@@ -211,42 +211,37 @@ void DoHEventProcessing()
 			// In interlace mode, there are always 341 dots per scanline. Even frames have 263 scanlines,
 			// and odd frames have 262 scanlines.
 			// Interlace mode scanline 240 on odd frames is not missing a dot.
-			if (CPU.V_Counter == 240 && !IPPU.Interlace && Timings.InterlaceField) // V=240
-				Timings.H_Max = Timings.H_Max_Master - ONE_DOT_CYCLE;              // HC=1360
+			if (CPU.VCounter == 240 && !IPPU.Interlace && Timings.InterlaceField) // V=240
+				Timings.HMax = Timings.HMaxMaster - ONE_DOT_CYCLE;              // HC=1360
 			else
-				Timings.H_Max = Timings.H_Max_Master; // HC=1364
+				Timings.HMax = Timings.HMaxMaster; // HC=1364
 
-			if (Model->_5A22 == 2)
+			if (CPU.VCounter != 240 || IPPU.Interlace || !Timings.InterlaceField) // V=240
 			{
-				if (CPU.V_Counter != 240 || IPPU.Interlace || !Timings.InterlaceField) // V=240
-				{
-					if (Timings.WRAMRefreshPos == SNES_WRAM_REFRESH_HC_v2 - ONE_DOT_CYCLE) // HC=534
-						Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v2;                  // HC=538
-					else
-						Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v2 - ONE_DOT_CYCLE; // HC=534
-				}
+				if (Timings.WRAMRefreshPos == SNES_WRAM_REFRESH_HC - ONE_DOT_CYCLE) // HC=534
+					Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC;                  // HC=538
+				else
+					Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC - ONE_DOT_CYCLE; // HC=534
 			}
-			else
-				Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v1;
 
-			EXT.Clock += Timings.H_Max;
+			EXT.Clock += Timings.HMax;
 			CheckMissingHTimerPosition(0);
-			SetVIRQ(CPU.V_Counter);
+			SetVIRQ(CPU.VCounter);
 			CPU.NextEvent = -1;
 			// ICPU.Scanline++;
 			break;
 		case HC_HDMA_INIT_EVENT:
 			CheckMissingHTimerPosition(Timings.HDMAInit);
 
-			if (CPU.V_Counter == 0)
+			if (CPU.VCounter == 0)
 				StartHDMA();
 
 			break;
 		case HC_RENDER_EVENT:
 			CheckMissingHTimerPosition(Timings.RenderPos);
 
-			if (CPU.V_Counter >= FIRST_VISIBLE_LINE && CPU.V_Counter < PPU.ScreenHeight + FIRST_VISIBLE_LINE)
-				RenderLine((uint8_t) (CPU.V_Counter - FIRST_VISIBLE_LINE));
+			if (CPU.VCounter >= FIRST_VISIBLE_LINE && CPU.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE)
+				RenderLine((uint8_t) (CPU.VCounter - FIRST_VISIBLE_LINE));
 
 			break;
 		case HC_WRAM_REFRESH_EVENT:

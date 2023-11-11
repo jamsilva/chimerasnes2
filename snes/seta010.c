@@ -43,7 +43,7 @@ uint8_t GetST010(uint32_t Address)
 	if ((Address & 0xFFF) == 0x21)
 		return ST010.execute;
 
-	return Memory.SRAM[Address & Memory.SRAMMask];
+	return Memory->SRAM[Address & Memory->SRAMMask];
 }
 
 static const uint8_t ST010_ArcTan[32][32] =
@@ -236,7 +236,7 @@ void ST010_SortDrivers(uint16_t Positions, uint16_t* Places, uint16_t* Drivers)
 }
 
 #define ST010_WORD(offset) \
-	(Memory.SRAM[offset + 1] << 8) | Memory.SRAM[offset]
+	(Memory->SRAM[offset + 1] << 8) | Memory->SRAM[offset]
 
 void SetST010(uint8_t Byte, uint32_t Address)
 {
@@ -252,7 +252,7 @@ void SetST010(uint8_t Byte, uint32_t Address)
 	if ((Address & 0xFFF) == 0x21 && ST010.control_enable)
 		ST010.execute = Byte;
 	else
-		Memory.SRAM[Address & Memory.SRAMMask] = Byte;
+		Memory->SRAM[Address & Memory->SRAMMask] = Byte;
 
 	if (!(ST010.execute & 0x80))
 		return;
@@ -280,17 +280,17 @@ void SetST010(uint8_t Byte, uint32_t Address)
 				Offset += 2;
 			}
 
-			ST010_SortDrivers(Positions, Places, (uint16_t*) (Memory.SRAM + 0x0080));
+			ST010_SortDrivers(Positions, Places, (uint16_t*) (Memory->SRAM + 0x0080));
 			Offset = 0;
 
 			for (Pos = 0; Pos < Positions; Pos++)
 			{
-				Memory.SRAM[0x0040 + Offset] = (uint8_t)  Places[Pos];
-				Memory.SRAM[0x0041 + Offset] = (uint8_t) (Places[Pos] >> 8);
+				Memory->SRAM[0x0040 + Offset] = (uint8_t)  Places[Pos];
+				Memory->SRAM[0x0041 + Offset] = (uint8_t) (Places[Pos] >> 8);
 				Offset += 2;
 			}
 		#else
-			ST010_SortDrivers(*(uint16_t*) (Memory.SRAM + 0x0024), (uint16_t*) (Memory.SRAM + 0x0040), (uint16_t*) (Memory.SRAM + 0x0080));
+			ST010_SortDrivers(*(uint16_t*) (Memory->SRAM + 0x0024), (uint16_t*) (Memory->SRAM + 0x0040), (uint16_t*) (Memory->SRAM + 0x0080));
 		#endif
 
 			break;
@@ -308,20 +308,20 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		#ifdef MSB_FIRST
 			int32_t x1, y1;
 			ST010_Scale(ST010_WORD(0x0004), ST010_WORD(0x0000), ST010_WORD(0x0002), &x1, &y1);
-			Memory.SRAM[0x0010] = (uint8_t)  x1;
-			Memory.SRAM[0x0011] = (uint8_t) (x1 >> 8);
-			Memory.SRAM[0x0012] = (uint8_t) (x1 >> 16);
-			Memory.SRAM[0x0013] = (uint8_t) (x1 >> 24);
-			Memory.SRAM[0x0014] = (uint8_t)  y1;
-			Memory.SRAM[0x0015] = (uint8_t) (y1 >> 8);
-			Memory.SRAM[0x0016] = (uint8_t) (y1 >> 16);
-			Memory.SRAM[0x0017] = (uint8_t) (y1 >> 24);
+			Memory->SRAM[0x0010] = (uint8_t)  x1;
+			Memory->SRAM[0x0011] = (uint8_t) (x1 >> 8);
+			Memory->SRAM[0x0012] = (uint8_t) (x1 >> 16);
+			Memory->SRAM[0x0013] = (uint8_t) (x1 >> 24);
+			Memory->SRAM[0x0014] = (uint8_t)  y1;
+			Memory->SRAM[0x0015] = (uint8_t) (y1 >> 8);
+			Memory->SRAM[0x0016] = (uint8_t) (y1 >> 16);
+			Memory->SRAM[0x0017] = (uint8_t) (y1 >> 24);
 		#else
-			ST010_Scale(*(int16_t*) (Memory.SRAM + 0x04),
-			            *(int16_t*)  Memory.SRAM,
-			            *(int16_t*) (Memory.SRAM + 0x02),
-			             (int32_t*) (Memory.SRAM + 0x10),
-			             (int32_t*) (Memory.SRAM + 0x14));
+			ST010_Scale(*(int16_t*) (Memory->SRAM + 0x04),
+			            *(int16_t*)  Memory->SRAM,
+			            *(int16_t*) (Memory->SRAM + 0x02),
+			             (int32_t*) (Memory->SRAM + 0x10),
+			             (int32_t*) (Memory->SRAM + 0x14));
 		#endif
 
 			break;
@@ -337,14 +337,14 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		#ifdef MSB_FIRST
 			int32_t Product;
 			ST010_Multiply(ST010_WORD(0x0000), ST010_WORD(0x0002), &Product);
-			Memory.SRAM[0x0010] = (uint8_t)  Product;
-			Memory.SRAM[0x0011] = (uint8_t) (Product >> 8);
-			Memory.SRAM[0x0012] = (uint8_t) (Product >> 16);
-			Memory.SRAM[0x0013] = (uint8_t) (Product >> 24);
+			Memory->SRAM[0x0010] = (uint8_t)  Product;
+			Memory->SRAM[0x0011] = (uint8_t) (Product >> 8);
+			Memory->SRAM[0x0012] = (uint8_t) (Product >> 16);
+			Memory->SRAM[0x0013] = (uint8_t) (Product >> 24);
 		#else
-			ST010_Multiply(*(int16_t*)  Memory.SRAM,
-			               *(int16_t*) (Memory.SRAM + 0x02),
-			                (int32_t*) (Memory.SRAM + 0x10));
+			ST010_Multiply(*(int16_t*)  Memory->SRAM,
+			               *(int16_t*) (Memory->SRAM + 0x02),
+			                (int32_t*) (Memory->SRAM + 0x10));
 		#endif
 
 			break;
@@ -368,26 +368,26 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			{
 				/* Calculate Mode 7 Matrix A/D data */
 				data = ST010_M7Scale[line] * Cos16s(Theta) >> 15;
-				Memory.SRAM[0x00f0 + offset] = (uint8_t)  data;
-				Memory.SRAM[0x00f1 + offset] = (uint8_t) (data >> 8);
-				Memory.SRAM[0x0510 + offset] = (uint8_t)  data;
-				Memory.SRAM[0x0511 + offset] = (uint8_t) (data >> 8);
+				Memory->SRAM[0x00f0 + offset] = (uint8_t)  data;
+				Memory->SRAM[0x00f1 + offset] = (uint8_t) (data >> 8);
+				Memory->SRAM[0x0510 + offset] = (uint8_t)  data;
+				Memory->SRAM[0x0511 + offset] = (uint8_t) (data >> 8);
 
 				/* Calculate Mode 7 Matrix B/C data */
 				data = ST010_M7Scale[line] * Sin16s(Theta) >> 15;
-				Memory.SRAM[0x0250 + offset] = (uint8_t)  data;
-				Memory.SRAM[0x0251 + offset] = (uint8_t) (data >> 8);
+				Memory->SRAM[0x0250 + offset] = (uint8_t)  data;
+				Memory->SRAM[0x0251 + offset] = (uint8_t) (data >> 8);
 
 				if (data)
 					data = ~data;
 
-				Memory.SRAM[0x03b0 + offset] = (uint8_t)  data;
-				Memory.SRAM[0x03b1 + offset] = (uint8_t) (data >> 8);
+				Memory->SRAM[0x03b0 + offset] = (uint8_t)  data;
+				Memory->SRAM[0x03b1 + offset] = (uint8_t) (data >> 8);
 			}
 
 			/* Shift Angle for use with Lookup table */
-			Memory.SRAM[0x00] = Memory.SRAM[0x01];
-			Memory.SRAM[0x01] = 0x00;
+			Memory->SRAM[0x00] = Memory->SRAM[0x01];
+			Memory->SRAM[0x01] = 0x00;
 			break;
 		}
 
@@ -404,16 +404,16 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		#ifdef MSB_FIRST
 			int16_t x1, y1;
 			ST010_Rotate(ST010_WORD(0x0004), ST010_WORD(0x0000), ST010_WORD(0x0002), &x1, &y1);
-			Memory.SRAM[0x0010] = (uint8_t)  x1;
-			Memory.SRAM[0x0011] = (uint8_t) (x1 >> 8);
-			Memory.SRAM[0x0012] = (uint8_t)  y1;
-			Memory.SRAM[0x0013] = (uint8_t) (y1 >> 8);
+			Memory->SRAM[0x0010] = (uint8_t)  x1;
+			Memory->SRAM[0x0011] = (uint8_t) (x1 >> 8);
+			Memory->SRAM[0x0012] = (uint8_t)  y1;
+			Memory->SRAM[0x0013] = (uint8_t) (y1 >> 8);
 		#else
-			ST010_Rotate(*(int16_t*) (Memory.SRAM + 0x04),
-			             *(int16_t*)  Memory.SRAM,
-			             *(int16_t*) (Memory.SRAM + 0x02),
-			              (int16_t*) (Memory.SRAM + 0x10),
-			              (int16_t*) (Memory.SRAM + 0x12));
+			ST010_Rotate(*(int16_t*) (Memory->SRAM + 0x04),
+			             *(int16_t*)  Memory->SRAM,
+			             *(int16_t*) (Memory->SRAM + 0x02),
+			              (int16_t*) (Memory->SRAM + 0x10),
+			              (int16_t*) (Memory->SRAM + 0x12));
 		#endif
 
 			break;
@@ -429,26 +429,26 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			int16_t x1, y1, Quadrant, Theta;
 		#endif
 
-			Memory.SRAM[0x0006] = Memory.SRAM[0x0002];
-			Memory.SRAM[0x0007] = Memory.SRAM[0x0003];
+			Memory->SRAM[0x0006] = Memory->SRAM[0x0002];
+			Memory->SRAM[0x0007] = Memory->SRAM[0x0003];
 
 		#ifdef MSB_FIRST
 			ST010_OP01(ST010_WORD(0x0000), ST010_WORD(0x0002), &x1, &y1, &Quadrant, &Theta);
-			Memory.SRAM[0x0000] = (uint8_t)  x1;
-			Memory.SRAM[0x0001] = (uint8_t) (x1 >> 8);
-			Memory.SRAM[0x0002] = (uint8_t)  y1;
-			Memory.SRAM[0x0003] = (uint8_t) (y1 >> 8);
-			Memory.SRAM[0x0004] = (uint8_t)  Quadrant;
-			Memory.SRAM[0x0005] = (uint8_t) (Quadrant >> 8);
-			Memory.SRAM[0x0010] = (uint8_t)  Theta;
-			Memory.SRAM[0x0011] = (uint8_t) (Theta >> 8);
+			Memory->SRAM[0x0000] = (uint8_t)  x1;
+			Memory->SRAM[0x0001] = (uint8_t) (x1 >> 8);
+			Memory->SRAM[0x0002] = (uint8_t)  y1;
+			Memory->SRAM[0x0003] = (uint8_t) (y1 >> 8);
+			Memory->SRAM[0x0004] = (uint8_t)  Quadrant;
+			Memory->SRAM[0x0005] = (uint8_t) (Quadrant >> 8);
+			Memory->SRAM[0x0010] = (uint8_t)  Theta;
+			Memory->SRAM[0x0011] = (uint8_t) (Theta >> 8);
 		#else
-			ST010_OP01(*(int16_t*)  Memory.SRAM,
-			           *(int16_t*) (Memory.SRAM + 0x02),
-			            (int16_t*)  Memory.SRAM,
-			            (int16_t*) (Memory.SRAM + 0x02),
-			            (int16_t*) (Memory.SRAM + 0x04),
-			            (int16_t*) (Memory.SRAM + 0x10));
+			ST010_OP01(*(int16_t*)  Memory->SRAM,
+			           *(int16_t*) (Memory->SRAM + 0x02),
+			            (int16_t*)  Memory->SRAM,
+			            (int16_t*) (Memory->SRAM + 0x02),
+			            (int16_t*) (Memory->SRAM + 0x04),
+			            (int16_t*) (Memory->SRAM + 0x10));
 		#endif
 
 			break;
@@ -458,20 +458,20 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			int16_t square, x, y;
 
 		#ifdef MSB_FIRST
-			x = Memory.SRAM[0] | (Memory.SRAM[1] << 8);
-			y = Memory.SRAM[2] | (Memory.SRAM[3] << 8);
+			x = Memory->SRAM[0] | (Memory->SRAM[1] << 8);
+			y = Memory->SRAM[2] | (Memory->SRAM[3] << 8);
 		#else
-			x = *(int16_t*)  Memory.SRAM;
-			y = *(int16_t*) (Memory.SRAM + 0x02);
+			x = *(int16_t*)  Memory->SRAM;
+			y = *(int16_t*) (Memory->SRAM + 0x02);
 		#endif
 
 			square = (int16_t) Sqrt32s((int32_t) x * x + (int32_t) y * y);
 
 		#ifdef MSB_FIRST
-			Memory.SRAM[0x10] = (uint8_t)  square;
-			Memory.SRAM[0x11] = (uint8_t) (square >> 8);
+			Memory->SRAM[0x10] = (uint8_t)  square;
+			Memory->SRAM[0x11] = (uint8_t) (square >> 8);
 		#else
-			*(int16_t*) (Memory.SRAM + 0x10) = square;
+			*(int16_t*) (Memory->SRAM + 0x10) = square;
 		#endif
 
 			break;
@@ -488,9 +488,9 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			int16_t xpos_max = ST010_WORD(0x00C2);
 
 			/* current coordinates and direction */
-			int32_t ypos = Memory.SRAM[0xC4] | (Memory.SRAM[0xC5] << 8) | (Memory.SRAM[0xC6] << 16) | (Memory.SRAM[0xC7] << 24);
-			int32_t xpos = Memory.SRAM[0xC8] | (Memory.SRAM[0xC9] << 8) | (Memory.SRAM[0xCA] << 16) | (Memory.SRAM[0xCB] << 24);
-			uint16_t rot = Memory.SRAM[0xCC] | (Memory.SRAM[0xCD] << 8);
+			int32_t ypos = Memory->SRAM[0xC4] | (Memory->SRAM[0xC5] << 8) | (Memory->SRAM[0xC6] << 16) | (Memory->SRAM[0xC7] << 24);
+			int32_t xpos = Memory->SRAM[0xC8] | (Memory->SRAM[0xC9] << 8) | (Memory->SRAM[0xCA] << 16) | (Memory->SRAM[0xCB] << 24);
+			uint16_t rot = Memory->SRAM[0xCC] | (Memory->SRAM[0xCD] << 8);
 
 			/* physics */
 			uint16_t speed     = ST010_WORD(0x00D4);
@@ -513,10 +513,10 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			dy = ypos_max - (ypos >> 16);
 
 			/* quirk: clear and move in9 */
-			Memory.SRAM[0xD2] = 0xFF;
-			Memory.SRAM[0xD3] = 0xFF;
-			Memory.SRAM[0xDA] = 0;
-			Memory.SRAM[0xDB] = 0;
+			Memory->SRAM[0xD2] = 0xFF;
+			Memory->SRAM[0xD3] = 0xFF;
+			Memory->SRAM[0xDA] = 0;
+			Memory->SRAM[0xDB] = 0;
 
 			/* grab the target angle */
 			ST010_OP01(dy, dx, &a1, &b1, &c1, (int16_t*) &o1);
@@ -586,24 +586,24 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			/* quirk: mask upper byte */
 			xpos &= 0x1FFFFFFF;
 			ypos &= 0x1FFFFFFF;
-			Memory.SRAM[0x00C0] = (uint8_t)  ypos_max;
-			Memory.SRAM[0x00C1] = (uint8_t) (ypos_max >> 8);
-			Memory.SRAM[0x00C2] = (uint8_t)  xpos_max;
-			Memory.SRAM[0x00C3] = (uint8_t) (xpos_max >> 8);
-			Memory.SRAM[0x00C4] = (uint8_t)  ypos;
-			Memory.SRAM[0x00C5] = (uint8_t) (ypos >> 8);
-			Memory.SRAM[0x00C6] = (uint8_t) (ypos >> 16);
-			Memory.SRAM[0x00C7] = (uint8_t) (ypos >> 24);
-			Memory.SRAM[0x00C8] = (uint8_t)  xpos;
-			Memory.SRAM[0x00C9] = (uint8_t) (xpos >> 8);
-			Memory.SRAM[0x00CA] = (uint8_t) (xpos >> 16);
-			Memory.SRAM[0x00CB] = (uint8_t) (xpos >> 24);
-			Memory.SRAM[0x00CC] = (uint8_t)  rot;
-			Memory.SRAM[0x00CD] = (uint8_t) (rot >> 8);
-			Memory.SRAM[0x00D4] = (uint8_t)  speed;
-			Memory.SRAM[0x00D5] = (uint8_t) (speed >> 8);
-			Memory.SRAM[0x00DC] = (uint8_t)  flags;
-			Memory.SRAM[0x00DD] = (uint8_t) (flags >> 8);
+			Memory->SRAM[0x00C0] = (uint8_t)  ypos_max;
+			Memory->SRAM[0x00C1] = (uint8_t) (ypos_max >> 8);
+			Memory->SRAM[0x00C2] = (uint8_t)  xpos_max;
+			Memory->SRAM[0x00C3] = (uint8_t) (xpos_max >> 8);
+			Memory->SRAM[0x00C4] = (uint8_t)  ypos;
+			Memory->SRAM[0x00C5] = (uint8_t) (ypos >> 8);
+			Memory->SRAM[0x00C6] = (uint8_t) (ypos >> 16);
+			Memory->SRAM[0x00C7] = (uint8_t) (ypos >> 24);
+			Memory->SRAM[0x00C8] = (uint8_t)  xpos;
+			Memory->SRAM[0x00C9] = (uint8_t) (xpos >> 8);
+			Memory->SRAM[0x00CA] = (uint8_t) (xpos >> 16);
+			Memory->SRAM[0x00CB] = (uint8_t) (xpos >> 24);
+			Memory->SRAM[0x00CC] = (uint8_t)  rot;
+			Memory->SRAM[0x00CD] = (uint8_t) (rot >> 8);
+			Memory->SRAM[0x00D4] = (uint8_t)  speed;
+			Memory->SRAM[0x00D5] = (uint8_t) (speed >> 8);
+			Memory->SRAM[0x00DC] = (uint8_t)  flags;
+			Memory->SRAM[0x00DD] = (uint8_t) (flags >> 8);
 			break;
 		}
 	}

@@ -1,6 +1,8 @@
 #ifndef CHISNES_CONTROLS2_H_
 #define CHISNES_CONTROLS2_H_
 
+#include "basedefs.h"
+
 enum
 {
 	k_HD = 0x80000000,

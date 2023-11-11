@@ -8,6 +8,7 @@
 #include "display.h"
 #include "resampler.h"
 #include "basedefs.h"
+#include "config.h"
 
 enum /* Envelope mode masks */
 {

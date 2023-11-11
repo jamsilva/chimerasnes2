@@ -93,15 +93,15 @@ uint8_t spc7110dec_dataread()
 {
 	uint32_t size;
 
-	if (Memory.CalculatedSize > 0x500000)
-		size = Memory.CalculatedSize - 0x200000;
+	if (Memory->CalculatedSize > 0x500000)
+		size = Memory->CalculatedSize - 0x200000;
 	else
-		size = Memory.CalculatedSize - 0x100000;
+		size = Memory->CalculatedSize - 0x100000;
 
 	while (decomp.offset >= size)
 		decomp.offset -= size;
 
-	return Memory.ROM[0x100000 + decomp.offset++];
+	return Memory->ROM[0x100000 + decomp.offset++];
 }
 
 void spc7110dec_clear(uint8_t mode, uint32_t offset, uint8_t index)

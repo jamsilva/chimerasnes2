@@ -16,30 +16,30 @@ static inline void  StoreWindowRegions(uint8_t, ClipData*, int, int16_t*, uint8_
 
 static inline uint8_t CalcWindowMask(int i, uint8_t W1, uint8_t W2)
 {
-	if (!PPU.ClipWindow1Enable[i])
+	if (!(PPU.ClipWindow1Enable & BIT_AT(i)))
 	{
-		if (!PPU.ClipWindow2Enable[i])
+		if (!(PPU.ClipWindow2Enable & BIT_AT(i)))
 			return (0);
 		else
 		{
-			if (!PPU.ClipWindow2Inside[i])
+			if (!(PPU.ClipWindow2Inside & BIT_AT(i)))
 				return (~W2);
 			return (W2);
 		}
 	}
 	else
 	{
-		if (!PPU.ClipWindow2Enable[i])
+		if (!(PPU.ClipWindow2Enable & BIT_AT(i)))
 		{
-			if (!PPU.ClipWindow1Inside[i])
+			if (!(PPU.ClipWindow1Inside & BIT_AT(i)))
 				return (~W1);
 			return (W1);
 		}
 		else
 		{
-			if (!PPU.ClipWindow1Inside[i])
+			if (!(PPU.ClipWindow1Inside & BIT_AT(i)))
 				W1 = ~W1;
-			if (!PPU.ClipWindow2Inside[i])
+			if (!(PPU.ClipWindow2Inside & BIT_AT(i)))
 				W2 = ~W2;
 
 			switch (PPU.ClipWindowOverlapLogic[i])
@@ -187,7 +187,7 @@ void ComputeClipWindows()
 	uint8_t CW_color = 0, CW_math = 0;
 	uint8_t CW = CalcWindowMask(5, W1, W2);
 
-	switch (Memory.FillRAM[0x2130] & 0xc0)
+	switch (Memory->FillRAM[0x2130] & 0xc0)
 	{
 	case 0x00:
 		CW_color = 0;
@@ -203,7 +203,7 @@ void ComputeClipWindows()
 		break;
 	}
 
-	switch (Memory.FillRAM[0x2130] & 0x30)
+	switch (Memory->FillRAM[0x2130] & 0x30)
 	{
 	case 0x00:
 		CW_math = 0;
@@ -240,7 +240,7 @@ void ComputeClipWindows()
 
 		for (int sub = 0; sub < 2; sub++)
 		{
-			if (Memory.FillRAM[sub + 0x212e] & (1 << j))
+			if (Memory->FillRAM[sub + 0x212e] & (1 << j))
 				StoreWindowRegions(W, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub, false);
 			else
 				StoreWindowRegions(0, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub, false);

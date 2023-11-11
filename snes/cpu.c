@@ -45,7 +45,7 @@ void ResetCPU()
 	CPU.PBPCAtOpcodeStart = 0xffffffff;
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
-	CPU.V_Counter = 0;
+	CPU.VCounter = 0;
 	CPU.Cycles = 182; /* This is the cycle count just after the jump to the Reset Vector. */
 	CPU.PrevCycles = -1;
 	CPU.WhichEvent = HC_RENDER_EVENT;
@@ -59,14 +59,10 @@ void ResetCPU()
 	SetPCBase(ICPU.Registers.PCw);
 	CPU.SRAMModified  = false;
 	Timings.InterlaceField = false;
-	Timings.H_Max = Timings.H_Max_Master;
-	Timings.V_Max = Timings.V_Max_Master;
+	Timings.HMax = Timings.HMaxMaster;
+	Timings.VMax = Timings.VMaxMaster;
 	Timings.NMITriggerPos = 0xffff;
-
-	if (Model->_5A22 == 2)
-		Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v2;
-	else
-		Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC_v1;
+	Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC;
 }
 
 void Reset()
@@ -74,12 +70,12 @@ void Reset()
 	bool8 full = true;
 
 	if (full)
-		memset(Memory.FillRAM, 0, 0x8000);
+		memset(Memory->FillRAM, 0, 0x8000);
 
-	memset(Memory.VRAM, 0x00, 0x10000);
+	memset(Memory->VRAM, 0x00, 0x10000);
 
 	if (full)
-		memset(Memory.RAM, Settings.RAMInitialValue, 0x20000);
+		memset(Memory->RAM, Settings.RAMInitialValue, 0x20000);
 
 	ResetCPU();
 	ResetPPU();
@@ -113,12 +109,12 @@ void SoftReset()
 	bool8 full = false;
 
 	if (full)
-		memset(Memory.FillRAM, 0, 0x8000);
+		memset(Memory->FillRAM, 0, 0x8000);
 
-	memset(Memory.VRAM, 0x00, 0x10000);
+	memset(Memory->VRAM, 0x00, 0x10000);
 
 	if (full)
-		memset(Memory.RAM, Settings.RAMInitialValue, 0x20000);
+		memset(Memory->RAM, Settings.RAMInitialValue, 0x20000);
 
 	ResetCPU();
 	SoftResetPPU();
@@ -147,7 +143,7 @@ void SoftReset()
 	InitCheatData();
 }
 
-void SetHCycles(int32_t H_MaxTimingHack, int32_t HDMATimingHack, bool8 OldTiming)
+void SetHCycles(int32_t HMaxTimingHack, int32_t HDMATimingHack, bool8 OldTiming)
 {
 	Timings.HDMAStart = SNES_HDMA_START_HC + HDMATimingHack - 100;
 	Timings.HBlankStart = SNES_HBLANK_START_HC + Timings.HDMAStart - SNES_HDMA_START_HC;

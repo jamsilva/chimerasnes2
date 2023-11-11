@@ -7,24 +7,36 @@
 #include "gfx.h"
 #include "memmap.h"
 
-#define FIRST_VISIBLE_LINE 1
+enum
+{
+	FIRST_VISIBLE_LINE = 1
+};
 
-#define TILE_2BIT      0
-#define TILE_4BIT      1
-#define TILE_8BIT      2
-#define TILE_2BIT_EVEN 3
-#define TILE_2BIT_ODD  4
-#define TILE_4BIT_EVEN 5
-#define TILE_4BIT_ODD  6
+enum
+{
+	TILE_2BIT      = 0,
+	TILE_4BIT      = 1,
+	TILE_8BIT      = 2,
+	TILE_2BIT_EVEN = 3,
+	TILE_2BIT_ODD  = 4,
+	TILE_4BIT_EVEN = 5,
+	TILE_4BIT_ODD  = 6
+};
 
-#define MAX_2BIT_TILES 4096
-#define MAX_4BIT_TILES 2048
-#define MAX_8BIT_TILES 1024
+enum
+{
+	MAX_8BIT_TILES = 1024,
+	MAX_4BIT_TILES = 2048,
+	MAX_2BIT_TILES = 4096
+};
 
-#define CLIP_OR   0
-#define CLIP_AND  1
-#define CLIP_XOR  2
-#define CLIP_XNOR 3
+enum
+{
+	CLIP_OR   = 0,
+	CLIP_AND  = 1,
+	CLIP_XOR  = 2,
+	CLIP_XNOR = 3
+};
 
 #define PPU_IRQ_SOURCE     (1 << 1)
 #define GSU_IRQ_SOURCE     (1 << 2)
@@ -33,40 +45,34 @@
 
 typedef struct
 {
-	ClipData Clip[2][6];
-	bool8    ColorsChanged;
-	bool8    OBJChanged;
-	bool8    DirectColourMapsNeedRebuild;
-	uint8_t*   TileCache[7];
-	uint8_t*   TileCached[7];
+	BIT(     ColorsChanged);
+	BIT(     OBJChanged);
+	BIT(     DirectColourMapsNeedRebuild);
+	BIT(     Interlace);
+	BIT(     InterlaceOBJ); /* new */
+	BIT(     PseudoHiRes);  /* new */
+	BIT(     DoubleWidthPixels);
+	BIT(     DoubleHeightPixels);
+	BIT(     RenderThisFrame);
+	uint8_t  MaxBrightness;
 	uint16_t VRAMReadBuffer;
-	bool8  Interlace;
-	bool8  InterlaceOBJ; // new
-	bool8  PseudoHires;  // new
-	bool8  DoubleWidthPixels;
-	bool8  DoubleHeightPixels;
-	int    CurrentLine;
-	int    PreviousLine;
-	uint8_t* XB;
+	uint16_t ScreenColors[256];
+	int32_t  CurrentLine;
+	int32_t  PreviousLine;
+	int32_t  RenderedScreenWidth;
+	int32_t  RenderedScreenHeight;
+	uint32_t SkippedFrames;
 	uint32_t Red[256];
 	uint32_t Green[256];
 	uint32_t Blue[256];
-	uint16_t ScreenColors[256];
-	uint8_t  MaxBrightness;
-	bool8  RenderThisFrame;
-	int    RenderedScreenWidth;
-	int    RenderedScreenHeight;
-	uint32_t FrameCount;
-	uint32_t RenderedFramesCount;
-	uint32_t DisplayedRenderedFrameCount;
-	uint32_t TotalEmulatedFrames; // new
-	uint32_t SkippedFrames;
-	uint32_t FrameSkip;
+	ClipData Clip[2][6];
+	uint8_t* XB;
+	uint8_t* TileCache[7];
+	uint8_t* TileCached[7];
 } InternalPPU;
 
 typedef struct
 {
-	int8_t   _SOBJ_PAD1 : 8;
 	uint8_t  Priority;
 	uint8_t  Palette;
 	uint8_t  Size;
@@ -79,9 +85,82 @@ typedef struct
 
 typedef struct
 {
+	BIT(         ForcedBlanking);
+	BIT(         Need16x8Mulitply);
+	BIT(         CGFLIP);
+	BIT(         HTimerEnabled);
+	BIT(         VTimerEnabled);
+	BIT(         Mode7HFlip);
+	BIT(         Mode7VFlip);
+	BIT(         RecomputeClipWindows);
+	BIT_ARRAY(8, BGMosaic);
+	BIT_ARRAY(8, ClipWindow1Enable);
+	BIT_ARRAY(8, ClipWindow2Enable);
+	BIT_ARRAY(8, ClipWindow1Inside);
+	BIT_ARRAY(8, ClipWindow2Inside);
+	uint8_t      BGMode;
+	uint8_t      BG3Priority;
+	uint8_t      CGFLIPRead;
+	uint8_t      CGADD;
+	uint8_t      OBJSizeSelect;
+	uint8_t      OAMFlip;
+	uint8_t      OAMReadFlip;
+	uint8_t      OAMPriorityRotation;
+	uint8_t      FirstSprite;
+	uint8_t      LastSprite;
+	uint8_t      RangeTimeOver;
+	uint8_t      HBeamFlip;
+	uint8_t      VBeamFlip;
+	uint8_t      HVBeamCounterLatched;
+	uint8_t      Mode7Repeat;
+	uint8_t      Mosaic;
+	uint8_t      MosaicStart;
+	uint8_t      Window1Left;
+	uint8_t      Window1Right;
+	uint8_t      Window2Left;
+	uint8_t      Window2Right;
+	uint8_t      FixedColourRed;
+	uint8_t      FixedColourGreen;
+	uint8_t      FixedColourBlue;
+	uint8_t      Brightness;
+	uint8_t      BGnxOFSbyte;
+	uint8_t      M7byte;
+	uint8_t      HDMA;
+	uint8_t      HDMAEnded;
+	uint8_t      OpenBus1;
+	uint8_t      OpenBus2;
+	uint8_t      ClipWindowOverlapLogic[6];
+	uint8_t      OAMData[512 + 32];
+	int16_t      MatrixA;
+	int16_t      MatrixB;
+	int16_t      MatrixC;
+	int16_t      MatrixD;
+	int16_t      CentreX;
+	int16_t      CentreY;
+	int16_t      M7HOFS;
+	int16_t      M7VOFS;
+	int16_t      HTimerPosition;
+	int16_t      VTimerPosition;
+	uint16_t     OBJNameBase;
+	uint16_t     OBJNameSelect;
+	uint16_t     OAMAddr;
+	uint16_t     SavedOAMAddr;
+	uint16_t     OAMTileAddress;
+	uint16_t     OAMWriteRegister; // new
+	uint16_t     IRQHBeamPos;
+	uint16_t     IRQVBeamPos;
+	uint16_t     HBeamPosLatched;
+	uint16_t     VBeamPosLatched;
+	uint16_t     GunHLatch; // new
+	uint16_t     GunVLatch; // new
+	uint16_t     ScreenHeight;
+	uint16_t     CGDATA[256];
+	uint32_t     WRAM;
+	SOBJ         OBJ[128];
+
 	struct
 	{
-		bool8    High;
+		BIT(     High);
 		uint8_t  Increment;
 		uint16_t Address;
 		uint16_t Mask1;
@@ -89,108 +168,15 @@ typedef struct
 		uint16_t Shift;
 	} VMA;
 
-	uint32_t WRAM;
-
 	struct
 	{
+		uint8_t  BGSize;
 		uint16_t SCBase;
 		uint16_t HOffset;
 		uint16_t VOffset;
-		uint8_t  BGSize;
 		uint16_t NameBase;
 		uint16_t SCSize;
 	} BG[4];
-
-	uint8_t BGMode;
-	uint8_t BG3Priority;
-
-	bool8  CGFLIP;
-	uint8_t  CGFLIPRead;
-	uint8_t  CGADD;
-	uint16_t CGDATA[256];
-
-	SOBJ   OBJ[128];
-	bool8  OBJThroughMain;
-	bool8  OBJThroughSub;
-	bool8  OBJAddition;
-	uint16_t OBJNameBase;
-	uint16_t OBJNameSelect;
-	uint8_t  OBJSizeSelect;
-
-	uint16_t OAMAddr;
-	uint16_t SavedOAMAddr;
-	uint8_t  OAMPriorityRotation;
-	uint8_t  OAMFlip;
-	uint8_t  OAMReadFlip;
-	uint16_t OAMTileAddress;
-	uint16_t OAMWriteRegister; // new
-	uint8_t  OAMData[512 + 32];
-
-	uint8_t FirstSprite;
-	uint8_t LastSprite;
-	uint8_t RangeTimeOver;
-
-	bool8  HTimerEnabled;
-	bool8  VTimerEnabled;
-	short  HTimerPosition;
-	short  VTimerPosition; // new
-	uint16_t IRQHBeamPos;
-	uint16_t IRQVBeamPos;
-
-	uint8_t  HBeamFlip;
-	uint8_t  VBeamFlip;
-	uint16_t HBeamPosLatched;
-	uint16_t VBeamPosLatched;
-	uint16_t GunHLatch; // new
-	uint16_t GunVLatch; // new
-	uint8_t  HVBeamCounterLatched;
-
-	bool8 Mode7HFlip;
-	bool8 Mode7VFlip;
-	uint8_t Mode7Repeat;
-	short MatrixA;
-	short MatrixB;
-	short MatrixC;
-	short MatrixD;
-	short CentreX;
-	short CentreY;
-	short M7HOFS; // new
-	short M7VOFS; // new
-
-	uint8_t Mosaic;
-	uint8_t MosaicStart; // new
-	bool8 BGMosaic[4];
-
-	uint8_t Window1Left;
-	uint8_t Window1Right;
-	uint8_t Window2Left;
-	uint8_t Window2Right;
-	bool8 RecomputeClipWindows;
-	uint8_t ClipCounts[6];
-	uint8_t ClipWindowOverlapLogic[6];
-	uint8_t ClipWindow1Enable[6];
-	uint8_t ClipWindow2Enable[6];
-	bool8 ClipWindow1Inside[6];
-	bool8 ClipWindow2Inside[6];
-
-	bool8 ForcedBlanking;
-
-	uint8_t  FixedColourRed;
-	uint8_t  FixedColourGreen;
-	uint8_t  FixedColourBlue;
-	uint8_t  Brightness;
-	uint16_t ScreenHeight;
-
-	bool8 Need16x8Mulitply;
-	// XXX Do these need to be added to snapshot.cpp?
-	uint8_t BGnxOFSbyte;
-	uint8_t M7byte; // new
-
-	uint8_t HDMA;      // new
-	uint8_t HDMAEnded; // new
-
-	uint8_t OpenBus1;
-	uint8_t OpenBus2;
 } SPPU;
 
 extern uint16_t      SignExtend[2];
@@ -228,24 +214,24 @@ enum
 	MAX_5C78_VERSION = 0x03
 };
 
-#define V_COUNTER (CPU.V_Counter)
+#define V_COUNTER (CPU.VCounter)
 #define CYCLES    (CPU.Cycles)
 
-#define BLANK_CHECK() (PPU.ForcedBlanking || (V_COUNTER >= PPU.ScreenHeight + FIRST_VISIBLE_LINE))
+#define BlankCheck() (PPU.ForcedBlanking || (V_COUNTER >= PPU.ScreenHeight + FIRST_VISIBLE_LINE))
 
-static inline void FLUSH_REDRAW()
+static inline void FlushRedraw()
 {
 	if (IPPU.PreviousLine != IPPU.CurrentLine)
 		UpdateScreen();
 }
 
-static inline void CLEAR_REDRAW()
+static inline void ClearRedraw()
 {
 	if (IPPU.PreviousLine != V_COUNTER && V_COUNTER > SNES_HEIGHT && V_COUNTER <= SNES_HEIGHT_EXTENDED)
 		UpdateClearScreen();
 }
 
-static inline void REGISTER_2104(uint8_t Byte)
+static inline void Register2104(uint8_t Byte)
 {
 	// OAM format
 	// 4 bytes
@@ -259,12 +245,12 @@ static inline void REGISTER_2104(uint8_t Byte)
 	// 14 bit H-Flip
 	// 15 bit V-Flip
 
-	if (!BLANK_CHECK())
+	if (!BlankCheck())
 	{
 		int addr = 0x218;
 		if (Byte != PPU.OAMData[addr])
 		{
-			FLUSH_REDRAW();
+			FlushRedraw();
 			PPU.OAMData[addr] = Byte;
 			IPPU.OBJChanged   = true;
 
@@ -304,7 +290,7 @@ static inline void REGISTER_2104(uint8_t Byte)
 		int addr = ((PPU.OAMAddr & 0x10f) << 1) + (PPU.OAMFlip & 1);
 		if (Byte != PPU.OAMData[addr])
 		{
-			FLUSH_REDRAW();
+			FlushRedraw();
 			PPU.OAMData[addr] = Byte;
 			IPPU.OBJChanged   = true;
 
@@ -354,7 +340,7 @@ static inline void REGISTER_2104(uint8_t Byte)
 		int addr = (PPU.OAMAddr << 1);
 		if (lowbyte != PPU.OAMData[addr] || highbyte != PPU.OAMData[addr + 1])
 		{
-			FLUSH_REDRAW();
+			FlushRedraw();
 			PPU.OAMData[addr]     = lowbyte;
 			PPU.OAMData[addr + 1] = highbyte;
 			IPPU.OBJChanged       = true;
@@ -389,7 +375,7 @@ static inline void REGISTER_2104(uint8_t Byte)
 	}
 }
 
-static inline void REGISTER_2118(uint8_t Byte)
+static inline void Register2118(uint8_t Byte)
 {
 	uint32_t address;
 
@@ -397,13 +383,13 @@ static inline void REGISTER_2118(uint8_t Byte)
 	{
 		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
 		address    = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
-		if (!Settings.BlockInvalidVRAMAccess || BLANK_CHECK())
-			Memory.VRAM[address] = Byte;
+		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+			Memory->VRAM[address] = Byte;
 	}
 	else
 	{
-		if (!Settings.BlockInvalidVRAMAccess || BLANK_CHECK())
-			Memory.VRAM[address = (PPU.VMA.Address << 1) & 0xffff] = Byte;
+		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+			Memory->VRAM[address = (PPU.VMA.Address << 1) & 0xffff] = Byte;
 		else
 			address = (PPU.VMA.Address << 1) & 0xffff;
 	}
@@ -426,7 +412,7 @@ static inline void REGISTER_2118(uint8_t Byte)
 	}
 }
 
-static inline void REGISTER_2119(uint8_t Byte)
+static inline void Register2119(uint8_t Byte)
 {
 	uint32_t address;
 
@@ -435,13 +421,13 @@ static inline void REGISTER_2119(uint8_t Byte)
 		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
 		address    = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
 
-		if (!Settings.BlockInvalidVRAMAccess || BLANK_CHECK())
-			Memory.VRAM[address] = Byte;
+		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+			Memory->VRAM[address] = Byte;
 	}
 	else
 	{
-		if (!Settings.BlockInvalidVRAMAccess || BLANK_CHECK())
-			Memory.VRAM[address = ((PPU.VMA.Address << 1) + 1) & 0xffff] = Byte;
+		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+			Memory->VRAM[address = ((PPU.VMA.Address << 1) + 1) & 0xffff] = Byte;
 		else
 			address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
 	}
@@ -462,13 +448,13 @@ static inline void REGISTER_2119(uint8_t Byte)
 		PPU.VMA.Address += PPU.VMA.Increment;
 }
 
-static inline void REGISTER_2118_tile(uint8_t Byte)
+static inline void Register2118Tile(uint8_t Byte)
 {
 	uint32_t rem     = PPU.VMA.Address & PPU.VMA.Mask1;
 	uint32_t address = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
 
-	if (!Settings.BlockInvalidVRAMAccess || BLANK_CHECK())
-		Memory.VRAM[address] = Byte;
+	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+		Memory->VRAM[address] = Byte;
 
 	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
@@ -486,13 +472,13 @@ static inline void REGISTER_2118_tile(uint8_t Byte)
 		PPU.VMA.Address += PPU.VMA.Increment;
 }
 
-static inline void REGISTER_2119_tile(uint8_t Byte)
+static inline void Register2119Tile(uint8_t Byte)
 {
 	uint32_t rem     = PPU.VMA.Address & PPU.VMA.Mask1;
 	uint32_t address = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
 
-	if (!Settings.BlockInvalidVRAMAccess || BLANK_CHECK())
-		Memory.VRAM[address] = Byte;
+	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+		Memory->VRAM[address] = Byte;
 
 	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
@@ -510,12 +496,12 @@ static inline void REGISTER_2119_tile(uint8_t Byte)
 		PPU.VMA.Address += PPU.VMA.Increment;
 }
 
-static inline void REGISTER_2118_linear(uint8_t Byte)
+static inline void Register2118Linear(uint8_t Byte)
 {
 	uint32_t address;
 
-	if (!Settings.BlockInvalidVRAMAccess || BLANK_CHECK())
-		Memory.VRAM[address = (PPU.VMA.Address << 1) & 0xffff] = Byte;
+	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+		Memory->VRAM[address = (PPU.VMA.Address << 1) & 0xffff] = Byte;
 	else
 		address = (PPU.VMA.Address << 1) & 0xffff;
 
@@ -535,12 +521,12 @@ static inline void REGISTER_2118_linear(uint8_t Byte)
 		PPU.VMA.Address += PPU.VMA.Increment;
 }
 
-static inline void REGISTER_2119_linear(uint8_t Byte)
+static inline void Register2119Linear(uint8_t Byte)
 {
 	uint32_t address;
 
-	if (!Settings.BlockInvalidVRAMAccess || BLANK_CHECK())
-		Memory.VRAM[address = ((PPU.VMA.Address << 1) + 1) & 0xffff] = Byte;
+	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+		Memory->VRAM[address = ((PPU.VMA.Address << 1) + 1) & 0xffff] = Byte;
 	else
 		address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
 
@@ -560,13 +546,13 @@ static inline void REGISTER_2119_linear(uint8_t Byte)
 		PPU.VMA.Address += PPU.VMA.Increment;
 }
 
-static inline void REGISTER_2122(uint8_t Byte)
+static inline void Register2122(uint8_t Byte)
 {
 	if (PPU.CGFLIP)
 	{
 		if ((Byte & 0x7f) != (PPU.CGDATA[PPU.CGADD] >> 8))
 		{
-			FLUSH_REDRAW();
+			FlushRedraw();
 			PPU.CGDATA[PPU.CGADD] &= 0x00ff;
 			PPU.CGDATA[PPU.CGADD] |= (Byte & 0x7f) << 8;
 			IPPU.ColorsChanged           = true;
@@ -581,7 +567,7 @@ static inline void REGISTER_2122(uint8_t Byte)
 	{
 		if (Byte != (uint8_t) (PPU.CGDATA[PPU.CGADD] & 0xff))
 		{
-			FLUSH_REDRAW();
+			FlushRedraw();
 			PPU.CGDATA[PPU.CGADD] &= 0x7f00;
 			PPU.CGDATA[PPU.CGADD] |= Byte;
 			IPPU.ColorsChanged           = true;
@@ -594,23 +580,23 @@ static inline void REGISTER_2122(uint8_t Byte)
 	PPU.CGFLIP = !PPU.CGFLIP;
 }
 
-static inline void REGISTER_2180(uint8_t Byte)
+static inline void Register2180(uint8_t Byte)
 {
-	Memory.RAM[PPU.WRAM++] = Byte;
+	Memory->RAM[PPU.WRAM++] = Byte;
 	PPU.WRAM &= 0x1ffff;
 }
 
-static inline uint8_t REGISTER_4212()
+static inline uint8_t Register4212()
 {
 	uint8_t byte = 0;
 
-	if (CPU.V_Counter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE && CPU.V_Counter < PPU.ScreenHeight + FIRST_VISIBLE_LINE + 3)
+	if (CPU.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE && CPU.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE + 3)
 		byte = 1;
 
 	if (CPU.Cycles < Timings.HBlankEnd || CPU.Cycles >= Timings.HBlankStart)
 		byte |= 0x40;
 
-	if (CPU.V_Counter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE)
+	if (CPU.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE)
 		byte |= 0x80;
 
 	return byte;

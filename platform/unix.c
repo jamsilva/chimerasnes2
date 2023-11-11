@@ -12,6 +12,7 @@
 #include "snesapu.h"
 #include "spc700.h"
 #include "spc7110.h"
+#include "config.h"
 
 #include "x11.h"
 
@@ -423,7 +424,7 @@ int main(int argc, char** argv)
 	snprintf(default_dir, PATH_MAX + 1, "%s%s%s", getenv("HOME"), SLASH_STR, ".uosnes");
 
 	LoadDefaultOptions();
-	LoadDefaultSettings();
+	LoadSettings();
 
 	Settings.JoystickEnabled     = true;
 	Settings.SoundPlaybackRate   = 4; // 32000Hz
@@ -501,9 +502,9 @@ int main(int argc, char** argv)
 	size_t inbytesleft, outbytesleft;
 	char * inbuf_p, *outbuf_p;
 	char   romname[256];
-	inbytesleft  = strlen((const char*) Memory.ROMName) + 1;
+	inbytesleft  = strlen((const char*) Memory->ROMName) + 1;
 	outbytesleft = 256;
-	inbuf_p      = Memory.ROMName;
+	inbuf_p      = Memory->ROMName;
 	outbuf_p     = romname;
 	iconv_t cd   = iconv_open(nl_langinfo(CODESET), "CP932");
 	if (cd != (iconv_t) (-1))
@@ -724,7 +725,7 @@ const char* GetDirectory(enum s9x_getdirtype dirtype)
 			break;
 
 		case ROMFILENAME_DIR:
-			strncpy(s, Memory.ROMFilename, PATH_MAX + 1);
+			strncpy(s, Memory->ROMFilename, PATH_MAX + 1);
 			s[PATH_MAX] = 0;
 
 			for (int i = strlen(s); i >= 0; i--)
@@ -752,7 +753,7 @@ const char* GetFilename(const char* ex, enum s9x_getdirtype dirtype)
 	static char s[PATH_MAX + 1];
 	char        drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
 
-	_splitpath(Memory.ROMFilename, drive, dir, fname, ext);
+	_splitpath(Memory->ROMFilename, drive, dir, fname, ext);
 	snprintf(s, PATH_MAX + 1, "%s%s%s%s", GetDirectory(dirtype), SLASH_STR, fname, ex);
 
 	return (s);
@@ -767,7 +768,7 @@ const char* GetFilenameInc(const char* ex, enum s9x_getdirtype dirtype)
 	const char*  d;
 	struct stat  buf;
 
-	_splitpath(Memory.ROMFilename, drive, dir, fname, ext);
+	_splitpath(Memory->ROMFilename, drive, dir, fname, ext);
 	d = GetDirectory(dirtype);
 
 	do
@@ -795,7 +796,7 @@ const char* ChooseFilename(bool8 read_only)
 	const char* filename;
 	char        title[64];
 
-	_splitpath(Memory.ROMFilename, drive, dir, fname, ext);
+	_splitpath(Memory->ROMFilename, drive, dir, fname, ext);
 	snprintf(s, PATH_MAX + 1, "%s.frz", fname);
 	sprintf(title, "%s snapshot filename", read_only ? "Select load" : "Choose save");
 
@@ -1214,7 +1215,7 @@ uint32_t ReadJoypad(int which)
 		++JoyReadCount;
 	}
 
-	return ((Settings.JoystickConnected[which] ? 0x80000000 : 0) | joypads[which]);
+	return ((Settings.JoystickConnected & BIT_AT(which) ? 0x80000000 : 0) | joypads[which]);
 }
 
 uint32_t ReadPseudoPointer()

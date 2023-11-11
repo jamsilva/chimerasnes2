@@ -141,7 +141,7 @@ void SetAPUControl(uint8_t byte)
 
 void SetAPUTimerCounter()
 {
-	EXT.APUTimerCounter = (long) ((((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) * Timings.H_Max_Master) / (SNES_CYCLES_PER_SCANLINE * RATE_64K));
+	EXT.APUTimerCounter = (long) ((((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) * Timings.HMaxMaster) / (SNES_CYCLES_PER_SCANLINE * RATE_64K));
 	return;
 }
 

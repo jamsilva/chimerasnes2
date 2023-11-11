@@ -40,9 +40,9 @@ void InitWatchedAddress()
 
 void InitCheatData()
 {
-	Cheat.RAM     = Memory.RAM;
-	Cheat.SRAM    = Memory.SRAM;
-	Cheat.FillRAM = Memory.FillRAM;
+	Cheat.RAM     = Memory->RAM;
+	Cheat.SRAM    = Memory->SRAM;
+	Cheat.FillRAM = Memory->FillRAM;
 }
 
 void AddCheat(bool8 enable, bool8 save_current_value, uint32_t address, uint8_t byte)
@@ -89,7 +89,7 @@ void RemoveCheat(uint32_t which1)
 		uint32_t address = Cheat.c[which1].address;
 
 		int    block = (address & 0xffffff) >> MEMMAP_SHIFT;
-		uint8_t* ptr   = Memory.Map[block];
+		uint8_t* ptr   = Memory->Map[block];
 
 		if (ptr >= (uint8_t*) MAP_LAST)
 			*(ptr + (address & 0xffff)) = Cheat.c[which1].saved_byte;
@@ -134,7 +134,7 @@ void ApplyCheat(uint32_t which1)
 	}
 
 	int    block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* ptr   = Memory.Map[block];
+	uint8_t* ptr   = Memory->Map[block];
 
 	if (ptr >= (uint8_t*) MAP_LAST)
 		*(ptr + (address & 0xffff)) = Cheat.c[which1].byte;

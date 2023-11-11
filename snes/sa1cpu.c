@@ -51,7 +51,7 @@ void SA1MainLoop()
 {
 	int32_t i;
 	uint8_t Op;
-	SOpcodes* Opcodes;
+	SOpcode* Opcodes;
 
 	for (i = 0; i < 3 && SA1.Executing; i++)
 	{
@@ -94,6 +94,6 @@ void SA1MainLoop()
 		}
 
 		SA1.Registers.PCw++;
-		(*Opcodes[Op].Opcode)();
+		Opcodes[Op]();
 	}
 }

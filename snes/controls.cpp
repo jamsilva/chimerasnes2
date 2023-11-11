@@ -33,31 +33,8 @@ extern "C"
 #include "controls.h"
 #include "display.h"
 #include "ppu.h"
-
-/* WORKAROUND; FIXME */
-typedef struct
-{
-	void (*Opcode)();
-} SOpcodes;
-
-typedef struct
-{
-	uint8_t    Carry;
-	uint8_t    Zero;
-	uint8_t    Negative;
-	uint8_t    Overflow;
-	bool8      Executing;
-	uint8_t    OpenBus;
-	uint32_t   ShiftedDB;
-	uint32_t   ShiftedPB;
-	uint32_t   Frame;
-	uint32_t   FrameAdvanceCount;
-	SRegisters Registers;
-	uint8_t*   OpLengths;
-	SOpcodes*  Opcodes;
-} SICPU;
-
-extern SICPU ICPU;
+#include "config.h"
+#include "cpuexec.h"
 
 #define NONE           (-2)
 #define MP5            (-1)
@@ -94,17 +71,17 @@ extern SICPU ICPU;
 #define MAP_AXIS    2
 #define MAP_POINTER 3
 
-#define FLAG_IOBIT0   (Memory.FillRAM[0x4213] & 0x40)
-#define FLAG_IOBIT1   (Memory.FillRAM[0x4213] & 0x80)
+#define FLAG_IOBIT0   (Memory->FillRAM[0x4213] & 0x40)
+#define FLAG_IOBIT1   (Memory->FillRAM[0x4213] & 0x80)
 #define FLAG_IOBIT(n) ((n) ? (FLAG_IOBIT1) : (FLAG_IOBIT0))
 
-bool8 pad_read = 0, pad_read_last = 0;
+bool pad_read = 0, pad_read_last = 0;
 uint8_t read_idx[2 /* ports */][2 /* per port */];
 
 struct exemulti
 {
 	int32_t         pos;
-	bool8         data1;
+	bool         data1;
 	command_t* script;
 };
 
@@ -119,10 +96,10 @@ static struct
 {
 	int16_t x, y;
 	int16_t V_adj;
-	bool8 V_var;
+	bool V_var;
 	int16_t H_adj;
-	bool8 H_var;
-	bool8 mapped;
+	bool H_var;
+	bool mapped;
 } pseudopointer[8];
 
 static struct
@@ -158,7 +135,7 @@ static struct
 {
 	int16_t            x[2], y[2];
 	uint8_t            buttons;
-	bool8            offscreen[2];
+	bool            offscreen[2];
 	uint32_t           ID[2];
 	struct crosshair crosshair[2];
 } justifier;
@@ -174,7 +151,7 @@ static std::map<uint32_t, command_t> keymap;
 static std::vector<command_t*>     multis;
 static uint8_t                     turbo_time;
 static uint8_t                     pseudobuttons[256];
-static bool8                     FLAG_LATCH        = false;
+static bool                     FLAG_LATCH        = false;
 static int32_t                     curcontrollers[2] = { NONE, NONE };
 static int32_t                     newcontrollers[2] = { JOYPAD0, NONE };
 
@@ -185,7 +162,7 @@ static const char* speed_names[4] = { "Var", "Slow", "Med", "Fast" };
 static const int ptrspeeds[4] = { 1, 1, 4, 8 };
 
 // Note: these should be in asciibetical order!
-#define THE_COMMANDS S(BeginRecordingMovie), S(ClipWindows), S(DecEmuTurbo), S(DecFrameRate), S(DecFrameTime), S(DecTurboSpeed), S(EmuTurbo), S(EndRecordingMovie), S(ExitEmu), S(IncEmuTurbo), S(IncFrameRate), S(IncFrameTime), S(IncTurboSpeed), S(LoadMovie), S(LoadOopsFile), S(Pause), S(QuickLoad000), S(QuickLoad001), S(QuickLoad002), S(QuickLoad003), S(QuickLoad004), S(QuickLoad005), S(QuickLoad006), S(QuickLoad007), S(QuickLoad008), S(QuickLoad009), S(QuickLoad010), S(QuickSave000), S(QuickSave001), S(QuickSave002), S(QuickSave003), S(QuickSave004), S(QuickSave005), S(QuickSave006), S(QuickSave007), S(QuickSave008), S(QuickSave009), S(QuickSave010), S(SaveSPC), S(Screenshot), S(SeekToFrame), S(SoundChannel0), S(SoundChannel1), S(SoundChannel2), S(SoundChannel3), S(SoundChannel4), S(SoundChannel5), S(SoundChannel6), S(SoundChannel7), S(SoundChannelsOn), S(SwapJoypads), S(ToggleBG0), S(ToggleBG1), S(ToggleBG2), S(ToggleBG3), S(ToggleEmuTurbo), S(ToggleHDMA), S(ToggleSprites), S(ToggleTransparency)
+#define THE_COMMANDS S(BeginRecordingMovie), S(ClipWindows), S(DecEmuTurbo), S(DecFrameRate), S(DecFrameTime), S(DecTurboSpeed), S(EmuTurbo), S(EndRecordingMovie), S(ExitEmu), S(IncEmuTurbo), S(IncFrameRate), S(IncFrameTime), S(IncTurboSpeed), S(LoadMovie), S(LoadOopsFile), S(Pause), S(QuickLoad000), S(QuickLoad001), S(QuickLoad002), S(QuickLoad003), S(QuickLoad004), S(QuickLoad005), S(QuickLoad006), S(QuickLoad007), S(QuickLoad008), S(QuickLoad009), S(QuickLoad010), S(QuickSave000), S(QuickSave001), S(QuickSave002), S(QuickSave003), S(QuickSave004), S(QuickSave005), S(QuickSave006), S(QuickSave007), S(QuickSave008), S(QuickSave009), S(QuickSave010), S(ResetX), S(SaveSPC), S(Screenshot), S(SeekToFrame), S(SoftResetX), S(SoundChannel0), S(SoundChannel1), S(SoundChannel2), S(SoundChannel3), S(SoundChannel4), S(SoundChannel5), S(SoundChannel6), S(SoundChannel7), S(SoundChannelsOn), S(SwapJoypads), S(ToggleBG0), S(ToggleBG1), S(ToggleBG2), S(ToggleBG3), S(ToggleEmuTurbo), S(ToggleHDMA), S(ToggleSprites), S(ToggleTransparency)
 
 #define S(x) x
 
@@ -203,7 +180,7 @@ static const char* command_names[LAST_COMMAND + 1] = { THE_COMMANDS, NULL };
 #undef S
 #undef THE_COMMANDS
 
-static void        DisplayStateChange(const char*, bool8);
+static void        DisplayStateChange(const char*, bool);
 static void        DoGunLatch(int, int);
 static int         maptype(int);
 static bool        strless(const char*, const char*);
@@ -214,7 +191,7 @@ static int32_t       ApplyMulti(command_t*, int32_t, int16_t);
 static void        do_polling(int);
 static void        UpdatePolledMouse(int);
 
-static void DisplayStateChange(const char* str, bool8 on)
+static void DisplayStateChange(const char* str, bool on)
 {
 }
 
@@ -2627,7 +2604,7 @@ uint8_t ReadJOYSERn(int n)
 		n -= 0x4016;
 	assert(n == 0 || n == 1);
 
-	uint8_t bits = (ICPU.OpenBus & ~3) | ((n == 1) ? 0x1c : 0);
+	uint8_t bits = (CPU.OpenBus & ~3) | ((n == 1) ? 0x1c : 0);
 
 	if (FLAG_LATCH)
 	{
@@ -2773,9 +2750,9 @@ void DoAutoJoypad(void)
 			for (i = 0; i < 2; i++, j++)
 			{
 				if (mp5[n].pads[j] == NONE)
-					Write16u(Memory.FillRAM + 0x4218 + n * 2 + i * 4, 0);
+					Write16u(Memory->FillRAM + 0x4218 + n * 2 + i * 4, 0);
 				else
-					Write16u(Memory.FillRAM + 0x4218 + n * 2 + i * 4, joypad[mp5[n].pads[j] - JOYPAD0].buttons);
+					Write16u(Memory->FillRAM + 0x4218 + n * 2 + i * 4, joypad[mp5[n].pads[j] - JOYPAD0].buttons);
 			}
 
 			read_idx[n][FLAG_IOBIT(n) ? 0 : 1] = 16;
@@ -2790,34 +2767,34 @@ void DoAutoJoypad(void)
 		case JOYPAD6:
 		case JOYPAD7:
 			read_idx[n][0] = 16;
-			Write16u(Memory.FillRAM + 0x4218 + n * 2, joypad[i - JOYPAD0].buttons);
-			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
+			Write16u(Memory->FillRAM + 0x4218 + n * 2, joypad[i - JOYPAD0].buttons);
+			Write16u(Memory->FillRAM + 0x421c + n * 2, 0);
 			break;
 
 		case MOUSE0:
 		case MOUSE1:
 			read_idx[n][0] = 16;
-			Write16u(Memory.FillRAM + 0x4218 + n * 2, mouse[i - MOUSE0].buttons);
-			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
+			Write16u(Memory->FillRAM + 0x4218 + n * 2, mouse[i - MOUSE0].buttons);
+			Write16u(Memory->FillRAM + 0x421c + n * 2, 0);
 			break;
 
 		case SUPERSCOPE:
 			read_idx[n][0]                 = 16;
-			Memory.FillRAM[0x4218 + n * 2] = 0xff;
-			Memory.FillRAM[0x4219 + n * 2] = superscope.read_buttons;
-			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
+			Memory->FillRAM[0x4218 + n * 2] = 0xff;
+			Memory->FillRAM[0x4219 + n * 2] = superscope.read_buttons;
+			Write16u(Memory->FillRAM + 0x421c + n * 2, 0);
 			break;
 
 		case ONE_JUSTIFIER:
 		case TWO_JUSTIFIERS:
 			read_idx[n][0] = 16;
-			Write16u(Memory.FillRAM + 0x4218 + n * 2, 0x000e);
-			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
+			Write16u(Memory->FillRAM + 0x4218 + n * 2, 0x000e);
+			Write16u(Memory->FillRAM + 0x421c + n * 2, 0);
 			break;
 
 		default:
-			Write16u(Memory.FillRAM + 0x4218 + n * 2, 0);
-			Write16u(Memory.FillRAM + 0x421c + n * 2, 0);
+			Write16u(Memory->FillRAM + 0x4218 + n * 2, 0);
+			Write16u(Memory->FillRAM + 0x421c + n * 2, 0);
 			break;
 		}
 	}
@@ -3077,7 +3054,7 @@ void ControlPostLoadState(struct SControlSnapshot* s)
 	else
 		justifier.buttons &= ~JUSTIFIER_SELECT;
 
-	FLAG_LATCH = (Memory.FillRAM[0x4016] & 1) == 1;
+	FLAG_LATCH = (Memory->FillRAM[0x4016] & 1) == 1;
 
 	if (s->ver > 1)
 	{

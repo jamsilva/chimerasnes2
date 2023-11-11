@@ -1,6 +1,8 @@
 #ifndef CHISNES_FXINST_H_
 #define CHISNES_FXINST_H_
 
+#include "basedefs.h"
+
 /*
  * FxChip(GSU) register space specification (Register address space 3000-32ff)
  *
@@ -116,6 +118,37 @@
 /* Number of banks in GSU RAM */
 #define FX_RAM_BANKS 4
 
+enum /* GSU registers */
+{
+	GSU_SFR   = 0x030,
+	GSU_BRAMR = 0x033,
+	GSU_PBR   = 0x034,
+	GSU_ROMBR = 0x036,
+	GSU_CFGR  = 0x037,
+	GSU_SCBR  = 0x038,
+	GSU_CLSR  = 0x039,
+	GSU_SCMR  = 0x03a,
+	GSU_VCR   = 0x03b,
+	GSU_RAMBR = 0x03c,
+	GSU_CBR   = 0x03e
+};
+
+enum /* SFR flags */
+{
+	FLG_Z    = (1 << 1),
+	FLG_CY   = (1 << 2),
+	FLG_S    = (1 << 3),
+	FLG_OV   = (1 << 4),
+	FLG_G    = (1 << 5),
+	FLG_R    = (1 << 6),
+	FLG_ALT1 = (1 << 8),
+	FLG_ALT2 = (1 << 9),
+	FLG_IL   = (1 << 10),
+	FLG_IH   = (1 << 11),
+	FLG_B    = (1 << 12),
+	FLG_IRQ  = (1 << 15)
+};
+
 typedef struct
 {
 	uint8_t   bCacheActive;
@@ -166,37 +199,6 @@ typedef struct
 } FXRegs_s;
 
 extern FXRegs_s FXRegs;
-
-enum /* GSU registers */
-{
-	GSU_SFR   = 0x030,
-	GSU_BRAMR = 0x033,
-	GSU_PBR   = 0x034,
-	GSU_ROMBR = 0x036,
-	GSU_CFGR  = 0x037,
-	GSU_SCBR  = 0x038,
-	GSU_CLSR  = 0x039,
-	GSU_SCMR  = 0x03a,
-	GSU_VCR   = 0x03b,
-	GSU_RAMBR = 0x03c,
-	GSU_CBR   = 0x03e
-};
-
-enum /* SFR flags */
-{
-	FLG_Z    = (1 << 1),
-	FLG_CY   = (1 << 2),
-	FLG_S    = (1 << 3),
-	FLG_OV   = (1 << 4),
-	FLG_G    = (1 << 5),
-	FLG_R    = (1 << 6),
-	FLG_ALT1 = (1 << 8),
-	FLG_ALT2 = (1 << 9),
-	FLG_IL   = (1 << 10),
-	FLG_IH   = (1 << 11),
-	FLG_B    = (1 << 12),
-	FLG_IRQ  = (1 << 15)
-};
 
 /* Test flag */
 #define TF(a) (FXRegs.vStatusReg &   FLG_##a)
@@ -296,4 +298,5 @@ extern void (*fx_OpcodeTable[])();
 extern void (*fx_PlotTable[])();
 
 void fx_run(uint32_t nInstructions);
+
 #endif

@@ -195,7 +195,7 @@ typedef struct
 	char   fileNameA[PATH_MAX + 1], fileNameB[PATH_MAX + 1];
 } SMulti;
 
-extern CMemory Memory;
+extern CMemory* Memory;
 extern SMulti  Multi;
 
 void  AutoSaveSRAM();

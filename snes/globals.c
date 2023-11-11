@@ -45,7 +45,7 @@ SCheatData       Cheat;
 Watch            watches[16];
 FXRegs_s FXRegs;
 FXInfo_s SuperFX;
-CMemory  Memory;
+CMemory* Memory;
 
 void    (*SetSETA)(uint8_t, uint32_t);
 uint8_t (*GetSETA)(uint32_t);

@@ -8,6 +8,7 @@
 #include "soundux.h"
 #include "display.h"
 #include "cheats.h"
+#include "config.h"
 
 void Usage()
 {
@@ -176,48 +177,39 @@ void ParseCheatsFile(const char* rom_filename)
 	}
 }
 
-void LoadDefaultSettings()
+void LoadSettings()
 {
 	memset(&Settings, 0, sizeof(Settings));
-	memset(&DefaultSettings, 0, sizeof(DefaultSettings));
 
 	/* CPU options */
-	DefaultSettings.SoundSkipMethod  = 0;
-	DefaultSettings.Paused           = false;
+	Settings.SoundSkipMethod  = 0;
+	Settings.Paused           = false;
 
 	/* Joystick options */
-	DefaultSettings.JoystickEnabled = true;
-
-	DefaultSettings.JoystickConnected[0] = true;
-	DefaultSettings.JoystickConnected[1] = true;
-	DefaultSettings.JoystickConnected[2] = false;
-	DefaultSettings.JoystickConnected[3] = false;
-	DefaultSettings.JoystickConnected[4] = false;
-	DefaultSettings.JoystickConnected[5] = false;
-	DefaultSettings.JoystickConnected[6] = false;
-	DefaultSettings.JoystickConnected[7] = false;
+	Settings.JoystickEnabled = true;
+	Settings.JoystickConnected = 0;
+	Settings.JoystickConnected |= BIT_AT(0);
+	Settings.JoystickConnected |= BIT_AT(1);
 
 	/* ROM timing options (see also H_Max above) */
-	DefaultSettings.PAL           = false;
-	DefaultSettings.FrameTimePAL  = 20;
-	DefaultSettings.FrameTimeNTSC = 16;
-	DefaultSettings.FrameTime     = DefaultSettings.FrameTimeNTSC;
+	Settings.PAL           = false;
+	Settings.FrameTimePAL  = 20;
+	Settings.FrameTimeNTSC = 16;
+	Settings.FrameTime     = Settings.FrameTimeNTSC;
 
-	DefaultSettings.SRAMInitialValue = 0xAA;
-	DefaultSettings.RAMInitialValue  = 0x55;
+	Settings.SRAMInitialValue = 0xAA;
+	Settings.RAMInitialValue  = 0x55;
 
 	/* Sound options */
-	DefaultSettings.SoundPlaybackRate   = SoundRates[DefaultOptions.SoundRate];
-	DefaultSettings.SoundBufferSize     = 3;
-	DefaultSettings.SoundMixInterval    = 30;
-	DefaultSettings.DisableMasterVolume = false;
-	DefaultSettings.Mute                = false;
+	Settings.SoundPlaybackRate   = SoundRates[DefaultOptions.SoundRate];
+	Settings.SoundBufferSize     = 3;
+	Settings.SoundMixInterval    = 30;
+	Settings.DisableMasterVolume = false;
+	Settings.Mute                = false;
 
 	/* Others */
-	DefaultSettings.ApplyCheats      = false;
-	DefaultSettings.HDMATimingHack   = 100;
-	DefaultSettings.H_MaxTimingHack  = 250;
-	DefaultSettings.ControllerOption = SNES_JOYPAD;
-
-	Settings = DefaultSettings;
+	Settings.ApplyCheats      = false;
+	Settings.HDMATimingHack   = 100;
+	Settings.HMaxTimingHack  = 250;
+	Settings.ControllerOption = SNES_JOYPAD;
 }

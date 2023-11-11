@@ -1,3 +1,5 @@
+#include "cx4.h"
+
 #include "chisnes.h"
 #include "memmap.h"
 #include "ppu.h"
@@ -19,9 +21,6 @@ static int32_t tanval;
 static int32_t cx4x,  cx4y,  cx4z;
 static int32_t cx4x2, cx4y2, cx4z2;
 
-#define SIN_TO_COS_ANGLE(angle) \
-	((angle + 0x7f) & 0x1ff)
-
 static uint8_t CX4TestPattern[] =
 {
 	0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0x00, 0xff,
@@ -32,7 +31,12 @@ static uint8_t CX4TestPattern[] =
 	0xff, 0xfe, 0x00, 0x01, 0x00, 0xff, 0xfe, 0x00
 };
 
-static inline int32_t SAR32(const int32_t b, const int32_t n)
+static inline int16_t CosToSinAngle(int16_t angle)
+{
+	return (angle + 0x7f) & 0x1ff;
+}
+
+static inline int32_t SAR32s(const int32_t b, const int32_t n)
 {
 	if (b < 0)
 		return (b >> n) | (~0u << (32 - n));
@@ -40,7 +44,7 @@ static inline int32_t SAR32(const int32_t b, const int32_t n)
 	return b >> n;
 }
 
-static inline int64_t SAR64(const int64_t b, const int32_t n)
+static inline int64_t SAR64s(const int64_t b, const int32_t n)
 {
 	if (b < 0)
 		return (b >> n) | (~0u << (64 - n));
@@ -129,25 +133,25 @@ static void CX4ConvOAM()
 	uint8_t SprName, SprAttr, SprCount, offset;
 	uint8_t* m;
 	int32_t prio, i;
-	uint8_t* OAMptr = Memory.CX4RAM + (Memory.CX4RAM[0x626] << 2);
+	uint8_t* OAMptr = Memory->CX4RAM + (Memory->CX4RAM[0x626] << 2);
 
-	for (m = Memory.CX4RAM + 0x1fd; m > OAMptr; m -= 4)
+	for (m = Memory->CX4RAM + 0x1fd ; m > OAMptr ; m -= 4)
 		*m = 0xe0; /* Clear OAM-to-be */
 
-	if (Memory.CX4RAM[0x0620] == 0)
+	if (Memory->CX4RAM[0x0620] == 0)
 		return;
 
-	globalX = Read16u(Memory.CX4RAM + 0x0621);
-	globalY = Read16u(Memory.CX4RAM + 0x0623);
-	OAMptr2 = Memory.CX4RAM + 0x200 + (Memory.CX4RAM[0x626] >> 2);
-	SprCount = 128 - Memory.CX4RAM[0x626];
-	offset = (Memory.CX4RAM[0x626] & 3) << 1;
+	globalX = Read16u(Memory->CX4RAM + 0x0621);
+	globalY = Read16u(Memory->CX4RAM + 0x0623);
+	OAMptr2 = Memory->CX4RAM + 0x200 + (Memory->CX4RAM[0x626] >> 2);
+	SprCount = 128 - Memory->CX4RAM[0x626];
+	offset = (Memory->CX4RAM[0x626] & 3) << 1;
 
 	for (prio = 0x30; prio >= 0; prio -= 0x10)
 	{
-		uint8_t* srcptr = Memory.CX4RAM + 0x220;
+		uint8_t* srcptr = Memory->CX4RAM + 0x220;
 
-		for (i = Memory.CX4RAM[0x0620]; i > 0 && SprCount > 0; i--, srcptr += 16)
+		for (i = Memory->CX4RAM[0x0620] ; i > 0 && SprCount > 0 ; i--, srcptr += 16)
 		{
 			uint8_t* sprptr;
 
@@ -241,8 +245,8 @@ static void CX4DoScaleRotate(int32_t row_padding)
 	int32_t  outidx = 0;
 	int32_t  x, y;
 	uint8_t  bit = 0x80;
-	int32_t  XScale = Read16u(Memory.CX4RAM + 0x1f8f);
-	int32_t  YScale = Read16u(Memory.CX4RAM + 0x1f92);
+	int32_t  XScale = Read16u(Memory->CX4RAM + 0x1f8f);
+	int32_t  YScale = Read16u(Memory->CX4RAM + 0x1f92);
 
 	/* Calculate matrix */
 	if (XScale & 0x8000)
@@ -251,28 +255,28 @@ static void CX4DoScaleRotate(int32_t row_padding)
 	if (YScale & 0x8000)
 		YScale = 0x7fff;
 
-	if (Read16u(Memory.CX4RAM + 0x1f80) == 0) /* no rotation */
+	if (Read16u(Memory->CX4RAM + 0x1f80) == 0) /* no rotation */
 	{
 		A = (int16_t) XScale;
 		B = 0;
 		C = 0;
 		D = (int16_t) YScale;
 	}
-	else if (Read16u(Memory.CX4RAM + 0x1f80) == 128) /* 90 degree rotation */
+	else if (Read16u(Memory->CX4RAM + 0x1f80) == 128) /* 90 degree rotation */
 	{
 		A = 0;
 		B = (int16_t) -YScale;
 		C = (int16_t)  XScale;
 		D = 0;
 	}
-	else if (Read16u(Memory.CX4RAM + 0x1f80) == 256) /* 180 degree rotation */
+	else if (Read16u(Memory->CX4RAM + 0x1f80) == 256) /* 180 degree rotation */
 	{
 		A = (int16_t) -XScale;
 		B = 0;
 		C = 0;
 		D = (int16_t) -YScale;
 	}
-	else if (Read16u(Memory.CX4RAM + 0x1f80) == 384) /* 270 degree rotation */
+	else if (Read16u(Memory->CX4RAM + 0x1f80) == 384) /* 270 degree rotation */
 	{
 		A = 0;
 		B = (int16_t)  YScale;
@@ -281,23 +285,23 @@ static void CX4DoScaleRotate(int32_t row_padding)
 	}
 	else
 	{
-		int16_t AngleS = (Read16u(Memory.CX4RAM + 0x1f80) + 1) & 0x1ff;
-		int16_t AngleC = SIN_TO_COS_ANGLE(AngleS) >> 1;
+		int16_t AngleS = (Read16u(Memory->CX4RAM + 0x1f80) + 1) & 0x1ff;
+		int16_t AngleC = CosToSinAngle(AngleS) >> 1;
 		AngleS >>= 1;
-		A = (int16_t)   SAR32(sinTable[AngleC] * XScale, 15);
-		B = (int16_t) (-SAR32(sinTable[AngleS] * YScale, 15));
-		C = (int16_t)   SAR32(sinTable[AngleS] * XScale, 15);
-		D = (int16_t)   SAR32(sinTable[AngleC] * YScale, 15);
+		A = (int16_t)   SAR32s(sinTable[AngleC] * XScale, 15);
+		B = (int16_t) (-SAR32s(sinTable[AngleS] * YScale, 15));
+		C = (int16_t)   SAR32s(sinTable[AngleS] * XScale, 15);
+		D = (int16_t)   SAR32s(sinTable[AngleC] * YScale, 15);
 	}
 
 	/* Calculate Pixel Resolution */
-	w = Memory.CX4RAM[0x1f89] & ~7;
-	h = Memory.CX4RAM[0x1f8c] & ~7;
+	w = Memory->CX4RAM[0x1f89] & ~7;
+	h = Memory->CX4RAM[0x1f8c] & ~7;
 
 	/* Clear the output RAM */
-	memset(Memory.CX4RAM, 0, (w + row_padding / 4) * h / 2);
-	Cx = (int16_t) Read16u(Memory.CX4RAM + 0x1f83);
-	Cy = (int16_t) Read16u(Memory.CX4RAM + 0x1f86);
+	memset(Memory->CX4RAM, 0, (w + row_padding / 4) * h / 2);
+	Cx = (int16_t) Read16u(Memory->CX4RAM + 0x1f83);
+	Cy = (int16_t) Read16u(Memory->CX4RAM + 0x1f86);
 
 	/* Calculate start position (i.e. (Ox, Oy) = (0, 0))
 	   The low 12 bits are fractional, so (Cx<<12) gives us the Cx we want in
@@ -316,23 +320,23 @@ static void CX4DoScaleRotate(int32_t row_padding)
 			if ((X >> 12) < w && (Y >> 12) < h)
 			{
 				uint32_t addr = (Y >> 12) * w + (X >> 12);
-				uint8_t byte = Memory.CX4RAM[0x600 + (addr >> 1)];
+				uint8_t byte = Memory->CX4RAM[0x600 + (addr >> 1)];
 
 				if (addr & 1)
 					byte >>= 4;
 
 				/* De-bitplanify */
 				if (byte & 1)
-					Memory.CX4RAM[outidx] |= bit;
+					Memory->CX4RAM[outidx] |= bit;
 
 				if (byte & 2)
-					Memory.CX4RAM[outidx + 1] |= bit;
+					Memory->CX4RAM[outidx + 1] |= bit;
 
 				if (byte & 4)
-					Memory.CX4RAM[outidx + 16] |= bit;
+					Memory->CX4RAM[outidx + 16] |= bit;
 
 				if (byte & 8)
-					Memory.CX4RAM[outidx + 17] |= bit;
+					Memory->CX4RAM[outidx + 17] |= bit;
 			}
 
 			bit >>= 1;
@@ -367,10 +371,10 @@ static void CX4DrawLine(int32_t X1, int32_t Y1, int16_t Z1, int32_t X2, int32_t 
 	CX4WFXVal = (int16_t) X1;
 	CX4WFYVal = (int16_t) Y1;
 	CX4WFZVal = Z1;
-	CX4WFScale = Memory.CX4RAM[0x1f90];
-	CX4WFX2Val = Memory.CX4RAM[0x1f86];
-	CX4WFY2Val = Memory.CX4RAM[0x1f87];
-	CX4WFDist = Memory.CX4RAM[0x1f88];
+	CX4WFScale = Memory->CX4RAM[0x1f90];
+	CX4WFX2Val = Memory->CX4RAM[0x1f86];
+	CX4WFY2Val = Memory->CX4RAM[0x1f87];
+	CX4WFDist = Memory->CX4RAM[0x1f88];
 	CX4TransfWireFrame2();
 	X1 = (CX4WFXVal + 48) << 8;
 	Y1 = (CX4WFYVal + 48) << 8;
@@ -397,14 +401,14 @@ static void CX4DrawLine(int32_t X1, int32_t Y1, int16_t Z1, int32_t X2, int32_t 
 		{
 			uint16_t addr = (((Y1 >> 8) >> 3) << 8) - (((Y1 >> 8) >> 3) << 6) + (((X1 >> 8) >> 3) << 4) + ((Y1 >> 8) & 7) * 2;
 			uint8_t bit = 0x80 >> ((X1 >> 8) & 7);
-			Memory.CX4RAM[addr + 0x300] &= ~bit;
-			Memory.CX4RAM[addr + 0x301] &= ~bit;
+			Memory->CX4RAM[addr + 0x300] &= ~bit;
+			Memory->CX4RAM[addr + 0x301] &= ~bit;
 
 			if (Color & 1)
-				Memory.CX4RAM[addr + 0x300] |= bit;
+				Memory->CX4RAM[addr + 0x300] |= bit;
 
 			if (Color & 2)
-				Memory.CX4RAM[addr + 0x301] |= bit;
+				Memory->CX4RAM[addr + 0x301] |= bit;
 		}
 
 		X1 += X2;
@@ -414,7 +418,7 @@ static void CX4DrawLine(int32_t X1, int32_t Y1, int16_t Z1, int32_t X2, int32_t 
 
 static void CX4DrawWireFrame()
 {
-	uint8_t* line = GetMemPointer(Read24u(Memory.CX4RAM + 0x1f80));
+	uint8_t* line = GetMemPointer(Read24u(Memory->CX4RAM + 0x1f80));
 	uint8_t* point1;
 	uint8_t* point2;
 	int16_t X1, Y1, Z1;
@@ -422,7 +426,7 @@ static void CX4DrawWireFrame()
 	uint8_t Color;
 	int32_t i;
 
-	for (i = Memory.CX4RAM[0x0295]; i > 0; i--, line += 5)
+	for (i = Memory->CX4RAM[0x0295] ; i > 0 ; i--, line += 5)
 	{
 		if (line[0] == 0xff && line[1] == 0xff)
 		{
@@ -431,12 +435,12 @@ static void CX4DrawWireFrame()
 			while (tmp[2] == 0xff && tmp[3] == 0xff)
 				tmp -= 5;
 
-			point1 = GetMemPointer((Memory.CX4RAM[0x1f82] << 16) | (tmp[2] << 8) | tmp[3]);
+			point1 = GetMemPointer((Memory->CX4RAM[0x1f82] << 16) | (tmp[2] << 8) | tmp[3]);
 		}
 		else
-			point1 = GetMemPointer((Memory.CX4RAM[0x1f82] << 16) | (line[0] << 8) | line[1]);
+			point1 = GetMemPointer((Memory->CX4RAM[0x1f82] << 16) | (line[0] << 8) | line[1]);
 
-		point2 = GetMemPointer((Memory.CX4RAM[0x1f82] << 16) | (line[2] << 8) | line[3]);
+		point2 = GetMemPointer((Memory->CX4RAM[0x1f82] << 16) | (line[2] << 8) | line[3]);
 		X1 = (point1[0] << 8) | point1[1];
 		Y1 = (point1[2] << 8) | point1[3];
 		Z1 = (point1[4] << 8) | point1[5];
@@ -451,16 +455,16 @@ static void CX4DrawWireFrame()
 static void CX4TransformLines()
 {
 	int32_t i;
-	uint8_t* ptr = Memory.CX4RAM;
+	uint8_t* ptr = Memory->CX4RAM;
 	uint8_t* ptr2;
-	CX4WFX2Val = Memory.CX4RAM[0x1f83];
-	CX4WFY2Val = Memory.CX4RAM[0x1f86];
-	CX4WFDist = Memory.CX4RAM[0x1f89];
-	CX4WFScale = Memory.CX4RAM[0x1f8c];
+	CX4WFX2Val = Memory->CX4RAM[0x1f83];
+	CX4WFY2Val = Memory->CX4RAM[0x1f86];
+	CX4WFDist = Memory->CX4RAM[0x1f89];
+	CX4WFScale = Memory->CX4RAM[0x1f8c];
 
 	/* transform vertices */
 
-	for (i = Read16u(Memory.CX4RAM + 0x1f80); i > 0; i--, ptr += 0x10)
+	for (i = Read16u(Memory->CX4RAM + 0x1f80) ; i > 0 ; i--, ptr += 0x10)
 	{
 		CX4WFXVal = Read16u(ptr + 1);
 		CX4WFYVal = Read16u(ptr + 5);
@@ -472,21 +476,21 @@ static void CX4TransformLines()
 		Write16u(ptr + 5, CX4WFYVal + 0x50);
 	}
 
-	Write16u(Memory.CX4RAM + 0x600, 23);
-	Write16u(Memory.CX4RAM + 0x602, 0x60);
-	Write16u(Memory.CX4RAM + 0x605, 0x40);
-	Write16u(Memory.CX4RAM + 0x600 + 8, 23);
-	Write16u(Memory.CX4RAM + 0x602 + 8, 0x60);
-	Write16u(Memory.CX4RAM + 0x605 + 8, 0x40);
-	ptr = Memory.CX4RAM + 0xb02;
-	ptr2 = Memory.CX4RAM;
+	Write16u(Memory->CX4RAM + 0x600, 23);
+	Write16u(Memory->CX4RAM + 0x602, 0x60);
+	Write16u(Memory->CX4RAM + 0x605, 0x40);
+	Write16u(Memory->CX4RAM + 0x600 + 8, 23);
+	Write16u(Memory->CX4RAM + 0x602 + 8, 0x60);
+	Write16u(Memory->CX4RAM + 0x605 + 8, 0x40);
+	ptr = Memory->CX4RAM + 0xb02;
+	ptr2 = Memory->CX4RAM;
 
-	for (i = Read16u(Memory.CX4RAM + 0xb00); i > 0; i--, ptr += 2, ptr2 += 8)
+	for (i = Read16u(Memory->CX4RAM + 0xb00); i > 0; i--, ptr += 2, ptr2 += 8)
 	{
-		CX4WFXVal = Read16u(Memory.CX4RAM + (ptr[0] << 4) + 1);
-		CX4WFYVal = Read16u(Memory.CX4RAM + (ptr[0] << 4) + 5);
-		CX4WFX2Val = Read16u(Memory.CX4RAM + (ptr[1] << 4) + 1);
-		CX4WFY2Val = Read16u(Memory.CX4RAM + (ptr[1] << 4) + 5);
+		CX4WFXVal = Read16u(Memory->CX4RAM + (ptr[0] << 4) + 1);
+		CX4WFYVal = Read16u(Memory->CX4RAM + (ptr[0] << 4) + 5);
+		CX4WFX2Val = Read16u(Memory->CX4RAM + (ptr[1] << 4) + 1);
+		CX4WFY2Val = Read16u(Memory->CX4RAM + (ptr[1] << 4) + 5);
 		CX4CalcWireFrame();
 		Write16u(ptr2 + 0x600, CX4WFDist ? CX4WFDist : 1);
 		Write16u(ptr2 + 0x602, CX4WFXVal);
@@ -501,21 +505,21 @@ static inline uint16_t bmpData(uint16_t index)
 
 static void CX4BitPlaneWave()
 {
-	uint8_t* dst = Memory.CX4RAM;
-	uint32_t waveptr = Memory.CX4RAM[0x1f83];
+	uint8_t* dst = Memory->CX4RAM;
+	uint32_t waveptr = Memory->CX4RAM[0x1f83];
 	uint16_t mask1 = 0xc0c0;
 	uint16_t mask2 = 0x3f3f;
 	uint16_t i, j;
 
 	for (j = 0; j < 0x20; j++, dst += 16)
 	{
-		uint8_t* base = Memory.CX4RAM + (0xa00 | ((j & 1) << 4));
+		uint8_t* base = Memory->CX4RAM + (0xa00 | ((j & 1) << 4));
 
 		do
 		{
-			int16_t height = (-((int8_t) Memory.CX4RAM[waveptr + 0xb00]) - 16) * 2;
+			int16_t height = (-((int8_t) Memory->CX4RAM[waveptr + 0xb00]) - 16) * 2;
 
-			for (i = 0; i < 40; i++)
+			for (i = 0 ; i < 40 ; i++)
 			{
 				uint16_t tmp = Read16u(dst + bmpData(i)) & mask2;
 
@@ -541,20 +545,20 @@ static void CX4BitPlaneWave()
 static void CX4SprDisintegrate()
 {
 	uint32_t x, y, i, j;
-	uint8_t width = Memory.CX4RAM[0x1f89];
-	uint8_t height = Memory.CX4RAM[0x1f8c];
-	int32_t Cx = (int16_t) Read16u(Memory.CX4RAM + 0x1f80);
-	int32_t Cy = (int16_t) Read16u(Memory.CX4RAM + 0x1f83);
-	int32_t scaleX = (int16_t) Read16u(Memory.CX4RAM + 0x1f86);
-	int32_t scaleY = (int16_t) Read16u(Memory.CX4RAM + 0x1f8f);
+	uint8_t width = Memory->CX4RAM[0x1f89];
+	uint8_t height = Memory->CX4RAM[0x1f8c];
+	int32_t Cx = (int16_t) Read16u(Memory->CX4RAM + 0x1f80);
+	int32_t Cy = (int16_t) Read16u(Memory->CX4RAM + 0x1f83);
+	int32_t scaleX = (int16_t) Read16u(Memory->CX4RAM + 0x1f86);
+	int32_t scaleY = (int16_t) Read16u(Memory->CX4RAM + 0x1f8f);
 	uint32_t StartX = -Cx * scaleX + (Cx << 8);
 	uint32_t StartY = -Cy * scaleY + (Cy << 8);
-	uint8_t* src = Memory.CX4RAM + 0x600;
-	memset(Memory.CX4RAM, 0, width * height / 2);
+	uint8_t* src = Memory->CX4RAM + 0x600;
+	memset(Memory->CX4RAM, 0, width * height / 2);
 
-	for (y = StartY, i = 0; i < height; i++, y += scaleY)
+	for (y = StartY, i = 0 ; i < height ; i++, y += scaleY)
 	{
-		for (x = StartX, j = 0; j < width; j++, x += scaleX)
+		for (x = StartX, j = 0 ; j < width ; j++, x += scaleX)
 		{
 			if ((x >> 8) < width && (y >> 8) < height && (y >> 8) * width + (x >> 8) < 0x2000)
 			{
@@ -563,16 +567,16 @@ static void CX4SprDisintegrate()
 				uint8_t mask = 0x80 >> ((x >> 8) & 7);
 
 				if (pixel & 1)
-					Memory.CX4RAM[idx] |= mask;
+					Memory->CX4RAM[idx] |= mask;
 
 				if (pixel & 2)
-					Memory.CX4RAM[idx + 1] |= mask;
+					Memory->CX4RAM[idx + 1] |= mask;
 
 				if (pixel & 4)
-					Memory.CX4RAM[idx + 16] |= mask;
+					Memory->CX4RAM[idx + 16] |= mask;
 
 				if (pixel & 8)
-					Memory.CX4RAM[idx + 17] |= mask;
+					Memory->CX4RAM[idx + 17] |= mask;
 			}
 
 			if (j & 1)
@@ -583,7 +587,7 @@ static void CX4SprDisintegrate()
 
 static void CX4ProcessSprites()
 {
-	switch (Memory.CX4RAM[0x1f4d])
+	switch (Memory->CX4RAM[0x1f4d])
 	{
 		case 0x00: /* Build OAM */
 			CX4ConvOAM();
@@ -613,7 +617,7 @@ static void CX4ProcessSprites()
 
 void InitCX4()
 {
-	Memory.CX4RAM = Memory.FillRAM + 0x6000;
+	Memory->CX4RAM = Memory->FillRAM + 0x6000;
 }
 
 uint8_t GetCX4(uint16_t Address)
@@ -621,27 +625,27 @@ uint8_t GetCX4(uint16_t Address)
 	if (Address == 0x7f5e)
 		return 0;
 
-	return Memory.CX4RAM[Address - 0x6000];
+	return Memory->CX4RAM[Address - 0x6000];
 }
 
 void SetCX4(uint8_t byte, uint16_t Address)
 {
 	int32_t i, tmp;
-	Memory.CX4RAM[Address - 0x6000] = byte;
+	Memory->CX4RAM[Address - 0x6000] = byte;
 
 	if (Address == 0x7f47)
 	{
 		/* memmove required: Can overlap arbitrarily [Neb] */
-		memmove(Memory.CX4RAM + (Read16u(Memory.CX4RAM + 0x1f45) & 0x1fff), GetMemPointer(Read24u(Memory.CX4RAM + 0x1f40)), Read16u(Memory.CX4RAM + 0x1f43));
+		memmove(Memory->CX4RAM + (Read16u(Memory->CX4RAM + 0x1f45) & 0x1fff), GetMemPointer(Read24u(Memory->CX4RAM + 0x1f40)), Read16u(Memory->CX4RAM + 0x1f43));
 		return;
 	}
 
 	if (Address != 0x7f4f)
 		return;
 
-	if (Memory.CX4RAM[0x1f4d] == 0x0e && byte < 0x40 && (byte & 3) == 0)
+	if (Memory->CX4RAM[0x1f4d] == 0x0e && byte < 0x40 && (byte & 3) == 0)
 	{
-		Memory.CX4RAM[0x1f80] = byte >> 2;
+		Memory->CX4RAM[0x1f80] = byte >> 2;
 		return;
 	}
 
@@ -651,32 +655,32 @@ void SetCX4(uint8_t byte, uint16_t Address)
 			CX4ProcessSprites();
 			break;
 		case 0x01: /* Draw wireframe */
-			memset(Memory.CX4RAM + 0x300, 0, 16 * 12 * 3 * 4);
+			memset(Memory->CX4RAM + 0x300, 0, 16 * 12 * 3 * 4);
 			CX4DrawWireFrame();
 			break;
 		case 0x05: /* Propulsion (?) */
 			tmp = 0x10000;
 
-			if (Read16u(Memory.CX4RAM + 0x1f83))
-				tmp = SAR32((tmp / Read16u(Memory.CX4RAM + 0x1f83)) * Read16u(Memory.CX4RAM + 0x1f81), 8);
+			if (Read16u(Memory->CX4RAM + 0x1f83))
+				tmp = SAR32s((tmp / Read16u(Memory->CX4RAM + 0x1f83)) * Read16u(Memory->CX4RAM + 0x1f81), 8);
 
-			Write16u(Memory.CX4RAM + 0x1f80, (uint16_t) tmp);
+			Write16u(Memory->CX4RAM + 0x1f80, (uint16_t) tmp);
 			break;
 		case 0x0d: /* Set vector length */
-			CX41FXVal = Read16u(Memory.CX4RAM + 0x1f80);
-			CX41FYVal = Read16u(Memory.CX4RAM + 0x1f83);
-			CX41FDistVal = Read16u(Memory.CX4RAM + 0x1f86);
+			CX41FXVal = Read16u(Memory->CX4RAM + 0x1f80);
+			CX41FYVal = Read16u(Memory->CX4RAM + 0x1f83);
+			CX41FDistVal = Read16u(Memory->CX4RAM + 0x1f86);
 			tanval = CX41FDistVal / Sqrt32s((int32_t) CX41FYVal * CX41FYVal + (int32_t) CX41FXVal * CX41FXVal);
 			CX41FYVal = (int16_t) (((int32_t) CX41FYVal * tanval * 99) / 100);
 			CX41FXVal = (int16_t) (((int32_t) CX41FXVal * tanval * 98) / 100);
-			Write16u(Memory.CX4RAM + 0x1f89, CX41FXVal);
-			Write16u(Memory.CX4RAM + 0x1f8c, CX41FYVal);
+			Write16u(Memory->CX4RAM + 0x1f89, CX41FXVal);
+			Write16u(Memory->CX4RAM + 0x1f8c, CX41FYVal);
 			break;
 		case 0x10: /* Polar to rectangular */
 		{
-			int16_t AngleS = (Read16u(Memory.CX4RAM + 0x1f80) + 1) & 0x1ff;
-			int16_t AngleC = SIN_TO_COS_ANGLE(AngleS) >> 1;
-			int32_t r1 = Read16u(Memory.CX4RAM + 0x1f83);
+			int16_t AngleS = (Read16u(Memory->CX4RAM + 0x1f80) + 1) & 0x1ff;
+			int16_t AngleC = CosToSinAngle(AngleS) >> 1;
+			int32_t r1 = Read16u(Memory->CX4RAM + 0x1f83);
 			AngleS >>= 1;
 
 			if (r1 & 0x8000)
@@ -686,32 +690,32 @@ void SetCX4(uint8_t byte, uint16_t Address)
 
 			r1 <<= 1;
 
-			tmp = SAR32(r1 * sinTable[AngleC], 16);
-			Write24u(Memory.CX4RAM + 0x1f86, tmp);
-			tmp = SAR32(r1 * sinTable[AngleS], 16);
-			Write24u(Memory.CX4RAM + 0x1f89, (tmp - SAR32(tmp, 6)));
+			tmp = SAR32s(r1 * sinTable[AngleC], 16);
+			Write24u(Memory->CX4RAM + 0x1f86, tmp);
+			tmp = SAR32s(r1 * sinTable[AngleS], 16);
+			Write24u(Memory->CX4RAM + 0x1f89, (tmp - SAR32s(tmp, 6)));
 			break;
 		}
 		case 0x13: /* Polar to rectangular */
 		{
-			int16_t AngleS = (Read16u(Memory.CX4RAM + 0x1f80) + 1) & 0x1ff;
-			int16_t AngleC = SIN_TO_COS_ANGLE(AngleS) >> 1;
+			int16_t AngleS = (Read16u(Memory->CX4RAM + 0x1f80) + 1) & 0x1ff;
+			int16_t AngleC = CosToSinAngle(AngleS) >> 1;
 			AngleS >>= 1;
-			tmp = SAR32((int32_t) Read16u(Memory.CX4RAM + 0x1f83) * sinTable[AngleC] * 2, 8);
-			Write24u(Memory.CX4RAM + 0x1f86, tmp);
-			tmp = SAR32((int32_t) Read16u(Memory.CX4RAM + 0x1f83) * sinTable[AngleS] * 2, 8);
-			Write24u(Memory.CX4RAM + 0x1f89, tmp);
+			tmp = SAR32s((int32_t) Read16u(Memory->CX4RAM + 0x1f83) * sinTable[AngleC] * 2, 8);
+			Write24u(Memory->CX4RAM + 0x1f86, tmp);
+			tmp = SAR32s((int32_t) Read16u(Memory->CX4RAM + 0x1f83) * sinTable[AngleS] * 2, 8);
+			Write24u(Memory->CX4RAM + 0x1f89, tmp);
 			break;
 		}
 		case 0x15: /* Pythagorean */
-			CX41FXVal = Read16u(Memory.CX4RAM + 0x1f80);
-			CX41FYVal = Read16u(Memory.CX4RAM + 0x1f83);
+			CX41FXVal = Read16u(Memory->CX4RAM + 0x1f80);
+			CX41FYVal = Read16u(Memory->CX4RAM + 0x1f83);
 			CX41FDist = (int16_t) Sqrt32s((int32_t) CX41FXVal * CX41FXVal + (int32_t) CX41FYVal * CX41FYVal);
-			Write16u(Memory.CX4RAM + 0x1f80, CX41FDist);
+			Write16u(Memory->CX4RAM + 0x1f80, CX41FDist);
 			break;
 		case 0x1f: /* atan */
-			CX41FXVal = Read16u(Memory.CX4RAM + 0x1f80);
-			CX41FYVal = Read16u(Memory.CX4RAM + 0x1f83);
+			CX41FXVal = Read16u(Memory->CX4RAM + 0x1f80);
+			CX41FYVal = Read16u(Memory->CX4RAM + 0x1f83);
 
 			if (CX41FXVal != 0)
 			{
@@ -727,28 +731,28 @@ void SetCX4(uint8_t byte, uint16_t Address)
 			else
 				CX41FAngleRes = 0x180;
 
-			Write16u(Memory.CX4RAM + 0x1f86, CX41FAngleRes);
+			Write16u(Memory->CX4RAM + 0x1f86, CX41FAngleRes);
 			break;
 		case 0x22: /* Trapezoid */
 		{
-			int16_t angleS1 = (Read16u(Memory.CX4RAM + 0x1f8c) + 1) & 0x1ff;
-			int16_t angleS2 = (Read16u(Memory.CX4RAM + 0x1f8f) + 1) & 0x1ff;
-			int16_t angleC1 = SIN_TO_COS_ANGLE(angleS1) >> 1;
-			int16_t angleC2 = SIN_TO_COS_ANGLE(angleS2) >> 1;
+			int16_t angleS1 = (Read16u(Memory->CX4RAM + 0x1f8c) + 1) & 0x1ff;
+			int16_t angleS2 = (Read16u(Memory->CX4RAM + 0x1f8f) + 1) & 0x1ff;
+			int16_t angleC1 = CosToSinAngle(angleS1) >> 1;
+			int16_t angleC2 = CosToSinAngle(angleS2) >> 1;
 			int32_t j, tan1, tan2;
 			int16_t y, left, right;
 			angleS1 >>= 1;
 			angleS2 >>= 1;
 			tan1 = (sinTable[angleC1] != 0) ? ((((int32_t) sinTable[angleS1]) << 16) / sinTable[angleC1]) : (int32_t) 0x80000000;
 			tan2 = (sinTable[angleC2] != 0) ? ((((int32_t) sinTable[angleS2]) << 16) / sinTable[angleC2]) : (int32_t) 0x80000000;
-			y = Read16u(Memory.CX4RAM + 0x1f83) - Read16u(Memory.CX4RAM + 0x1f89);
+			y = Read16u(Memory->CX4RAM + 0x1f83) - Read16u(Memory->CX4RAM + 0x1f89);
 
 			for (j = 0; j < 225; j++)
 			{
 				if (y >= 0)
 				{
-					left  = SAR32((int32_t) tan1 * y, 16) - Read16u(Memory.CX4RAM + 0x1f80) + Read16u(Memory.CX4RAM + 0x1f86);
-					right = SAR32((int32_t) tan2 * y, 16) - Read16u(Memory.CX4RAM + 0x1f80) + Read16u(Memory.CX4RAM + 0x1f86) + Read16u(Memory.CX4RAM + 0x1f93);
+					left  = SAR32s((int32_t) tan1 * y, 16) - Read16u(Memory->CX4RAM + 0x1f80) + Read16u(Memory->CX4RAM + 0x1f86);
+					right = SAR32s((int32_t) tan2 * y, 16) - Read16u(Memory->CX4RAM + 0x1f80) + Read16u(Memory->CX4RAM + 0x1f86) + Read16u(Memory->CX4RAM + 0x1f93);
 
 					if (left < 0 && right < 0)
 					{
@@ -776,8 +780,8 @@ void SetCX4(uint8_t byte, uint16_t Address)
 					right = 0;
 				}
 
-				Memory.CX4RAM[j + 0x800] = (uint8_t) left;
-				Memory.CX4RAM[j + 0x900] = (uint8_t) right;
+				Memory->CX4RAM[j + 0x800] = (uint8_t) left;
+				Memory->CX4RAM[j + 0x900] = (uint8_t) right;
 				y++;
 			}
 
@@ -785,49 +789,49 @@ void SetCX4(uint8_t byte, uint16_t Address)
 		}
 		case 0x25: /* Multiply */
 		{
-			int32_t foo = Read24u(Memory.CX4RAM + 0x1f80);
-			int32_t bar = Read24u(Memory.CX4RAM + 0x1f83);
+			int32_t foo = Read24u(Memory->CX4RAM + 0x1f80);
+			int32_t bar = Read24u(Memory->CX4RAM + 0x1f83);
 			foo *= bar;
-			Write24u(Memory.CX4RAM + 0x1f80, foo);
+			Write24u(Memory->CX4RAM + 0x1f80, foo);
 			break;
 		}
 		case 0x2d: /* Transform Coords */
-			CX4WFXVal = Read16u(Memory.CX4RAM + 0x1f81);
-			CX4WFYVal = Read16u(Memory.CX4RAM + 0x1f84);
-			CX4WFZVal = Read16u(Memory.CX4RAM + 0x1f87);
-			CX4WFX2Val = Memory.CX4RAM[0x1f89];
-			CX4WFY2Val = Memory.CX4RAM[0x1f8a];
-			CX4WFDist = Memory.CX4RAM[0x1f8b];
-			CX4WFScale = Read16u(Memory.CX4RAM + 0x1f90);
+			CX4WFXVal = Read16u(Memory->CX4RAM + 0x1f81);
+			CX4WFYVal = Read16u(Memory->CX4RAM + 0x1f84);
+			CX4WFZVal = Read16u(Memory->CX4RAM + 0x1f87);
+			CX4WFX2Val = Memory->CX4RAM[0x1f89];
+			CX4WFY2Val = Memory->CX4RAM[0x1f8a];
+			CX4WFDist = Memory->CX4RAM[0x1f8b];
+			CX4WFScale = Read16u(Memory->CX4RAM + 0x1f90);
 			CX4TransfWireFrame2();
-			Write16u(Memory.CX4RAM + 0x1f80, CX4WFXVal);
-			Write16u(Memory.CX4RAM + 0x1f83, CX4WFYVal);
+			Write16u(Memory->CX4RAM + 0x1f80, CX4WFXVal);
+			Write16u(Memory->CX4RAM + 0x1f83, CX4WFYVal);
 			break;
 		case 0x40: /* Sum */
 		{
 			uint16_t sum = 0;
 
-			for (i = 0; i < 0x800; sum += Memory.CX4RAM[i++]);
+			for (i = 0; i < 0x800; sum += Memory->CX4RAM[i++]);
 
-			Write16u(Memory.CX4RAM + 0x1f80, sum);
+			Write16u(Memory->CX4RAM + 0x1f80, sum);
 			break;
 		}
 		case 0x54: /* Square */
 		{
-			int64_t a = (int64_t) Read24u(Memory.CX4RAM + 0x1f80);
+			int64_t a = (int64_t) Read24u(Memory->CX4RAM + 0x1f80);
 			a |= 0xffffffffff000000 * ((a >> 23) & 1);
 			a *= a;
-			Write24u(Memory.CX4RAM + 0x1f83, a);
-			Write24u(Memory.CX4RAM + 0x1f86, (a >> 24));
+			Write24u(Memory->CX4RAM + 0x1f83, a);
+			Write24u(Memory->CX4RAM + 0x1f86, (a >> 24));
 			break;
 		}
 		case 0x5c: /* Immediate Reg */
-			memcpy(Memory.CX4RAM, CX4TestPattern, sizeof(CX4TestPattern));
+			memcpy(Memory->CX4RAM, CX4TestPattern, sizeof(CX4TestPattern));
 			break;
 		case 0x89: /* Immediate ROM */
-			Memory.CX4RAM[0x1f80] = 0x36;
-			Memory.CX4RAM[0x1f81] = 0x43;
-			Memory.CX4RAM[0x1f82] = 0x05;
+			Memory->CX4RAM[0x1f80] = 0x36;
+			Memory->CX4RAM[0x1f81] = 0x43;
+			Memory->CX4RAM[0x1f82] = 0x05;
 			break;
 		default:
 			break;
@@ -839,7 +843,7 @@ uint8_t* GetBasePointerCX4(uint16_t Address)
 	if (Address >= 0x7f40 && Address <= 0x7f5e)
 		return NULL;
 
-	return Memory.CX4RAM - 0x6000;
+	return Memory->CX4RAM - 0x6000;
 }
 
 uint8_t* GetMemPointerCX4(uint16_t Address)
@@ -847,5 +851,5 @@ uint8_t* GetMemPointerCX4(uint16_t Address)
 	if (Address >= 0x7f40 && Address <= 0x7f5e)
 		return NULL;
 
-	return Memory.CX4RAM + (Address & 0xffff) - 0x6000;
+	return Memory->CX4RAM + (Address & 0xffff) - 0x6000;
 }

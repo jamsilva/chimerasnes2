@@ -13,14 +13,14 @@
 uint8_t GetByte(uint32_t Address)
 {
 	int    block = (Address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* GetAddress = Memory.Map[block];
+	uint8_t* GetAddress = Memory->Map[block];
 
 	if (!CPU.InDMAorHDMA)
-		CPU.Cycles += Memory.MemorySpeed[block];
+		CPU.Cycles += Memory->MemorySpeed[block];
 
 	if (GetAddress >= (uint8_t*) MAP_LAST)
 	{
-		if (Memory.BlockIsRAM[block])
+		if (Memory->BlockIsRAM[block])
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
 
 		return *(GetAddress + (Address & 0xffff));
@@ -39,7 +39,7 @@ uint8_t GetByte(uint32_t Address)
 	case MAP_PPU:
 		//$[00-3f|80-bf]:[2100-21ff]
 		if (CPU.InDMAorHDMA && (Address & 0xff00) == 0x2100) // new code
-			// return ICPU.OpenBus;
+			// return CPU.OpenBus;
 			return 0x00; // Funaki Masakatsu Hybrid Wrestler - Tougi Denshou (J)
 
 		return GetPPU(Address & 0xffff);
@@ -49,14 +49,14 @@ uint8_t GetByte(uint32_t Address)
 		// Address & 0xff0000 : bank
 		// bank >> 1 | offset : SRAM address, unbound
 		// unbound & SRAMMask : SRAM offset
-		return *(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask));
+		return *(Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask));
 	case MAP_LOROM_SRAM_B: // new code
 		return *(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB));
 	case MAP_HIROM_SRAM:
 	case MAP_RONLY_SRAM:
-		return *(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask));
+		return *(Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask));
 	case MAP_BWRAM:
-		return *(Memory.BWRAM + ((Address & 0x7fff) - 0x6000));
+		return *(Memory->BWRAM + ((Address & 0x7fff) - 0x6000));
 	case MAP_DSP:
 		return GetDSP(Address & 0xffff);
 	case MAP_SPC7110_ROM:
@@ -75,7 +75,7 @@ uint8_t GetByte(uint32_t Address)
 		return GetXBAND(Address);
 	case MAP_NONE:
 	default:
-		return ICPU.OpenBus;
+		return CPU.OpenBus;
 	}
 }
 
@@ -87,33 +87,33 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 	if ((Address & mask) == mask)
 	{
 		PC_t a;
-		ICPU.OpenBus = GetByte(Address);
+		CPU.OpenBus = GetByte(Address);
 
 		switch (w)
 		{
 		case WRAP_PAGE:
 			a.xPBPC = Address;
 			a.B.xPCl++;
-			return ICPU.OpenBus | (GetByte(a.xPBPC) << 8);
+			return CPU.OpenBus | (GetByte(a.xPBPC) << 8);
 		case WRAP_BANK:
 			a.xPBPC = Address;
 			a.W.xPC++;
-			return ICPU.OpenBus | (GetByte(a.xPBPC) << 8);
+			return CPU.OpenBus | (GetByte(a.xPBPC) << 8);
 		case WRAP_NONE:
 		default:
-			return ICPU.OpenBus | (GetByte(Address + 1) << 8);
+			return CPU.OpenBus | (GetByte(Address + 1) << 8);
 		}
 	}
 
 	int    block = (Address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* GetAddress = Memory.Map[block];
+	uint8_t* GetAddress = Memory->Map[block];
 
 	if (!CPU.InDMAorHDMA)
-		CPU.Cycles += Memory.MemorySpeed[block] << 1;
+		CPU.Cycles += Memory->MemorySpeed[block] << 1;
 
 	if (GetAddress >= (uint8_t*) MAP_LAST)
 	{
-		if (Memory.BlockIsRAM[block])
+		if (Memory->BlockIsRAM[block])
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
 
 		return Read16u(GetAddress + (Address & 0xffff));
@@ -124,8 +124,8 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 	case MAP_CPU:
 		if (CPU.InDMAorHDMA)
 		{
-			ICPU.OpenBus = GetByte(Address);
-			return ICPU.OpenBus | (GetByte(Address + 1) << 8);
+			CPU.OpenBus = GetByte(Address);
+			return CPU.OpenBus | (GetByte(Address + 1) << 8);
 		}
 
 		ret = GetCPU(Address & 0xffff);
@@ -133,18 +133,18 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 	case MAP_PPU:
 		if (CPU.InDMAorHDMA)
 		{
-			ICPU.OpenBus = GetByte(Address);
-			return ICPU.OpenBus | (GetByte(Address + 1) << 8);
+			CPU.OpenBus = GetByte(Address);
+			return CPU.OpenBus | (GetByte(Address + 1) << 8);
 		}
 
 		ret = GetPPU(Address & 0xffff);
 		return ret | (GetPPU((Address + 1) & 0xffff) << 8);
 	case MAP_LOROM_SRAM:
 	case MAP_SA1RAM:
-		if (Memory.SRAMMask >= MEMMAP_MASK)
-			return Read16u(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask));
+		if (Memory->SRAMMask >= MEMMAP_MASK)
+			return Read16u(Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask));
 		else
-			return (*(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask))) | ((*(Memory.SRAM + (((((Address + 1) & 0xff0000) >> 1) | ((Address + 1) & 0x7fff)) & Memory.SRAMMask))) << 8);
+			return (*(Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask))) | ((*(Memory->SRAM + (((((Address + 1) & 0xff0000) >> 1) | ((Address + 1) & 0x7fff)) & Memory->SRAMMask))) << 8);
 	case MAP_LOROM_SRAM_B:
 		if (Multi.sramMaskB >= MEMMAP_MASK)
 			return Read16u(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB));
@@ -152,12 +152,12 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 			return (*(Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB))) | ((*(Multi.sramB + (((((Address + 1) & 0xff0000) >> 1) | ((Address + 1) & 0x7fff)) & Multi.sramMaskB))) << 8);
 	case MAP_HIROM_SRAM:
 	case MAP_RONLY_SRAM:
-		if (Memory.SRAMMask >= MEMMAP_MASK)
-			return Read16u(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask));
+		if (Memory->SRAMMask >= MEMMAP_MASK)
+			return Read16u(Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask));
 		else
-			return *(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask)) | (*(Memory.SRAM + ((((Address + 1) & 0x7fff) - 0x6000 + (((Address + 1) & 0xf0000) >> 3)) & Memory.SRAMMask)) << 8);
+			return *(Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask)) | (*(Memory->SRAM + ((((Address + 1) & 0x7fff) - 0x6000 + (((Address + 1) & 0xf0000) >> 3)) & Memory->SRAMMask)) << 8);
 	case MAP_BWRAM:
-		return Read16u(Memory.BWRAM + ((Address & 0x7fff) - 0x6000));
+		return Read16u(Memory->BWRAM + ((Address & 0x7fff) - 0x6000));
 	case MAP_DSP:
 		ret = GetDSP(Address & 0xffff);
 		return ret | (GetDSP((Address + 1) & 0xffff) << 8);
@@ -183,19 +183,19 @@ uint16_t GetWord(uint32_t Address, wrap_t w)
 		return GetXBAND(Address) | (GetXBAND(Address + 1) << 8);
 	case MAP_NONE:
 	default:
-		return ICPU.OpenBus | (ICPU.OpenBus << 8);
+		return CPU.OpenBus | (CPU.OpenBus << 8);
 	}
 }
 
 void SetByte(uint8_t Byte, uint32_t Address)
 {
 	int    block;
-	uint8_t* SetAddress = Memory.WriteMap[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
+	uint8_t* SetAddress = Memory->WriteMap[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
 	CPU.WaitAddress   = 0xffffffff;
 	CPU.WaitCounter   = 1;
 
 	if (!CPU.InDMAorHDMA)
-		CPU.Cycles += Memory.MemorySpeed[block];
+		CPU.Cycles += Memory->MemorySpeed[block];
 
 	if (SetAddress >= (uint8_t*) MAP_LAST)
 	{
@@ -226,9 +226,9 @@ void SetByte(uint8_t Byte, uint32_t Address)
 		SetPPU(Byte, Address & 0xffff);
 		return;
 	case MAP_LOROM_SRAM:
-		if (Memory.SRAMMask)
+		if (Memory->SRAMMask)
 		{
-			*(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask)) = Byte;
+			*(Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask)) = Byte;
 			CPU.SRAMModified                                                                        = true;
 		}
 
@@ -242,19 +242,19 @@ void SetByte(uint8_t Byte, uint32_t Address)
 
 		return;
 	case MAP_HIROM_SRAM:
-		if (Memory.SRAMMask)
+		if (Memory->SRAMMask)
 		{
-			*(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask)) = Byte;
+			*(Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask)) = Byte;
 			CPU.SRAMModified                                                                                = true;
 		}
 
 		return;
 	case MAP_BWRAM:
-		*(Memory.BWRAM + ((Address & 0x7fff) - 0x6000)) = Byte;
+		*(Memory->BWRAM + ((Address & 0x7fff) - 0x6000)) = Byte;
 		CPU.SRAMModified                                = true;
 		return;
 	case MAP_SA1RAM:
-		*(Memory.SRAM + (Address & 0xffff)) = Byte;
+		*(Memory->SRAM + (Address & 0xffff)) = Byte;
 		SA1.Executing                       = !SA1.Waiting;
 		return;
 	case MAP_DSP:
@@ -317,12 +317,12 @@ void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 	}
 
 	int    block;
-	uint8_t* SetAddress = Memory.WriteMap[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
+	uint8_t* SetAddress = Memory->WriteMap[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
 	CPU.WaitAddress   = 0xffffffff;
 	CPU.WaitCounter   = 1;
 
 	if (!CPU.InDMAorHDMA)
-		CPU.Cycles += (Memory.MemorySpeed[block] << 1);
+		CPU.Cycles += (Memory->MemorySpeed[block] << 1);
 
 	if (SetAddress >= (uint8_t*) MAP_LAST)
 	{
@@ -381,15 +381,15 @@ void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 
 		return;
 	case MAP_LOROM_SRAM:
-		if (Memory.SRAMMask)
+		if (Memory->SRAMMask)
 		{
-			if (Memory.SRAMMask < MEMMAP_MASK)
+			if (Memory->SRAMMask < MEMMAP_MASK)
 			{
-				*(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask))             = (uint8_t) Word;
-				*(Memory.SRAM + (((((Address + 1) & 0xff0000) >> 1) | ((Address + 1) & 0x7fff)) & Memory.SRAMMask)) = Word >> 8;
+				*(Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask))             = (uint8_t) Word;
+				*(Memory->SRAM + (((((Address + 1) & 0xff0000) >> 1) | ((Address + 1) & 0x7fff)) & Memory->SRAMMask)) = Word >> 8;
 			}
 			else
-				Write16u(Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask), Word);
+				Write16u(Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask), Word);
 
 			CPU.SRAMModified = true;
 		}
@@ -411,26 +411,26 @@ void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 
 		return;
 	case MAP_HIROM_SRAM:
-		if (Memory.SRAMMask)
+		if (Memory->SRAMMask)
 		{
-			if (Memory.SRAMMask < MEMMAP_MASK)
+			if (Memory->SRAMMask < MEMMAP_MASK)
 			{
-				*(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask))             = (uint8_t) Word;
-				*(Memory.SRAM + ((((Address + 1) & 0x7fff) - 0x6000 + (((Address + 1) & 0xf0000) >> 3)) & Memory.SRAMMask)) = Word >> 8;
+				*(Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask))             = (uint8_t) Word;
+				*(Memory->SRAM + ((((Address + 1) & 0x7fff) - 0x6000 + (((Address + 1) & 0xf0000) >> 3)) & Memory->SRAMMask)) = Word >> 8;
 			}
 			else
-				Write16u(Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask), Word);
+				Write16u(Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask), Word);
 
 			CPU.SRAMModified = true;
 		}
 
 		return;
 	case MAP_BWRAM:
-		Write16u(Memory.BWRAM + ((Address & 0x7fff) - 0x6000), Word);
+		Write16u(Memory->BWRAM + ((Address & 0x7fff) - 0x6000), Word);
 		CPU.SRAMModified = true;
 		return;
 	case MAP_SA1RAM:
-		Write16u(Memory.SRAM + (Address & 0xffff), Word);
+		Write16u(Memory->SRAM + (Address & 0xffff), Word);
 		SA1.Executing = !SA1.Waiting;
 		return;
 	case MAP_DSP:
@@ -519,7 +519,7 @@ void SetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o)
 
 uint8_t* GetBasePointer(uint32_t Address)
 {
-	uint8_t* GetAddress = Memory.Map[(Address & 0xffffff) >> MEMMAP_SHIFT];
+	uint8_t* GetAddress = Memory->Map[(Address & 0xffffff) >> MEMMAP_SHIFT];
 
 	if (GetAddress >= (uint8_t*) MAP_LAST)
 		return GetAddress;
@@ -528,35 +528,35 @@ uint8_t* GetBasePointer(uint32_t Address)
 	{
 	case MAP_CPU:
 		// fixes Ogre Battle's green lines
-		//		return (Memory.FillRAM);
-		//		return (Memory.FillRAM - 0x4000);
+		//		return (Memory->FillRAM);
+		//		return (Memory->FillRAM - 0x4000);
 		return NULL;
 	case MAP_PPU:
 		// just a guess, but it looks like this should match the CPU as a source.
-		//		return (Memory.FillRAM);
-		//		return (Memory.FillRAM - 0x2000);
+		//		return (Memory->FillRAM);
+		//		return (Memory->FillRAM - 0x2000);
 		return NULL;
 	case MAP_DSP:
 		return NULL;
 	case MAP_LOROM_SRAM:
-		if ((Memory.SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
+		if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 			return NULL;
 
-		return Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask) - (Address & 0xffff);
+		return Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask) - (Address & 0xffff);
 	case MAP_LOROM_SRAM_B:
 		if ((Multi.sramMaskB & MEMMAP_MASK) != MEMMAP_MASK)
 			return NULL;
 
 		return Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB) - (Address & 0xffff);
 	case MAP_HIROM_SRAM:
-		if ((Memory.SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
+		if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 			return NULL;
 
-		return Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask) - (Address & 0xffff);
+		return Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask) - (Address & 0xffff);
 	case MAP_BWRAM:
-		return Memory.BWRAM - 0x6000 - (Address & 0x8000);
+		return Memory->BWRAM - 0x6000 - (Address & 0x8000);
 	case MAP_SA1RAM:
-		return Memory.SRAM;
+		return Memory->SRAM;
 	case MAP_SPC7110_ROM:
 		return GetBasePointerSPC7110(Address);
 	case MAP_CX4:		
@@ -573,7 +573,7 @@ uint8_t* GetBasePointer(uint32_t Address)
 
 uint8_t* GetMemPointer(uint32_t Address)
 {
-	uint8_t* GetAddress = Memory.Map[(Address & 0xffffff) >> MEMMAP_SHIFT];
+	uint8_t* GetAddress = Memory->Map[(Address & 0xffffff) >> MEMMAP_SHIFT];
 
 	if (GetAddress >= (uint8_t*) MAP_LAST)
 		return GetAddress + (Address & 0xffff);
@@ -581,24 +581,24 @@ uint8_t* GetMemPointer(uint32_t Address)
 	switch ((intptr_t) GetAddress)
 	{
 	case MAP_LOROM_SRAM:
-		if ((Memory.SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
+		if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 			return NULL;
 
-		return Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask);
+		return Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask);
 	case MAP_LOROM_SRAM_B:
 		if ((Multi.sramMaskB & MEMMAP_MASK) != MEMMAP_MASK)
 			return NULL;
 
 		return Multi.sramB + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Multi.sramMaskB);
 	case MAP_HIROM_SRAM:
-		if ((Memory.SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
+		if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 			return NULL;
 
-		return Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask);
+		return Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask);
 	case MAP_BWRAM:
-		return Memory.BWRAM - 0x6000 + (Address & 0x7fff);
+		return Memory->BWRAM - 0x6000 + (Address & 0x7fff);
 	case MAP_SA1RAM:
-		return Memory.SRAM + (Address & 0xffff);
+		return Memory->SRAM + (Address & 0xffff);
 	case MAP_SPC7110_ROM:
 		return GetBasePointerSPC7110(Address) + (Address & 0xffff);
 	case MAP_CX4:
@@ -619,9 +619,9 @@ void SetPCBase(uint32_t Address)
 	ICPU.ShiftedPB = Address & 0xff0000; // new
 
 	int    block;
-	uint8_t* GetAddress = Memory.Map[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
+	uint8_t* GetAddress = Memory->Map[block = ((Address & 0xffffff) >> MEMMAP_SHIFT)];
 
-	CPU.MemSpeed   = Memory.MemorySpeed[block];
+	CPU.MemSpeed   = Memory->MemorySpeed[block];
 	CPU.MemSpeedx2 = CPU.MemSpeed << 1;
 
 	if (GetAddress >= (uint8_t*) MAP_LAST)
@@ -633,10 +633,10 @@ void SetPCBase(uint32_t Address)
 	switch ((intptr_t) GetAddress)
 	{
 	case MAP_LOROM_SRAM:
-		if ((Memory.SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
+		if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 			CPU.PCBase = NULL;
 		else
-			CPU.PCBase = Memory.SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory.SRAMMask) - (Address & 0xffff);
+			CPU.PCBase = Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask) - (Address & 0xffff);
 
 		return;
 	case MAP_LOROM_SRAM_B:
@@ -647,17 +647,17 @@ void SetPCBase(uint32_t Address)
 
 		return;
 	case MAP_HIROM_SRAM:
-		if ((Memory.SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
+		if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 			CPU.PCBase = NULL;
 		else
-			CPU.PCBase = Memory.SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory.SRAMMask) - (Address & 0xffff);
+			CPU.PCBase = Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask) - (Address & 0xffff);
 
 		return;
 	case MAP_BWRAM:
-		CPU.PCBase = Memory.BWRAM - 0x6000 - (Address & 0x8000);
+		CPU.PCBase = Memory->BWRAM - 0x6000 - (Address & 0x8000);
 		return;
 	case MAP_SA1RAM:
-		CPU.PCBase = Memory.SRAM;
+		CPU.PCBase = Memory->SRAM;
 		return;
 	case MAP_SPC7110_ROM:
 		CPU.PCBase = GetBasePointerSPC7110(Address);

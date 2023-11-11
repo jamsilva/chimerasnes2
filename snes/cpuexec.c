@@ -12,14 +12,14 @@ void OpcodeNMI();
 void OpcodeIRQ();
 
 //"HIOUDEN" "ZAN3 SFC"
-void scpu_sync()
+void CPUSync()
 {
-	if (APU.Cycles - CPU.Cycles <= ONE_CYCLE)
+	if (APU.Cycles - CPU.Cycles <= Timings.OneCycle)
 		return;
 
-	APU.scpu_sync = true;
+	APU.CPUSync = true;
 	MainLoop();
-	APU.scpu_sync = false;
+	APU.CPUSync = false;
 }
 
 void MainLoop()
@@ -34,7 +34,7 @@ void MainLoop()
 			{
 				CPU.Flags &= ~SCAN_KEYS_FLAG;
 
-				if (APU.scpu_sync)
+				if (APU.CPUSync)
 					exit_loop = true;
 				else
 					break;
@@ -90,7 +90,7 @@ void MainLoop()
 		{
 			CPU.PBPCAtOpcodeStart = ICPU.Registers.PBPC;
 			uint8_t Op;
-			SOpcodes* Opcodes;
+			SOpcode* Opcodes;
 
 			CPU.PrevCycles = CPU.Cycles;
 
@@ -103,7 +103,7 @@ void MainLoop()
 			else
 			{
 				Op = GetByte(ICPU.Registers.PBPC);
-				ICPU.OpenBus = Op;
+				CPU.OpenBus = Op;
 				Opcodes = OpcodesSlow;
 			}
 
@@ -117,7 +117,7 @@ void MainLoop()
 			}
 
 			ICPU.Registers.PCw++;
-			(*Opcodes[Op].Opcode)();
+			Opcodes[Op]();
 		}
 
 		if (SA1.Executing)
@@ -126,7 +126,7 @@ void MainLoop()
 		if (CPU.Cycles >= CPU.NextEvent)
 			DoHEventProcessing();
 
-		if (APU.scpu_sync)
+		if (APU.CPUSync)
 			return;
 
 		APUMainLoop();

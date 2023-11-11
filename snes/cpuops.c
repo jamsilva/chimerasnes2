@@ -18,14 +18,14 @@
 
 #define rOp8Body(Addr, Wrap, Func)                        \
 	{                                                     \
-		uint8_t val = ICPU.OpenBus = GetByte(Addr(READ)); \
+		uint8_t val = CPU.OpenBus = GetByte(Addr(READ)); \
 		Func##8(val);                                     \
 	}
 
 #define rOp16Body(Addr, Wrap, Func)               \
 	{                                             \
 		uint16_t val = GetWord(Addr(READ), Wrap); \
-		ICPU.OpenBus = (uint8_t) (val >> 8);      \
+		CPU.OpenBus = (uint8_t) (val >> 8);      \
 		Func##16(val);                            \
 	}
 
@@ -126,10 +126,10 @@
 		                                                                         \
 		if (Cond)                                                                \
 		{                                                                        \
-			AddCycles(ONE_CYCLE);                                                \
+			AddCycles(Timings.OneCycle);                                                \
 			                                                                     \
 			if (E && ICPU.Registers.PCh != newPC.B.h)                            \
-				AddCycles(ONE_CYCLE);                                            \
+				AddCycles(Timings.OneCycle);                                            \
 			                                                                     \
 			if ((ICPU.Registers.PCw & ~MEMMAP_MASK) != (newPC.W & ~MEMMAP_MASK)) \
 				SetPCBase(ICPU.ShiftedPB | newPC.W);                             \
@@ -391,7 +391,7 @@ rOpM (33Slow,   StackRelativeIndirectIndexedSlow, WRAP_NONE, AND)
 /* ASL */
 static void Op0AM1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Carry = (bool) (ICPU.Registers.AL & 0x80);
 	ICPU.Registers.AL <<= 1;
 	SetZN8(ICPU.Registers.AL);
@@ -399,7 +399,7 @@ static void Op0AM1()
 
 static void Op0AM0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Carry = (bool) (ICPU.Registers.AH & 0x80);
 	ICPU.Registers.A.W <<= 1;
 	SetZN16(ICPU.Registers.A.W);
@@ -407,7 +407,7 @@ static void Op0AM0()
 
 static void Op0ASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckMem())
 	{
@@ -658,7 +658,7 @@ rOpX (CCSlow,   AbsoluteSlow,                     WRAP_NONE, CPY)
 /* DEC */
 static void Op3AM1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.AL--;
 	SetZN8(ICPU.Registers.AL);
@@ -666,7 +666,7 @@ static void Op3AM1()
 
 static void Op3AM0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.A.W--;
 	SetZN16(ICPU.Registers.A.W);
@@ -674,7 +674,7 @@ static void Op3AM0()
 
 static void Op3ASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 
 	if (CheckMem())
@@ -804,7 +804,7 @@ rOpM (53Slow,   StackRelativeIndirectIndexedSlow, WRAP_NONE, EOR)
 /* INC */
 static void Op1AM1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.AL++;
 	SetZN8(ICPU.Registers.AL);
@@ -812,7 +812,7 @@ static void Op1AM1()
 
 static void Op1AM0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.A.W++;
 	SetZN16(ICPU.Registers.A.W);
@@ -820,7 +820,7 @@ static void Op1AM0()
 
 static void Op1ASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 
 	if (CheckMem())
@@ -1038,7 +1038,7 @@ rOpX (BCSlow,   AbsoluteIndexedXSlow,             WRAP_BANK, LDY)
 /* LSR */
 static void Op4AM1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Carry = ICPU.Registers.AL & 1;
 	ICPU.Registers.AL >>= 1;
 	SetZN8(ICPU.Registers.AL);
@@ -1046,7 +1046,7 @@ static void Op4AM1()
 
 static void Op4AM0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Carry = ICPU.Registers.A.W & 1;
 	ICPU.Registers.A.W >>= 1;
 	SetZN16(ICPU.Registers.A.W);
@@ -1054,7 +1054,7 @@ static void Op4AM0()
 
 static void Op4ASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckMem())
 	{
@@ -1186,7 +1186,7 @@ rOpM (13Slow,   StackRelativeIndirectIndexedSlow, WRAP_NONE, ORA)
 static void Op2AM1()
 {
 	uint16_t w;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	w = (((uint16_t) ICPU.Registers.AL) << 1) | CheckCarry();
 	ICPU.Carry = (w > 0xff);
 	ICPU.Registers.AL = (uint8_t) w;
@@ -1196,7 +1196,7 @@ static void Op2AM1()
 static void Op2AM0()
 {
 	uint32_t w;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	w = (((uint32_t) ICPU.Registers.A.W) << 1) | CheckCarry();
 	ICPU.Carry = (w > 0xffff);
 	ICPU.Registers.A.W = (uint16_t) w;
@@ -1205,7 +1205,7 @@ static void Op2AM0()
 
 static void Op2ASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckMem())
 	{
@@ -1246,7 +1246,7 @@ mOpM (3ESlow,   AbsoluteIndexedXSlow,             WRAP_NONE, ROL)
 static void Op6AM1()
 {
 	uint16_t w;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	w = ((uint16_t) ICPU.Registers.AL) | (((uint16_t) CheckCarry()) << 8);
 	ICPU.Carry = (bool) (w & 1);
 	ICPU.Registers.AL = (uint8_t) (w >> 1);
@@ -1256,7 +1256,7 @@ static void Op6AM1()
 static void Op6AM0()
 {
 	uint32_t w;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	w = ((uint32_t) ICPU.Registers.A.W) | (((uint32_t) CheckCarry()) << 16);
 	ICPU.Carry = (bool) (w & 1);
 	ICPU.Registers.A.W = (uint16_t) (w >> 1);
@@ -1265,7 +1265,7 @@ static void Op6AM0()
 
 static void Op6ASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckMem())
 	{
@@ -1546,49 +1546,49 @@ static void Op82Slow()
 static void Op18() /* CLC */
 {
 	ClearCarry();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 }
 
 static void Op38() /* SEC */
 {
 	SetCarry();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 }
 
 static void OpD8() /* CLD */
 {
 	ClearDecimal();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 }
 
 static void OpF8() /* SED */
 {
 	SetDecimal();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 }
 
 static void Op58() /* CLI */
 {
 	ClearIRQ();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 }
 
 static void Op78() /* SEI */
 {
 	SetIRQ();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 }
 
 static void OpB8() /* CLV */
 {
 	ClearOverflow();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 }
 
 /* DEX/DEY */
 static void OpCAX1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.XL--;
 	SetZN8(ICPU.Registers.XL);
@@ -1596,7 +1596,7 @@ static void OpCAX1()
 
 static void OpCAX0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.X.W--;
 	SetZN16(ICPU.Registers.X.W);
@@ -1604,7 +1604,7 @@ static void OpCAX0()
 
 static void OpCASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 
 	if (CheckIndex())
@@ -1621,7 +1621,7 @@ static void OpCASlow()
 
 static void Op88X1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.YL--;
 	SetZN8(ICPU.Registers.YL);
@@ -1629,7 +1629,7 @@ static void Op88X1()
 
 static void Op88X0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.Y.W--;
 	SetZN16(ICPU.Registers.Y.W);
@@ -1637,7 +1637,7 @@ static void Op88X0()
 
 static void Op88Slow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 
 	if (CheckIndex())
@@ -1655,7 +1655,7 @@ static void Op88Slow()
 /* INX/INY */
 static void OpE8X1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.XL++;
 	SetZN8(ICPU.Registers.XL);
@@ -1663,7 +1663,7 @@ static void OpE8X1()
 
 static void OpE8X0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.X.W++;
 	SetZN16(ICPU.Registers.X.W);
@@ -1671,7 +1671,7 @@ static void OpE8X0()
 
 static void OpE8Slow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 
 	if (CheckIndex())
@@ -1688,7 +1688,7 @@ static void OpE8Slow()
 
 static void OpC8X1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.YL++;
 	SetZN8(ICPU.Registers.YL);
@@ -1696,7 +1696,7 @@ static void OpC8X1()
 
 static void OpC8X0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 	ICPU.Registers.Y.W++;
 	SetZN16(ICPU.Registers.Y.W);
@@ -1704,7 +1704,7 @@ static void OpC8X0()
 
 static void OpC8Slow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ResetWait();
 
 	if (CheckIndex())
@@ -1721,7 +1721,7 @@ static void OpC8Slow()
 
 static void OpEA() /* NOP */
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 }
 
 /* PUSH Instructions */
@@ -1756,7 +1756,7 @@ static void OpF4E1()
 	 * and so doesn't respect the emu-mode stack bounds. */
 	uint16_t val = (uint16_t) Absolute(NONE);
 	PushW(val);
-	ICPU.OpenBus = val & 0xff;
+	CPU.OpenBus = val & 0xff;
 	ICPU.Registers.SH = 1;
 }
 
@@ -1764,14 +1764,14 @@ static void OpF4E0()
 {
 	uint16_t val = (uint16_t) Absolute(NONE);
 	PushW(val);
-	ICPU.OpenBus = val & 0xff;
+	CPU.OpenBus = val & 0xff;
 }
 
 static void OpF4Slow()
 {
 	uint16_t val = (uint16_t) AbsoluteSlow(NONE);
 	PushW(val);
-	ICPU.OpenBus = val & 0xff;
+	CPU.OpenBus = val & 0xff;
 
 	if (CheckEmulation())
 		ICPU.Registers.SH = 1;
@@ -1784,7 +1784,7 @@ static void OpD4E1()
 	 * and so doesn't respect the emu-mode stack bounds. */
 	uint16_t val = (uint16_t) DirectIndirectE1(NONE);
 	PushW(val);
-	ICPU.OpenBus = val & 0xff;
+	CPU.OpenBus = val & 0xff;
 	ICPU.Registers.SH = 1;
 }
 
@@ -1792,14 +1792,14 @@ static void OpD4E0()
 {
 	uint16_t val = (uint16_t) DirectIndirectE0(NONE);
 	PushW(val);
-	ICPU.OpenBus = val & 0xff;
+	CPU.OpenBus = val & 0xff;
 }
 
 static void OpD4Slow()
 {
 	uint16_t val = (uint16_t) DirectIndirectSlow(NONE);
 	PushW(val);
-	ICPU.OpenBus = val & 0xff;
+	CPU.OpenBus = val & 0xff;
 
 	if (CheckEmulation())
 		ICPU.Registers.SH = 1;
@@ -1812,7 +1812,7 @@ static void Op62E1()
 	 * and so doesn't respect the emu-mode stack bounds. */
 	uint16_t val = (uint16_t) RelativeLong(NONE);
 	PushW(val);
-	ICPU.OpenBus = val & 0xff;
+	CPU.OpenBus = val & 0xff;
 	ICPU.Registers.SH = 1;
 }
 
@@ -1820,14 +1820,14 @@ static void Op62E0()
 {
 	uint16_t val = (uint16_t) RelativeLong(NONE);
 	PushW(val);
-	ICPU.OpenBus = val & 0xff;
+	CPU.OpenBus = val & 0xff;
 }
 
 static void Op62Slow()
 {
 	uint16_t val = (uint16_t) RelativeLongSlow(NONE);
 	PushW(val);
-	ICPU.OpenBus = val & 0xff;
+	CPU.OpenBus = val & 0xff;
 
 	if (CheckEmulation())
 		ICPU.Registers.SH = 1;
@@ -1836,28 +1836,28 @@ static void Op62Slow()
 /* PHA */
 static void Op48E1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushBE(ICPU.Registers.AL);
-	ICPU.OpenBus = ICPU.Registers.AL;
+	CPU.OpenBus = ICPU.Registers.AL;
 }
 
 static void Op48E0M1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushB(ICPU.Registers.AL);
-	ICPU.OpenBus = ICPU.Registers.AL;
+	CPU.OpenBus = ICPU.Registers.AL;
 }
 
 static void Op48E0M0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushW(ICPU.Registers.A.W);
-	ICPU.OpenBus = ICPU.Registers.AL;
+	CPU.OpenBus = ICPU.Registers.AL;
 }
 
 static void Op48Slow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		PushBE(ICPU.Registers.AL);
@@ -1866,34 +1866,34 @@ static void Op48Slow()
 	else
 		PushW(ICPU.Registers.A.W);
 
-	ICPU.OpenBus = ICPU.Registers.AL;
+	CPU.OpenBus = ICPU.Registers.AL;
 }
 
 /* PHB */
 static void Op8BE1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushBE(ICPU.Registers.DB);
-	ICPU.OpenBus = ICPU.Registers.DB;
+	CPU.OpenBus = ICPU.Registers.DB;
 }
 
 static void Op8BE0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushB(ICPU.Registers.DB);
-	ICPU.OpenBus = ICPU.Registers.DB;
+	CPU.OpenBus = ICPU.Registers.DB;
 }
 
 static void Op8BSlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		PushBE(ICPU.Registers.DB);
 	else
 		PushB(ICPU.Registers.DB);
 
-	ICPU.OpenBus = ICPU.Registers.DB;
+	CPU.OpenBus = ICPU.Registers.DB;
 }
 
 /* PHD */
@@ -1901,24 +1901,24 @@ static void Op0BE1()
 {
 	/* Note: PHD is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushW(ICPU.Registers.D.W);
-	ICPU.OpenBus = ICPU.Registers.DL;
+	CPU.OpenBus = ICPU.Registers.DL;
 	ICPU.Registers.SH = 1;
 }
 
 static void Op0BE0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushW(ICPU.Registers.D.W);
-	ICPU.OpenBus = ICPU.Registers.DL;
+	CPU.OpenBus = ICPU.Registers.DL;
 }
 
 static void Op0BSlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushW(ICPU.Registers.D.W);
-	ICPU.OpenBus = ICPU.Registers.DL;
+	CPU.OpenBus = ICPU.Registers.DL;
 
 	if (CheckEmulation())
 		ICPU.Registers.SH = 1;
@@ -1927,85 +1927,85 @@ static void Op0BSlow()
 /* PHK */
 static void Op4BE1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushBE(ICPU.Registers.PB);
-	ICPU.OpenBus = ICPU.Registers.PB;
+	CPU.OpenBus = ICPU.Registers.PB;
 }
 
 static void Op4BE0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushB(ICPU.Registers.PB);
-	ICPU.OpenBus = ICPU.Registers.PB;
+	CPU.OpenBus = ICPU.Registers.PB;
 }
 
 static void Op4BSlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		PushBE(ICPU.Registers.PB);
 	else
 		PushB(ICPU.Registers.PB);
 
-	ICPU.OpenBus = ICPU.Registers.PB;
+	CPU.OpenBus = ICPU.Registers.PB;
 }
 
 /* PHP */
 static void Op08E1()
 {
 	PackStatus();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushBE(ICPU.Registers.PL);
-	ICPU.OpenBus = ICPU.Registers.PL;
+	CPU.OpenBus = ICPU.Registers.PL;
 }
 
 static void Op08E0()
 {
 	PackStatus();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushB(ICPU.Registers.PL);
-	ICPU.OpenBus = ICPU.Registers.PL;
+	CPU.OpenBus = ICPU.Registers.PL;
 }
 
 static void Op08Slow()
 {
 	PackStatus();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		PushBE(ICPU.Registers.PL);
 	else
 		PushB(ICPU.Registers.PL);
 
-	ICPU.OpenBus = ICPU.Registers.PL;
+	CPU.OpenBus = ICPU.Registers.PL;
 }
 
 /* PHX */
 static void OpDAE1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushBE(ICPU.Registers.XL);
-	ICPU.OpenBus = ICPU.Registers.XL;
+	CPU.OpenBus = ICPU.Registers.XL;
 }
 
 static void OpDAE0X1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushB(ICPU.Registers.XL);
-	ICPU.OpenBus = ICPU.Registers.XL;
+	CPU.OpenBus = ICPU.Registers.XL;
 }
 
 static void OpDAE0X0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushW(ICPU.Registers.X.W);
-	ICPU.OpenBus = ICPU.Registers.XL;
+	CPU.OpenBus = ICPU.Registers.XL;
 }
 
 static void OpDASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		PushBE(ICPU.Registers.XL);
@@ -2014,34 +2014,34 @@ static void OpDASlow()
 	else
 		PushW(ICPU.Registers.X.W);
 
-	ICPU.OpenBus = ICPU.Registers.XL;
+	CPU.OpenBus = ICPU.Registers.XL;
 }
 
 /* PHY */
 static void Op5AE1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushBE(ICPU.Registers.YL);
-	ICPU.OpenBus = ICPU.Registers.YL;
+	CPU.OpenBus = ICPU.Registers.YL;
 }
 
 static void Op5AE0X1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushB(ICPU.Registers.YL);
-	ICPU.OpenBus = ICPU.Registers.YL;
+	CPU.OpenBus = ICPU.Registers.YL;
 }
 
 static void Op5AE0X0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushW(ICPU.Registers.Y.W);
-	ICPU.OpenBus = ICPU.Registers.YL;
+	CPU.OpenBus = ICPU.Registers.YL;
 }
 
 static void Op5ASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		PushBE(ICPU.Registers.YL);
@@ -2050,7 +2050,7 @@ static void Op5ASlow()
 	else
 		PushW(ICPU.Registers.Y.W);
 
-	ICPU.OpenBus = ICPU.Registers.YL;
+	CPU.OpenBus = ICPU.Registers.YL;
 }
 
 /* PULL Instructions */
@@ -2083,78 +2083,78 @@ static inline uint16_t PullWE()
 /* PLA */
 static void Op68E1()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.AL = PullBE();
 	SetZN8(ICPU.Registers.AL);
-	ICPU.OpenBus = ICPU.Registers.AL;
+	CPU.OpenBus = ICPU.Registers.AL;
 }
 
 static void Op68E0M1()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.AL = PullB();
 	SetZN8(ICPU.Registers.AL);
-	ICPU.OpenBus = ICPU.Registers.AL;
+	CPU.OpenBus = ICPU.Registers.AL;
 }
 
 static void Op68E0M0()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.A.W = PullW();
 	SetZN16(ICPU.Registers.A.W);
-	ICPU.OpenBus = ICPU.Registers.AH;
+	CPU.OpenBus = ICPU.Registers.AH;
 }
 
 static void Op68Slow()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 
 	if (CheckEmulation())
 	{
 		ICPU.Registers.AL = PullBE();
 		SetZN8(ICPU.Registers.AL);
-		ICPU.OpenBus = ICPU.Registers.AL;
+		CPU.OpenBus = ICPU.Registers.AL;
 	}
 	else if (CheckMem())
 	{
 		ICPU.Registers.AL = PullB();
 		SetZN8(ICPU.Registers.AL);
-		ICPU.OpenBus = ICPU.Registers.AL;
+		CPU.OpenBus = ICPU.Registers.AL;
 	}
 	else
 	{
 		ICPU.Registers.A.W = PullW();
 		SetZN16(ICPU.Registers.A.W);
-		ICPU.OpenBus = ICPU.Registers.AH;
+		CPU.OpenBus = ICPU.Registers.AH;
 	}
 }
 
 /* PLB */
 static void OpABE1()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.DB = PullBE();
 	SetZN8(ICPU.Registers.DB);
 	ICPU.ShiftedDB = ICPU.Registers.DB << 16;
-	ICPU.OpenBus = ICPU.Registers.DB;
+	CPU.OpenBus = ICPU.Registers.DB;
 }
 
 static void OpABE0()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.DB = PullB();
 	SetZN8(ICPU.Registers.DB);
 	ICPU.ShiftedDB = ICPU.Registers.DB << 16;
-	ICPU.OpenBus = ICPU.Registers.DB;
+	CPU.OpenBus = ICPU.Registers.DB;
 }
 
 static void OpABSlow()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.DB = (CheckEmulation() ? PullBE() : PullB());
 	SetZN8(ICPU.Registers.DB);
 	ICPU.ShiftedDB = ICPU.Registers.DB << 16;
-	ICPU.OpenBus = ICPU.Registers.DB;
+	CPU.OpenBus = ICPU.Registers.DB;
 }
 
 // PLD
@@ -2162,27 +2162,27 @@ static void Op2BE1()
 {
 	/* Note: PLD is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.D.W = PullW();
 	SetZN16(ICPU.Registers.D.W);
-	ICPU.OpenBus = ICPU.Registers.DH;
+	CPU.OpenBus = ICPU.Registers.DH;
 	ICPU.Registers.SH = 1;
 }
 
 static void Op2BE0()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.D.W = PullW();
 	SetZN16(ICPU.Registers.D.W);
-	ICPU.OpenBus = ICPU.Registers.DH;
+	CPU.OpenBus = ICPU.Registers.DH;
 }
 
 static void Op2BSlow()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.D.W = PullW();
 	SetZN16(ICPU.Registers.D.W);
-	ICPU.OpenBus = ICPU.Registers.DH;
+	CPU.OpenBus = ICPU.Registers.DH;
 
 	if (CheckEmulation())
 		ICPU.Registers.SH = 1;
@@ -2191,9 +2191,9 @@ static void Op2BSlow()
 /* PLP */
 static void Op28E1()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.PL = PullBE();
-	ICPU.OpenBus = ICPU.Registers.PL;
+	CPU.OpenBus = ICPU.Registers.PL;
 	SetFlags(MEMORY_FLAG | INDEX_FLAG);
 	UnpackStatus();
 	FixCycles();
@@ -2201,9 +2201,9 @@ static void Op28E1()
 
 static void Op28E0()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.PL = PullB();
-	ICPU.OpenBus = ICPU.Registers.PL;
+	CPU.OpenBus = ICPU.Registers.PL;
 	UnpackStatus();
 
 	if (CheckIndex())
@@ -2217,18 +2217,18 @@ static void Op28E0()
 
 static void Op28Slow()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 
 	if (CheckEmulation())
 	{
 		ICPU.Registers.PL = PullBE();
-		ICPU.OpenBus = ICPU.Registers.PL;
+		CPU.OpenBus = ICPU.Registers.PL;
 		SetFlags(MEMORY_FLAG | INDEX_FLAG);
 	}
 	else
 	{
 		ICPU.Registers.PL = PullB();
-		ICPU.OpenBus = ICPU.Registers.PL;
+		CPU.OpenBus = ICPU.Registers.PL;
 	}
 
 	UnpackStatus();
@@ -2245,98 +2245,98 @@ static void Op28Slow()
 /* PLX */
 static void OpFAE1()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.XL = PullBE();
 	SetZN8(ICPU.Registers.XL);
-	ICPU.OpenBus = ICPU.Registers.XL;
+	CPU.OpenBus = ICPU.Registers.XL;
 }
 
 static void OpFAE0X1()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.XL = PullB();
 	SetZN8(ICPU.Registers.XL);
-	ICPU.OpenBus = ICPU.Registers.XL;
+	CPU.OpenBus = ICPU.Registers.XL;
 }
 
 static void OpFAE0X0()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.X.W = PullW();
 	SetZN16(ICPU.Registers.X.W);
-	ICPU.OpenBus = ICPU.Registers.XH;
+	CPU.OpenBus = ICPU.Registers.XH;
 }
 
 static void OpFASlow()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 
 	if (CheckEmulation())
 	{
 		ICPU.Registers.XL = PullBE();
 		SetZN8(ICPU.Registers.XL);
-		ICPU.OpenBus = ICPU.Registers.XL;
+		CPU.OpenBus = ICPU.Registers.XL;
 	}
 	else if (CheckIndex())
 	{
 		ICPU.Registers.XL = PullB();
 		SetZN8(ICPU.Registers.XL);
-		ICPU.OpenBus = ICPU.Registers.XL;
+		CPU.OpenBus = ICPU.Registers.XL;
 	}
 	else
 	{
 		ICPU.Registers.X.W = PullW();
 		SetZN16(ICPU.Registers.X.W);
-		ICPU.OpenBus = ICPU.Registers.XH;
+		CPU.OpenBus = ICPU.Registers.XH;
 	}
 }
 
 /* PLY */
 static void Op7AE1()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.YL = PullBE();
 	SetZN8(ICPU.Registers.YL);
-	ICPU.OpenBus = ICPU.Registers.YL;
+	CPU.OpenBus = ICPU.Registers.YL;
 }
 
 static void Op7AE0X1()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.YL = PullB();
 	SetZN8(ICPU.Registers.YL);
-	ICPU.OpenBus = ICPU.Registers.YL;
+	CPU.OpenBus = ICPU.Registers.YL;
 }
 
 static void Op7AE0X0()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.Y.W = PullW();
 	SetZN16(ICPU.Registers.Y.W);
-	ICPU.OpenBus = ICPU.Registers.YH;
+	CPU.OpenBus = ICPU.Registers.YH;
 }
 
 static void Op7ASlow()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 
 	if (CheckEmulation())
 	{
 		ICPU.Registers.YL = PullBE();
 		SetZN8(ICPU.Registers.YL);
-		ICPU.OpenBus = ICPU.Registers.YL;
+		CPU.OpenBus = ICPU.Registers.YL;
 	}
 	else if (CheckIndex())
 	{
 		ICPU.Registers.YL = PullB();
 		SetZN8(ICPU.Registers.YL);
-		ICPU.OpenBus = ICPU.Registers.YL;
+		CPU.OpenBus = ICPU.Registers.YL;
 	}
 	else
 	{
 		ICPU.Registers.Y.W = PullW();
 		SetZN16(ICPU.Registers.Y.W);
-		ICPU.OpenBus = ICPU.Registers.YH;
+		CPU.OpenBus = ICPU.Registers.YH;
 	}
 }
 
@@ -2344,21 +2344,21 @@ static void Op7ASlow()
 /* TAX */
 static void OpAAX1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.XL = ICPU.Registers.AL;
 	SetZN8(ICPU.Registers.XL);
 }
 
 static void OpAAX0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.X.W = ICPU.Registers.A.W;
 	SetZN16(ICPU.Registers.X.W);
 }
 
 static void OpAASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckIndex())
 	{
@@ -2375,21 +2375,21 @@ static void OpAASlow()
 /* TAY */
 static void OpA8X1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.YL = ICPU.Registers.AL;
 	SetZN8(ICPU.Registers.YL);
 }
 
 static void OpA8X0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.Y.W = ICPU.Registers.A.W;
 	SetZN16(ICPU.Registers.Y.W);
 }
 
 static void OpA8Slow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckIndex())
 	{
@@ -2405,14 +2405,14 @@ static void OpA8Slow()
 
 static void Op5B() /* TCD */
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.D.W = ICPU.Registers.A.W;
 	SetZN16(ICPU.Registers.D.W);
 }
 
 static void Op1B() /* TCS */
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.S.W = ICPU.Registers.A.W;
 
 	if (CheckEmulation())
@@ -2421,14 +2421,14 @@ static void Op1B() /* TCS */
 
 static void Op7B() /* TDC */
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.A.W = ICPU.Registers.D.W;
 	SetZN16(ICPU.Registers.A.W);
 }
 
 static void Op3B() /* TSC */
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.A.W = ICPU.Registers.S.W;
 	SetZN16(ICPU.Registers.A.W);
 }
@@ -2436,21 +2436,21 @@ static void Op3B() /* TSC */
 /* TSX */
 static void OpBAX1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.XL = ICPU.Registers.SL;
 	SetZN8(ICPU.Registers.XL);
 }
 
 static void OpBAX0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.X.W = ICPU.Registers.S.W;
 	SetZN16(ICPU.Registers.X.W);
 }
 
 static void OpBASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckIndex())
 	{
@@ -2467,21 +2467,21 @@ static void OpBASlow()
 /* TXA */
 static void Op8AM1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.AL = ICPU.Registers.XL;
 	SetZN8(ICPU.Registers.AL);
 }
 
 static void Op8AM0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.A.W = ICPU.Registers.X.W;
 	SetZN16(ICPU.Registers.A.W);
 }
 
 static void Op8ASlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckMem())
 	{
@@ -2497,7 +2497,7 @@ static void Op8ASlow()
 
 static void Op9A() /* TXS */
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.S.W = ICPU.Registers.X.W;
 
 	if (CheckEmulation())
@@ -2507,21 +2507,21 @@ static void Op9A() /* TXS */
 /* TXY */
 static void Op9BX1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.YL = ICPU.Registers.XL;
 	SetZN8(ICPU.Registers.YL);
 }
 
 static void Op9BX0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.Y.W = ICPU.Registers.X.W;
 	SetZN16(ICPU.Registers.Y.W);
 }
 
 static void Op9BSlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckIndex())
 	{
@@ -2538,21 +2538,21 @@ static void Op9BSlow()
 /* TYA */
 static void Op98M1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.AL = ICPU.Registers.YL;
 	SetZN8(ICPU.Registers.AL);
 }
 
 static void Op98M0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.A.W = ICPU.Registers.Y.W;
 	SetZN16(ICPU.Registers.A.W);
 }
 
 static void Op98Slow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckMem())
 	{
@@ -2569,21 +2569,21 @@ static void Op98Slow()
 /* TYX */
 static void OpBBX1()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.XL = ICPU.Registers.YL;
 	SetZN8(ICPU.Registers.XL);
 }
 
 static void OpBBX0()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.X.W = ICPU.Registers.Y.W;
 	SetZN16(ICPU.Registers.X.W);
 }
 
 static void OpBBSlow()
 {
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckIndex())
 	{
@@ -2600,7 +2600,7 @@ static void OpBBSlow()
 static void OpFB() /* XCE */
 {
 	uint8_t A1, A2;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	A1                = ICPU.Carry;
 	A2                = ICPU.Registers.PH;
 	ICPU.Carry        = (bool) (A2 & 1);
@@ -2642,18 +2642,18 @@ static void Op00() /* BRK */
 		PushB(ICPU.Registers.PL);
 	}
 
-	ICPU.OpenBus = ICPU.Registers.PL;
+	CPU.OpenBus = ICPU.Registers.PL;
 	ClearDecimal();
 	SetIRQ();
 	addr = GetWord(emulation ? 0xFFFE : 0xFFE6, WRAP_NONE);
 	SetPCBase(addr);
-	ICPU.OpenBus = addr >> 8;
+	CPU.OpenBus = addr >> 8;
 }
 
 void OpcodeIRQ() /* IRQ */
 {
 	bool emulation;
-	AddCycles(CPU.MemSpeed + ONE_CYCLE); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
+	AddCycles(CPU.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
 	emulation = CheckEmulation();
 
 	if (emulation)
@@ -2670,24 +2670,24 @@ void OpcodeIRQ() /* IRQ */
 		PushB(ICPU.Registers.PL);
 	}
 
-	ICPU.OpenBus = ICPU.Registers.PL;
+	CPU.OpenBus = ICPU.Registers.PL;
 	ClearDecimal();
 	SetIRQ();
 
 #ifdef SA1_OPCODES
-	ICPU.OpenBus = Memory.FillRAM[0x2208];
-	SA1SetPCBase(Memory.FillRAM[0x2207] | (Memory.FillRAM[0x2208] << 8));
+	CPU.OpenBus = Memory->FillRAM[0x2208];
+	SA1SetPCBase(Memory->FillRAM[0x2207] | (Memory->FillRAM[0x2208] << 8));
 #else
-	if (Settings.Chip == SA_1 && (Memory.FillRAM[0x2209] & 0x40))
+	if (Settings.Chip == SA_1 && (Memory->FillRAM[0x2209] & 0x40))
 	{
-		ICPU.OpenBus = Memory.FillRAM[0x220f];
-		AddCycles(2 * SLOW_ONE_CYCLE);
-		SetPCBase(Memory.FillRAM[0x220e] | (Memory.FillRAM[0x220f] << 8));
+		CPU.OpenBus = Memory->FillRAM[0x220f];
+		AddCycles(2 * Timings.SlowOneCycle);
+		SetPCBase(Memory->FillRAM[0x220e] | (Memory->FillRAM[0x220f] << 8));
 	}
 	else
 	{
 		uint16_t addr = GetWord(emulation ? 0xFFFE : 0xFFEE, WRAP_NONE);
-		ICPU.OpenBus = addr >> 8;
+		CPU.OpenBus = addr >> 8;
 		SetPCBase(addr);
 	}
 #endif
@@ -2696,7 +2696,7 @@ void OpcodeIRQ() /* IRQ */
 void OpcodeNMI() /* NMI */
 {
 	bool emulation;
-	AddCycles(CPU.MemSpeed + ONE_CYCLE); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
+	AddCycles(CPU.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
 	emulation = CheckEmulation();
 
 	if (emulation)
@@ -2713,24 +2713,24 @@ void OpcodeNMI() /* NMI */
 		PushB(ICPU.Registers.PL);
 	}
 
-	ICPU.OpenBus = ICPU.Registers.PL;
+	CPU.OpenBus = ICPU.Registers.PL;
 	ClearDecimal();
 	SetIRQ();
 
 #ifdef SA1_OPCODES
-	ICPU.OpenBus = Memory.FillRAM[0x2206];
-	SA1SetPCBase(Memory.FillRAM[0x2205] | (Memory.FillRAM[0x2206] << 8));
+	CPU.OpenBus = Memory->FillRAM[0x2206];
+	SA1SetPCBase(Memory->FillRAM[0x2205] | (Memory->FillRAM[0x2206] << 8));
 #else
-	if (Settings.Chip == SA_1 && (Memory.FillRAM[0x2209] & 0x10))
+	if (Settings.Chip == SA_1 && (Memory->FillRAM[0x2209] & 0x10))
 	{
-		ICPU.OpenBus = Memory.FillRAM[0x220d];
-		AddCycles(2 * SLOW_ONE_CYCLE);
-		SetPCBase(Memory.FillRAM[0x220c] | (Memory.FillRAM[0x220d] << 8));
+		CPU.OpenBus = Memory->FillRAM[0x220d];
+		AddCycles(2 * Timings.SlowOneCycle);
+		SetPCBase(Memory->FillRAM[0x220c] | (Memory->FillRAM[0x220d] << 8));
 	}
 	else
 	{
 		uint16_t addr = GetWord(emulation ? 0xFFFA : 0xFFEA, WRAP_NONE);
-		ICPU.OpenBus = addr >> 8;
+		CPU.OpenBus = addr >> 8;
 		SetPCBase(addr);
 	}
 #endif
@@ -2757,12 +2757,12 @@ static void Op02() /* COP */
 		PushB(ICPU.Registers.PL);
 	}
 
-	ICPU.OpenBus = ICPU.Registers.PL;
+	CPU.OpenBus = ICPU.Registers.PL;
 	ClearDecimal();
 	SetIRQ();
 	addr = GetWord(emulation ? 0xFFF4 : 0xFFE4, WRAP_NONE);
 	SetPCBase(addr);
-	ICPU.OpenBus = addr >> 8;
+	CPU.OpenBus = addr >> 8;
 }
 
 /* JML */
@@ -2861,7 +2861,7 @@ static void Op6BE1()
 {
 	/* Note: RTL is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.PCw = PullW();
 	ICPU.Registers.PB = PullB();
 	ICPU.Registers.SH = 1;
@@ -2871,7 +2871,7 @@ static void Op6BE1()
 
 static void Op6BE0()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.PCw = PullW();
 	ICPU.Registers.PB = PullB();
 	ICPU.Registers.PCw++;
@@ -2880,7 +2880,7 @@ static void Op6BE0()
 
 static void Op6BSlow()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.PCw = PullW();
 	ICPU.Registers.PB = PullB();
 
@@ -2895,7 +2895,7 @@ static void Op6BSlow()
 static void Op20E1()
 {
 	uint16_t addr = Absolute(JSR);
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushWE(ICPU.Registers.PCw - 1);
 	SetPCBase(ICPU.ShiftedPB + addr);
 }
@@ -2903,7 +2903,7 @@ static void Op20E1()
 static void Op20E0()
 {
 	uint16_t addr = Absolute(JSR);
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	PushW(ICPU.Registers.PCw - 1);
 	SetPCBase(ICPU.ShiftedPB + addr);
 }
@@ -2911,7 +2911,7 @@ static void Op20E0()
 static void Op20Slow()
 {
 	uint16_t addr = AbsoluteSlow(JSR);
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		PushWE(ICPU.Registers.PCw - 1);
@@ -2952,32 +2952,32 @@ static void OpFCSlow()
 
 static void Op60E1()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.PCw = PullWE();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.PCw++;
 	SetPCBase(ICPU.Registers.PBPC);
 }
 
 static void Op60E0()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 	ICPU.Registers.PCw = PullW();
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.PCw++;
 	SetPCBase(ICPU.Registers.PBPC);
 }
 
 static void Op60Slow()
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 
 	if (CheckEmulation())
 		ICPU.Registers.PCw = PullWE();
 	else
 		ICPU.Registers.PCw = PullW();
 
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 	ICPU.Registers.PCw++;
 	SetPCBase(ICPU.Registers.PBPC);
 }
@@ -2988,9 +2988,9 @@ static void Op54X1()
 	uint32_t SrcBank;
 	ICPU.Registers.DB = Immediate8(NONE);
 	ICPU.ShiftedDB = ICPU.Registers.DB << 16;
-	ICPU.OpenBus = SrcBank = Immediate8(NONE);
-	ICPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
-	SetByte(ICPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
+	CPU.OpenBus = SrcBank = Immediate8(NONE);
+	CPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
+	SetByte(CPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
 	ICPU.Registers.XL++;
 	ICPU.Registers.YL++;
 	ICPU.Registers.A.W--;
@@ -2998,7 +2998,7 @@ static void Op54X1()
 	if (ICPU.Registers.A.W != 0xffff)
 		ICPU.Registers.PCw -= 3;
 
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 }
 
 static void Op54X0()
@@ -3006,9 +3006,9 @@ static void Op54X0()
 	uint32_t SrcBank;
 	ICPU.Registers.DB = Immediate8(NONE);
 	ICPU.ShiftedDB = ICPU.Registers.DB << 16;
-	ICPU.OpenBus = SrcBank = Immediate8(NONE);
-	ICPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
-	SetByte(ICPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
+	CPU.OpenBus = SrcBank = Immediate8(NONE);
+	CPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
+	SetByte(CPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
 	ICPU.Registers.X.W++;
 	ICPU.Registers.Y.W++;
 	ICPU.Registers.A.W--;
@@ -3016,17 +3016,17 @@ static void Op54X0()
 	if (ICPU.Registers.A.W != 0xffff)
 		ICPU.Registers.PCw -= 3;
 
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 }
 
 static void Op54Slow()
 {
 	uint32_t SrcBank;
-	ICPU.OpenBus = ICPU.Registers.DB = Immediate8Slow(NONE);
+	CPU.OpenBus = ICPU.Registers.DB = Immediate8Slow(NONE);
 	ICPU.ShiftedDB = ICPU.Registers.DB << 16;
-	ICPU.OpenBus = SrcBank = Immediate8Slow(NONE);
-	ICPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
-	SetByte(ICPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
+	CPU.OpenBus = SrcBank = Immediate8Slow(NONE);
+	CPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
+	SetByte(CPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
 
 	if (CheckIndex())
 	{
@@ -3044,7 +3044,7 @@ static void Op54Slow()
 	if (ICPU.Registers.A.W != 0xffff)
 		ICPU.Registers.PCw -= 3;
 
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 }
 
 static void Op44X1()
@@ -3052,9 +3052,9 @@ static void Op44X1()
 	uint32_t SrcBank;
 	ICPU.Registers.DB = Immediate8(NONE);
 	ICPU.ShiftedDB = ICPU.Registers.DB << 16;
-	ICPU.OpenBus = SrcBank = Immediate8(NONE);
-	ICPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
-	SetByte(ICPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
+	CPU.OpenBus = SrcBank = Immediate8(NONE);
+	CPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
+	SetByte(CPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
 	ICPU.Registers.XL--;
 	ICPU.Registers.YL--;
 	ICPU.Registers.A.W--;
@@ -3062,7 +3062,7 @@ static void Op44X1()
 	if (ICPU.Registers.A.W != 0xffff)
 		ICPU.Registers.PCw -= 3;
 
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 }
 
 static void Op44X0()
@@ -3070,9 +3070,9 @@ static void Op44X0()
 	uint32_t SrcBank;
 	ICPU.Registers.DB = Immediate8(NONE);
 	ICPU.ShiftedDB = ICPU.Registers.DB << 16;
-	ICPU.OpenBus = SrcBank = Immediate8(NONE);
-	ICPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
-	SetByte(ICPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
+	CPU.OpenBus = SrcBank = Immediate8(NONE);
+	CPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
+	SetByte(CPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
 	ICPU.Registers.X.W--;
 	ICPU.Registers.Y.W--;
 	ICPU.Registers.A.W--;
@@ -3080,17 +3080,17 @@ static void Op44X0()
 	if (ICPU.Registers.A.W != 0xffff)
 		ICPU.Registers.PCw -= 3;
 
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 }
 
 static void Op44Slow()
 {
 	uint32_t SrcBank;
-	ICPU.OpenBus = ICPU.Registers.DB = Immediate8Slow(NONE);
+	CPU.OpenBus = ICPU.Registers.DB = Immediate8Slow(NONE);
 	ICPU.ShiftedDB = ICPU.Registers.DB << 16;
-	ICPU.OpenBus = SrcBank = Immediate8Slow(NONE);
-	ICPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
-	SetByte(ICPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
+	CPU.OpenBus = SrcBank = Immediate8Slow(NONE);
+	CPU.OpenBus = GetByte((SrcBank << 16) + ICPU.Registers.X.W);
+	SetByte(CPU.OpenBus, ICPU.ShiftedDB + ICPU.Registers.Y.W);
 
 	if (CheckIndex())
 	{
@@ -3108,7 +3108,7 @@ static void Op44Slow()
 	if (ICPU.Registers.A.W != 0xffff)
 		ICPU.Registers.PCw -= 3;
 
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 }
 
 /* REP/SEP */
@@ -3120,7 +3120,7 @@ static void OpC2()
 	ICPU.Overflow &= (Work8 >> 6);
 	ICPU.Negative &= Work8;
 	ICPU.Zero |= ~Work8 & ZERO;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		SetFlags(MEMORY_FLAG | INDEX_FLAG);
@@ -3142,7 +3142,7 @@ static void OpC2Slow()
 	ICPU.Overflow &= (Work8 >> 6);
 	ICPU.Negative &= Work8;
 	ICPU.Zero |= ~Work8 & ZERO;
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		SetFlags(MEMORY_FLAG | INDEX_FLAG);
@@ -3167,7 +3167,7 @@ static void OpE2()
 	if (Work8 & ZERO)
 		ICPU.Zero = 0;
 
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		SetFlags(MEMORY_FLAG | INDEX_FLAG);
@@ -3192,7 +3192,7 @@ static void OpE2Slow()
 	if (Work8 & ZERO)
 		ICPU.Zero = 0;
 
-	AddCycles(ONE_CYCLE);
+	AddCycles(Timings.OneCycle);
 
 	if (CheckEmulation())
 		SetFlags(MEMORY_FLAG | INDEX_FLAG);
@@ -3212,12 +3212,12 @@ static void OpEB() /* XBA */
 	ICPU.Registers.AL = ICPU.Registers.AH;
 	ICPU.Registers.AH = Work8;
 	SetZN8(ICPU.Registers.AL);
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 }
 
 static void Op40Slow() /* RTI */
 {
-	AddCycles(TWO_CYCLES);
+	AddCycles(Timings.TwoCycles);
 
 	if (!CheckEmulation())
 	{
@@ -3225,7 +3225,7 @@ static void Op40Slow() /* RTI */
 		UnpackStatus();
 		ICPU.Registers.PCw = PullW();
 		ICPU.Registers.PB = PullB();
-		ICPU.OpenBus = ICPU.Registers.PB;
+		CPU.OpenBus = ICPU.Registers.PB;
 		ICPU.ShiftedPB = ICPU.Registers.PB << 16;
 	}
 	else
@@ -3233,7 +3233,7 @@ static void Op40Slow() /* RTI */
 		ICPU.Registers.PL = PullBE();
 		UnpackStatus();
 		ICPU.Registers.PCw = PullWE();
-		ICPU.OpenBus = ICPU.Registers.PCh;
+		CPU.OpenBus = ICPU.Registers.PCh;
 		SetFlags(MEMORY_FLAG | INDEX_FLAG);
 	}
 
@@ -3266,7 +3266,7 @@ NOT_SA1(
 		}
 	}
 	else
-		AddCycles(TWO_CYCLES);
+		AddCycles(Timings.TwoCycles);
 )
 }
 
@@ -3283,219 +3283,219 @@ static void Op42() /* WDM (Reserved Opcode) */
 	ICPU.Registers.PCw++;
 }
 
-/* CPU Opcode Definitions */
-SOpcodes OpcodesE1[256] =
+/* CPU Opcode Table Definitions */
+SOpcode OpcodesE1[256] =
 {
-	{Op00},     {Op01E1},   {Op02},   {Op03M1}, {Op04M1},   {Op05M1},   {Op06M1},   {Op07M1},
-	{Op08E1},   {Op09M1},   {Op0AM1}, {Op0BE1}, {Op0CM1},   {Op0DM1},   {Op0EM1},   {Op0FM1},
-	{Op10E1},   {Op11E1},   {Op12E1}, {Op13M1}, {Op14M1},   {Op15E1},   {Op16E1},   {Op17M1},
-	{Op18},     {Op19M1X1}, {Op1AM1}, {Op1B},   {Op1CM1},   {Op1DM1X1}, {Op1EM1X1}, {Op1FM1},
-	{Op20E1},   {Op21E1},   {Op22E1}, {Op23M1}, {Op24M1},   {Op25M1},   {Op26M1},   {Op27M1},
-	{Op28E1},   {Op29M1},   {Op2AM1}, {Op2BE1}, {Op2CM1},   {Op2DM1},   {Op2EM1},   {Op2FM1},
-	{Op30E1},   {Op31E1},   {Op32E1}, {Op33M1}, {Op34E1},   {Op35E1},   {Op36E1},   {Op37M1},
-	{Op38},     {Op39M1X1}, {Op3AM1}, {Op3B},   {Op3CM1X1}, {Op3DM1X1}, {Op3EM1X1}, {Op3FM1},
-	{Op40Slow}, {Op41E1},   {Op42},   {Op43M1}, {Op44X1},   {Op45M1},   {Op46M1},   {Op47M1},
-	{Op48E1},   {Op49M1},   {Op4AM1}, {Op4BE1}, {Op4C},     {Op4DM1},   {Op4EM1},   {Op4FM1},
-	{Op50E1},   {Op51E1},   {Op52E1}, {Op53M1}, {Op54X1},   {Op55E1},   {Op56E1},   {Op57M1},
-	{Op58},     {Op59M1X1}, {Op5AE1}, {Op5B},   {Op5C},     {Op5DM1X1}, {Op5EM1X1}, {Op5FM1},
-	{Op60E1},   {Op61E1},   {Op62E1}, {Op63M1}, {Op64M1},   {Op65M1},   {Op66M1},   {Op67M1},
-	{Op68E1},   {Op69M1},   {Op6AM1}, {Op6BE1}, {Op6C},     {Op6DM1},   {Op6EM1},   {Op6FM1},
-	{Op70E1},   {Op71E1},   {Op72E1}, {Op73M1}, {Op74E1},   {Op75E1},   {Op76E1},   {Op77M1},
-	{Op78},     {Op79M1X1}, {Op7AE1}, {Op7B},   {Op7C},     {Op7DM1X1}, {Op7EM1X1}, {Op7FM1},
-	{Op80E1},   {Op81E1},   {Op82},   {Op83M1}, {Op84X1},   {Op85M1},   {Op86X1},   {Op87M1},
-	{Op88X1},   {Op89M1},   {Op8AM1}, {Op8BE1}, {Op8CX1},   {Op8DM1},   {Op8EX1},   {Op8FM1},
-	{Op90E1},   {Op91E1},   {Op92E1}, {Op93M1}, {Op94E1},   {Op95E1},   {Op96E1},   {Op97M1},
-	{Op98M1},   {Op99M1X1}, {Op9A},   {Op9BX1}, {Op9CM1},   {Op9DM1X1}, {Op9EM1X1}, {Op9FM1},
-	{OpA0X1},   {OpA1E1},   {OpA2X1}, {OpA3M1}, {OpA4X1},   {OpA5M1},   {OpA6X1},   {OpA7M1},
-	{OpA8X1},   {OpA9M1},   {OpAAX1}, {OpABE1}, {OpACX1},   {OpADM1},   {OpAEX1},   {OpAFM1},
-	{OpB0E1},   {OpB1E1},   {OpB2E1}, {OpB3M1}, {OpB4E1},   {OpB5E1},   {OpB6E1},   {OpB7M1},
-	{OpB8},     {OpB9M1X1}, {OpBAX1}, {OpBBX1}, {OpBCX1},   {OpBDM1X1}, {OpBEX1},   {OpBFM1},
-	{OpC0X1},   {OpC1E1},   {OpC2},   {OpC3M1}, {OpC4X1},   {OpC5M1},   {OpC6M1},   {OpC7M1},
-	{OpC8X1},   {OpC9M1},   {OpCAX1}, {OpCB},   {OpCCX1},   {OpCDM1},   {OpCEM1},   {OpCFM1},
-	{OpD0E1},   {OpD1E1},   {OpD2E1}, {OpD3M1}, {OpD4E1},   {OpD5E1},   {OpD6E1},   {OpD7M1},
-	{OpD8},     {OpD9M1X1}, {OpDAE1}, {OpDB},   {OpDC},     {OpDDM1X1}, {OpDEM1X1}, {OpDFM1},
-	{OpE0X1},   {OpE1E1},   {OpE2},   {OpE3M1}, {OpE4X1},   {OpE5M1},   {OpE6M1},   {OpE7M1},
-	{OpE8X1},   {OpE9M1},   {OpEA},   {OpEB},   {OpECX1},   {OpEDM1},   {OpEEM1},   {OpEFM1},
-	{OpF0E1},   {OpF1E1},   {OpF2E1}, {OpF3M1}, {OpF4E1},   {OpF5E1},   {OpF6E1},   {OpF7M1},
-	{OpF8},     {OpF9M1X1}, {OpFAE1}, {OpFB},   {OpFCE1},   {OpFDM1X1}, {OpFEM1X1}, {OpFFM1}
+	Op00,     Op01E1,   Op02,   Op03M1, Op04M1,   Op05M1,   Op06M1,   Op07M1,
+	Op08E1,   Op09M1,   Op0AM1, Op0BE1, Op0CM1,   Op0DM1,   Op0EM1,   Op0FM1,
+	Op10E1,   Op11E1,   Op12E1, Op13M1, Op14M1,   Op15E1,   Op16E1,   Op17M1,
+	Op18,     Op19M1X1, Op1AM1, Op1B,   Op1CM1,   Op1DM1X1, Op1EM1X1, Op1FM1,
+	Op20E1,   Op21E1,   Op22E1, Op23M1, Op24M1,   Op25M1,   Op26M1,   Op27M1,
+	Op28E1,   Op29M1,   Op2AM1, Op2BE1, Op2CM1,   Op2DM1,   Op2EM1,   Op2FM1,
+	Op30E1,   Op31E1,   Op32E1, Op33M1, Op34E1,   Op35E1,   Op36E1,   Op37M1,
+	Op38,     Op39M1X1, Op3AM1, Op3B,   Op3CM1X1, Op3DM1X1, Op3EM1X1, Op3FM1,
+	Op40Slow, Op41E1,   Op42,   Op43M1, Op44X1,   Op45M1,   Op46M1,   Op47M1,
+	Op48E1,   Op49M1,   Op4AM1, Op4BE1, Op4C,     Op4DM1,   Op4EM1,   Op4FM1,
+	Op50E1,   Op51E1,   Op52E1, Op53M1, Op54X1,   Op55E1,   Op56E1,   Op57M1,
+	Op58,     Op59M1X1, Op5AE1, Op5B,   Op5C,     Op5DM1X1, Op5EM1X1, Op5FM1,
+	Op60E1,   Op61E1,   Op62E1, Op63M1, Op64M1,   Op65M1,   Op66M1,   Op67M1,
+	Op68E1,   Op69M1,   Op6AM1, Op6BE1, Op6C,     Op6DM1,   Op6EM1,   Op6FM1,
+	Op70E1,   Op71E1,   Op72E1, Op73M1, Op74E1,   Op75E1,   Op76E1,   Op77M1,
+	Op78,     Op79M1X1, Op7AE1, Op7B,   Op7C,     Op7DM1X1, Op7EM1X1, Op7FM1,
+	Op80E1,   Op81E1,   Op82,   Op83M1, Op84X1,   Op85M1,   Op86X1,   Op87M1,
+	Op88X1,   Op89M1,   Op8AM1, Op8BE1, Op8CX1,   Op8DM1,   Op8EX1,   Op8FM1,
+	Op90E1,   Op91E1,   Op92E1, Op93M1, Op94E1,   Op95E1,   Op96E1,   Op97M1,
+	Op98M1,   Op99M1X1, Op9A,   Op9BX1, Op9CM1,   Op9DM1X1, Op9EM1X1, Op9FM1,
+	OpA0X1,   OpA1E1,   OpA2X1, OpA3M1, OpA4X1,   OpA5M1,   OpA6X1,   OpA7M1,
+	OpA8X1,   OpA9M1,   OpAAX1, OpABE1, OpACX1,   OpADM1,   OpAEX1,   OpAFM1,
+	OpB0E1,   OpB1E1,   OpB2E1, OpB3M1, OpB4E1,   OpB5E1,   OpB6E1,   OpB7M1,
+	OpB8,     OpB9M1X1, OpBAX1, OpBBX1, OpBCX1,   OpBDM1X1, OpBEX1,   OpBFM1,
+	OpC0X1,   OpC1E1,   OpC2,   OpC3M1, OpC4X1,   OpC5M1,   OpC6M1,   OpC7M1,
+	OpC8X1,   OpC9M1,   OpCAX1, OpCB,   OpCCX1,   OpCDM1,   OpCEM1,   OpCFM1,
+	OpD0E1,   OpD1E1,   OpD2E1, OpD3M1, OpD4E1,   OpD5E1,   OpD6E1,   OpD7M1,
+	OpD8,     OpD9M1X1, OpDAE1, OpDB,   OpDC,     OpDDM1X1, OpDEM1X1, OpDFM1,
+	OpE0X1,   OpE1E1,   OpE2,   OpE3M1, OpE4X1,   OpE5M1,   OpE6M1,   OpE7M1,
+	OpE8X1,   OpE9M1,   OpEA,   OpEB,   OpECX1,   OpEDM1,   OpEEM1,   OpEFM1,
+	OpF0E1,   OpF1E1,   OpF2E1, OpF3M1, OpF4E1,   OpF5E1,   OpF6E1,   OpF7M1,
+	OpF8,     OpF9M1X1, OpFAE1, OpFB,   OpFCE1,   OpFDM1X1, OpFEM1X1, OpFFM1
 };
 
-SOpcodes OpcodesM1X1[256] =
+SOpcode OpcodesM1X1[256] =
 {
-	{Op00},     {Op01E0M1},   {Op02},     {Op03M1}, {Op04M1},   {Op05M1},   {Op06M1},   {Op07M1},
-	{Op08E0},   {Op09M1},     {Op0AM1},   {Op0BE0}, {Op0CM1},   {Op0DM1},   {Op0EM1},   {Op0FM1},
-	{Op10E0},   {Op11E0M1X1}, {Op12E0M1}, {Op13M1}, {Op14M1},   {Op15E0M1}, {Op16E0M1}, {Op17M1},
-	{Op18},     {Op19M1X1},   {Op1AM1},   {Op1B},   {Op1CM1},   {Op1DM1X1}, {Op1EM1X1}, {Op1FM1},
-	{Op20E0},   {Op21E0M1},   {Op22E0},   {Op23M1}, {Op24M1},   {Op25M1},   {Op26M1},   {Op27M1},
-	{Op28E0},   {Op29M1},     {Op2AM1},   {Op2BE0}, {Op2CM1},   {Op2DM1},   {Op2EM1},   {Op2FM1},
-	{Op30E0},   {Op31E0M1X1}, {Op32E0M1}, {Op33M1}, {Op34E0M1}, {Op35E0M1}, {Op36E0M1}, {Op37M1},
-	{Op38},     {Op39M1X1},   {Op3AM1},   {Op3B},   {Op3CM1X1}, {Op3DM1X1}, {Op3EM1X1}, {Op3FM1},
-	{Op40Slow}, {Op41E0M1},   {Op42},     {Op43M1}, {Op44X1},   {Op45M1},   {Op46M1},   {Op47M1},
-	{Op48E0M1}, {Op49M1},     {Op4AM1},   {Op4BE0}, {Op4C},     {Op4DM1},   {Op4EM1},   {Op4FM1},
-	{Op50E0},   {Op51E0M1X1}, {Op52E0M1}, {Op53M1}, {Op54X1},   {Op55E0M1}, {Op56E0M1}, {Op57M1},
-	{Op58},     {Op59M1X1},   {Op5AE0X1}, {Op5B},   {Op5C},     {Op5DM1X1}, {Op5EM1X1}, {Op5FM1},
-	{Op60E0},   {Op61E0M1},   {Op62E0},   {Op63M1}, {Op64M1},   {Op65M1},   {Op66M1},   {Op67M1},
-	{Op68E0M1}, {Op69M1},     {Op6AM1},   {Op6BE0}, {Op6C},     {Op6DM1},   {Op6EM1},   {Op6FM1},
-	{Op70E0},   {Op71E0M1X1}, {Op72E0M1}, {Op73M1}, {Op74E0M1}, {Op75E0M1}, {Op76E0M1}, {Op77M1},
-	{Op78},     {Op79M1X1},   {Op7AE0X1}, {Op7B},   {Op7C},     {Op7DM1X1}, {Op7EM1X1}, {Op7FM1},
-	{Op80E0},   {Op81E0M1},   {Op82},     {Op83M1}, {Op84X1},   {Op85M1},   {Op86X1},   {Op87M1},
-	{Op88X1},   {Op89M1},     {Op8AM1},   {Op8BE0}, {Op8CX1},   {Op8DM1},   {Op8EX1},   {Op8FM1},
-	{Op90E0},   {Op91E0M1X1}, {Op92E0M1}, {Op93M1}, {Op94E0X1}, {Op95E0M1}, {Op96E0X1}, {Op97M1},
-	{Op98M1},   {Op99M1X1},   {Op9A},     {Op9BX1}, {Op9CM1},   {Op9DM1X1}, {Op9EM1X1}, {Op9FM1},
-	{OpA0X1},   {OpA1E0M1},   {OpA2X1},   {OpA3M1}, {OpA4X1},   {OpA5M1},   {OpA6X1},   {OpA7M1},
-	{OpA8X1},   {OpA9M1},     {OpAAX1},   {OpABE0}, {OpACX1},   {OpADM1},   {OpAEX1},   {OpAFM1},
-	{OpB0E0},   {OpB1E0M1X1}, {OpB2E0M1}, {OpB3M1}, {OpB4E0X1}, {OpB5E0M1}, {OpB6E0X1}, {OpB7M1},
-	{OpB8},     {OpB9M1X1},   {OpBAX1},   {OpBBX1}, {OpBCX1},   {OpBDM1X1}, {OpBEX1},   {OpBFM1},
-	{OpC0X1},   {OpC1E0M1},   {OpC2},     {OpC3M1}, {OpC4X1},   {OpC5M1},   {OpC6M1},   {OpC7M1},
-	{OpC8X1},   {OpC9M1},     {OpCAX1},   {OpCB},   {OpCCX1},   {OpCDM1},   {OpCEM1},   {OpCFM1},
-	{OpD0E0},   {OpD1E0M1X1}, {OpD2E0M1}, {OpD3M1}, {OpD4E0},   {OpD5E0M1}, {OpD6E0M1}, {OpD7M1},
-	{OpD8},     {OpD9M1X1},   {OpDAE0X1}, {OpDB},   {OpDC},     {OpDDM1X1}, {OpDEM1X1}, {OpDFM1},
-	{OpE0X1},   {OpE1E0M1},   {OpE2},     {OpE3M1}, {OpE4X1},   {OpE5M1},   {OpE6M1},   {OpE7M1},
-	{OpE8X1},   {OpE9M1},     {OpEA},     {OpEB},   {OpECX1},   {OpEDM1},   {OpEEM1},   {OpEFM1},
-	{OpF0E0},   {OpF1E0M1X1}, {OpF2E0M1}, {OpF3M1}, {OpF4E0},   {OpF5E0M1}, {OpF6E0M1}, {OpF7M1},
-	{OpF8},     {OpF9M1X1},   {OpFAE0X1}, {OpFB},   {OpFCE0},   {OpFDM1X1}, {OpFEM1X1}, {OpFFM1}
+	Op00,     Op01E0M1,   Op02,     Op03M1, Op04M1,   Op05M1,   Op06M1,   Op07M1,
+	Op08E0,   Op09M1,     Op0AM1,   Op0BE0, Op0CM1,   Op0DM1,   Op0EM1,   Op0FM1,
+	Op10E0,   Op11E0M1X1, Op12E0M1, Op13M1, Op14M1,   Op15E0M1, Op16E0M1, Op17M1,
+	Op18,     Op19M1X1,   Op1AM1,   Op1B,   Op1CM1,   Op1DM1X1, Op1EM1X1, Op1FM1,
+	Op20E0,   Op21E0M1,   Op22E0,   Op23M1, Op24M1,   Op25M1,   Op26M1,   Op27M1,
+	Op28E0,   Op29M1,     Op2AM1,   Op2BE0, Op2CM1,   Op2DM1,   Op2EM1,   Op2FM1,
+	Op30E0,   Op31E0M1X1, Op32E0M1, Op33M1, Op34E0M1, Op35E0M1, Op36E0M1, Op37M1,
+	Op38,     Op39M1X1,   Op3AM1,   Op3B,   Op3CM1X1, Op3DM1X1, Op3EM1X1, Op3FM1,
+	Op40Slow, Op41E0M1,   Op42,     Op43M1, Op44X1,   Op45M1,   Op46M1,   Op47M1,
+	Op48E0M1, Op49M1,     Op4AM1,   Op4BE0, Op4C,     Op4DM1,   Op4EM1,   Op4FM1,
+	Op50E0,   Op51E0M1X1, Op52E0M1, Op53M1, Op54X1,   Op55E0M1, Op56E0M1, Op57M1,
+	Op58,     Op59M1X1,   Op5AE0X1, Op5B,   Op5C,     Op5DM1X1, Op5EM1X1, Op5FM1,
+	Op60E0,   Op61E0M1,   Op62E0,   Op63M1, Op64M1,   Op65M1,   Op66M1,   Op67M1,
+	Op68E0M1, Op69M1,     Op6AM1,   Op6BE0, Op6C,     Op6DM1,   Op6EM1,   Op6FM1,
+	Op70E0,   Op71E0M1X1, Op72E0M1, Op73M1, Op74E0M1, Op75E0M1, Op76E0M1, Op77M1,
+	Op78,     Op79M1X1,   Op7AE0X1, Op7B,   Op7C,     Op7DM1X1, Op7EM1X1, Op7FM1,
+	Op80E0,   Op81E0M1,   Op82,     Op83M1, Op84X1,   Op85M1,   Op86X1,   Op87M1,
+	Op88X1,   Op89M1,     Op8AM1,   Op8BE0, Op8CX1,   Op8DM1,   Op8EX1,   Op8FM1,
+	Op90E0,   Op91E0M1X1, Op92E0M1, Op93M1, Op94E0X1, Op95E0M1, Op96E0X1, Op97M1,
+	Op98M1,   Op99M1X1,   Op9A,     Op9BX1, Op9CM1,   Op9DM1X1, Op9EM1X1, Op9FM1,
+	OpA0X1,   OpA1E0M1,   OpA2X1,   OpA3M1, OpA4X1,   OpA5M1,   OpA6X1,   OpA7M1,
+	OpA8X1,   OpA9M1,     OpAAX1,   OpABE0, OpACX1,   OpADM1,   OpAEX1,   OpAFM1,
+	OpB0E0,   OpB1E0M1X1, OpB2E0M1, OpB3M1, OpB4E0X1, OpB5E0M1, OpB6E0X1, OpB7M1,
+	OpB8,     OpB9M1X1,   OpBAX1,   OpBBX1, OpBCX1,   OpBDM1X1, OpBEX1,   OpBFM1,
+	OpC0X1,   OpC1E0M1,   OpC2,     OpC3M1, OpC4X1,   OpC5M1,   OpC6M1,   OpC7M1,
+	OpC8X1,   OpC9M1,     OpCAX1,   OpCB,   OpCCX1,   OpCDM1,   OpCEM1,   OpCFM1,
+	OpD0E0,   OpD1E0M1X1, OpD2E0M1, OpD3M1, OpD4E0,   OpD5E0M1, OpD6E0M1, OpD7M1,
+	OpD8,     OpD9M1X1,   OpDAE0X1, OpDB,   OpDC,     OpDDM1X1, OpDEM1X1, OpDFM1,
+	OpE0X1,   OpE1E0M1,   OpE2,     OpE3M1, OpE4X1,   OpE5M1,   OpE6M1,   OpE7M1,
+	OpE8X1,   OpE9M1,     OpEA,     OpEB,   OpECX1,   OpEDM1,   OpEEM1,   OpEFM1,
+	OpF0E0,   OpF1E0M1X1, OpF2E0M1, OpF3M1, OpF4E0,   OpF5E0M1, OpF6E0M1, OpF7M1,
+	OpF8,     OpF9M1X1,   OpFAE0X1, OpFB,   OpFCE0,   OpFDM1X1, OpFEM1X1, OpFFM1
 };
 
-SOpcodes OpcodesM1X0[256] =
+SOpcode OpcodesM1X0[256] =
 {
-	{Op00},     {Op01E0M1},   {Op02},     {Op03M1}, {Op04M1},   {Op05M1},   {Op06M1},   {Op07M1},
-	{Op08E0},   {Op09M1},     {Op0AM1},   {Op0BE0}, {Op0CM1},   {Op0DM1},   {Op0EM1},   {Op0FM1},
-	{Op10E0},   {Op11E0M1X0}, {Op12E0M1}, {Op13M1}, {Op14M1},   {Op15E0M1}, {Op16E0M1}, {Op17M1},
-	{Op18},     {Op19M1X0},   {Op1AM1},   {Op1B},   {Op1CM1},   {Op1DM1X0}, {Op1EM1X0}, {Op1FM1},
-	{Op20E0},   {Op21E0M1},   {Op22E0},   {Op23M1}, {Op24M1},   {Op25M1},   {Op26M1},   {Op27M1},
-	{Op28E0},   {Op29M1},     {Op2AM1},   {Op2BE0}, {Op2CM1},   {Op2DM1},   {Op2EM1},   {Op2FM1},
-	{Op30E0},   {Op31E0M1X0}, {Op32E0M1}, {Op33M1}, {Op34E0M1}, {Op35E0M1}, {Op36E0M1}, {Op37M1},
-	{Op38},     {Op39M1X0},   {Op3AM1},   {Op3B},   {Op3CM1X0}, {Op3DM1X0}, {Op3EM1X0}, {Op3FM1},
-	{Op40Slow}, {Op41E0M1},   {Op42},     {Op43M1}, {Op44X0},   {Op45M1},   {Op46M1},   {Op47M1},
-	{Op48E0M1}, {Op49M1},     {Op4AM1},   {Op4BE0}, {Op4C},     {Op4DM1},   {Op4EM1},   {Op4FM1},
-	{Op50E0},   {Op51E0M1X0}, {Op52E0M1}, {Op53M1}, {Op54X0},   {Op55E0M1}, {Op56E0M1}, {Op57M1},
-	{Op58},     {Op59M1X0},   {Op5AE0X0}, {Op5B},   {Op5C},     {Op5DM1X0}, {Op5EM1X0}, {Op5FM1},
-	{Op60E0},   {Op61E0M1},   {Op62E0},   {Op63M1}, {Op64M1},   {Op65M1},   {Op66M1},   {Op67M1},
-	{Op68E0M1}, {Op69M1},     {Op6AM1},   {Op6BE0}, {Op6C},     {Op6DM1},   {Op6EM1},   {Op6FM1},
-	{Op70E0},   {Op71E0M1X0}, {Op72E0M1}, {Op73M1}, {Op74E0M1}, {Op75E0M1}, {Op76E0M1}, {Op77M1},
-	{Op78},     {Op79M1X0},   {Op7AE0X0}, {Op7B},   {Op7C},     {Op7DM1X0}, {Op7EM1X0}, {Op7FM1},
-	{Op80E0},   {Op81E0M1},   {Op82},     {Op83M1}, {Op84X0},   {Op85M1},   {Op86X0},   {Op87M1},
-	{Op88X0},   {Op89M1},     {Op8AM1},   {Op8BE0}, {Op8CX0},   {Op8DM1},   {Op8EX0},   {Op8FM1},
-	{Op90E0},   {Op91E0M1X0}, {Op92E0M1}, {Op93M1}, {Op94E0X0}, {Op95E0M1}, {Op96E0X0}, {Op97M1},
-	{Op98M1},   {Op99M1X0},   {Op9A},     {Op9BX0}, {Op9CM1},   {Op9DM1X0}, {Op9EM1X0}, {Op9FM1},
-	{OpA0X0},   {OpA1E0M1},   {OpA2X0},   {OpA3M1}, {OpA4X0},   {OpA5M1},   {OpA6X0},   {OpA7M1},
-	{OpA8X0},   {OpA9M1},     {OpAAX0},   {OpABE0}, {OpACX0},   {OpADM1},   {OpAEX0},   {OpAFM1},
-	{OpB0E0},   {OpB1E0M1X0}, {OpB2E0M1}, {OpB3M1}, {OpB4E0X0}, {OpB5E0M1}, {OpB6E0X0}, {OpB7M1},
-	{OpB8},     {OpB9M1X0},   {OpBAX0},   {OpBBX0}, {OpBCX0},   {OpBDM1X0}, {OpBEX0},   {OpBFM1},
-	{OpC0X0},   {OpC1E0M1},   {OpC2},     {OpC3M1}, {OpC4X0},   {OpC5M1},   {OpC6M1},   {OpC7M1},
-	{OpC8X0},   {OpC9M1},     {OpCAX0},   {OpCB},   {OpCCX0},   {OpCDM1},   {OpCEM1},   {OpCFM1},
-	{OpD0E0},   {OpD1E0M1X0}, {OpD2E0M1}, {OpD3M1}, {OpD4E0},   {OpD5E0M1}, {OpD6E0M1}, {OpD7M1},
-	{OpD8},     {OpD9M1X0},   {OpDAE0X0}, {OpDB},   {OpDC},     {OpDDM1X0}, {OpDEM1X0}, {OpDFM1},
-	{OpE0X0},   {OpE1E0M1},   {OpE2},     {OpE3M1}, {OpE4X0},   {OpE5M1},   {OpE6M1},   {OpE7M1},
-	{OpE8X0},   {OpE9M1},     {OpEA},     {OpEB},   {OpECX0},   {OpEDM1},   {OpEEM1},   {OpEFM1},
-	{OpF0E0},   {OpF1E0M1X0}, {OpF2E0M1}, {OpF3M1}, {OpF4E0},   {OpF5E0M1}, {OpF6E0M1}, {OpF7M1},
-	{OpF8},     {OpF9M1X0},   {OpFAE0X0}, {OpFB},   {OpFCE0},   {OpFDM1X0}, {OpFEM1X0}, {OpFFM1}
+	Op00,     Op01E0M1,   Op02,     Op03M1, Op04M1,   Op05M1,   Op06M1,   Op07M1,
+	Op08E0,   Op09M1,     Op0AM1,   Op0BE0, Op0CM1,   Op0DM1,   Op0EM1,   Op0FM1,
+	Op10E0,   Op11E0M1X0, Op12E0M1, Op13M1, Op14M1,   Op15E0M1, Op16E0M1, Op17M1,
+	Op18,     Op19M1X0,   Op1AM1,   Op1B,   Op1CM1,   Op1DM1X0, Op1EM1X0, Op1FM1,
+	Op20E0,   Op21E0M1,   Op22E0,   Op23M1, Op24M1,   Op25M1,   Op26M1,   Op27M1,
+	Op28E0,   Op29M1,     Op2AM1,   Op2BE0, Op2CM1,   Op2DM1,   Op2EM1,   Op2FM1,
+	Op30E0,   Op31E0M1X0, Op32E0M1, Op33M1, Op34E0M1, Op35E0M1, Op36E0M1, Op37M1,
+	Op38,     Op39M1X0,   Op3AM1,   Op3B,   Op3CM1X0, Op3DM1X0, Op3EM1X0, Op3FM1,
+	Op40Slow, Op41E0M1,   Op42,     Op43M1, Op44X0,   Op45M1,   Op46M1,   Op47M1,
+	Op48E0M1, Op49M1,     Op4AM1,   Op4BE0, Op4C,     Op4DM1,   Op4EM1,   Op4FM1,
+	Op50E0,   Op51E0M1X0, Op52E0M1, Op53M1, Op54X0,   Op55E0M1, Op56E0M1, Op57M1,
+	Op58,     Op59M1X0,   Op5AE0X0, Op5B,   Op5C,     Op5DM1X0, Op5EM1X0, Op5FM1,
+	Op60E0,   Op61E0M1,   Op62E0,   Op63M1, Op64M1,   Op65M1,   Op66M1,   Op67M1,
+	Op68E0M1, Op69M1,     Op6AM1,   Op6BE0, Op6C,     Op6DM1,   Op6EM1,   Op6FM1,
+	Op70E0,   Op71E0M1X0, Op72E0M1, Op73M1, Op74E0M1, Op75E0M1, Op76E0M1, Op77M1,
+	Op78,     Op79M1X0,   Op7AE0X0, Op7B,   Op7C,     Op7DM1X0, Op7EM1X0, Op7FM1,
+	Op80E0,   Op81E0M1,   Op82,     Op83M1, Op84X0,   Op85M1,   Op86X0,   Op87M1,
+	Op88X0,   Op89M1,     Op8AM1,   Op8BE0, Op8CX0,   Op8DM1,   Op8EX0,   Op8FM1,
+	Op90E0,   Op91E0M1X0, Op92E0M1, Op93M1, Op94E0X0, Op95E0M1, Op96E0X0, Op97M1,
+	Op98M1,   Op99M1X0,   Op9A,     Op9BX0, Op9CM1,   Op9DM1X0, Op9EM1X0, Op9FM1,
+	OpA0X0,   OpA1E0M1,   OpA2X0,   OpA3M1, OpA4X0,   OpA5M1,   OpA6X0,   OpA7M1,
+	OpA8X0,   OpA9M1,     OpAAX0,   OpABE0, OpACX0,   OpADM1,   OpAEX0,   OpAFM1,
+	OpB0E0,   OpB1E0M1X0, OpB2E0M1, OpB3M1, OpB4E0X0, OpB5E0M1, OpB6E0X0, OpB7M1,
+	OpB8,     OpB9M1X0,   OpBAX0,   OpBBX0, OpBCX0,   OpBDM1X0, OpBEX0,   OpBFM1,
+	OpC0X0,   OpC1E0M1,   OpC2,     OpC3M1, OpC4X0,   OpC5M1,   OpC6M1,   OpC7M1,
+	OpC8X0,   OpC9M1,     OpCAX0,   OpCB,   OpCCX0,   OpCDM1,   OpCEM1,   OpCFM1,
+	OpD0E0,   OpD1E0M1X0, OpD2E0M1, OpD3M1, OpD4E0,   OpD5E0M1, OpD6E0M1, OpD7M1,
+	OpD8,     OpD9M1X0,   OpDAE0X0, OpDB,   OpDC,     OpDDM1X0, OpDEM1X0, OpDFM1,
+	OpE0X0,   OpE1E0M1,   OpE2,     OpE3M1, OpE4X0,   OpE5M1,   OpE6M1,   OpE7M1,
+	OpE8X0,   OpE9M1,     OpEA,     OpEB,   OpECX0,   OpEDM1,   OpEEM1,   OpEFM1,
+	OpF0E0,   OpF1E0M1X0, OpF2E0M1, OpF3M1, OpF4E0,   OpF5E0M1, OpF6E0M1, OpF7M1,
+	OpF8,     OpF9M1X0,   OpFAE0X0, OpFB,   OpFCE0,   OpFDM1X0, OpFEM1X0, OpFFM1
 };
 
-SOpcodes OpcodesM0X0[256] =
+SOpcode OpcodesM0X0[256] =
 {
-	{Op00},     {Op01E0M0},   {Op02},     {Op03M0}, {Op04M0},   {Op05M0},   {Op06M0},   {Op07M0},
-	{Op08E0},   {Op09M0},     {Op0AM0},   {Op0BE0}, {Op0CM0},   {Op0DM0},   {Op0EM0},   {Op0FM0},
-	{Op10E0},   {Op11E0M0X0}, {Op12E0M0}, {Op13M0}, {Op14M0},   {Op15E0M0}, {Op16E0M0}, {Op17M0},
-	{Op18},     {Op19M0X0},   {Op1AM0},   {Op1B},   {Op1CM0},   {Op1DM0X0}, {Op1EM0X0}, {Op1FM0},
-	{Op20E0},   {Op21E0M0},   {Op22E0},   {Op23M0}, {Op24M0},   {Op25M0},   {Op26M0},   {Op27M0},
-	{Op28E0},   {Op29M0},     {Op2AM0},   {Op2BE0}, {Op2CM0},   {Op2DM0},   {Op2EM0},   {Op2FM0},
-	{Op30E0},   {Op31E0M0X0}, {Op32E0M0}, {Op33M0}, {Op34E0M0}, {Op35E0M0}, {Op36E0M0}, {Op37M0},
-	{Op38},     {Op39M0X0},   {Op3AM0},   {Op3B},   {Op3CM0X0}, {Op3DM0X0}, {Op3EM0X0}, {Op3FM0},
-	{Op40Slow}, {Op41E0M0},   {Op42},     {Op43M0}, {Op44X0},   {Op45M0},   {Op46M0},   {Op47M0},
-	{Op48E0M0}, {Op49M0},     {Op4AM0},   {Op4BE0}, {Op4C},     {Op4DM0},   {Op4EM0},   {Op4FM0},
-	{Op50E0},   {Op51E0M0X0}, {Op52E0M0}, {Op53M0}, {Op54X0},   {Op55E0M0}, {Op56E0M0}, {Op57M0},
-	{Op58},     {Op59M0X0},   {Op5AE0X0}, {Op5B},   {Op5C},     {Op5DM0X0}, {Op5EM0X0}, {Op5FM0},
-	{Op60E0},   {Op61E0M0},   {Op62E0},   {Op63M0}, {Op64M0},   {Op65M0},   {Op66M0},   {Op67M0},
-	{Op68E0M0}, {Op69M0},     {Op6AM0},   {Op6BE0}, {Op6C},     {Op6DM0},   {Op6EM0},   {Op6FM0},
-	{Op70E0},   {Op71E0M0X0}, {Op72E0M0}, {Op73M0}, {Op74E0M0}, {Op75E0M0}, {Op76E0M0}, {Op77M0},
-	{Op78},     {Op79M0X0},   {Op7AE0X0}, {Op7B},   {Op7C},     {Op7DM0X0}, {Op7EM0X0}, {Op7FM0},
-	{Op80E0},   {Op81E0M0},   {Op82},     {Op83M0}, {Op84X0},   {Op85M0},   {Op86X0},   {Op87M0},
-	{Op88X0},   {Op89M0},     {Op8AM0},   {Op8BE0}, {Op8CX0},   {Op8DM0},   {Op8EX0},   {Op8FM0},
-	{Op90E0},   {Op91E0M0X0}, {Op92E0M0}, {Op93M0}, {Op94E0X0}, {Op95E0M0}, {Op96E0X0}, {Op97M0},
-	{Op98M0},   {Op99M0X0},   {Op9A},     {Op9BX0}, {Op9CM0},   {Op9DM0X0}, {Op9EM0X0}, {Op9FM0},
-	{OpA0X0},   {OpA1E0M0},   {OpA2X0},   {OpA3M0}, {OpA4X0},   {OpA5M0},   {OpA6X0},   {OpA7M0},
-	{OpA8X0},   {OpA9M0},     {OpAAX0},   {OpABE0}, {OpACX0},   {OpADM0},   {OpAEX0},   {OpAFM0},
-	{OpB0E0},   {OpB1E0M0X0}, {OpB2E0M0}, {OpB3M0}, {OpB4E0X0}, {OpB5E0M0}, {OpB6E0X0}, {OpB7M0},
-	{OpB8},     {OpB9M0X0},   {OpBAX0},   {OpBBX0}, {OpBCX0},   {OpBDM0X0}, {OpBEX0},   {OpBFM0},
-	{OpC0X0},   {OpC1E0M0},   {OpC2},     {OpC3M0}, {OpC4X0},   {OpC5M0},   {OpC6M0},   {OpC7M0},
-	{OpC8X0},   {OpC9M0},     {OpCAX0},   {OpCB},   {OpCCX0},   {OpCDM0},   {OpCEM0},   {OpCFM0},
-	{OpD0E0},   {OpD1E0M0X0}, {OpD2E0M0}, {OpD3M0}, {OpD4E0},   {OpD5E0M0}, {OpD6E0M0}, {OpD7M0},
-	{OpD8},     {OpD9M0X0},   {OpDAE0X0}, {OpDB},   {OpDC},     {OpDDM0X0}, {OpDEM0X0}, {OpDFM0},
-	{OpE0X0},   {OpE1E0M0},   {OpE2},     {OpE3M0}, {OpE4X0},   {OpE5M0},   {OpE6M0},   {OpE7M0},
-	{OpE8X0},   {OpE9M0},     {OpEA},     {OpEB},   {OpECX0},   {OpEDM0},   {OpEEM0},   {OpEFM0},
-	{OpF0E0},   {OpF1E0M0X0}, {OpF2E0M0}, {OpF3M0}, {OpF4E0},   {OpF5E0M0}, {OpF6E0M0}, {OpF7M0},
-	{OpF8},     {OpF9M0X0},   {OpFAE0X0}, {OpFB},   {OpFCE0},   {OpFDM0X0}, {OpFEM0X0}, {OpFFM0}
+	Op00,     Op01E0M0,   Op02,     Op03M0, Op04M0,   Op05M0,   Op06M0,   Op07M0,
+	Op08E0,   Op09M0,     Op0AM0,   Op0BE0, Op0CM0,   Op0DM0,   Op0EM0,   Op0FM0,
+	Op10E0,   Op11E0M0X0, Op12E0M0, Op13M0, Op14M0,   Op15E0M0, Op16E0M0, Op17M0,
+	Op18,     Op19M0X0,   Op1AM0,   Op1B,   Op1CM0,   Op1DM0X0, Op1EM0X0, Op1FM0,
+	Op20E0,   Op21E0M0,   Op22E0,   Op23M0, Op24M0,   Op25M0,   Op26M0,   Op27M0,
+	Op28E0,   Op29M0,     Op2AM0,   Op2BE0, Op2CM0,   Op2DM0,   Op2EM0,   Op2FM0,
+	Op30E0,   Op31E0M0X0, Op32E0M0, Op33M0, Op34E0M0, Op35E0M0, Op36E0M0, Op37M0,
+	Op38,     Op39M0X0,   Op3AM0,   Op3B,   Op3CM0X0, Op3DM0X0, Op3EM0X0, Op3FM0,
+	Op40Slow, Op41E0M0,   Op42,     Op43M0, Op44X0,   Op45M0,   Op46M0,   Op47M0,
+	Op48E0M0, Op49M0,     Op4AM0,   Op4BE0, Op4C,     Op4DM0,   Op4EM0,   Op4FM0,
+	Op50E0,   Op51E0M0X0, Op52E0M0, Op53M0, Op54X0,   Op55E0M0, Op56E0M0, Op57M0,
+	Op58,     Op59M0X0,   Op5AE0X0, Op5B,   Op5C,     Op5DM0X0, Op5EM0X0, Op5FM0,
+	Op60E0,   Op61E0M0,   Op62E0,   Op63M0, Op64M0,   Op65M0,   Op66M0,   Op67M0,
+	Op68E0M0, Op69M0,     Op6AM0,   Op6BE0, Op6C,     Op6DM0,   Op6EM0,   Op6FM0,
+	Op70E0,   Op71E0M0X0, Op72E0M0, Op73M0, Op74E0M0, Op75E0M0, Op76E0M0, Op77M0,
+	Op78,     Op79M0X0,   Op7AE0X0, Op7B,   Op7C,     Op7DM0X0, Op7EM0X0, Op7FM0,
+	Op80E0,   Op81E0M0,   Op82,     Op83M0, Op84X0,   Op85M0,   Op86X0,   Op87M0,
+	Op88X0,   Op89M0,     Op8AM0,   Op8BE0, Op8CX0,   Op8DM0,   Op8EX0,   Op8FM0,
+	Op90E0,   Op91E0M0X0, Op92E0M0, Op93M0, Op94E0X0, Op95E0M0, Op96E0X0, Op97M0,
+	Op98M0,   Op99M0X0,   Op9A,     Op9BX0, Op9CM0,   Op9DM0X0, Op9EM0X0, Op9FM0,
+	OpA0X0,   OpA1E0M0,   OpA2X0,   OpA3M0, OpA4X0,   OpA5M0,   OpA6X0,   OpA7M0,
+	OpA8X0,   OpA9M0,     OpAAX0,   OpABE0, OpACX0,   OpADM0,   OpAEX0,   OpAFM0,
+	OpB0E0,   OpB1E0M0X0, OpB2E0M0, OpB3M0, OpB4E0X0, OpB5E0M0, OpB6E0X0, OpB7M0,
+	OpB8,     OpB9M0X0,   OpBAX0,   OpBBX0, OpBCX0,   OpBDM0X0, OpBEX0,   OpBFM0,
+	OpC0X0,   OpC1E0M0,   OpC2,     OpC3M0, OpC4X0,   OpC5M0,   OpC6M0,   OpC7M0,
+	OpC8X0,   OpC9M0,     OpCAX0,   OpCB,   OpCCX0,   OpCDM0,   OpCEM0,   OpCFM0,
+	OpD0E0,   OpD1E0M0X0, OpD2E0M0, OpD3M0, OpD4E0,   OpD5E0M0, OpD6E0M0, OpD7M0,
+	OpD8,     OpD9M0X0,   OpDAE0X0, OpDB,   OpDC,     OpDDM0X0, OpDEM0X0, OpDFM0,
+	OpE0X0,   OpE1E0M0,   OpE2,     OpE3M0, OpE4X0,   OpE5M0,   OpE6M0,   OpE7M0,
+	OpE8X0,   OpE9M0,     OpEA,     OpEB,   OpECX0,   OpEDM0,   OpEEM0,   OpEFM0,
+	OpF0E0,   OpF1E0M0X0, OpF2E0M0, OpF3M0, OpF4E0,   OpF5E0M0, OpF6E0M0, OpF7M0,
+	OpF8,     OpF9M0X0,   OpFAE0X0, OpFB,   OpFCE0,   OpFDM0X0, OpFEM0X0, OpFFM0
 };
 
-SOpcodes OpcodesM0X1[256] =
+SOpcode OpcodesM0X1[256] =
 {
-	{Op00},     {Op01E0M0},   {Op02},     {Op03M0}, {Op04M0},   {Op05M0},   {Op06M0},   {Op07M0},
-	{Op08E0},   {Op09M0},     {Op0AM0},   {Op0BE0}, {Op0CM0},   {Op0DM0},   {Op0EM0},   {Op0FM0},
-	{Op10E0},   {Op11E0M0X1}, {Op12E0M0}, {Op13M0}, {Op14M0},   {Op15E0M0}, {Op16E0M0}, {Op17M0},
-	{Op18},     {Op19M0X1},   {Op1AM0},   {Op1B},   {Op1CM0},   {Op1DM0X1}, {Op1EM0X1}, {Op1FM0},
-	{Op20E0},   {Op21E0M0},   {Op22E0},   {Op23M0}, {Op24M0},   {Op25M0},   {Op26M0},   {Op27M0},
-	{Op28E0},   {Op29M0},     {Op2AM0},   {Op2BE0}, {Op2CM0},   {Op2DM0},   {Op2EM0},   {Op2FM0},
-	{Op30E0},   {Op31E0M0X1}, {Op32E0M0}, {Op33M0}, {Op34E0M0}, {Op35E0M0}, {Op36E0M0}, {Op37M0},
-	{Op38},     {Op39M0X1},   {Op3AM0},   {Op3B},   {Op3CM0X1}, {Op3DM0X1}, {Op3EM0X1}, {Op3FM0},
-	{Op40Slow}, {Op41E0M0},   {Op42},     {Op43M0}, {Op44X1},   {Op45M0},   {Op46M0},   {Op47M0},
-	{Op48E0M0}, {Op49M0},     {Op4AM0},   {Op4BE0}, {Op4C},     {Op4DM0},   {Op4EM0},   {Op4FM0},
-	{Op50E0},   {Op51E0M0X1}, {Op52E0M0}, {Op53M0}, {Op54X1},   {Op55E0M0}, {Op56E0M0}, {Op57M0},
-	{Op58},     {Op59M0X1},   {Op5AE0X1}, {Op5B},   {Op5C},     {Op5DM0X1}, {Op5EM0X1}, {Op5FM0},
-	{Op60E0},   {Op61E0M0},   {Op62E0},   {Op63M0}, {Op64M0},   {Op65M0},   {Op66M0},   {Op67M0},
-	{Op68E0M0}, {Op69M0},     {Op6AM0},   {Op6BE0}, {Op6C},     {Op6DM0},   {Op6EM0},   {Op6FM0},
-	{Op70E0},   {Op71E0M0X1}, {Op72E0M0}, {Op73M0}, {Op74E0M0}, {Op75E0M0}, {Op76E0M0}, {Op77M0},
-	{Op78},     {Op79M0X1},   {Op7AE0X1}, {Op7B},   {Op7C},     {Op7DM0X1}, {Op7EM0X1}, {Op7FM0},
-	{Op80E0},   {Op81E0M0},   {Op82},     {Op83M0}, {Op84X1},   {Op85M0},   {Op86X1},   {Op87M0},
-	{Op88X1},   {Op89M0},     {Op8AM0},   {Op8BE0}, {Op8CX1},   {Op8DM0},   {Op8EX1},   {Op8FM0},
-	{Op90E0},   {Op91E0M0X1}, {Op92E0M0}, {Op93M0}, {Op94E0X1}, {Op95E0M0}, {Op96E0X1}, {Op97M0},
-	{Op98M0},   {Op99M0X1},   {Op9A},     {Op9BX1}, {Op9CM0},   {Op9DM0X1}, {Op9EM0X1}, {Op9FM0},
-	{OpA0X1},   {OpA1E0M0},   {OpA2X1},   {OpA3M0}, {OpA4X1},   {OpA5M0},   {OpA6X1},   {OpA7M0},
-	{OpA8X1},   {OpA9M0},     {OpAAX1},   {OpABE0}, {OpACX1},   {OpADM0},   {OpAEX1},   {OpAFM0},
-	{OpB0E0},   {OpB1E0M0X1}, {OpB2E0M0}, {OpB3M0}, {OpB4E0X1}, {OpB5E0M0}, {OpB6E0X1}, {OpB7M0},
-	{OpB8},     {OpB9M0X1},   {OpBAX1},   {OpBBX1}, {OpBCX1},   {OpBDM0X1}, {OpBEX1},   {OpBFM0},
-	{OpC0X1},   {OpC1E0M0},   {OpC2},     {OpC3M0}, {OpC4X1},   {OpC5M0},   {OpC6M0},   {OpC7M0},
-	{OpC8X1},   {OpC9M0},     {OpCAX1},   {OpCB},   {OpCCX1},   {OpCDM0},   {OpCEM0},   {OpCFM0},
-	{OpD0E0},   {OpD1E0M0X1}, {OpD2E0M0}, {OpD3M0}, {OpD4E0},   {OpD5E0M0}, {OpD6E0M0}, {OpD7M0},
-	{OpD8},     {OpD9M0X1},   {OpDAE0X1}, {OpDB},   {OpDC},     {OpDDM0X1}, {OpDEM0X1}, {OpDFM0},
-	{OpE0X1},   {OpE1E0M0},   {OpE2},     {OpE3M0}, {OpE4X1},   {OpE5M0},   {OpE6M0},   {OpE7M0},
-	{OpE8X1},   {OpE9M0},     {OpEA},     {OpEB},   {OpECX1},   {OpEDM0},   {OpEEM0},   {OpEFM0},
-	{OpF0E0},   {OpF1E0M0X1}, {OpF2E0M0}, {OpF3M0}, {OpF4E0},   {OpF5E0M0}, {OpF6E0M0}, {OpF7M0},
-	{OpF8},     {OpF9M0X1},   {OpFAE0X1}, {OpFB},   {OpFCE0},   {OpFDM0X1}, {OpFEM0X1}, {OpFFM0}
+	Op00,     Op01E0M0,   Op02,     Op03M0, Op04M0,   Op05M0,   Op06M0,   Op07M0,
+	Op08E0,   Op09M0,     Op0AM0,   Op0BE0, Op0CM0,   Op0DM0,   Op0EM0,   Op0FM0,
+	Op10E0,   Op11E0M0X1, Op12E0M0, Op13M0, Op14M0,   Op15E0M0, Op16E0M0, Op17M0,
+	Op18,     Op19M0X1,   Op1AM0,   Op1B,   Op1CM0,   Op1DM0X1, Op1EM0X1, Op1FM0,
+	Op20E0,   Op21E0M0,   Op22E0,   Op23M0, Op24M0,   Op25M0,   Op26M0,   Op27M0,
+	Op28E0,   Op29M0,     Op2AM0,   Op2BE0, Op2CM0,   Op2DM0,   Op2EM0,   Op2FM0,
+	Op30E0,   Op31E0M0X1, Op32E0M0, Op33M0, Op34E0M0, Op35E0M0, Op36E0M0, Op37M0,
+	Op38,     Op39M0X1,   Op3AM0,   Op3B,   Op3CM0X1, Op3DM0X1, Op3EM0X1, Op3FM0,
+	Op40Slow, Op41E0M0,   Op42,     Op43M0, Op44X1,   Op45M0,   Op46M0,   Op47M0,
+	Op48E0M0, Op49M0,     Op4AM0,   Op4BE0, Op4C,     Op4DM0,   Op4EM0,   Op4FM0,
+	Op50E0,   Op51E0M0X1, Op52E0M0, Op53M0, Op54X1,   Op55E0M0, Op56E0M0, Op57M0,
+	Op58,     Op59M0X1,   Op5AE0X1, Op5B,   Op5C,     Op5DM0X1, Op5EM0X1, Op5FM0,
+	Op60E0,   Op61E0M0,   Op62E0,   Op63M0, Op64M0,   Op65M0,   Op66M0,   Op67M0,
+	Op68E0M0, Op69M0,     Op6AM0,   Op6BE0, Op6C,     Op6DM0,   Op6EM0,   Op6FM0,
+	Op70E0,   Op71E0M0X1, Op72E0M0, Op73M0, Op74E0M0, Op75E0M0, Op76E0M0, Op77M0,
+	Op78,     Op79M0X1,   Op7AE0X1, Op7B,   Op7C,     Op7DM0X1, Op7EM0X1, Op7FM0,
+	Op80E0,   Op81E0M0,   Op82,     Op83M0, Op84X1,   Op85M0,   Op86X1,   Op87M0,
+	Op88X1,   Op89M0,     Op8AM0,   Op8BE0, Op8CX1,   Op8DM0,   Op8EX1,   Op8FM0,
+	Op90E0,   Op91E0M0X1, Op92E0M0, Op93M0, Op94E0X1, Op95E0M0, Op96E0X1, Op97M0,
+	Op98M0,   Op99M0X1,   Op9A,     Op9BX1, Op9CM0,   Op9DM0X1, Op9EM0X1, Op9FM0,
+	OpA0X1,   OpA1E0M0,   OpA2X1,   OpA3M0, OpA4X1,   OpA5M0,   OpA6X1,   OpA7M0,
+	OpA8X1,   OpA9M0,     OpAAX1,   OpABE0, OpACX1,   OpADM0,   OpAEX1,   OpAFM0,
+	OpB0E0,   OpB1E0M0X1, OpB2E0M0, OpB3M0, OpB4E0X1, OpB5E0M0, OpB6E0X1, OpB7M0,
+	OpB8,     OpB9M0X1,   OpBAX1,   OpBBX1, OpBCX1,   OpBDM0X1, OpBEX1,   OpBFM0,
+	OpC0X1,   OpC1E0M0,   OpC2,     OpC3M0, OpC4X1,   OpC5M0,   OpC6M0,   OpC7M0,
+	OpC8X1,   OpC9M0,     OpCAX1,   OpCB,   OpCCX1,   OpCDM0,   OpCEM0,   OpCFM0,
+	OpD0E0,   OpD1E0M0X1, OpD2E0M0, OpD3M0, OpD4E0,   OpD5E0M0, OpD6E0M0, OpD7M0,
+	OpD8,     OpD9M0X1,   OpDAE0X1, OpDB,   OpDC,     OpDDM0X1, OpDEM0X1, OpDFM0,
+	OpE0X1,   OpE1E0M0,   OpE2,     OpE3M0, OpE4X1,   OpE5M0,   OpE6M0,   OpE7M0,
+	OpE8X1,   OpE9M0,     OpEA,     OpEB,   OpECX1,   OpEDM0,   OpEEM0,   OpEFM0,
+	OpF0E0,   OpF1E0M0X1, OpF2E0M0, OpF3M0, OpF4E0,   OpF5E0M0, OpF6E0M0, OpF7M0,
+	OpF8,     OpF9M0X1,   OpFAE0X1, OpFB,   OpFCE0,   OpFDM0X1, OpFEM0X1, OpFFM0
 };
 
-SOpcodes OpcodesSlow[256] =
+SOpcode OpcodesSlow[256] =
 {
-	{Op00},     {Op01Slow}, {Op02},     {Op03Slow}, {Op04Slow}, {Op05Slow}, {Op06Slow}, {Op07Slow},
-	{Op08Slow}, {Op09Slow}, {Op0ASlow}, {Op0BSlow}, {Op0CSlow}, {Op0DSlow}, {Op0ESlow}, {Op0FSlow},
-	{Op10Slow}, {Op11Slow}, {Op12Slow}, {Op13Slow}, {Op14Slow}, {Op15Slow}, {Op16Slow}, {Op17Slow},
-	{Op18},     {Op19Slow}, {Op1ASlow}, {Op1B},     {Op1CSlow}, {Op1DSlow}, {Op1ESlow}, {Op1FSlow},
-	{Op20Slow}, {Op21Slow}, {Op22Slow}, {Op23Slow}, {Op24Slow}, {Op25Slow}, {Op26Slow}, {Op27Slow},
-	{Op28Slow}, {Op29Slow}, {Op2ASlow}, {Op2BSlow}, {Op2CSlow}, {Op2DSlow}, {Op2ESlow}, {Op2FSlow},
-	{Op30Slow}, {Op31Slow}, {Op32Slow}, {Op33Slow}, {Op34Slow}, {Op35Slow}, {Op36Slow}, {Op37Slow},
-	{Op38},     {Op39Slow}, {Op3ASlow}, {Op3B},     {Op3CSlow}, {Op3DSlow}, {Op3ESlow}, {Op3FSlow},
-	{Op40Slow}, {Op41Slow}, {Op42},     {Op43Slow}, {Op44Slow}, {Op45Slow}, {Op46Slow}, {Op47Slow},
-	{Op48Slow}, {Op49Slow}, {Op4ASlow}, {Op4BSlow}, {Op4CSlow}, {Op4DSlow}, {Op4ESlow}, {Op4FSlow},
-	{Op50Slow}, {Op51Slow}, {Op52Slow}, {Op53Slow}, {Op54Slow}, {Op55Slow}, {Op56Slow}, {Op57Slow},
-	{Op58},     {Op59Slow}, {Op5ASlow}, {Op5B},     {Op5CSlow}, {Op5DSlow}, {Op5ESlow}, {Op5FSlow},
-	{Op60Slow}, {Op61Slow}, {Op62Slow}, {Op63Slow}, {Op64Slow}, {Op65Slow}, {Op66Slow}, {Op67Slow},
-	{Op68Slow}, {Op69Slow}, {Op6ASlow}, {Op6BSlow}, {Op6CSlow}, {Op6DSlow}, {Op6ESlow}, {Op6FSlow},
-	{Op70Slow}, {Op71Slow}, {Op72Slow}, {Op73Slow}, {Op74Slow}, {Op75Slow}, {Op76Slow}, {Op77Slow},
-	{Op78},     {Op79Slow}, {Op7ASlow}, {Op7B},     {Op7CSlow}, {Op7DSlow}, {Op7ESlow}, {Op7FSlow},
-	{Op80Slow}, {Op81Slow}, {Op82Slow}, {Op83Slow}, {Op84Slow}, {Op85Slow}, {Op86Slow}, {Op87Slow},
-	{Op88Slow}, {Op89Slow}, {Op8ASlow}, {Op8BSlow}, {Op8CSlow}, {Op8DSlow}, {Op8ESlow}, {Op8FSlow},
-	{Op90Slow}, {Op91Slow}, {Op92Slow}, {Op93Slow}, {Op94Slow}, {Op95Slow}, {Op96Slow}, {Op97Slow},
-	{Op98Slow}, {Op99Slow}, {Op9A},     {Op9BSlow}, {Op9CSlow}, {Op9DSlow}, {Op9ESlow}, {Op9FSlow},
-	{OpA0Slow}, {OpA1Slow}, {OpA2Slow}, {OpA3Slow}, {OpA4Slow}, {OpA5Slow}, {OpA6Slow}, {OpA7Slow},
-	{OpA8Slow}, {OpA9Slow}, {OpAASlow}, {OpABSlow}, {OpACSlow}, {OpADSlow}, {OpAESlow}, {OpAFSlow},
-	{OpB0Slow}, {OpB1Slow}, {OpB2Slow}, {OpB3Slow}, {OpB4Slow}, {OpB5Slow}, {OpB6Slow}, {OpB7Slow},
-	{OpB8},     {OpB9Slow}, {OpBASlow}, {OpBBSlow}, {OpBCSlow}, {OpBDSlow}, {OpBESlow}, {OpBFSlow},
-	{OpC0Slow}, {OpC1Slow}, {OpC2Slow}, {OpC3Slow}, {OpC4Slow}, {OpC5Slow}, {OpC6Slow}, {OpC7Slow},
-	{OpC8Slow}, {OpC9Slow}, {OpCASlow}, {OpCB},     {OpCCSlow}, {OpCDSlow}, {OpCESlow}, {OpCFSlow},
-	{OpD0Slow}, {OpD1Slow}, {OpD2Slow}, {OpD3Slow}, {OpD4Slow}, {OpD5Slow}, {OpD6Slow}, {OpD7Slow},
-	{OpD8},     {OpD9Slow}, {OpDASlow}, {OpDB},     {OpDCSlow}, {OpDDSlow}, {OpDESlow}, {OpDFSlow},
-	{OpE0Slow}, {OpE1Slow}, {OpE2Slow}, {OpE3Slow}, {OpE4Slow}, {OpE5Slow}, {OpE6Slow}, {OpE7Slow},
-	{OpE8Slow}, {OpE9Slow}, {OpEA},     {OpEB},     {OpECSlow}, {OpEDSlow}, {OpEESlow}, {OpEFSlow},
-	{OpF0Slow}, {OpF1Slow}, {OpF2Slow}, {OpF3Slow}, {OpF4Slow}, {OpF5Slow}, {OpF6Slow}, {OpF7Slow},
-	{OpF8},     {OpF9Slow}, {OpFASlow}, {OpFB},     {OpFCSlow}, {OpFDSlow}, {OpFESlow}, {OpFFSlow}
+	Op00,     Op01Slow, Op02,     Op03Slow, Op04Slow, Op05Slow, Op06Slow, Op07Slow,
+	Op08Slow, Op09Slow, Op0ASlow, Op0BSlow, Op0CSlow, Op0DSlow, Op0ESlow, Op0FSlow,
+	Op10Slow, Op11Slow, Op12Slow, Op13Slow, Op14Slow, Op15Slow, Op16Slow, Op17Slow,
+	Op18,     Op19Slow, Op1ASlow, Op1B,     Op1CSlow, Op1DSlow, Op1ESlow, Op1FSlow,
+	Op20Slow, Op21Slow, Op22Slow, Op23Slow, Op24Slow, Op25Slow, Op26Slow, Op27Slow,
+	Op28Slow, Op29Slow, Op2ASlow, Op2BSlow, Op2CSlow, Op2DSlow, Op2ESlow, Op2FSlow,
+	Op30Slow, Op31Slow, Op32Slow, Op33Slow, Op34Slow, Op35Slow, Op36Slow, Op37Slow,
+	Op38,     Op39Slow, Op3ASlow, Op3B,     Op3CSlow, Op3DSlow, Op3ESlow, Op3FSlow,
+	Op40Slow, Op41Slow, Op42,     Op43Slow, Op44Slow, Op45Slow, Op46Slow, Op47Slow,
+	Op48Slow, Op49Slow, Op4ASlow, Op4BSlow, Op4CSlow, Op4DSlow, Op4ESlow, Op4FSlow,
+	Op50Slow, Op51Slow, Op52Slow, Op53Slow, Op54Slow, Op55Slow, Op56Slow, Op57Slow,
+	Op58,     Op59Slow, Op5ASlow, Op5B,     Op5CSlow, Op5DSlow, Op5ESlow, Op5FSlow,
+	Op60Slow, Op61Slow, Op62Slow, Op63Slow, Op64Slow, Op65Slow, Op66Slow, Op67Slow,
+	Op68Slow, Op69Slow, Op6ASlow, Op6BSlow, Op6CSlow, Op6DSlow, Op6ESlow, Op6FSlow,
+	Op70Slow, Op71Slow, Op72Slow, Op73Slow, Op74Slow, Op75Slow, Op76Slow, Op77Slow,
+	Op78,     Op79Slow, Op7ASlow, Op7B,     Op7CSlow, Op7DSlow, Op7ESlow, Op7FSlow,
+	Op80Slow, Op81Slow, Op82Slow, Op83Slow, Op84Slow, Op85Slow, Op86Slow, Op87Slow,
+	Op88Slow, Op89Slow, Op8ASlow, Op8BSlow, Op8CSlow, Op8DSlow, Op8ESlow, Op8FSlow,
+	Op90Slow, Op91Slow, Op92Slow, Op93Slow, Op94Slow, Op95Slow, Op96Slow, Op97Slow,
+	Op98Slow, Op99Slow, Op9A,     Op9BSlow, Op9CSlow, Op9DSlow, Op9ESlow, Op9FSlow,
+	OpA0Slow, OpA1Slow, OpA2Slow, OpA3Slow, OpA4Slow, OpA5Slow, OpA6Slow, OpA7Slow,
+	OpA8Slow, OpA9Slow, OpAASlow, OpABSlow, OpACSlow, OpADSlow, OpAESlow, OpAFSlow,
+	OpB0Slow, OpB1Slow, OpB2Slow, OpB3Slow, OpB4Slow, OpB5Slow, OpB6Slow, OpB7Slow,
+	OpB8,     OpB9Slow, OpBASlow, OpBBSlow, OpBCSlow, OpBDSlow, OpBESlow, OpBFSlow,
+	OpC0Slow, OpC1Slow, OpC2Slow, OpC3Slow, OpC4Slow, OpC5Slow, OpC6Slow, OpC7Slow,
+	OpC8Slow, OpC9Slow, OpCASlow, OpCB,     OpCCSlow, OpCDSlow, OpCESlow, OpCFSlow,
+	OpD0Slow, OpD1Slow, OpD2Slow, OpD3Slow, OpD4Slow, OpD5Slow, OpD6Slow, OpD7Slow,
+	OpD8,     OpD9Slow, OpDASlow, OpDB,     OpDCSlow, OpDDSlow, OpDESlow, OpDFSlow,
+	OpE0Slow, OpE1Slow, OpE2Slow, OpE3Slow, OpE4Slow, OpE5Slow, OpE6Slow, OpE7Slow,
+	OpE8Slow, OpE9Slow, OpEA,     OpEB,     OpECSlow, OpEDSlow, OpEESlow, OpEFSlow,
+	OpF0Slow, OpF1Slow, OpF2Slow, OpF3Slow, OpF4Slow, OpF5Slow, OpF6Slow, OpF7Slow,
+	OpF8,     OpF9Slow, OpFASlow, OpFB,     OpFCSlow, OpFDSlow, OpFESlow, OpFFSlow
 };
