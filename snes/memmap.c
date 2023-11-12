@@ -11,7 +11,6 @@
 #include "apu.h"
 #include "fxemu.h"
 #include "fxinst.h"
-#include "sa1.h"
 #include "dsp.h"
 #include "srtc.h"
 #include "sdd1.h"
@@ -20,10 +19,12 @@
 #include "bsx.h"
 #include "cheats.h"
 #include "display.h"
-#include "new/config.h"
-#include "new/cpu.h"
 #include "ppu.h"
 #include "cpuexec.h"
+
+#include "new/config.h"
+#include "new/cpu.h"
+#include "new/sa1.h"
 
 static int   retry_count = 0;
 static uint8_t bytes0x2000[0x2000];

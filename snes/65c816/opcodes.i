@@ -1464,11 +1464,13 @@ bOps(80, NAMED(NoCheck),      true)                 /* BRA */
 static void NAMED(Op82)(void)
 {
 	NAMED(SetPCBase)(NAME.ShiftedPB + NAMED(RelativeLong)(JUMP));
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
 static void NAMED(Op82Slow)(void)
 {
 	NAMED(SetPCBase)(NAME.ShiftedPB + NAMED(RelativeLongSlow)(JUMP));
+	NAMED(AddCycles)(Timings.OneCycle);
 }
 
 /* Flag Instructions */
@@ -1498,14 +1500,14 @@ static void NAMED(OpF8)(void) /* SED */
 
 static void NAMED(Op58)(void) /* CLI */
 {
-	NAMED(ClearIRQ)();
 	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(ClearIRQ)();
 }
 
 static void NAMED(Op78)(void) /* SEI */
 {
-	NAMED(SetIRQ)();
 	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(SetIRQ)();
 }
 
 static void NAMED(OpB8)(void) /* CLV */
@@ -2670,6 +2672,7 @@ static void NAMED(Op22E1)(void)
 	/* Note: JSL is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
 	uint32_t addr = NAMED(AbsoluteLong)(JSR);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(PushB)(NAME.Registers.PB);
 	NAMED(PushW)(NAME.Registers.PCw - 1);
 	NAME.Registers.SH = 1;
@@ -2679,6 +2682,7 @@ static void NAMED(Op22E1)(void)
 static void NAMED(Op22E0)(void)
 {
 	uint32_t addr = NAMED(AbsoluteLong)(JSR);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(PushB)(NAME.Registers.PB);
 	NAMED(PushW)(NAME.Registers.PCw - 1);
 	NAMED(SetPCBase)(addr);
@@ -2687,6 +2691,7 @@ static void NAMED(Op22E0)(void)
 static void NAMED(Op22Slow)(void)
 {
 	uint32_t addr = NAMED(AbsoluteLongSlow)(JSR);
+	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(PushB)(NAME.Registers.PB);
 	NAMED(PushW)(NAME.Registers.PCw - 1);
 

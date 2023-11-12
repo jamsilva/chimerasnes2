@@ -67,35 +67,34 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 
 		if (CPUExtra.Cycles <= APU.Cycles)
 		{
-			uint8_t Op;
-			SOpcode* Opcodes;
+			uint8_t CPUOp;
+			SOpcode* CPUOpcodes;
 			CPU.PBPCAtOpcodeStart = CPU.Registers.PBPC;
 			CPUExtra.PrevCycles = CPUExtra.Cycles;
 
 			if (CPU.PCBase)
 			{
-				Op = CPU.PCBase[CPU.Registers.PCw];
+				CPUOp = CPU.PCBase[CPU.Registers.PCw];
 				CPUExtra.Cycles += CPUExtra.MemSpeed;
-				Opcodes = CPU.Opcodes;
+				CPUOpcodes = CPU.Opcodes;
 			}
 			else
 			{
-				Op = CPUGetByte(CPU.Registers.PBPC);
-				CPU.OpenBus = Op;
-				Opcodes = CPUOpcodesSlow;
+				CPU.OpenBus = CPUOp = CPUGetByte(CPU.Registers.PBPC);
+				CPUOpcodes = CPUOpcodesSlow;
 			}
 
-			if ((CPU.Registers.PCw & MEMMAP_MASK) + CPU.OpLengths[Op] >= MEMMAP_BLOCK_SIZE)
+			if ((CPU.Registers.PCw & MEMMAP_MASK) + CPU.OpLengths[CPUOp] >= MEMMAP_BLOCK_SIZE)
 			{
 				uint8_t* oldPCBase = CPU.PCBase;
 				CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
 
 				if (oldPCBase != CPU.PCBase || (CPU.Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
-					Opcodes = CPUOpcodesSlow;
+					CPUOpcodes = CPUOpcodesSlow;
 			}
 
 			CPU.Registers.PCw++;
-			Opcodes[Op]();
+			CPUOpcodes[CPUOp]();
 		}
 
 	noOpcode:

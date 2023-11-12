@@ -141,7 +141,7 @@ static inline void CMPW(uint16_t a, uint16_t b)
 
 static inline uint8_t ASL(uint8_t b)
 {
-	IAPU.Carry = (bool) (b & 0x80);
+	IAPU.Carry = !!(b & 0x80);
 	b <<= 1;
 	APUSetZN8(b);
 	return b;
@@ -149,7 +149,7 @@ static inline uint8_t ASL(uint8_t b)
 
 static inline uint8_t LSR(uint8_t b)
 {
-	IAPU.Carry = (bool) (b & 1);
+	IAPU.Carry = !!(b & 1);
 	b >>= 1;
 	APUSetZN8(b);
 	return b;
@@ -158,7 +158,7 @@ static inline uint8_t LSR(uint8_t b)
 static inline uint8_t ROL(uint8_t b)
 {
 	uint32_t carry = (uint32_t) APUCheckCarry();
-	IAPU.Carry     = (bool) (b & 0x80);
+	IAPU.Carry     = !!(b & 0x80);
 	b              = (b << 1) | carry;
 	APUSetZN8(b);
 	return b;
@@ -167,7 +167,7 @@ static inline uint8_t ROL(uint8_t b)
 static inline uint8_t ROR(uint8_t b)
 {
 	uint32_t carry = (uint32_t) APUCheckCarry() << 7;
-	IAPU.Carry     = (bool) (b & 0x01);
+	IAPU.Carry     = !!(b & 0x01);
 	b              = carry | (b >> 1);
 	APUSetZN8(b);
 	return b;

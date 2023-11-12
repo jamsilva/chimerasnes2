@@ -137,7 +137,7 @@ void SetAPUControl(uint8_t byte)
 		IAPU.RAM[0xf7] = 0;
 	}
 
-	APU.ShowROM = (bool) (byte & 0x80);
+	APU.ShowROM = !!(byte & 0x80);
 }
 
 void SetAPUTimerCounter()

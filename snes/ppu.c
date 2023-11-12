@@ -5,7 +5,6 @@
 #include "dma.h"
 #include "apu.h" //uosnes
 #include "fxemu.h"
-#include "sa1.h"
 #include "sdd1.h"
 #include "srtc.h"
 #include "controls.h"
@@ -13,7 +12,9 @@
 #include "spc7110.h"
 #include "display.h"
 #include "utils/base.h"
+
 #include "new/config.h"
+#include "new/sa1.h"
 
 extern uint8_t* HDMAMemPointers[8];
 
@@ -492,7 +493,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			break;
 
 		case 0x2115: // VMAIN
-			PPU.VMA.High = (bool) (Byte & 0x80);
+			PPU.VMA.High = !!(Byte & 0x80);
 
 			switch (Byte & 3)
 			{

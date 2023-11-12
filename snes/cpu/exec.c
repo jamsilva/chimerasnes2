@@ -9,7 +9,6 @@
 #include "dma.h"
 #include "cpuexec.h"
 #include "fxemu.h"
-#include "sa1.h"
 
 void (*CPUMainLoop)(void);
 

@@ -28,33 +28,33 @@ size_t NAMED(SaveSize)(void);
 void   NAMED(Save)    (uint8_t** buffer);
 void   NAMED(Load)    (const uint8_t** buffer);
 
-static inline bool NAMED(CheckCarry)    (void)       { return         NAME.Carry         ==  1; }
-static inline void NAMED(SetCarry)      (void)       {                NAME.Carry         =   1; }
-static inline void NAMED(ClearCarry)    (void)       {                NAME.Carry         =   0; }
-static inline bool NAMED(CheckZero)     (void)       { return         NAME.Zero          ==  0; }
-static inline void NAMED(SetZero)       (void)       {                NAME.Zero          =   0; }
-static inline void NAMED(ClearZero)     (void)       {                NAME.Zero          =   1; }
-static inline bool NAMED(CheckOverflow) (void)       { return         NAME.Overflow      ==  1; }
-static inline void NAMED(SetOverflow)   (void)       {                NAME.Overflow      =   1; }
-static inline void NAMED(ClearOverflow) (void)       {                NAME.Overflow      =   0; }
-static inline bool NAMED(CheckNegative) (void)       { return (bool) (NAME.Negative      &   0x80); }
-static inline void NAMED(SetNegative)   (void)       {                NAME.Negative      =   0x80; }
-static inline void NAMED(ClearNegative) (void)       {                NAME.Negative      =   0; }
-static inline bool NAMED(CheckIRQ)      (void)       { return (bool) (NAME.Registers.PL  &   IRQ); }
-static inline void NAMED(SetIRQ)        (void)       {                NAME.Registers.PL  |=  IRQ; }
-static inline void NAMED(ClearIRQ)      (void)       {                NAME.Registers.PL  &= ~IRQ; }
-static inline bool NAMED(CheckDecimal)  (void)       { return (bool) (NAME.Registers.PL  &   DECIMAL); }
-static inline void NAMED(SetDecimal)    (void)       {                NAME.Registers.PL  |=  DECIMAL; }
-static inline void NAMED(ClearDecimal)  (void)       {                NAME.Registers.PL  &= ~DECIMAL; }
-static inline bool NAMED(CheckIndex)    (void)       { return (bool) (NAME.Registers.PL  &   INDEX); }
-static inline void NAMED(SetIndex)      (void)       {                NAME.Registers.PL  |=  INDEX; }
-static inline void NAMED(ClearIndex)    (void)       {                NAME.Registers.PL  &= ~INDEX; }
-static inline bool NAMED(CheckMemory)   (void)       { return (bool) (NAME.Registers.PL  &   MEMORY); }
-static inline void NAMED(SetMemory)     (void)       {                NAME.Registers.PL  |=  MEMORY; }
-static inline void NAMED(ClearMemory)   (void)       {                NAME.Registers.PL  &= ~MEMORY; }
-static inline bool NAMED(CheckFlags)    (uint16_t f) { return (bool) (NAME.Registers.P.W &   f); }
-static inline void NAMED(SetFlags)      (uint16_t f) {                NAME.Registers.P.W |=  f; }
-static inline void NAMED(ClearFlags)    (uint16_t f) {                NAME.Registers.P.W &= ~f; }
+static inline bool NAMED(CheckCarry)    (void)       { return    NAME.Carry         ==  1; }
+static inline void NAMED(SetCarry)      (void)       {           NAME.Carry         =   1; }
+static inline void NAMED(ClearCarry)    (void)       {           NAME.Carry         =   0; }
+static inline bool NAMED(CheckZero)     (void)       { return    NAME.Zero          ==  0; }
+static inline void NAMED(SetZero)       (void)       {           NAME.Zero          =   0; }
+static inline void NAMED(ClearZero)     (void)       {           NAME.Zero          =   1; }
+static inline bool NAMED(CheckOverflow) (void)       { return    NAME.Overflow      ==  1; }
+static inline void NAMED(SetOverflow)   (void)       {           NAME.Overflow      =   1; }
+static inline void NAMED(ClearOverflow) (void)       {           NAME.Overflow      =   0; }
+static inline bool NAMED(CheckNegative) (void)       { return !!(NAME.Negative      &   0x80); }
+static inline void NAMED(SetNegative)   (void)       {           NAME.Negative      =   0x80; }
+static inline void NAMED(ClearNegative) (void)       {           NAME.Negative      =   0; }
+static inline bool NAMED(CheckIRQ)      (void)       { return !!(NAME.Registers.PL  &   IRQ); }
+static inline void NAMED(SetIRQ)        (void)       {           NAME.Registers.PL  |=  IRQ; }
+static inline void NAMED(ClearIRQ)      (void)       {           NAME.Registers.PL  &= ~IRQ; }
+static inline bool NAMED(CheckDecimal)  (void)       { return !!(NAME.Registers.PL  &   DECIMAL); }
+static inline void NAMED(SetDecimal)    (void)       {           NAME.Registers.PL  |=  DECIMAL; }
+static inline void NAMED(ClearDecimal)  (void)       {           NAME.Registers.PL  &= ~DECIMAL; }
+static inline bool NAMED(CheckIndex)    (void)       { return !!(NAME.Registers.PL  &   INDEX); }
+static inline void NAMED(SetIndex)      (void)       {           NAME.Registers.PL  |=  INDEX; }
+static inline void NAMED(ClearIndex)    (void)       {           NAME.Registers.PL  &= ~INDEX; }
+static inline bool NAMED(CheckMemory)   (void)       { return !!(NAME.Registers.PL  &   MEMORY); }
+static inline void NAMED(SetMemory)     (void)       {           NAME.Registers.PL  |=  MEMORY; }
+static inline void NAMED(ClearMemory)   (void)       {           NAME.Registers.PL  &= ~MEMORY; }
+static inline bool NAMED(CheckFlags)    (uint16_t f) { return !!(NAME.Registers.P.W &   f); }
+static inline void NAMED(SetFlags)      (uint16_t f) {           NAME.Registers.P.W |=  f; }
+static inline void NAMED(ClearFlags)    (uint16_t f) {           NAME.Registers.P.W &= ~f; }
 static inline bool NAMED(CheckEmulation)(void)       { return NAMED(CheckFlags)(EMULATION); }
 
 static inline void NAMED(UnpackStatus)(void)

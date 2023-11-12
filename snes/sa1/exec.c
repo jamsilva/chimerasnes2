@@ -1,17 +1,10 @@
-#include "chisnes.h"
-#include "memmap.h"
-#include "sa1.h"
-
-extern SOpcode SA1OpcodesSlow[256];
-
-void SA1OpcodeIRQ();
-void SA1OpcodeNMI();
+#include "new/sa1.h"
 
 void SA1MainLoop()
 {
 	int32_t i;
-	uint8_t Op;
-	SOpcode* Opcodes;
+	uint8_t SA1Op;
+	SOpcode* SA1Opcodes;
 
 	for (i = 0; i < 3 && SA1.Executing; i++)
 	{
@@ -36,24 +29,24 @@ void SA1MainLoop()
 
 		if (SA1.PCBase)
 		{
-			SA1.OpenBus = Op = SA1.PCBase[SA1.Registers.PCw];
-			Opcodes = SA1.Opcodes;
+			SA1.OpenBus = SA1Op = SA1.PCBase[SA1.Registers.PCw];
+			SA1Opcodes = SA1.Opcodes;
 		}
 		else
 		{
-			Op = SA1GetByte(SA1.Registers.PBPC);
-			Opcodes = SA1OpcodesSlow;
+			SA1Op = SA1GetByte(SA1.Registers.PBPC);
+			SA1Opcodes = SA1OpcodesSlow;
 		}
 
-		if ((SA1.Registers.PCw & MEMMAP_MASK) + SA1.OpLengths[Op] >= MEMMAP_BLOCK_SIZE)
+		if ((SA1.Registers.PCw & MEMMAP_MASK) + SA1.OpLengths[SA1Op] >= MEMMAP_BLOCK_SIZE)
 		{
 			uint32_t oldPC = SA1.Registers.PBPC;
 			SA1SetPCBase(SA1.Registers.PBPC);
 			SA1.Registers.PBPC = oldPC;
-			Opcodes = SA1OpcodesSlow;
+			SA1Opcodes = SA1OpcodesSlow;
 		}
 
 		SA1.Registers.PCw++;
-		Opcodes[Op]();
+		SA1Opcodes[SA1Op]();
 	}
 }

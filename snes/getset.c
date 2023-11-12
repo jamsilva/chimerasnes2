@@ -1,7 +1,6 @@
 #include "getset.h"
 #include "cpuexec.h"
 #include "dsp.h"
-#include "sa1.h"
 #include "spc7110.h"
 #include "cx4.h"
 #include "obc1.h"

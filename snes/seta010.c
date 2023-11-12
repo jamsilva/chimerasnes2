@@ -233,12 +233,12 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		{
 		/* Sorts Driver Placements
 		 * Input
-		 *   0x0024-0x0025 : Positions
-		 *   0x0040-0x007f : Places
-		 *   0x0080-0x00ff : Drivers
+		   * 0x0024-0x0025 : Positions
+		   * 0x0040-0x007f : Places
+		   * 0x0080-0x00ff : Drivers
 		 * Output
-		 *   0x0040-0x007f : Places
-		 *   0x0080-0x00ff : Drivers */
+		   * 0x0040-0x007f : Places
+		   * 0x0080-0x00ff : Drivers */
 		#ifdef MSB_FIRST
 			uint16_t Places[32];
 			uint16_t Positions = ST010_WORD(0x0024);
@@ -269,12 +269,12 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		{
 		/* Two Dimensional Coordinate Scale
 		 * Input
-		 *   0x0000-0x0001 : X0 (signed)
-		 *   0x0002-0x0003 : Y0 (signed)
-		 *   0x0004-0x0005 : Multiplier (signed)
+		   * 0x0000-0x0001 : X0 (signed)
+		   * 0x0002-0x0003 : Y0 (signed)
+		   * 0x0004-0x0005 : Multiplier (signed)
 		 * Output
-		 *   0x0010-0x0013 : X1 (signed)
-		 *   0x0014-0x0017 : Y1 (signed) */
+		   * 0x0010-0x0013 : X1 (signed)
+		   * 0x0014-0x0017 : Y1 (signed) */
 		#ifdef MSB_FIRST
 			int32_t x1, y1;
 			ST010_Scale(ST010_WORD(0x0004), ST010_WORD(0x0000), ST010_WORD(0x0002), &x1, &y1);
@@ -300,10 +300,10 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		{
 		/* 16-bit Multiplication
 		 * Input
-		 *   0x0000-0x0001 : Multiplcand (signed)
-		 *   0x0002-0x0003 : Multiplier (signed)
+		   * 0x0000-0x0001 : Multiplcand (signed)
+		   * 0x0002-0x0003 : Multiplier (signed)
 		 * Output
-		 *   0x0010-0x0013 : Product (signed) */
+		   * 0x0010-0x0013 : Product (signed) */
 		#ifdef MSB_FIRST
 			int32_t Product;
 			ST010_Multiply(ST010_WORD(0x0000), ST010_WORD(0x0002), &Product);
@@ -323,12 +323,12 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		{
 		/* Mode 7 Raster Data Calculation
 		 * Input
-		 *   0x0000-0x0001 : Angle (signed)
+		   * 0x0000-0x0001 : Angle (signed)
 		 * Output
-		 *   0x00f0-0x024f : Mode 7 Matrix A
-		 *   0x0250-0x03af : Mode 7 Matrix B
-		 *   0x03b0-0x050f : Mode 7 Matrix C
-		 *   0x0510-0x066f : Mode 7 Matrix D */
+		   * 0x00f0-0x024f : Mode 7 Matrix A
+		   * 0x0250-0x03af : Mode 7 Matrix B
+		   * 0x03b0-0x050f : Mode 7 Matrix C
+		   * 0x0510-0x066f : Mode 7 Matrix D */
 			int16_t data;
 			int32_t offset = 0;
 			int16_t Theta = ST010_WORD(0x0000);
@@ -362,12 +362,12 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		}
 		/* Two dimensional Coordinate Rotation
 		 * Input
-		 *   0x0000-0x0001 : X0 (signed)
-		 *   0x0002-0x0003 : Y0 (signed)
-		 *   0x0004-0x0005 : Angle (signed)
+		   * 0x0000-0x0001 : X0 (signed)
+		   * 0x0002-0x0003 : Y0 (signed)
+		   * 0x0004-0x0005 : Angle (signed)
 		 * Output
-		 *   0x0010-0x0011 : X1 (signed)
-		 *   0x0012-0x0013 : Y1 (signed) */
+		   * 0x0010-0x0011 : X1 (signed)
+		   * 0x0012-0x0013 : Y1 (signed) */
 		case 0x08:
 		{
 		#ifdef MSB_FIRST
@@ -390,10 +390,10 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		case 0x01:
 		{
 		/* Input
-		 *   0x0000-0x0001 : DX (signed)
-		 *   0x0002-0x0003 : DY (signed)
+		   * 0x0000-0x0001 : DX (signed)
+		   * 0x0002-0x0003 : DY (signed)
 		 * Output
-		 *   0x0010-0x0011 : Angle (signed) */
+		   * 0x0010-0x0011 : Angle (signed) */
 		#ifdef MSB_FIRST
 			int16_t x1, y1, Quadrant, Theta;
 		#endif

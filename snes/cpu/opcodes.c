@@ -61,7 +61,7 @@ static inline void CPUOpcodeIRQExtra(bool emulation)
 	if (Settings.Chip == SA_1 && (Memory->FillRAM[0x2209] & 0x40))
 	{
 		CPU.OpenBus = Memory->FillRAM[0x220f];
-		CPUAddCycles(Timings.SlowOneCycle << 1);
+		CPUAddCycles(Timings.OneCycle << 1);
 		CPUSetPCBase(Memory->FillRAM[0x220e] | (Memory->FillRAM[0x220f] << 8));
 	}
 	else
@@ -77,7 +77,7 @@ static inline void CPUOpcodeNMIExtra(bool emulation)
 	if (Settings.Chip == SA_1 && (Memory->FillRAM[0x2209] & 0x10))
 	{
 		CPU.OpenBus = Memory->FillRAM[0x220d];
-		CPUAddCycles(Timings.SlowOneCycle << 1);
+		CPUAddCycles(Timings.OneCycle << 1);
 		CPUSetPCBase(Memory->FillRAM[0x220c] | (Memory->FillRAM[0x220d] << 8));
 	}
 	else

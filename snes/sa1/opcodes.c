@@ -1,8 +1,8 @@
-#include "utils/base.h"
+#include "new/sa1.h"
+
 #include "new/config.h"
 
 #include "memmap.h"
-#include "sa1.h"
 
 static inline void SA1AddCycles(int32_t cycles)
 {

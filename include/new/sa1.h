@@ -7,7 +7,7 @@
 typedef struct
 {
 	BITS(3,  InCharDMA);
-	BITS(3,  VirtualBitmapFormat);
+	BIT(     UseVirtualBitmapFormat2);
 	BIT(     Waiting);
 	BIT(     CumulativeOverflow);
 	uint8_t  VariableBitPos;
@@ -25,3 +25,13 @@ typedef struct
 #define NAME SA1
 #include "65c816/defs.i"
 #undef NAME
+
+/* exec.c */
+void SA1MainLoop();
+
+/* memmap.c */
+void SA1Map(int32_t which1, uint8_t map);
+void SA1MapBWRAM(uint8_t val);
+
+/* state.c */
+void SA1Init();

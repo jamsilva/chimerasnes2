@@ -3,11 +3,12 @@
 #include "cpuexec.h"
 #include "dma.h"
 #include "apu.h"
-#include "sa1.h"
 #include "sdd1.h"
 #include "spc7110.h"
 #include "spc7110dec.h"
+
 #include "new/config.h"
+#include "new/sa1.h"
 
 extern int HDMA_ModeByteCounts[8];
 

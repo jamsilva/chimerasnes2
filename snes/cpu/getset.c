@@ -139,12 +139,12 @@ void CPUSet(uint8_t byte, uint16_t address)
 		switch (address & 0xf)
 		{
 			case 0x0: /* 0x43x0: DMAPx */
-				DMA[d].ReverseTransfer        = (bool) (byte & 0x80);
-				DMA[d].HDMAIndirectAddressing = (bool) (byte & 0x40);
-				DMA[d].UnusedBit43x0          = (bool) (byte & 0x20);
-				DMA[d].AAddressDecrement      = (bool) (byte & 0x10);
-				DMA[d].AAddressFixed          = (bool) (byte & 0x08);
-				DMA[d].TransferMode           =         byte & 7;
+				DMA[d].ReverseTransfer        = !!(byte & 0x80);
+				DMA[d].HDMAIndirectAddressing = !!(byte & 0x40);
+				DMA[d].UnusedBit43x0          = !!(byte & 0x20);
+				DMA[d].AAddressDecrement      = !!(byte & 0x10);
+				DMA[d].AAddressFixed          = !!(byte & 0x08);
+				DMA[d].TransferMode           =    byte & 7;
 				return;
 			case 0x1: /* 0x43x1: BBADx */
 				DMA[d].BAddress = byte;
@@ -194,7 +194,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 				else
 				{
 					DMA[d].LineCount = 128;
-					DMA[d].Repeat = (bool) (byte & 0x80);
+					DMA[d].Repeat = !!(byte & 0x80);
 				}
 
 				return;
@@ -214,8 +214,8 @@ void CPUSet(uint8_t byte, uint16_t address)
 	switch (address)
 	{
 		case 0x4200: /* NMITIMEN */
-			PPU.VTimerEnabled = (bool) (byte & 0x20);
-			PPU.HTimerEnabled = (bool) (byte & 0x10);
+			PPU.VTimerEnabled = !!(byte & 0x20);
+			PPU.HTimerEnabled = !!(byte & 0x10);
 
 			if ((Memory->FillRAM[address] ^ byte) & 0x30)
 				UpdateHVTimerPosition();
@@ -241,7 +241,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 			if (!(byte & 0x80) && (Memory->FillRAM[0x4213] & 0x80) == 0x80)
 				LatchCounters(1);
 			else
-				TryGunLatch((bool) (byte & 0x80));
+				TryGunLatch(!!(byte & 0x80));
 
 			Memory->FillRAM[address] = Memory->FillRAM[0x4213] = byte;
 			return;
@@ -512,7 +512,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 
 		if (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2)
 		{
-			SA1.Executing   = SA1.Opcodes != NULL;
+			SA1.Executing = (SA1.Opcodes != NULL);
 			SA1.WaitCounter = 0;
 		}
 
@@ -612,8 +612,8 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 		return;
 	}
 
-	block           = (address & 0xffffff) >> MEMMAP_SHIFT;
-	setAddress      = Memory->WriteMap[block];
+	block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	setAddress = Memory->WriteMap[block];
 	CPUResetWait();
 
 	if (!CPUExtra.InDMAorHDMA)
@@ -621,7 +621,7 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 
 	if (setAddress >= (uint8_t*) MAP_LAST)
 	{
-		setAddress += (address & 0xffff);
+		setAddress += address & 0xffff;
 		Write16u(setAddress, word);
 
 		if (Settings.Chip != SA_1)
@@ -680,7 +680,7 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 			{
 				if (Memory->SRAMMask < MEMMAP_MASK)
 				{
-					Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask]             = (uint8_t) word;
+					Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = (uint8_t) word;
 					Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] = word >> 8;
 				}
 				else
@@ -695,7 +695,7 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 			{
 				if (Memory->SRAMMask < MEMMAP_MASK)
 				{
-					Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask]             = (uint8_t) word;
+					Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask] = (uint8_t) word;
 					Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0xf0000) >> 3)) & Memory->SRAMMask] = word >> 8;
 				}
 				else

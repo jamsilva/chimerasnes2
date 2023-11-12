@@ -50,13 +50,13 @@ static inline uint16_t NAMED(PullWE)(void)
 
 static inline void NAMED(SetZN16)(uint16_t Work16)
 {
-	NAME.Zero = (bool) Work16;
+	NAME.Zero = !!Work16;
 	NAME.Negative = (uint8_t) (Work16 >> 8);
 }
 
 static inline void NAMED(SetZN8)(uint8_t Work8)
 {
-	NAME.Zero = (bool) Work8;
+	NAME.Zero = !!Work8;
 	NAME.Negative = Work8;
 }
 
@@ -203,7 +203,7 @@ static inline void NAMED(AND8)(uint8_t Work8)
 static inline void NAMED(ASL16)(uint32_t OpAddress, wrap_t w)
 {
 	uint16_t Work16 = NAMED(GetWord)(OpAddress, w);
-	NAME.Carry = (bool) (Work16 & 0x8000);
+	NAME.Carry = !!(Work16 & 0x8000);
 	Work16 <<= 1;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
@@ -214,7 +214,7 @@ static inline void NAMED(ASL16)(uint32_t OpAddress, wrap_t w)
 static inline void NAMED(ASL8)(uint32_t OpAddress)
 {
 	uint8_t Work8 = NAMED(GetByte)(OpAddress);
-	NAME.Carry = (bool) (Work8 & 0x80);
+	NAME.Carry = !!(Work8 & 0x80);
 	Work8 <<= 1;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetByte)(Work8, OpAddress);
@@ -224,14 +224,14 @@ static inline void NAMED(ASL8)(uint32_t OpAddress)
 
 static inline void NAMED(BIT16)(uint16_t Work16)
 {
-	NAME.Overflow = (bool) (Work16 & 0x4000);
+	NAME.Overflow = !!(Work16 & 0x4000);
 	NAME.Negative = (uint8_t) (Work16 >> 8);
-	NAME.Zero = (bool) (Work16 & NAME.Registers.A.W);
+	NAME.Zero = !!(Work16 & NAME.Registers.A.W);
 }
 
 static inline void NAMED(BIT8)(uint8_t Work8)
 {
-	NAME.Overflow = (bool) (Work8 & 0x40);
+	NAME.Overflow = !!(Work8 & 0x40);
 	NAME.Negative = Work8;
 	NAME.Zero = Work8 & NAME.Registers.AL;
 }
@@ -434,7 +434,7 @@ static inline void NAMED(ROR16)(uint32_t OpAddress, wrap_t w)
 static inline void NAMED(ROR8)(uint32_t OpAddress)
 {
 	uint16_t Work16 = ((uint16_t) NAMED(GetByte)(OpAddress)) | (((uint16_t) NAMED(CheckCarry)()) << 8);
-	NAME.Carry = (bool) (Work16 & 1);
+	NAME.Carry = !!(Work16 & 1);
 	Work16 >>= 1;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetByte)((uint8_t) Work16, OpAddress);
@@ -617,7 +617,7 @@ static inline void NAMED(STZ8)(uint32_t OpAddress)
 static inline void NAMED(TSB16)(uint32_t OpAddress, wrap_t w)
 {
 	uint16_t Work16 = NAMED(GetWord)(OpAddress, w);
-	NAME.Zero = (bool) (Work16 & NAME.Registers.A.W);
+	NAME.Zero = !!(Work16 & NAME.Registers.A.W);
 	Work16 |= NAME.Registers.A.W;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
@@ -627,7 +627,7 @@ static inline void NAMED(TSB16)(uint32_t OpAddress, wrap_t w)
 static inline void NAMED(TSB8)(uint32_t OpAddress)
 {
 	uint8_t Work8 = NAMED(GetByte)(OpAddress);
-	NAME.Zero = (bool) (Work8 & NAME.Registers.AL);
+	NAME.Zero = !!(Work8 & NAME.Registers.AL);
 	Work8 |= NAME.Registers.AL;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetByte)(Work8, OpAddress);
@@ -637,7 +637,7 @@ static inline void NAMED(TSB8)(uint32_t OpAddress)
 static inline void NAMED(TRB16)(uint32_t OpAddress, wrap_t w)
 {
 	uint16_t Work16 = NAMED(GetWord)(OpAddress, w);
-	NAME.Zero = (bool) (Work16 & NAME.Registers.A.W);
+	NAME.Zero = !!(Work16 & NAME.Registers.A.W);
 	Work16 &= ~NAME.Registers.A.W;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);

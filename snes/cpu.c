@@ -6,7 +6,6 @@
 #include "apu.h"
 #include "dma.h"
 #include "fxemu.h"
-#include "sa1.h"
 #include "cheats.h"
 #include "srtc.h"
 #include "sdd1.h"
@@ -14,6 +13,8 @@
 #include "obc1.h"
 #include "bsx.h"
 #include "cx4.h"
+
+#include "new/sa1.h"
 
 void Reset()
 {

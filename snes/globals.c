@@ -10,7 +10,6 @@
 #include "ppu.h"
 #include "cpuexec.h"
 #include "dsp.h"
-#include "sa1.h"
 #include "seta.h"
 #include "obc1.h"
 #include "spc7110.h"
