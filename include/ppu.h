@@ -50,8 +50,8 @@ typedef struct
 	BIT(     DoubleWidthPixels);
 	BIT(     DoubleHeightPixels);
 	BIT(     RenderThisFrame);
+	BIT(     FirstVRAMRead);
 	uint8_t  MaxBrightness;
-	uint16_t VRAMReadBuffer;
 	uint16_t ScreenColors[256];
 	int32_t  CurrentLine;
 	int32_t  PreviousLine;
@@ -82,25 +82,24 @@ typedef struct
 typedef struct
 {
 	BIT(         ForcedBlanking);
-	BIT(         Need16x8Mulitply);
+	BIT(         Need16x8Multiply);
 	BIT(         CGFLIP);
+	BIT(         CGFLIPRead);
 	BIT(         HTimerEnabled);
 	BIT(         VTimerEnabled);
 	BIT(         Mode7HFlip);
 	BIT(         Mode7VFlip);
 	BIT(         RecomputeClipWindows);
+	BIT(         BG3Priority);
+	BITS(3,      BGMode); /* At most 7. */
 	BIT_ARRAY(8, BGMosaic);
 	BIT_ARRAY(8, ClipWindow1Enable);
 	BIT_ARRAY(8, ClipWindow2Enable);
 	BIT_ARRAY(8, ClipWindow1Inside);
 	BIT_ARRAY(8, ClipWindow2Inside);
-	uint8_t      BGMode;
-	uint8_t      BG3Priority;
-	uint8_t      CGFLIPRead;
 	uint8_t      CGADD;
 	uint8_t      OBJSizeSelect;
 	uint8_t      OAMFlip;
-	uint8_t      OAMReadFlip;
 	uint8_t      OAMPriorityRotation;
 	uint8_t      FirstSprite;
 	uint8_t      LastSprite;
@@ -166,38 +165,37 @@ typedef struct
 
 	struct
 	{
-		uint8_t  BGSize;
+		BIT(     BGSize);
+		BITS(3,  SCSize);   /* At most 7. */
+		BITS(3,  NameBase); /* At most 7. */
 		uint16_t SCBase;
 		uint16_t HOffset;
 		uint16_t VOffset;
-		uint16_t NameBase;
-		uint16_t SCSize;
 	} BG[4];
 } SPPU;
 
-extern uint16_t      SignExtend[2];
+extern uint16_t    SignExtend[2];
 extern SPPU        PPU;
 extern InternalPPU IPPU;
 
-void  ResetPPU();
-void  SoftResetPPU();
-void  SetPPU(uint8_t, uint16_t);
+void    ResetPPU();
+void    SoftResetPPU();
+void    SetPPU(uint8_t, uint16_t);
 uint8_t GetPPU(uint16_t);
-void  CPUSet(uint8_t, uint16_t);
+void    CPUSet(uint8_t, uint16_t);
 uint8_t CPUGet(uint16_t);
-void  UpdateHVTimerPosition();
-void  CheckMissingHTimerPosition(int32_t);
-void  CheckMissingHTimerRange(int32_t, int32_t);
-void  CheckMissingHTimerHalt(int32_t, int32_t);
-void  FixColourBrightness();
-void  DoAutoJoypad();
-void  LatchCounters(bool8 force);
-void  TryGunLatch(bool8 force);
+void    UpdateHVTimerPosition();
+void    CheckMissingHTimerPosition(int32_t);
+void    CheckMissingHTimerRange(int32_t, int32_t);
+void    CheckMissingHTimerHalt(int32_t, int32_t);
+void    FixColourBrightness();
+void    DoAutoJoypad();
+void    LatchCounters(bool8 force);
+void    TryGunLatch(bool8 force);
 
-#define V_COUNTER (CPUExtra.VCounter)
 #define CYCLES    (CPUExtra.Cycles)
 
-#define BlankCheck() (PPU.ForcedBlanking || (V_COUNTER >= PPU.ScreenHeight + FIRST_VISIBLE_LINE))
+#define BlankCheck() (PPU.ForcedBlanking || (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE))
 
 static inline void FlushRedraw()
 {
@@ -207,7 +205,7 @@ static inline void FlushRedraw()
 
 static inline void ClearRedraw()
 {
-	if (IPPU.PreviousLine != V_COUNTER && V_COUNTER > SNES_HEIGHT && V_COUNTER <= SNES_HEIGHT_EXTENDED)
+	if (IPPU.PreviousLine != CPUExtra.VCounter && CPUExtra.VCounter > SNES_HEIGHT && CPUExtra.VCounter <= SNES_HEIGHT_EXTENDED)
 		UpdateClearScreen();
 }
 
@@ -573,7 +571,7 @@ static inline uint8_t Register4212()
 	if (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE && CPUExtra.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE + 3)
 		byte = 1;
 
-	if (CPUExtra.Cycles < Timings.HBlankEnd || CPUExtra.Cycles >= Timings.HBlankStart)
+	if (CPUExtra.Cycles < SNES_HBLANK_END_HC || CPUExtra.Cycles >= Timings.HBlankStart)
 		byte |= 0x40;
 
 	if (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE)

@@ -80,8 +80,8 @@ uint8_t read_idx[2 /* ports */][2 /* per port */];
 
 struct exemulti
 {
-	int32_t         pos;
-	bool         data1;
+	int32_t    pos;
+	bool       data1;
 	command_t* script;
 };
 
@@ -96,10 +96,10 @@ static struct
 {
 	int16_t x, y;
 	int16_t V_adj;
-	bool V_var;
+	bool    V_var;
 	int16_t H_adj;
-	bool H_var;
-	bool mapped;
+	bool    H_var;
+	bool    mapped;
 } pseudopointer[8];
 
 static struct
@@ -133,10 +133,11 @@ static struct
 
 static struct
 {
-	int16_t            x[2], y[2];
-	uint8_t            buttons;
-	bool            offscreen[2];
-	uint32_t           ID[2];
+	bool             offscreen[2];
+	uint8_t          buttons;
+	int16_t          x[2];
+	int16_t          y[2];
+	uint32_t         ID[2];
 	struct crosshair crosshair[2];
 } justifier;
 
@@ -145,15 +146,15 @@ static struct
 	int8_t pads[4];
 } mp5[2];
 
-static std::set<struct exemulti*>     exemultis;
-static std::set<uint32_t>               pollmap[NUMCTLS + 1];
+static std::set<struct exemulti*>    exemultis;
+static std::set<uint32_t>            pollmap[NUMCTLS + 1];
 static std::map<uint32_t, command_t> keymap;
-static std::vector<command_t*>     multis;
-static uint8_t                     turbo_time;
-static uint8_t                     pseudobuttons[256];
-static bool                     FLAG_LATCH        = false;
-static int32_t                     curcontrollers[2] = { NONE, NONE };
-static int32_t                     newcontrollers[2] = { JOYPAD0, NONE };
+static std::vector<command_t*>       multis;
+static uint8_t                       turbo_time;
+static uint8_t                       pseudobuttons[256];
+static bool                          FLAG_LATCH        = false;
+static int32_t                       curcontrollers[2] = { NONE, NONE };
+static int32_t                       newcontrollers[2] = { JOYPAD0, NONE };
 
 static const char* color_names[32] = { "Trans", "Black", "25Grey", "50Grey", "75Grey", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Sky", "Blue", "Violet", "MagicPink", "Purple", NULL, "tBlack", "t25Grey", "t50Grey", "t75Grey", "tWhite", "tRed", "tOrange", "tYellow", "tGreen", "tCyan", "tSky", "tBlue", "tViolet", "tMagicPink", "tPurple" };
 
@@ -187,7 +188,7 @@ static bool        strless(const char*, const char*);
 static int         findstr(const char*, const char**, int);
 static int         get_threshold(const char**);
 static const char* maptypename(int);
-static int32_t       ApplyMulti(command_t*, int32_t, int16_t);
+static int32_t     ApplyMulti(command_t*, int32_t, int16_t);
 static void        do_polling(int);
 static void        UpdatePolledMouse(int);
 
@@ -1172,8 +1173,8 @@ command_t GetCommandT(const char* name)
 				s += 6;
 			}
 
-			if (i == 0 || *s != 0 || *(s - 1) == '+')
-				return (cmd);
+			if (i == 0 || s[0] != 0 || s[-1] == '+')
+				return cmd;
 
 			cmd.button.joypad.buttons = i;
 
@@ -1235,7 +1236,7 @@ command_t GetCommandT(const char* name)
 			s += i = 5;
 		}
 
-		if (i == 0 || *s != 0 || *(s - 1) == '+')
+		if (i == 0 || s[0] != 0 || s[-1] == '+')
 			return (cmd);
 
 		cmd.type = ButtonSuperscope;
@@ -1268,7 +1269,7 @@ command_t GetCommandT(const char* name)
 			s += i = 5;
 		}
 
-		if (i == 0 || *s != 0 || *(s - 1) == '+')
+		if (i == 0 || s[0] != 0 || s[-1] == '+')
 			return (cmd);
 
 		cmd.type = ButtonJustifier;
@@ -1307,7 +1308,7 @@ command_t GetCommandT(const char* name)
 			s += i = 10;
 		}
 
-		if (i == 0 || *s != 0 || *(s - 1) == '+')
+		if (i == 0 || s[0] != 0 || s[-1] == '+')
 			return (cmd);
 
 		cmd.type = Pointer;
@@ -2097,12 +2098,16 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 
 	case ButtonJustifier:
 		i = 0;
+
 		if (cmd.button.justifier.trigger)
 			i |= JUSTIFIER_TRIGGER;
+
 		if (cmd.button.justifier.start)
 			i |= JUSTIFIER_START;
+
 		if (cmd.button.justifier.aim_offscreen)
 			justifier.offscreen[cmd.button.justifier.idx] = data1 ? 1 : 0;
+
 		i >>= cmd.button.justifier.idx;
 
 		if (data1)
@@ -2861,9 +2866,7 @@ void ControlEOF(void)
 
 		case TWO_JUSTIFIERS:
 			if (n == 1 && !justifier.offscreen[1])
-			{
 				c = &justifier.crosshair[1];
-			}
 
 			i = (justifier.buttons & JUSTIFIER_SELECT) ? 1 : 0;
 			goto do_justifier;
@@ -2878,9 +2881,7 @@ void ControlEOF(void)
 					DoGunLatch(justifier.x[i], justifier.y[i]);
 
 				if (!justifier.offscreen[0])
-				{
 					c = &justifier.crosshair[0];
-				}
 			}
 
 			break;
@@ -3013,9 +3014,12 @@ void ControlPreSaveState(struct SControlSnapshot* s)
 
 	for (int j = 0; j < 2; j++)
 		COPY(justifier.x[j]);
+
 	for (int j = 0; j < 2; j++)
 		COPY(justifier.y[j]);
+
 	COPY(justifier.buttons);
+
 	for (int j = 0; j < 2; j++)
 		COPY(justifier.offscreen[j]);
 
@@ -3088,11 +3092,15 @@ void ControlPostLoadState(struct SControlSnapshot* s)
 
 		for (int j = 0; j < 2; j++)
 			COPY(justifier.x[j]);
+
 		for (int j = 0; j < 2; j++)
 			COPY(justifier.y[j]);
+
 		COPY(justifier.buttons);
+
 		for (int j = 0; j < 2; j++)
 			COPY(justifier.offscreen[j]);
+
 		for (int j = 0; j < 2; j++)
 			for (int k = 0; k < 2; k++)
 				COPY(mp5[j].pads[k]);
@@ -3195,7 +3203,7 @@ void MovieSetScope(int i, uint8_t in[6])
 bool MovieGetJustifier(int i, uint8_t out[11])
 {
 	if (i < 0 || i > 1 || (curcontrollers[i] != ONE_JUSTIFIER && curcontrollers[i] != TWO_JUSTIFIERS))
-		return (false);
+		return false;
 
 	uint8_t* ptr = out;
 
@@ -3210,8 +3218,7 @@ bool MovieGetJustifier(int i, uint8_t out[11])
 	*ptr++ = justifier.buttons;
 	*ptr++ = justifier.offscreen[0];
 	*ptr   = justifier.offscreen[1];
-
-	return (true);
+	return true;
 }
 
 void MovieSetJustifier(int i, uint8_t in[11])

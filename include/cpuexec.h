@@ -6,6 +6,6 @@
 
 void Reset();
 void SoftReset();
-void SetHCycles(int32_t HMaxTimingHack, int32_t HDMATimingHack); // uosnes
+void SetHCycles(int32_t HDMATimingHack); // uosnes
 
 #endif

@@ -20,9 +20,9 @@ if (CMAKE_C_COMPILER_ID MATCHES "MSVC")
 else ()
 	if (CMAKE_C_COMPILER_ID MATCHES "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
 		if (CMAKE_BUILD_TYPE STREQUAL "Release")
-			string(APPEND CMAKE_C_FLAGS_RELEASE " -O3 -ffast-math")
+			string(APPEND CMAKE_C_FLAGS_RELEASE " -Ofast")
 		elseif (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
-			string(APPEND CMAKE_C_FLAGS_RELEASE " -O3 -ffast-math -g")
+			string(APPEND CMAKE_C_FLAGS_RELEASE " -Ofast -g")
 		elseif (CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
 			if (CMAKE_C_COMPILER_ID MATCHES "Clang")
 				string(APPEND CMAKE_C_FLAGS_RELEASE " -Oz")
@@ -34,20 +34,23 @@ else ()
 		endif ()
 	endif ()
 
-	if (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
-		set(CMAKE_BUILD_TYPE "Release")
-	elseif (CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
-		set(CMAKE_BUILD_TYPE "Release")
+	if (CMAKE_C_COMPILER_ID MATCHES "GNU")
+		string(APPEND CMAKE_C_FLAGS_RELEASE " -fno-tree-vrp")
 	endif ()
 endif ()
 
-if (CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo" OR CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+if (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+	set(CMAKE_BUILD_TYPE "Release")
+elseif (CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+	set(CMAKE_BUILD_TYPE "Release")
+endif ()
+
+if (CMAKE_BUILD_TYPE STREQUAL "Release")
 	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
 endif ()
 
 include_directories(platform include)
 add_executable(uosnes
-platform/config.c
 platform/render.c
 platform/unix.c
 platform/unix_config.c

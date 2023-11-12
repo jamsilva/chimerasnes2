@@ -1035,13 +1035,10 @@ void InitROM(bool8 Interleaved)
 
 	//// Initialize emulation
 
-	Timings.HMaxMaster   = SNES_CYCLES_PER_SCANLINE;
-	Timings.HMax         = Timings.HMaxMaster;
+	Timings.HMax         = SNES_CYCLES_PER_SCANLINE;
 	Timings.HBlankStart  = SNES_HBLANK_START_HC;
-	Timings.HBlankEnd    = SNES_HBLANK_END_HC;
 	Timings.HDMAInit     = SNES_HDMA_INIT_HC;
 	Timings.HDMAStart    = SNES_HDMA_START_HC;
-	Timings.RenderPos    = SNES_RENDER_START_HC;
 	Timings.VMaxMaster   = Settings.PAL ? SNES_MAX_PAL_VCOUNTER : SNES_MAX_NTSC_VCOUNTER;
 	Timings.VMax         = Timings.VMaxMaster;
 	Timings.OneCycle     = ONE_CYCLE;
@@ -1062,7 +1059,7 @@ void InitROM(bool8 Interleaved)
 
 	Settings.BlockInvalidVRAMAccess = true;
 
-	SetHCycles(Settings.HMaxTimingHack, Settings.HDMATimingHack);
+	SetHCycles(Settings.HDMATimingHack);
 
 	ResetSpeedMap();
 

@@ -831,7 +831,7 @@ static void DrawOBJS(int D)
 
 static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 {
-	BG.TileAddress = PPU.BG[bg].NameBase << 1;
+	BG.TileAddress = PPU.BG[bg].NameBase << 13;
 
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;
@@ -1043,7 +1043,7 @@ static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 
 static void DrawBackgroundMosaic(int bg, uint8_t Zh, uint8_t Zl)
 {
-	BG.TileAddress = PPU.BG[bg].NameBase << 1;
+	BG.TileAddress = PPU.BG[bg].NameBase << 13;
 
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;
@@ -1206,7 +1206,7 @@ static void DrawBackgroundMosaic(int bg, uint8_t Zh, uint8_t Zl)
 
 static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 {
-	BG.TileAddress = PPU.BG[bg].NameBase << 1;
+	BG.TileAddress = PPU.BG[bg].NameBase << 13;
 
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;
@@ -1436,7 +1436,7 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 
 static void DrawBackgroundOffsetMosaic(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 {
-	BG.TileAddress = PPU.BG[bg].NameBase << 1;
+	BG.TileAddress = PPU.BG[bg].NameBase << 13;
 
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;

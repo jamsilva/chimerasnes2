@@ -103,9 +103,9 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			 * and odd frames have 262 scanlines.
 			 * Interlace mode scanline 240 on odd frames is not missing a dot. */
 			if (CPUExtra.VCounter == 240 && !IPPU.Interlace && Timings.InterlaceField) /* V = 240 */
-				Timings.HMax = Timings.HMaxMaster - ONE_DOT_CYCLE;                     /* HC = 1360 */
+				Timings.HMax = SNES_CYCLES_PER_SCANLINE - ONE_DOT_CYCLE;                     /* HC = 1360 */
 			else
-				Timings.HMax = Timings.HMaxMaster;                                     /* HC = 1364 */
+				Timings.HMax = SNES_CYCLES_PER_SCANLINE;                                     /* HC = 1364 */
 
 			if (CPUExtra.VCounter != 240 || IPPU.Interlace || !Timings.InterlaceField) /* V = 240 */
 			{
@@ -128,7 +128,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 
 			break;
 		case HC_RENDER_EVENT:
-			CheckMissingHTimerPosition(Timings.RenderPos);
+			CheckMissingHTimerPosition(SNES_RENDER_START_HC);
 
 			if (CPUExtra.VCounter >= FIRST_VISIBLE_LINE && CPUExtra.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE)
 				RenderLine((uint8_t) (CPUExtra.VCounter - FIRST_VISIBLE_LINE));

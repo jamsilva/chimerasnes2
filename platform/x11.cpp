@@ -1054,7 +1054,7 @@ void ProcessEvents(bool block)
 void PutImage(int snes_width, int snes_height)
 {
 	bool done = false;
-	int   width, height, cheight;
+	int  width, height, cheight;
 
 	width   = snes_width;
 	height  = snes_height;

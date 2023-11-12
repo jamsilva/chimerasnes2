@@ -23,14 +23,7 @@ char* ParseArgs(char** argv, int argc)
 	{
 		if (*argv[i] == '-')
 		{
-			if (strcasecmp(argv[i], "-soundskip") == 0 || strcasecmp(argv[i], "-sk") == 0)
-			{
-				if (i + 1 < argc)
-					Settings.SoundSkipMethod = atoi(argv[++i]);
-				else
-					Usage();
-			}
-			else if (strcasecmp(argv[i], "-ra") == 0 || strcasecmp(argv[i], "-ratio") == 0)
+			if (strcasecmp(argv[i], "-ra") == 0 || strcasecmp(argv[i], "-ratio") == 0)
 			{
 				if ((i + 1) < argc)
 				{
@@ -182,8 +175,7 @@ void LoadSettings()
 	memset(&Settings, 0, sizeof(Settings));
 
 	/* CPU options */
-	Settings.SoundSkipMethod  = 0;
-	Settings.Paused           = false;
+	Settings.Paused = false;
 
 	/* Joystick options */
 	Settings.JoystickEnabled = true;
@@ -203,13 +195,11 @@ void LoadSettings()
 	/* Sound options */
 	Settings.SoundPlaybackRate   = SoundRates[DefaultOptions.SoundRate];
 	Settings.SoundBufferSize     = 3;
-	Settings.SoundMixInterval    = 30;
 	Settings.DisableMasterVolume = false;
 	Settings.Mute                = false;
 
 	/* Others */
 	Settings.ApplyCheats      = false;
 	Settings.HDMATimingHack   = 100;
-	Settings.HMaxTimingHack  = 250;
 	Settings.ControllerOption = SNES_JOYPAD;
 }

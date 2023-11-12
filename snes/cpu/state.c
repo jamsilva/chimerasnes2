@@ -28,7 +28,7 @@ void CPUReset(void)
 	CPUExtra.Cycles = 182; /* This is the cycle count just after the jump to the Reset Vector. */
 	CPUExtra.PrevCycles = -1;
 	CPUExtra.WhichEvent = HC_RENDER_EVENT;
-	CPUExtra.NextEvent = Timings.RenderPos;
+	CPUExtra.NextEvent = SNES_RENDER_START_HC;
 	CPUExtra.MemSpeed = SLOW_ONE_CYCLE;
 	CPUExtra.MemSpeedX2 = SLOW_ONE_CYCLE * 2;
 	CPUExtra.FastROMSpeed = SLOW_ONE_CYCLE;
@@ -38,7 +38,7 @@ void CPUReset(void)
 	CPUSetPCBase(CPU.Registers.PCw);
 	CPUExtra.SRAMModified  = false;
 	Timings.InterlaceField = false;
-	Timings.HMax = Timings.HMaxMaster;
+	Timings.HMax = SNES_CYCLES_PER_SCANLINE;
 	Timings.VMax = Timings.VMaxMaster;
 	Timings.NMITriggerPos = 0xffff;
 	Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC;

@@ -105,7 +105,7 @@ void SetAPUControl(uint8_t byte)
 {
 	uint8_t i;
 
-	for (i = 0 ; i <= 2; i++)
+	for (i = 0; i <= 2; i++)
 	{
 		if (!(byte & (1 << i)) || (APU.TimerEnabled & BIT_AT(i)))
 			continue;
@@ -139,7 +139,7 @@ void SetAPUControl(uint8_t byte)
 
 void SetAPUTimerCounter()
 {
-	EXT.APUTimerCounter = (long) ((((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) * Timings.HMaxMaster) / (SNES_CYCLES_PER_SCANLINE * RATE_64K));
+	EXT.APUTimerCounter = (long) ((((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) * SNES_CYCLES_PER_SCANLINE) / (SNES_CYCLES_PER_SCANLINE * RATE_64K));
 	return;
 }
 

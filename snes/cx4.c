@@ -136,7 +136,7 @@ static void CX4ConvOAM()
 	int32_t prio, i;
 	uint8_t* OAMptr = Memory->CX4RAM + (Memory->CX4RAM[0x626] << 2);
 
-	for (m = Memory->CX4RAM + 0x1fd ; m > OAMptr ; m -= 4)
+	for (m = Memory->CX4RAM + 0x1fd; m > OAMptr; m -= 4)
 		*m = 0xe0; /* Clear OAM-to-be */
 
 	if (Memory->CX4RAM[0x0620] == 0)
@@ -152,7 +152,7 @@ static void CX4ConvOAM()
 	{
 		uint8_t* srcptr = Memory->CX4RAM + 0x220;
 
-		for (i = Memory->CX4RAM[0x0620] ; i > 0 && SprCount > 0 ; i--, srcptr += 16)
+		for (i = Memory->CX4RAM[0x0620]; i > 0 && SprCount > 0; i--, srcptr += 16)
 		{
 			uint8_t* sprptr;
 
@@ -427,7 +427,7 @@ static void CX4DrawWireFrame()
 	uint8_t Color;
 	int32_t i;
 
-	for (i = Memory->CX4RAM[0x0295] ; i > 0 ; i--, line += 5)
+	for (i = Memory->CX4RAM[0x0295]; i > 0; i--, line += 5)
 	{
 		if (line[0] == 0xff && line[1] == 0xff)
 		{
@@ -465,7 +465,7 @@ static void CX4TransformLines()
 
 	/* transform vertices */
 
-	for (i = Read16u(Memory->CX4RAM + 0x1f80) ; i > 0 ; i--, ptr += 0x10)
+	for (i = Read16u(Memory->CX4RAM + 0x1f80); i > 0; i--, ptr += 0x10)
 	{
 		CX4WFXVal = Read16u(ptr + 1);
 		CX4WFYVal = Read16u(ptr + 5);
@@ -520,7 +520,7 @@ static void CX4BitPlaneWave()
 		{
 			int16_t height = (-((int8_t) Memory->CX4RAM[waveptr + 0xb00]) - 16) * 2;
 
-			for (i = 0 ; i < 40 ; i++)
+			for (i = 0; i < 40; i++)
 			{
 				uint16_t tmp = Read16u(dst + bmpData(i)) & mask2;
 
@@ -557,9 +557,9 @@ static void CX4SprDisintegrate()
 	uint8_t* src = Memory->CX4RAM + 0x600;
 	memset(Memory->CX4RAM, 0, width * height / 2);
 
-	for (y = StartY, i = 0 ; i < height ; i++, y += scaleY)
+	for (y = StartY, i = 0; i < height; i++, y += scaleY)
 	{
-		for (x = StartX, j = 0 ; j < width ; j++, x += scaleX)
+		for (x = StartX, j = 0; j < width; j++, x += scaleX)
 		{
 			if ((x >> 8) < width && (y >> 8) < height && (y >> 8) * width + (x >> 8) < 0x2000)
 			{

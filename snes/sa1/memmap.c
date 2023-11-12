@@ -26,7 +26,7 @@ void SA1Map(int32_t which1, uint8_t map)
 	{
 		uint8_t* block = Memory->ROM + which1 * 0x100000 + (c << 11) - 0x8000;
 
-		for (i = c + 8 ; i < c + 16 ; i++)
+		for (i = c + 8; i < c + 16; i++)
 			Memory->Map[start2 + i] = SA1Extra.Map[start2 + i] = block;
 	}
 }

@@ -8,7 +8,7 @@
 static inline int32_t calc_t64kCycles(int32_t add)
 {
 	int32_t a = add * SNES_CYCLES_PER_SCANLINE;
-	int32_t b = Timings.HMaxMaster;
+	int32_t b = SNES_CYCLES_PER_SCANLINE;
 	APU.t64kCycles += (a + APU.t64kCycles_err) / b;
 	APU.t64kCycles_err = (a + APU.t64kCycles_err) % b;
 	int32_t r = APU.t64kCycles / FREQ_64K;
@@ -85,7 +85,7 @@ void smp_add_clocks(int32_t clocks)
 	int64_t x, y;
 	int32_t a, b, c, t_ticks, step, speed, addc, tc;
 	a = clocks * SMP_ONE_CYCLE * SNES_CYCLES_PER_SCANLINE;
-	b = SMP_ONE_CYCLE * Timings.HMaxMaster;
+	b = SMP_ONE_CYCLE * SNES_CYCLES_PER_SCANLINE;
 	t_ticks = (a + APU.t_ticks_err) / b;
 	APU.t_ticks_err = (a + APU.t_ticks_err) % b;
 	step = (1 << ((IAPU.RAM[0xf0] >> 6) & 3)) + (2 << ((IAPU.RAM[0xf0] >> 4) & 3));
@@ -101,10 +101,13 @@ void smp_add_clocks(int32_t clocks)
 	{
 		case 0x40:
 			speed = 2;
+			break;
 		case 0xC0:
 			speed = 10;
+			break;
 		default:
 			speed = 1;
+			break;
 	}
 
 	addc = SMP_ONE_CYCLE * clocks * speed;

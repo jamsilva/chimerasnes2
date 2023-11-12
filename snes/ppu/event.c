@@ -31,7 +31,7 @@ static inline void Reschedule(void)
 		case HC_HDMA_INIT_EVENT:
 		case HC_IRQ_7_9_EVENT:
 			next = HC_RENDER_EVENT;
-			hpos = Timings.RenderPos;
+			hpos = SNES_RENDER_START_HC;
 			break;
 		case HC_RENDER_EVENT:
 		case HC_IRQ_9_A_EVENT:

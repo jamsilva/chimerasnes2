@@ -303,7 +303,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 			if (byte) /* XXX: Not quite right... */
 				CPUAddCycles(Timings.DMACPUSync);
 
-			for (i = 0, shift = 1 ; i <= 7; i++, shift <<= 1)
+			for (i = 0, shift = 1; i <= 7; i++, shift <<= 1)
 				if (byte & shift)
 					DoDMA(i);
 
