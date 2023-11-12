@@ -78,17 +78,17 @@
 	// Here are the tile converters, selected by SelectTileConverter().
 	// Really, except for the definition of DOBIT and the number of times it is called, they're all the same.
 
-	#define DOBIT(n, i)                   \
-		if ((pix = *(tp + (n))))          \
-		{                                 \
-			p1 |= pixbit[(i)][pix >> 4];  \
-			p2 |= pixbit[(i)][pix & 0xf]; \
+	#define DOBIT(n, i)                 \
+		if ((pix = tp[n]))              \
+		{                               \
+			p1 |= pixbit[i][pix >> 4];  \
+			p2 |= pixbit[i][pix & 0xf]; \
 		}
 
 	static uint8_t ConvertTile2(uint8_t* pCache, uint32_t TileAddr, uint32_t)
 	{
-		uint8_t*  tp       = &Memory->VRAM[TileAddr];
-		uint32_t* p        = (uint32_t*) pCache;
+		uint8_t*  tp = &Memory->VRAM[TileAddr];
+		uint32_t* p = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
 
@@ -97,7 +97,6 @@
 			uint32_t p1 = 0;
 			uint32_t p2 = 0;
 			uint8_t  pix;
-
 			DOBIT(0, 0);
 			DOBIT(1, 1);
 			*p++ = p1;
@@ -110,8 +109,8 @@
 
 	static uint8_t ConvertTile4(uint8_t* pCache, uint32_t TileAddr, uint32_t)
 	{
-		uint8_t*  tp       = &Memory->VRAM[TileAddr];
-		uint32_t* p        = (uint32_t*) pCache;
+		uint8_t*  tp = &Memory->VRAM[TileAddr];
+		uint32_t* p = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
 
@@ -121,8 +120,8 @@
 			uint32_t p2 = 0;
 			uint8_t  pix;
 
-			DOBIT(0, 0);
-			DOBIT(1, 1);
+			DOBIT(0,  0);
+			DOBIT(1,  1);
 			DOBIT(16, 2);
 			DOBIT(17, 3);
 			*p++ = p1;
@@ -146,8 +145,8 @@
 			uint32_t p2 = 0;
 			uint8_t  pix;
 
-			DOBIT(0, 0);
-			DOBIT(1, 1);
+			DOBIT(0,  0);
+			DOBIT(1,  1);
 			DOBIT(16, 2);
 			DOBIT(17, 3);
 			DOBIT(32, 4);
@@ -164,16 +163,16 @@
 
 	#undef DOBIT
 
-	#define DOBIT(n, i)                      \
-		if ((pix = hrbit_odd[*(tp1 + (n))])) \
-			p1 |= pixbit[(i)][pix];          \
-		if ((pix = hrbit_odd[*(tp2 + (n))])) \
-			p2 |= pixbit[(i)][pix];
+	#define DOBIT(n, i)                \
+		if ((pix = hrbit_odd[tp1[n]])) \
+			p1 |= pixbit[i][pix];      \
+		if ((pix = hrbit_odd[tp2[n]])) \
+			p2 |= pixbit[i][pix];
 
 	static uint8_t ConvertTile2h_odd(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8_t * tp1      = &Memory->VRAM[TileAddr], *tp2;
-		uint32_t* p        = (uint32_t*) pCache;
+		uint8_t * tp1 = &Memory->VRAM[TileAddr], *tp2;
+		uint32_t* p = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
 
@@ -200,8 +199,8 @@
 
 	static uint8_t ConvertTile4h_odd(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8_t * tp1      = &Memory->VRAM[TileAddr], *tp2;
-		uint32_t* p        = (uint32_t*) pCache;
+		uint8_t * tp1 = &Memory->VRAM[TileAddr], *tp2;
+		uint32_t* p = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
 
@@ -230,16 +229,16 @@
 
 	#undef DOBIT
 
-	#define DOBIT(n, i)                       \
-		if ((pix = hrbit_even[*(tp1 + (n))])) \
-			p1 |= pixbit[(i)][pix];           \
-		if ((pix = hrbit_even[*(tp2 + (n))])) \
-			p2 |= pixbit[(i)][pix];
+	#define DOBIT(n, i)                 \
+		if ((pix = hrbit_even[tp1[n]])) \
+			p1 |= pixbit[i][pix];       \
+		if ((pix = hrbit_even[tp2[n]])) \
+			p2 |= pixbit[i][pix];
 
 	static uint8_t ConvertTile2h_even(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8_t * tp1      = &Memory->VRAM[TileAddr], *tp2;
-		uint32_t* p        = (uint32_t*) pCache;
+		uint8_t * tp1 = &Memory->VRAM[TileAddr], *tp2;
+		uint32_t* p = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
 
@@ -253,7 +252,6 @@
 			uint32_t p1 = 0;
 			uint32_t p2 = 0;
 			uint8_t  pix;
-
 			DOBIT(0, 0);
 			DOBIT(1, 1);
 			*p++ = p1;
@@ -266,8 +264,8 @@
 
 	static uint8_t ConvertTile4h_even(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
 	{
-		uint8_t * tp1      = &Memory->VRAM[TileAddr], *tp2;
-		uint32_t* p        = (uint32_t*) pCache;
+		uint8_t * tp1 = &Memory->VRAM[TileAddr], *tp2;
+		uint32_t* p = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
 
@@ -281,9 +279,8 @@
 			uint32_t p1 = 0;
 			uint32_t p2 = 0;
 			uint8_t  pix;
-
-			DOBIT(0, 0);
-			DOBIT(1, 1);
+			DOBIT(0,  0);
+			DOBIT(1,  1);
 			DOBIT(16, 2);
 			DOBIT(17, 3);
 			*p++ = p1;
@@ -317,12 +314,12 @@
 
 		if (!IPPU.DoubleWidthPixels)
 		{
-			DT               = Renderers_DrawTile16Normal1x1;
-			DCT              = Renderers_DrawClippedTile16Normal1x1;
-			DMP              = Renderers_DrawMosaicPixel16Normal1x1;
-			DB               = Renderers_DrawBackdrop16Normal1x1;
-			DM7BG1           = M7M1 ? Renderers_DrawMode7MosaicBG1Normal1x1 : Renderers_DrawMode7BG1Normal1x1;
-			DM7BG2           = M7M2 ? Renderers_DrawMode7MosaicBG2Normal1x1 : Renderers_DrawMode7BG2Normal1x1;
+			DT = Renderers_DrawTile16Normal1x1;
+			DCT = Renderers_DrawClippedTile16Normal1x1;
+			DMP = Renderers_DrawMosaicPixel16Normal1x1;
+			DB = Renderers_DrawBackdrop16Normal1x1;
+			DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Normal1x1 : Renderers_DrawMode7BG1Normal1x1;
+			DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Normal1x1 : Renderers_DrawMode7BG2Normal1x1;
 			GFX.LinesPerTile = 8;
 		}
 		else
@@ -350,52 +347,52 @@
 
 			if (hires && interlace)
 			{
-				DT               = Renderers_DrawTile16HiresInterlace;
-				DCT              = Renderers_DrawClippedTile16HiresInterlace;
-				DMP              = Renderers_DrawMosaicPixel16HiresInterlace;
-				DB               = Renderers_DrawBackdrop16Hires;
-				DM7BG1           = M7M1 ? Renderers_DrawMode7MosaicBG1Hires : Renderers_DrawMode7BG1Hires;
-				DM7BG2           = M7M2 ? Renderers_DrawMode7MosaicBG2Hires : Renderers_DrawMode7BG2Hires;
+				DT = Renderers_DrawTile16HiresInterlace;
+				DCT = Renderers_DrawClippedTile16HiresInterlace;
+				DMP = Renderers_DrawMosaicPixel16HiresInterlace;
+				DB = Renderers_DrawBackdrop16Hires;
+				DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Hires : Renderers_DrawMode7BG1Hires;
+				DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Hires : Renderers_DrawMode7BG2Hires;
 				GFX.LinesPerTile = 4;
 			}
 			else if (hires)
 			{
-				DT               = Renderers_DrawTile16Hires;
-				DCT              = Renderers_DrawClippedTile16Hires;
-				DMP              = Renderers_DrawMosaicPixel16Hires;
-				DB               = Renderers_DrawBackdrop16Hires;
-				DM7BG1           = M7M1 ? Renderers_DrawMode7MosaicBG1Hires : Renderers_DrawMode7BG1Hires;
-				DM7BG2           = M7M2 ? Renderers_DrawMode7MosaicBG2Hires : Renderers_DrawMode7BG2Hires;
+				DT = Renderers_DrawTile16Hires;
+				DCT = Renderers_DrawClippedTile16Hires;
+				DMP = Renderers_DrawMosaicPixel16Hires;
+				DB = Renderers_DrawBackdrop16Hires;
+				DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Hires : Renderers_DrawMode7BG1Hires;
+				DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Hires : Renderers_DrawMode7BG2Hires;
 				GFX.LinesPerTile = 8;
 			}
 			else if (interlace)
 			{
-				DT               = Renderers_DrawTile16Interlace;
-				DCT              = Renderers_DrawClippedTile16Interlace;
-				DMP              = Renderers_DrawMosaicPixel16Interlace;
-				DB               = Renderers_DrawBackdrop16Normal2x1;
-				DM7BG1           = M7M1 ? Renderers_DrawMode7MosaicBG1Normal2x1 : Renderers_DrawMode7BG1Normal2x1;
-				DM7BG2           = M7M2 ? Renderers_DrawMode7MosaicBG2Normal2x1 : Renderers_DrawMode7BG2Normal2x1;
+				DT = Renderers_DrawTile16Interlace;
+				DCT = Renderers_DrawClippedTile16Interlace;
+				DMP = Renderers_DrawMosaicPixel16Interlace;
+				DB = Renderers_DrawBackdrop16Normal2x1;
+				DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Normal2x1 : Renderers_DrawMode7BG1Normal2x1;
+				DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Normal2x1 : Renderers_DrawMode7BG2Normal2x1;
 				GFX.LinesPerTile = 4;
 			}
 			else
 			{
-				DT               = Renderers_DrawTile16Normal2x1;
-				DCT              = Renderers_DrawClippedTile16Normal2x1;
-				DMP              = Renderers_DrawMosaicPixel16Normal2x1;
-				DB               = Renderers_DrawBackdrop16Normal2x1;
-				DM7BG1           = M7M1 ? Renderers_DrawMode7MosaicBG1Normal2x1 : Renderers_DrawMode7BG1Normal2x1;
-				DM7BG2           = M7M2 ? Renderers_DrawMode7MosaicBG2Normal2x1 : Renderers_DrawMode7BG2Normal2x1;
+				DT = Renderers_DrawTile16Normal2x1;
+				DCT = Renderers_DrawClippedTile16Normal2x1;
+				DMP = Renderers_DrawMosaicPixel16Normal2x1;
+				DB = Renderers_DrawBackdrop16Normal2x1;
+				DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Normal2x1 : Renderers_DrawMode7BG1Normal2x1;
+				DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Normal2x1 : Renderers_DrawMode7BG2Normal2x1;
 				GFX.LinesPerTile = 8;
 			}
 		}
 
-		GFX.DrawTileNomath        = DT[0];
+		GFX.DrawTileNomath = DT[0];
 		GFX.DrawClippedTileNomath = DCT[0];
 		GFX.DrawMosaicPixelNomath = DMP[0];
-		GFX.DrawBackdropNomath    = DB[0];
-		GFX.DrawMode7BG1Nomath    = DM7BG1[0];
-		GFX.DrawMode7BG2Nomath    = DM7BG2[0];
+		GFX.DrawBackdropNomath = DB[0];
+		GFX.DrawMode7BG1Nomath = DM7BG1[0];
+		GFX.DrawMode7BG2Nomath = DM7BG2[0];
 
 		int i = (Memory->FillRAM[0x2131] & 0x80) ? 4 : 1;
 
@@ -407,12 +404,12 @@
 				i++;
 		}
 
-		GFX.DrawTileMath        = DT[i];
+		GFX.DrawTileMath = DT[i];
 		GFX.DrawClippedTileMath = DCT[i];
 		GFX.DrawMosaicPixelMath = DMP[i];
-		GFX.DrawBackdropMath    = DB[i];
-		GFX.DrawMode7BG1Math    = DM7BG1[i];
-		GFX.DrawMode7BG2Math    = DM7BG2[i];
+		GFX.DrawBackdropMath = DB[i];
+		GFX.DrawMode7BG1Math = DM7BG1[i];
+		GFX.DrawMode7BG2Math = DM7BG2[i];
 	}
 
 	void SelectTileConverter(int depth, bool8 hires, bool8 sub, bool8 mosaic)
@@ -423,10 +420,10 @@
 			BG.ConvertTile = BG.ConvertTileFlip = ConvertTile8;
 			BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_8BIT];
 			BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_8BIT];
-			BG.TileShift                  = 6;
-			BG.PaletteShift               = 0;
-			BG.PaletteMask                = 0;
-			BG.DirectColourMode           = Memory->FillRAM[0x2130] & 1;
+			BG.TileShift = 6;
+			BG.PaletteShift = 0;
+			BG.PaletteMask = 0;
+			BG.DirectColourMode = Memory->FillRAM[0x2130] & 1;
 
 			break;
 
@@ -435,21 +432,21 @@
 			{
 				if (sub || mosaic)
 				{
-					BG.ConvertTile     = ConvertTile4h_even;
-					BG.Buffer          = IPPU.TileCache[TILE_4BIT_EVEN];
-					BG.Buffered        = IPPU.TileCached[TILE_4BIT_EVEN];
+					BG.ConvertTile = ConvertTile4h_even;
+					BG.Buffer = IPPU.TileCache[TILE_4BIT_EVEN];
+					BG.Buffered = IPPU.TileCached[TILE_4BIT_EVEN];
 					BG.ConvertTileFlip = ConvertTile4h_odd;
-					BG.BufferFlip      = IPPU.TileCache[TILE_4BIT_ODD];
-					BG.BufferedFlip    = IPPU.TileCached[TILE_4BIT_ODD];
+					BG.BufferFlip = IPPU.TileCache[TILE_4BIT_ODD];
+					BG.BufferedFlip = IPPU.TileCached[TILE_4BIT_ODD];
 				}
 				else
 				{
-					BG.ConvertTile     = ConvertTile4h_odd;
-					BG.Buffer          = IPPU.TileCache[TILE_4BIT_ODD];
-					BG.Buffered        = IPPU.TileCached[TILE_4BIT_ODD];
+					BG.ConvertTile = ConvertTile4h_odd;
+					BG.Buffer = IPPU.TileCache[TILE_4BIT_ODD];
+					BG.Buffered = IPPU.TileCached[TILE_4BIT_ODD];
 					BG.ConvertTileFlip = ConvertTile4h_even;
-					BG.BufferFlip      = IPPU.TileCache[TILE_4BIT_EVEN];
-					BG.BufferedFlip    = IPPU.TileCached[TILE_4BIT_EVEN];
+					BG.BufferFlip = IPPU.TileCache[TILE_4BIT_EVEN];
+					BG.BufferedFlip = IPPU.TileCached[TILE_4BIT_EVEN];
 				}
 			}
 			else
@@ -459,9 +456,9 @@
 				BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_4BIT];
 			}
 
-			BG.TileShift        = 5;
-			BG.PaletteShift     = 10 - 4;
-			BG.PaletteMask      = 7 << 4;
+			BG.TileShift = 5;
+			BG.PaletteShift = 10 - 4;
+			BG.PaletteMask = 7 << 4;
 			BG.DirectColourMode = false;
 
 			break;
@@ -471,21 +468,21 @@
 			{
 				if (sub || mosaic)
 				{
-					BG.ConvertTile     = ConvertTile2h_even;
-					BG.Buffer          = IPPU.TileCache[TILE_2BIT_EVEN];
-					BG.Buffered        = IPPU.TileCached[TILE_2BIT_EVEN];
+					BG.ConvertTile = ConvertTile2h_even;
+					BG.Buffer = IPPU.TileCache[TILE_2BIT_EVEN];
+					BG.Buffered = IPPU.TileCached[TILE_2BIT_EVEN];
 					BG.ConvertTileFlip = ConvertTile2h_odd;
-					BG.BufferFlip      = IPPU.TileCache[TILE_2BIT_ODD];
-					BG.BufferedFlip    = IPPU.TileCached[TILE_2BIT_ODD];
+					BG.BufferFlip = IPPU.TileCache[TILE_2BIT_ODD];
+					BG.BufferedFlip = IPPU.TileCached[TILE_2BIT_ODD];
 				}
 				else
 				{
-					BG.ConvertTile     = ConvertTile2h_odd;
-					BG.Buffer          = IPPU.TileCache[TILE_2BIT_ODD];
-					BG.Buffered        = IPPU.TileCached[TILE_2BIT_ODD];
+					BG.ConvertTile = ConvertTile2h_odd;
+					BG.Buffer = IPPU.TileCache[TILE_2BIT_ODD];
+					BG.Buffered = IPPU.TileCached[TILE_2BIT_ODD];
 					BG.ConvertTileFlip = ConvertTile2h_even;
-					BG.BufferFlip      = IPPU.TileCache[TILE_2BIT_EVEN];
-					BG.BufferedFlip    = IPPU.TileCached[TILE_2BIT_EVEN];
+					BG.BufferFlip = IPPU.TileCache[TILE_2BIT_EVEN];
+					BG.BufferedFlip = IPPU.TileCached[TILE_2BIT_EVEN];
 				}
 			}
 			else
@@ -495,11 +492,10 @@
 				BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_2BIT];
 			}
 
-			BG.TileShift        = 4;
-			BG.PaletteShift     = 10 - 2;
-			BG.PaletteMask      = 7 << 2;
+			BG.TileShift = 4;
+			BG.PaletteShift = 10 - 2;
+			BG.PaletteMask = 7 << 2;
 			BG.DirectColourMode = false;
-
 			break;
 		}
 	}

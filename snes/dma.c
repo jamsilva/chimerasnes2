@@ -8,6 +8,7 @@
 #include "spc7110dec.h"
 
 #include "new/config.h"
+#include "new/ppu.h"
 #include "new/sa1.h"
 
 extern int HDMA_ModeByteCounts[8];
@@ -16,6 +17,20 @@ static uint8_t sdd1_decode_buffer[0x10000];
 
 static inline bool8 addCyclesInDMA(uint8_t);
 static inline bool8 HDMAReadLineCount(int);
+
+static inline void HEventProcessingLoop(void)
+{
+	if (Settings.Chip == GSU)
+	{
+		while (CPUExtra.Cycles >= CPUExtra.NextEvent)
+			DoHEventProcessingSFX();
+	}
+	else
+	{
+		while (CPUExtra.Cycles >= CPUExtra.NextEvent)
+			DoHEventProcessingNoSFX();
+	}
+}
 
 static inline bool8 addCyclesInDMA(uint8_t dma_channel)
 {
@@ -31,21 +46,22 @@ static inline bool8 addCyclesInDMA(uint8_t dma_channel)
 		CPUExtra.HDMARanInDMA = 0;
 		// If HDMA triggers in the middle of DMA transfer and it uses the same channel,
 		// it kills the DMA transfer immediately. $43x2 and $43x5 stop updating.
-		return (false);
+		return false;
 	}
 
 	CPUExtra.HDMARanInDMA = 0;
-	return (true);
+	return true;
 }
 
 static inline void CHECK_DMA_NMI()
 {
-	if ((CPU.Flags & NMI_FLAG) && (Timings.NMITriggerPos != 0xffff))
-	{
-		Timings.NMITriggerPos = CPUExtra.Cycles + Timings.NMIDMADelay;
-		if (Timings.NMITriggerPos >= Timings.HMax)
-			Timings.NMITriggerPos -= Timings.HMax;
-	}
+	if (!(CPU.Flags & NMI_FLAG) || Timings.NMITriggerPos == 0xffff)
+		return;
+
+	Timings.NMITriggerPos = CPUExtra.Cycles + Timings.NMIDMADelay;
+
+	if (Timings.NMITriggerPos >= Timings.HMax)
+		Timings.NMITriggerPos -= Timings.HMax;
 }
 
 bool8 DoDMA(uint8_t Channel)
@@ -83,14 +99,15 @@ bool8 DoDMA(uint8_t Channel)
 			d->DMACountOrHDMAIndirectAddress--;
 			d->AAddress++;
 			c--;
-			if (!addCyclesInDMA(Channel))
-			{
-				CHECK_DMA_NMI();
-				CPUExtra.InDMA = false;
-				CPUExtra.InDMAorHDMA = false;
-				CPUExtra.CurrentDMAorHDMAChannel = -1;
-				return (false);
-			}
+
+			if (addCyclesInDMA(Channel))
+				continue;
+
+			CHECK_DMA_NMI();
+			CPUExtra.InDMA = false;
+			CPUExtra.InDMAorHDMA = false;
+			CPUExtra.CurrentDMAorHDMAChannel = -1;
+			return false;
 		}
 
 		CHECK_DMA_NMI();
@@ -102,15 +119,8 @@ bool8 DoDMA(uint8_t Channel)
 	}
 
 	// Prepare for accessing $2118-2119
-	switch (d->BAddress)
-	{
-	case 0x18:
-	case 0x19:
-		if (IPPU.RenderThisFrame)
-			FlushRedraw();
-
-		break;
-	}
+	if (IPPU.RenderThisFrame && (d->BAddress == 0x18 || d->BAddress == 0x19))
+		FlushRedraw();
 
 	int32_t inc = d->AAddressFixed ? 0 : (!d->AAddressDecrement ? 1 : -1);
 	int32_t count = d->DMACountOrHDMAIndirectAddress;
@@ -155,6 +165,7 @@ bool8 DoDMA(uint8_t Channel)
 		if (d->AAddress == 0x4800 || d->ABank == 0x50)
 		{
 			spc7110_dma = (uint8_t*) malloc(sizeof(uint8_t) * d->DMACountOrHDMAIndirectAddress);
+
 			for (int i = 0; i < d->DMACountOrHDMAIndirectAddress; i++)
 				spc7110_dma[i] = spc7110dec_read();
 
@@ -162,7 +173,6 @@ bool8 DoDMA(uint8_t Channel)
 			icount -= d->DMACountOrHDMAIndirectAddress;
 			s7r.reg4809 = icount & 0x00ff;
 			s7r.reg480A = (icount & 0xff00) >> 8;
-
 			inc = 1;
 			d->AAddress -= count;
 		}
@@ -205,22 +215,24 @@ bool8 DoDMA(uint8_t Channel)
 				for (int32_t i = 0; i < count; i += inc_sa1, base += char_line_bytes, inc_sa1 = char_line_bytes, char_count = num_chars)
 				{
 					uint8_t* line = base + (num_chars - char_count) * 2;
+
 					for (uint32_t j = 0; j < char_count && p - buffer < count; j++, line += 2)
 					{
 						uint8_t* q = line;
+
 						for (int32_t l = 0; l < 8; l++, q += bytes_per_line)
 						{
 							for (int32_t b = 0; b < 2; b++)
 							{
-								uint8_t r = *(q + b);
-								*(p + 0) = (*(p + 0) << 1) | ((r >> 0) & 1);
-								*(p + 1) = (*(p + 1) << 1) | ((r >> 1) & 1);
-								*(p + 0) = (*(p + 0) << 1) | ((r >> 2) & 1);
-								*(p + 1) = (*(p + 1) << 1) | ((r >> 3) & 1);
-								*(p + 0) = (*(p + 0) << 1) | ((r >> 4) & 1);
-								*(p + 1) = (*(p + 1) << 1) | ((r >> 5) & 1);
-								*(p + 0) = (*(p + 0) << 1) | ((r >> 6) & 1);
-								*(p + 1) = (*(p + 1) << 1) | ((r >> 7) & 1);
+								uint8_t r = q[b];
+								p[0] = (p[0] << 1) | ((r >> 0) & 1);
+								p[1] = (p[1] << 1) | ((r >> 1) & 1);
+								p[0] = (p[0] << 1) | ((r >> 2) & 1);
+								p[1] = (p[1] << 1) | ((r >> 3) & 1);
+								p[0] = (p[0] << 1) | ((r >> 4) & 1);
+								p[1] = (p[1] << 1) | ((r >> 5) & 1);
+								p[0] = (p[0] << 1) | ((r >> 6) & 1);
+								p[1] = (p[1] << 1) | ((r >> 7) & 1);
 							}
 
 							p += 2;
@@ -241,15 +253,15 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							for (int32_t b = 0; b < 4; b++)
 							{
-								uint8_t r = *(q + b);
-								*(p + 0) = (*(p + 0) << 1) | ((r >> 0) & 1);
-								*(p + 1) = (*(p + 1) << 1) | ((r >> 1) & 1);
-								*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
-								*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
-								*(p + 0) = (*(p + 0) << 1) | ((r >> 4) & 1);
-								*(p + 1) = (*(p + 1) << 1) | ((r >> 5) & 1);
-								*(p + 16) = (*(p + 16) << 1) | ((r >> 6) & 1);
-								*(p + 17) = (*(p + 17) << 1) | ((r >> 7) & 1);
+								uint8_t r = q[b];
+								p[0]  = (p[0]  << 1) | ((r >> 0) & 1);
+								p[1]  = (p[1]  << 1) | ((r >> 1) & 1);
+								p[16] = (p[16] << 1) | ((r >> 2) & 1);
+								p[17] = (p[17] << 1) | ((r >> 3) & 1);
+								p[0]  = (p[0]  << 1) | ((r >> 4) & 1);
+								p[1]  = (p[1]  << 1) | ((r >> 5) & 1);
+								p[16] = (p[16] << 1) | ((r >> 6) & 1);
+								p[17] = (p[17] << 1) | ((r >> 7) & 1);
 							}
 
 							p += 2;
@@ -272,15 +284,15 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							for (int32_t b = 0; b < 8; b++)
 							{
-								uint8_t r = *(q + b);
-								*(p + 0) = (*(p + 0) << 1) | ((r >> 0) & 1);
-								*(p + 1) = (*(p + 1) << 1) | ((r >> 1) & 1);
-								*(p + 16) = (*(p + 16) << 1) | ((r >> 2) & 1);
-								*(p + 17) = (*(p + 17) << 1) | ((r >> 3) & 1);
-								*(p + 32) = (*(p + 32) << 1) | ((r >> 4) & 1);
-								*(p + 33) = (*(p + 33) << 1) | ((r >> 5) & 1);
-								*(p + 48) = (*(p + 48) << 1) | ((r >> 6) & 1);
-								*(p + 49) = (*(p + 49) << 1) | ((r >> 7) & 1);
+								uint8_t r = q[b];
+								p[0]  = (p[0]  << 1) | ((r >> 0) & 1);
+								p[1]  = (p[1]  << 1) | ((r >> 1) & 1);
+								p[16] = (p[16] << 1) | ((r >> 2) & 1);
+								p[17] = (p[17] << 1) | ((r >> 3) & 1);
+								p[32] = (p[32] << 1) | ((r >> 4) & 1);
+								p[33] = (p[33] << 1) | ((r >> 5) & 1);
+								p[48] = (p[48] << 1) | ((r >> 6) & 1);
+								p[49] = (p[49] << 1) | ((r >> 7) & 1);
 							}
 
 							p += 2;
@@ -315,7 +327,7 @@ bool8 DoDMA(uint8_t Channel)
 		// Settings for custom chip DMA
 		if (in_sa1_dma)
 		{
-			base = &Memory->ROM[MAX_ROM_SIZE - 0x10000];
+			base = Memory->ROM + (MAX_ROM_SIZE - 0x10000);
 			p = 0;
 			count = rem;
 		}
@@ -415,6 +427,7 @@ bool8 DoDMA(uint8_t Channel)
 							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
+
 							if (--count <= 0)
 							{
 								b = 1;
@@ -425,6 +438,7 @@ bool8 DoDMA(uint8_t Channel)
 							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
+
 							if (--count <= 0)
 							{
 								b = 2;
@@ -435,6 +449,7 @@ bool8 DoDMA(uint8_t Channel)
 							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
+
 							if (--count <= 0)
 							{
 								b = 3;
@@ -445,6 +460,7 @@ bool8 DoDMA(uint8_t Channel)
 							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
+
 							if (--count <= 0)
 							{
 								b = 0;
@@ -463,6 +479,7 @@ bool8 DoDMA(uint8_t Channel)
 							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
+
 							if (--count <= 0)
 							{
 								b = 1;
@@ -473,6 +490,7 @@ bool8 DoDMA(uint8_t Channel)
 							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
+
 							if (--count <= 0)
 							{
 								b = 2;
@@ -483,6 +501,7 @@ bool8 DoDMA(uint8_t Channel)
 							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2102 + d->BAddress);
 							UPDATE_COUNTERS;
+
 							if (--count <= 0)
 							{
 								b = 3;
@@ -493,6 +512,7 @@ bool8 DoDMA(uint8_t Channel)
 							CPU.OpenBus = CPUGetByte((d->ABank << 16) + p);
 							SetPPU(CPU.OpenBus, 0x2103 + d->BAddress);
 							UPDATE_COUNTERS;
+
 							if (--count <= 0)
 							{
 								b = 0;
@@ -512,7 +532,7 @@ bool8 DoDMA(uint8_t Channel)
 					case 0x04: // OAMDATA
 						do
 						{
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							Register2104(CPU.OpenBus);
 							UPDATE_COUNTERS;
 						} while (--count > 0);
@@ -524,7 +544,7 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								CPU.OpenBus = *(base + p);
+								CPU.OpenBus = base[p];
 								Register2118Linear(CPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
@@ -533,7 +553,7 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								CPU.OpenBus = *(base + p);
+								CPU.OpenBus = base[p];
 								Register2118Tile(CPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
@@ -546,7 +566,7 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								CPU.OpenBus = *(base + p);
+								CPU.OpenBus = base[p];
 								Register2119Linear(CPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
@@ -555,7 +575,7 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								CPU.OpenBus = *(base + p);
+								CPU.OpenBus = base[p];
 								Register2119Tile(CPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
@@ -566,7 +586,7 @@ bool8 DoDMA(uint8_t Channel)
 					case 0x22: // CGDATA
 						do
 						{
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							Register2122(CPU.OpenBus);
 							UPDATE_COUNTERS;
 						} while (--count > 0);
@@ -578,7 +598,7 @@ bool8 DoDMA(uint8_t Channel)
 						{
 							do
 							{
-								CPU.OpenBus = *(base + p);
+								CPU.OpenBus = base[p];
 								Register2180(CPU.OpenBus);
 								UPDATE_COUNTERS;
 							} while (--count > 0);
@@ -596,7 +616,7 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 						} while (--count > 0);
@@ -616,13 +636,13 @@ bool8 DoDMA(uint8_t Channel)
 							default:
 								while (count > 1)
 								{
-									CPU.OpenBus = *(base + p);
+									CPU.OpenBus = base[p];
 									Register2118Linear(CPU.OpenBus);
 									UPDATE_COUNTERS;
 									count--;
 
 								case 1:
-									CPU.OpenBus = *(base + p);
+									CPU.OpenBus = base[p];
 									Register2119Linear(CPU.OpenBus);
 									UPDATE_COUNTERS;
 									count--;
@@ -631,7 +651,7 @@ bool8 DoDMA(uint8_t Channel)
 
 							if (count == 1)
 							{
-								CPU.OpenBus = *(base + p);
+								CPU.OpenBus = base[p];
 								Register2118Linear(CPU.OpenBus);
 								UPDATE_COUNTERS;
 								b = 1;
@@ -646,13 +666,13 @@ bool8 DoDMA(uint8_t Channel)
 							default:
 								while (count > 1)
 								{
-									CPU.OpenBus = *(base + p);
+									CPU.OpenBus = base[p];
 									Register2118Tile(CPU.OpenBus);
 									UPDATE_COUNTERS;
 									count--;
 
 								case 1:
-									CPU.OpenBus = *(base + p);
+									CPU.OpenBus = base[p];
 									Register2119Tile(CPU.OpenBus);
 									UPDATE_COUNTERS;
 									count--;
@@ -661,7 +681,7 @@ bool8 DoDMA(uint8_t Channel)
 
 							if (count == 1)
 							{
-								CPU.OpenBus = *(base + p);
+								CPU.OpenBus = base[p];
 								Register2118Tile(CPU.OpenBus);
 								UPDATE_COUNTERS;
 								b = 1;
@@ -678,13 +698,13 @@ bool8 DoDMA(uint8_t Channel)
 						default:
 							while (count > 1)
 							{
-								CPU.OpenBus = *(base + p);
+								CPU.OpenBus = base[p];
 								SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 								UPDATE_COUNTERS;
 								count--;
 
 							case 1:
-								CPU.OpenBus = *(base + p);
+								CPU.OpenBus = base[p];
 								SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 								UPDATE_COUNTERS;
 								count--;
@@ -693,7 +713,7 @@ bool8 DoDMA(uint8_t Channel)
 
 						if (count == 1)
 						{
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							b = 1;
@@ -709,7 +729,7 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -719,7 +739,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 1:
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -729,7 +749,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 2:
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -739,7 +759,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 3:
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -757,7 +777,7 @@ bool8 DoDMA(uint8_t Channel)
 					default:
 						do
 						{
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2100 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -767,7 +787,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 1:
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2101 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -777,7 +797,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 2:
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2102 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -787,7 +807,7 @@ bool8 DoDMA(uint8_t Channel)
 							}
 
 						case 3:
-							CPU.OpenBus = *(base + p);
+							CPU.OpenBus = base[p];
 							SetPPU(CPU.OpenBus, 0x2103 + d->BAddress);
 							UPDATE_COUNTERS;
 							if (--count <= 0)
@@ -1318,41 +1338,41 @@ uint8_t DoHDMA(uint8_t byte)
 
 							case 5:
 								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-								SetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][0], 0x2100 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][1], 0x2101 + p->BAddress);
 								HDMAMemPointers[d] += 2;
 								/* fall through */
 							case 1:
 								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-								SetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][0], 0x2100 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][1], 0x2101 + p->BAddress);
 								HDMAMemPointers[d] += 2;
 								break;
 
 							case 2:
 							case 6:
 								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-								SetPPU(*(HDMAMemPointers[d] + 1), 0x2100 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][0], 0x2100 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][1], 0x2100 + p->BAddress);
 								HDMAMemPointers[d] += 2;
 								break;
 
 							case 3:
 							case 7:
 								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-								SetPPU(*(HDMAMemPointers[d] + 1), 0x2100 + p->BAddress);
-								SetPPU(*(HDMAMemPointers[d] + 2), 0x2101 + p->BAddress);
-								SetPPU(*(HDMAMemPointers[d] + 3), 0x2101 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][0], 0x2100 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][1], 0x2100 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][2], 0x2101 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][3], 0x2101 + p->BAddress);
 								HDMAMemPointers[d] += 4;
 								break;
 
 							case 4:
 								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-								SetPPU(*(HDMAMemPointers[d] + 0), 0x2100 + p->BAddress);
-								SetPPU(*(HDMAMemPointers[d] + 1), 0x2101 + p->BAddress);
-								SetPPU(*(HDMAMemPointers[d] + 2), 0x2102 + p->BAddress);
-								SetPPU(*(HDMAMemPointers[d] + 3), 0x2103 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][0], 0x2100 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][1], 0x2101 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][2], 0x2102 + p->BAddress);
+								SetPPU(HDMAMemPointers[d][3], 0x2103 + p->BAddress);
 								HDMAMemPointers[d] += 4;
 								break;
 							}

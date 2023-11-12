@@ -111,7 +111,7 @@ static void srtc_update_time()
 static uint32_t srtc_weekday(uint32_t year, uint32_t month, uint32_t day)
 {
 	uint32_t y   = 1900;
-	uint32_t m   = 1;    /* epoch is 1900-01-01 */
+	uint32_t m   = 1; /* epoch is 1900-01-01 */
 	uint32_t sum = 0; /* number of days passed since epoch */
 	year  = MaxN(1900, year);
 	month = MaxN(1,    MinN(12, month));

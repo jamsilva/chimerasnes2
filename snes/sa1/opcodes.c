@@ -9,13 +9,18 @@ static inline void SA1AddCycles(int32_t cycles)
 	(void) cycles;
 }
 
+static inline void SA1ForceShutdown(void)
+{
+	SA1.Executing = false;
+}
+
 static inline void SA1Shutdown(void)
 {
 	if (SA1.Registers.PBPC != SA1.WaitAddress)
 		return;
 
 	if (SA1.WaitCounter >= 1)
-		SA1.Executing = false;
+		SA1ForceShutdown();
 	else
 		SA1.WaitCounter++;
 }

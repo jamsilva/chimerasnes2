@@ -51,19 +51,16 @@ void ResetAPU()
 	memset(IAPU.RAM, 0, 0x10000);
 	memset(APU.OutPorts, 0, 4);
 
-	APU.Cycles      = CPUExtra.Cycles;
-	APU.Cycles_err  = 0;
-	APU.t_ticks_err = 0;
-
-	for (i = 0; i < 3; i++)
-	{
-		APU.t_ticks[i]        = 0;
-		APU.t_stage1_ticks[i] = 0;
-		APU.t_current_line[i] = 0;
-	}
-
+	APU.Cycles         = CPUExtra.Cycles;
+	APU.Cycles_err     = 0;
+	APU.t_ticks_err    = 0;
+	APU.t_stage1_ticks = 0;
+	APU.t_current_line = 0;
 	APU.t64kCycles     = 0;
 	APU.t64kCycles_err = 0;
+
+	for (i = 0; i < 3; i++)
+		APU.t_ticks[i] = 0;
 
 	IAPU.Registers.PC     = 0xffc0;
 	IAPU.Registers.YA.B.A = 0x00;
@@ -87,12 +84,12 @@ void ResetAPU()
 
 	IAPU.RAM[0xf0] = 0x0A; // timers_enabled & ram_writable
 
-	APU.ShowROM    = true;
-	IAPU.RAM[0xf1] = 0x80;
+	APU.ShowROM      = true;
+	IAPU.RAM[0xf1]   = 0x80;
+	APU.TimerEnabled = 0;
 
 	for (i = 0; i < 3; i++)
 	{
-		APU.TimerEnabled[i]      = false;
 		APU.TimerTarget[i]       = 0;
 		APU.Timer[i]             = 0;
 	}
@@ -110,7 +107,7 @@ void SetAPUControl(uint8_t byte)
 
 	for (i = 0 ; i <= 2; i++)
 	{
-		if (!(byte & (1 << i)) || APU.TimerEnabled[i])
+		if (!(byte & (1 << i)) || (APU.TimerEnabled & BIT_AT(i)))
 			continue;
 
 		APU.Timer[i]   = 0;
@@ -121,9 +118,9 @@ void SetAPUControl(uint8_t byte)
 			APU.TimerTarget[i] = 0x100;
 	}
 
-	APU.TimerEnabled[0] =  byte & 1;
-	APU.TimerEnabled[1] = (byte & 2) >> 1;
-	APU.TimerEnabled[2] = (byte & 4) >> 2;
+	SET_VALUE_OF_BIT_AT(APU.TimerEnabled, 0,  byte & 1);
+	SET_VALUE_OF_BIT_AT(APU.TimerEnabled, 1, (byte & 2) >> 1);
+	SET_VALUE_OF_BIT_AT(APU.TimerEnabled, 2, (byte & 4) >> 2);
 
 	if (byte & 0x10)
 	{

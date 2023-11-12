@@ -3,6 +3,8 @@
 
 #include "spc700.h"
 
+#include "utils/base.h"
+
 enum
 {
 	APU_VOL_LEFT  = 0x00,
@@ -76,24 +78,24 @@ typedef struct
 
 typedef struct
 {
-	int32_t  Cycles;
-	uint32_t Cycles_err;
-	uint32_t t_ticks_err;
-	int32_t  t_ticks[3];
-	bool8    t_stage1_ticks[3];
-	bool8    t_current_line[3];
-	int32_t  t64kCycles;
-	uint32_t t64kCycles_err;
-	bool8    ShowROM;
+	BIT(     CPUSync);
+	BIT(     ShowROM);
+	BITS(3,  t_stage1_ticks);
+	BITS(3,  t_current_line);
+	BITS(3,  TimerEnabled);
 	uint8_t  Flags;
 	uint8_t  KeyedChannels;
 	uint8_t  OutPorts[4];
-	uint8_t  DSP[0x80];
 	uint8_t  ExtraRAM[64];
+	uint8_t  DSP[0x80];
 	uint16_t Timer[3];
 	uint16_t TimerTarget[3];
-	bool8    TimerEnabled[3];
-	bool8    CPUSync;
+	uint32_t Cycles_err;
+	uint32_t t_ticks_err;
+	uint32_t t64kCycles_err;
+	int32_t  Cycles;
+	int32_t  t64kCycles;
+	int32_t  t_ticks[3];
 } SAPU;
 
 extern SAPU    APU;

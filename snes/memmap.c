@@ -1025,7 +1025,7 @@ void InitROM(bool8 Interleaved)
 	{
 		char* p = Memory->ROMName + strlen(Memory->ROMName) - 1;
 
-		while (p > Memory->ROMName && *(p - 1) == ' ')
+		while (p > Memory->ROMName && p[-1] == ' ')
 			p--;
 
 		*p = 0;
@@ -1062,7 +1062,7 @@ void InitROM(bool8 Interleaved)
 
 	Settings.BlockInvalidVRAMAccess = true;
 
-	SetHCycles(Settings.HMaxTimingHack, Settings.HDMATimingHack, false);
+	SetHCycles(Settings.HMaxTimingHack, Settings.HDMATimingHack);
 
 	ResetSpeedMap();
 
@@ -1944,8 +1944,8 @@ void TalesROMMap(bool8 Interleaved)
 		}
 	}
 
-	Memory->ROMChecksum           = *(Memory->Map[8] + 0xFFDE) + (*(Memory->Map[8] + 0xFFDF) << 8);
-	Memory->ROMComplementChecksum = *(Memory->Map[8] + 0xFFDC) + (*(Memory->Map[8] + 0xFFDD) << 8);
+	Memory->ROMChecksum           = Memory->Map[8][0xFFDE] + (Memory->Map[8][0xFFDF] << 8);
+	Memory->ROMComplementChecksum = Memory->Map[8][0xFFDC] + (Memory->Map[8][0xFFDD] << 8);
 	int sum = 0;
 
 	for (i = 0x40; i < 0x80; i++)
@@ -3174,10 +3174,11 @@ notbsx:
 static int bs_name(unsigned char* p)
 {
 	int lcount;
+
 	for (lcount = 16; lcount; lcount--)
 	{
 		// null strings
-		if (*p == 0)
+		if (p[0] == 0)
 		{
 			if (lcount != 16)
 				p++;
@@ -3185,14 +3186,14 @@ static int bs_name(unsigned char* p)
 				goto notBsName;
 		}
 		// SJIS single byte char
-		else if ((*p >= 0x20 && *p <= 0x7f) || (*p >= 0xa0 && *p <= 0xdf))
+		else if ((p[0] >= 0x20 && p[0] <= 0x7f) || (p[0] >= 0xa0 && p[0] <= 0xdf))
 		{
 			p++;
 		}
 		// SJIS multi byte char
 		else if (lcount >= 2)
 		{
-			if (((*p >= 0x81 && *p <= 0x9f) || (*p >= 0xe0 && *p <= 0xfc)) && ((*(p + 1) >= 0x40 && *(p + 1) <= 0x7e) || (*(p + 1) >= 0x80 && *(p + 1) <= 0xfc)))
+			if (((p[0] >= 0x81 && p[0] <= 0x9f) || (p[0] >= 0xe0 && p[0] <= 0xfc)) && ((p[1] >= 0x40 && p[1] <= 0x7e) || (p[1] >= 0x80 && p[1] <= 0xfc)))
 			{
 				p += 2;
 				lcount--;
@@ -3203,7 +3204,9 @@ static int bs_name(unsigned char* p)
 		else
 			goto notBsName;
 	}
+
 	return 0;
+
 notBsName:
 	return -1;
 }

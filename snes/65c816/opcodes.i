@@ -1458,7 +1458,7 @@ bOps(30, NAMED(BranchCheck),  NAMED(CheckNegative)()) /* BMI */
 bOps(10, NAMED(BranchCheck), !NAMED(CheckNegative)()) /* BPL */
 bOps(50, NAMED(BranchCheck), !NAMED(CheckOverflow)()) /* BVC */
 bOps(70, NAMED(BranchCheck),  NAMED(CheckOverflow)()) /* BVS */
-bOps(80, NAMED(NoCheck),      true)                 /* BRA */
+bOps(80, NAMED(NoCheck),      true)                   /* BRA */
 
 /* BRL */
 static void NAMED(Op82)(void)
@@ -3092,7 +3092,6 @@ static void NAMED(Op40Slow)(void) /* RTI */
 	NAMED(FixCycles)();
 }
 
-/* STP/WAI */
 static void NAMED(OpCB)(void) /* WAI */
 {
 	NAME.WaitingForInterrupt = true;
@@ -3100,16 +3099,68 @@ static void NAMED(OpCB)(void) /* WAI */
 	NAMED(OpCBExtra)();
 }
 
-static void NAMED(OpDB)(void) /* STP */
+static void NAMED(OpDB)(void) /* Usually an STP opcode; SNESAdvance speed hack, not implemented in Snes9xTYL | Snes9x-Euphoria (from the speed-hacks branch of CatSFC) */
 {
-	NAME.Registers.PCw--;
-	NAME.Flags |= HALTED_FLAG;
+	uint8_t  NextByte;
+	uint32_t OpAddress;
+	int8_t   BranchOffset;
+
+	if (NAME.PCBase)
+		NextByte = NAME.PCBase[NAME.Registers.PCw++];
+	else
+		NextByte = NAME.OpenBus = CPUGetByte(NAME.Registers.PBPC);
+
+	NAMED(ForceShutdown)();
+	BranchOffset = (NextByte & 0x7F) | ((NextByte & 0x40) << 1);
+	OpAddress = ((int32_t) NAME.Registers.PCw + BranchOffset) & 0xffff;
+	NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), NAMED(CheckZero)() == !!(NextByte & 0x80), NAMED(CheckEmulation)());
 }
 
-static void NAMED(Op42)(void) /* WDM (Reserved NAMED(Opcode)) */
+static void NAMED(Op42)(void) /* SNESAdvance speed hack, as implemented in Snes9xTYL / Snes9x-Euphoria (from the speed-hacks branch of CatSFC) */
 {
-	NAMED(GetWord)(NAME.Registers.PBPC, WRAP_NONE);
-	NAME.Registers.PCw++;
+	uint8_t  NextByte;
+	uint32_t OpAddress;
+	int8_t   BranchOffset;
+
+	if (NAME.PCBase)
+		NextByte = NAME.PCBase[NAME.Registers.PCw++];
+	else
+		NextByte = NAME.OpenBus = CPUGetByte(NAME.Registers.PBPC);
+
+	NAMED(ForceShutdown)();
+	BranchOffset = 0xF0 | (NextByte & 0xF); /* always negative */
+	OpAddress = ((int32_t) NAME.Registers.PCw + BranchOffset) & 0xffff;
+
+	switch (NextByte & 0xF0)
+	{
+		case 0x10: /* BPL */
+			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), !NAMED(CheckNegative)(), NAMED(CheckEmulation)());
+			return;
+		case 0x30: /* BMI */
+			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck),  NAMED(CheckNegative)(), NAMED(CheckEmulation)());
+			return;
+		case 0x50: /* BVC */
+			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), !NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
+			return;
+		case 0x70: /* BVS */
+			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck),  NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
+			return;
+		case 0x80: /* BRA */
+			NAMED(bOpBody)(OpAddress, NAMED(NoCheck),      true,                   NAMED(CheckEmulation)());
+			return;
+		case 0x90: /* BCC */
+			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), !NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
+			return;
+		case 0xB0: /* BCS */
+			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck),  NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
+			return;
+		case 0xD0: /* BNE */
+			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), !NAMED(CheckZero)(),     NAMED(CheckEmulation)());
+			return;
+		case 0xF0: /* BEQ */
+			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck),  NAMED(CheckZero)(),     NAMED(CheckEmulation)());
+			return;
+	}
 }
 
 SCPU                    NAME;

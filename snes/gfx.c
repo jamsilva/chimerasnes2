@@ -464,7 +464,7 @@ void UpdateScreen()
 				uint16_t* q = GFX.Screen + y * GFX.PPL + 510;
 
 				for (int x = 255; x >= 0; x--, p--, q -= 2)
-					*q = *(q + 1) = *p;
+					q[0] = q[1] = p[0];
 			}
 
 			IPPU.DoubleWidthPixels   = true;

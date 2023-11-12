@@ -139,7 +139,7 @@ static void DSP4Op01()
 	DSP4.world_dy          = DSP4Read32s();
 	DSP4.world_dx          = DSP4Read32s();
 	DSP4.distance          = DSP4Read16s();
-	DSP4Read16s(); /* 0x0000 */
+	/* 0x0000 */             DSP4Read16s();
 	DSP4.world_xenv        = DSP4Read32s();
 	DSP4.world_ddy         = DSP4Read16s();
 	DSP4.world_ddx         = DSP4Read16s();
@@ -268,8 +268,8 @@ static void DSP4Op01()
 			return;
 
 	resume2:
-			DSP4.distance = DSP4Read16s();
-			DSP4.view_turnoff_x = DSP4Read16s();
+			DSP4.distance        = DSP4Read16s();
+			DSP4.view_turnoff_x  = DSP4Read16s();
 			DSP4.view_turnoff_dx = DSP4Read16s();
 
 			/* factor in new changes */
@@ -291,8 +291,8 @@ static void DSP4Op01()
 
 	resume3:
 		/* inspect inputs */
-		DSP4.world_ddy = DSP4Read16s();
-		DSP4.world_ddx = DSP4Read16s();
+		DSP4.world_ddy    = DSP4Read16s();
+		DSP4.world_ddx    = DSP4Read16s();
 		DSP4.view_yofsenv = DSP4Read16s();
 
 		/* no envelope here */
@@ -339,21 +339,21 @@ static void DSP4Op07()
 
 	/* sort inputs */
 
-	DSP4.world_y = DSP4Read32s();
+	DSP4.world_y           = DSP4Read32s();
 	DSP4.poly_bottom[0][0] = DSP4Read16s();
-	DSP4.poly_top[0][0] = DSP4Read16s();
-	DSP4.poly_cx[1][0] = DSP4Read16s();
-	DSP4.viewport_bottom = DSP4Read16s();
-	DSP4.world_x = DSP4Read32s();
-	DSP4.poly_cx[0][0] = DSP4Read16s();
-	DSP4.poly_ptr[0][0] = DSP4Read16s();
-	DSP4.world_yofs = DSP4Read16s();
-	DSP4.distance = DSP4Read16s();
-	DSP4.view_y2 = DSP4Read16s();
-	DSP4.view_dy = DSP4Read16s() * DSP4.distance >> 15;
-	DSP4.view_x2 = DSP4Read16s();
-	DSP4.view_dx = DSP4Read16s() * DSP4.distance >> 15;
-	DSP4.view_yofsenv = DSP4Read16s();
+	DSP4.poly_top[0][0]    = DSP4Read16s();
+	DSP4.poly_cx[1][0]     = DSP4Read16s();
+	DSP4.viewport_bottom   = DSP4Read16s();
+	DSP4.world_x           = DSP4Read32s();
+	DSP4.poly_cx[0][0]     = DSP4Read16s();
+	DSP4.poly_ptr[0][0]    = DSP4Read16s();
+	DSP4.world_yofs        = DSP4Read16s();
+	DSP4.distance          = DSP4Read16s();
+	DSP4.view_y2           = DSP4Read16s();
+	DSP4.view_dy           = DSP4Read16s() * DSP4.distance >> 15;
+	DSP4.view_x2           = DSP4Read16s();
+	DSP4.view_dx           = DSP4Read16s() * DSP4.distance >> 15;
+	DSP4.view_yofsenv      = DSP4Read16s();
 
 	/* initial (x, y, offset) at starting raster line */
 	DSP4.view_x1 = DSP4.world_x >> 16;
@@ -548,10 +548,10 @@ static void DSP4Op08()
 
 	/* look at guidelines for both polygon shapes */
 	DSP4.distance = DSP4Read16s();
-	view_x[0] = DSP4Read16s();
-	view_y[0] = DSP4Read16s();
-	view_x[1] = DSP4Read16s();
-	view_y[1] = DSP4Read16s();
+	view_x[0]     = DSP4Read16s();
+	view_y[0]     = DSP4Read16s();
+	view_x[1]     = DSP4Read16s();
+	view_y[1]     = DSP4Read16s();
 
 	/* envelope shaping guidelines (one frame only) */
 	envelope[0][0] = DSP4Read16s();
@@ -799,12 +799,12 @@ static void DSP4Op09()
 	/* process initial inputs */
 
 	/* grab screen information */
-	DSP4.viewport_cx = DSP4Read16s();
-	DSP4.viewport_cy = DSP4Read16s();
-	DSP4Read16s(); /* 0x0000 */
-	DSP4.viewport_left = DSP4Read16s();
-	DSP4.viewport_right = DSP4Read16s();
-	DSP4.viewport_top = DSP4Read16s();
+	DSP4.viewport_cx     = DSP4Read16s();
+	DSP4.viewport_cy     = DSP4Read16s();
+	/* 0x0000 */           DSP4Read16s();
+	DSP4.viewport_left   = DSP4Read16s();
+	DSP4.viewport_right  = DSP4Read16s();
+	DSP4.viewport_top    = DSP4Read16s();
 	DSP4.viewport_bottom = DSP4Read16s();
 
 	/* starting raster line below the horizon */
@@ -859,13 +859,13 @@ static void DSP4Op09()
 
 		resume2:
 			/* filter inputs */
-			energy = DSP4Read16s();
-			impact_back = DSP4Read16s();
-			car_back = DSP4Read16s();
-			impact_left = DSP4Read16s();
-			car_left = DSP4Read16s();
+			energy        = DSP4Read16s();
+			impact_back   = DSP4Read16s();
+			car_back      = DSP4Read16s();
+			impact_left   = DSP4Read16s();
+			car_left      = DSP4Read16s();
 			DSP4.distance = DSP4Read16s();
-			car_right = DSP4Read16s();
+			car_right     = DSP4Read16s();
 
 			/* calculate car's world (x, y) values */
 			world_spx = car_right - car_left;
@@ -1103,23 +1103,23 @@ static void DSP4Op0d()
 	/* process initial inputs */
 
 	/* sort inputs */
-	DSP4.world_y = DSP4Read32s();
+	DSP4.world_y           = DSP4Read32s();
 	DSP4.poly_bottom[0][0] = DSP4Read16s();
-	DSP4.poly_top[0][0] = DSP4Read16s();
-	DSP4.poly_cx[1][0] = DSP4Read16s();
-	DSP4.viewport_bottom = DSP4Read16s();
-	DSP4.world_x = DSP4Read32s();
-	DSP4.poly_cx[0][0] = DSP4Read16s();
-	DSP4.poly_ptr[0][0] = DSP4Read16s();
-	DSP4.world_yofs = DSP4Read16s();
-	DSP4.world_dy = DSP4Read32s();
-	DSP4.world_dx = DSP4Read32s();
-	DSP4.distance = DSP4Read16s();
-	DSP4Read16s(); /* 0x0000 */
-	DSP4.world_xenv = DSP4SignExtend8s(DSP4Read16s());
-	DSP4.world_ddy = DSP4Read16s();
-	DSP4.world_ddx = DSP4Read16s();
-	DSP4.view_yofsenv = DSP4Read16s();
+	DSP4.poly_top[0][0]    = DSP4Read16s();
+	DSP4.poly_cx[1][0]     = DSP4Read16s();
+	DSP4.viewport_bottom   = DSP4Read16s();
+	DSP4.world_x           = DSP4Read32s();
+	DSP4.poly_cx[0][0]     = DSP4Read16s();
+	DSP4.poly_ptr[0][0]    = DSP4Read16s();
+	DSP4.world_yofs        = DSP4Read16s();
+	DSP4.world_dy          = DSP4Read32s();
+	DSP4.world_dx          = DSP4Read32s();
+	DSP4.distance          = DSP4Read16s();
+	/* 0x0000 */             DSP4Read16s();
+	DSP4.world_xenv        = DSP4SignExtend8s(DSP4Read16s());
+	DSP4.world_ddy         = DSP4Read16s();
+	DSP4.world_ddx         = DSP4Read16s();
+	DSP4.view_yofsenv      = DSP4Read16s();
 
 	/* initial (x, y, offset) at starting raster line */
 	DSP4.view_x1 = (DSP4.world_x + DSP4.world_xenv) >> 16;
@@ -1239,8 +1239,8 @@ static void DSP4Op0d()
 
 	resume2:
 		/* inspect inputs */
-		DSP4.world_ddy = DSP4Read16s();
-		DSP4.world_ddx = DSP4Read16s();
+		DSP4.world_ddy    = DSP4Read16s();
+		DSP4.world_ddx    = DSP4Read16s();
 		DSP4.view_yofsenv = DSP4Read16s();
 
 		/* no envelope here */
@@ -1279,24 +1279,24 @@ static void DSP4Op0f()
 	/* process initial inputs */
 
 	/* sort inputs */
-	DSP4Read16s(); /* 0x0000 */
-	DSP4.world_y = DSP4Read32s();
+	/* 0x0000 */             DSP4Read16s();
+	DSP4.world_y           = DSP4Read32s();
 	DSP4.poly_bottom[0][0] = DSP4Read16s();
-	DSP4.poly_top[0][0] = DSP4Read16s();
-	DSP4.poly_cx[1][0] = DSP4Read16s();
-	DSP4.viewport_bottom = DSP4Read16s();
-	DSP4.world_x = DSP4Read32s();
-	DSP4.poly_cx[0][0] = DSP4Read16s();
-	DSP4.poly_ptr[0][0] = DSP4Read16s();
-	DSP4.world_yofs = DSP4Read16s();
-	DSP4.world_dy = DSP4Read32s();
-	DSP4.world_dx = DSP4Read32s();
-	DSP4.distance = DSP4Read16s();
-	DSP4Read16s(); /* 0x0000 */
-	DSP4.world_xenv = DSP4Read32s();
-	DSP4.world_ddy = DSP4Read16s();
-	DSP4.world_ddx = DSP4Read16s();
-	DSP4.view_yofsenv = DSP4Read16s();
+	DSP4.poly_top[0][0]    = DSP4Read16s();
+	DSP4.poly_cx[1][0]     = DSP4Read16s();
+	DSP4.viewport_bottom   = DSP4Read16s();
+	DSP4.world_x           = DSP4Read32s();
+	DSP4.poly_cx[0][0]     = DSP4Read16s();
+	DSP4.poly_ptr[0][0]    = DSP4Read16s();
+	DSP4.world_yofs        = DSP4Read16s();
+	DSP4.world_dy          = DSP4Read32s();
+	DSP4.world_dx          = DSP4Read32s();
+	DSP4.distance          = DSP4Read16s();
+	/* 0x0000 */             DSP4Read16s();
+	DSP4.world_xenv        = DSP4Read32s();
+	DSP4.world_ddy         = DSP4Read16s();
+	DSP4.world_ddx         = DSP4Read16s();
+	DSP4.view_yofsenv      = DSP4Read16s();
 
 	/* initial (x, y, offset) at starting raster line */
 	DSP4.view_x1 = (DSP4.world_x + DSP4.world_xenv) >> 16;
@@ -1449,8 +1449,8 @@ static void DSP4Op0f()
 			return;
 
 		resume3:
-			DSP4.distance = DSP4Read16s();
-			DSP4.view_turnoff_x = DSP4Read16s();
+			DSP4.distance        = DSP4Read16s();
+			DSP4.view_turnoff_x  = DSP4Read16s();
 			DSP4.view_turnoff_dx = DSP4Read16s();
 
 			/* factor in new changes */
@@ -1472,8 +1472,8 @@ static void DSP4Op0f()
 
 	resume4:
 		/* inspect inputs */
-		DSP4.world_ddy = DSP4Read16s();
-		DSP4.world_ddx = DSP4Read16s();
+		DSP4.world_ddy    = DSP4Read16s();
+		DSP4.world_ddx    = DSP4Read16s();
 		DSP4.view_yofsenv = DSP4Read16s();
 
 		/* no envelope here */
@@ -1502,22 +1502,22 @@ static void DSP4Op10()
 	}
 
 	/* sort inputs */
-	DSP4Read16s(); /* 0x0000 */
-	DSP4.world_y = DSP4Read32s();
+	/* 0x0000 */             DSP4Read16s();
+	DSP4.world_y           = DSP4Read32s();
 	DSP4.poly_bottom[0][0] = DSP4Read16s();
-	DSP4.poly_top[0][0] = DSP4Read16s();
-	DSP4.poly_cx[1][0] = DSP4Read16s();
-	DSP4.viewport_bottom = DSP4Read16s();
-	DSP4.world_x = DSP4Read32s();
-	DSP4.poly_cx[0][0] = DSP4Read16s();
-	DSP4.poly_ptr[0][0] = DSP4Read16s();
-	DSP4.world_yofs = DSP4Read16s();
-	DSP4.distance = DSP4Read16s();
-	DSP4.view_y2 = DSP4Read16s();
-	DSP4.view_dy = DSP4Read16s() * DSP4.distance >> 15;
-	DSP4.view_x2 = DSP4Read16s();
-	DSP4.view_dx = DSP4Read16s() * DSP4.distance >> 15;
-	DSP4.view_yofsenv = DSP4Read16s();
+	DSP4.poly_top[0][0]    = DSP4Read16s();
+	DSP4.poly_cx[1][0]     = DSP4Read16s();
+	DSP4.viewport_bottom   = DSP4Read16s();
+	DSP4.world_x           = DSP4Read32s();
+	DSP4.poly_cx[0][0]     = DSP4Read16s();
+	DSP4.poly_ptr[0][0]    = DSP4Read16s();
+	DSP4.world_yofs        = DSP4Read16s();
+	DSP4.distance          = DSP4Read16s();
+	DSP4.view_y2           = DSP4Read16s();
+	DSP4.view_dy           = DSP4Read16s() * DSP4.distance >> 15;
+	DSP4.view_x2           = DSP4Read16s();
+	DSP4.view_dx           = DSP4Read16s() * DSP4.distance >> 15;
+	DSP4.view_yofsenv      = DSP4Read16s();
 
 	/* initial (x, y, offset) at starting raster line */
 	DSP4.view_x1 = DSP4.world_x >> 16;
@@ -1695,50 +1695,42 @@ static void DSP4SetByteInternal()
 
 			switch (DSP4.command)
 			{
+				case 0x0003:
+				case 0x0005:
+				case 0x0006:
+				case 0x000e:
+					DSP4.in_count = 0;
+					break;
 				case 0x0000:
 					DSP4.in_count = 4;
 					break;
-				case 0x0001:
-					DSP4.in_count = 44;
+				case 0x000a:
+				case 0x000b:
+					DSP4.in_count = 6;
 					break;
-				case 0x0003:
-					DSP4.in_count = 0;
-					break;
-				case 0x0005:
-					DSP4.in_count = 0;
-					break;
-				case 0x0006:
-					DSP4.in_count = 0;
-					break;
-				case 0x0007:
-					DSP4.in_count = 34;
-					break;
-				case 0x0008:
-					DSP4.in_count = 90;
+				case 0x0011:
+					DSP4.in_count = 8;
 					break;
 				case 0x0009:
 					DSP4.in_count = 14;
 					break;
-				case 0x000a:
-					DSP4.in_count = 6;
-					break;
-				case 0x000b:
-					DSP4.in_count = 6;
-					break;
-				case 0x000d:
-					DSP4.in_count = 42;
-					break;
-				case 0x000e:
-					DSP4.in_count = 0;
-					break;
-				case 0x000f:
-					DSP4.in_count = 46;
+				case 0x0007:
+					DSP4.in_count = 34;
 					break;
 				case 0x0010:
 					DSP4.in_count = 36;
 					break;
-				case 0x0011:
-					DSP4.in_count = 8;
+				case 0x000d:
+					DSP4.in_count = 42;
+					break;
+				case 0x0001:
+					DSP4.in_count = 44;
+					break;
+				case 0x000f:
+					DSP4.in_count = 46;
+					break;
+				case 0x0008:
+					DSP4.in_count = 90;
 					break;
 				default:
 					DSP4.waiting4command = true;

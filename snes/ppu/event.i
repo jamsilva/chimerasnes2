@@ -1,4 +1,4 @@
-static void CONCAT(DoHEventProcessing, SUFFIX)(void)
+void CONCAT(DoHEventProcessing, SUFFIX)(void)
 {
 	CPU.WaitCounter = 1;
 

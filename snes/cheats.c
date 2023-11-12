@@ -19,18 +19,18 @@
 	((c) == S9X_LESS_THAN ? (a) < (b) : (c) == S9X_GREATER_THAN ? (a) > (b) : (c) == S9X_LESS_THAN_OR_EQUAL ? (a) <= (b) : (c) == S9X_GREATER_THAN_OR_EQUAL ? (a) >= (b) : (c) == S9X_EQUAL ? (a) == (b) : (a) != (b))
 
 #define _S9XCHTD(s, m, o) \
-	((s) == S9X_8_BITS ? ((uint8_t) (*((m) + (o)))) : (s) == S9X_16_BITS ? ((uint16_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8))) : (s) == S9X_24_BITS ? ((uint32_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16))) : ((uint32_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16) + (*((m) + (o) + 3) << 24))))
+	((s) == S9X_8_BITS ? ((uint8_t) (o[m])) : (s) == S9X_16_BITS ? ((uint16_t) (o[m] + (*(m + o + 1) << 8))) : (s) == S9X_24_BITS ? ((uint32_t) (o[m] + (*(m + o + 1) << 8) + (*(m + o + 2) << 16))) : ((uint32_t) (o[m] + (*(m + o + 1) << 8) + (*(m + o + 2) << 16) + (*(m + o + 3) << 24))))
 
 #define _S9XCHTDS(s, m, o) \
-	((s) == S9X_8_BITS ? ((int8_t) (*((m) + (o)))) : (s) == S9X_16_BITS ? ((int16_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8))) : (s) == S9X_24_BITS ? (((int32_t) ((*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16)) << 8)) >> 8) : ((int32_t) (*((m) + (o)) + (*((m) + (o) + 1) << 8) + (*((m) + (o) + 2) << 16) + (*((m) + (o) + 3) << 24))))
+	((s) == S9X_8_BITS ? ((int8_t) (o[m])) : (s) == S9X_16_BITS ? ((int16_t) (o[m] + (*(m + o + 1) << 8))) : (s) == S9X_24_BITS ? (((int32_t) ((o[m] + (*(m + o + 1) << 8) + (*(m + o + 2) << 16)) << 8)) >> 8) : ((int32_t) (o[m] + (*(m + o + 1) << 8) + (*(m + o + 2) << 16) + (*(m + o + 3) << 24))))
 
 static bool8 AllHex(const char* code, int len)
 {
 	for (int i = 0; i < len; i++)
 		if ((code[i] < '0' || code[i] > '9') && (code[i] < 'a' || code[i] > 'f') && (code[i] < 'A' || code[i] > 'F'))
-			return (false);
+			return false;
 
-	return (true);
+	return true;
 }
 
 const char* ProActionReplayToRaw(const char* code, uint32_t* address, uint8_t* byte)
@@ -42,8 +42,7 @@ const char* ProActionReplayToRaw(const char* code, uint32_t* address, uint8_t* b
 
 	*address = data >> 8;
 	*byte = (uint8_t) data;
-
-	return (NULL);
+	return NULL;
 }
 
 const char* GoldFingerToRaw(const char* code, uint32_t* address, bool8* sram, uint8_t* num_bytes, uint8_t bytes[3])
@@ -56,24 +55,25 @@ const char* GoldFingerToRaw(const char* code, uint32_t* address, bool8* sram, ui
 
 	strncpy(tmp, code, 5);
 	tmp[5] = 0;
+
 	if (sscanf(tmp, "%x", address) != 1)
 		return ("Invalid Gold Finger code.");
 
 	for (i = 0; i < 3; i++)
 	{
 		unsigned int byte;
-
 		strncpy(tmp, code + 5 + i * 2, 2);
 		tmp[2] = 0;
+
 		if (sscanf(tmp, "%x", &byte) != 1)
 			break;
+
 		bytes[i] = (uint8_t) byte;
 	}
 
 	*num_bytes = i;
 	*sram = code[13] == '1';
-
-	return (NULL);
+	return NULL;
 }
 
 const char* GameGenieToRaw(const char* code, uint32_t* address, uint8_t* byte)

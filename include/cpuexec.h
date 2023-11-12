@@ -6,12 +6,6 @@
 
 void Reset();
 void SoftReset();
-void SetHCycles(int32_t HMaxTimingHack, int32_t HDMATimingHack, bool8 OldTiming); // uosnes
-
-static inline void SetVIRQ(long VCounter)
-{
-	if (PPU.VTimerEnabled && !PPU.HTimerEnabled && VCounter == PPU.VTimerPosition)
-		SetIRQSource(PPU_IRQ_SOURCE);
-}
+void SetHCycles(int32_t HMaxTimingHack, int32_t HDMATimingHack); // uosnes
 
 #endif

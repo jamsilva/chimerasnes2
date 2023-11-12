@@ -4,6 +4,19 @@
 #include "apu.h"
 #include "memmap.h"
 
+static inline void CPUForceShutdown(void)
+{
+	CPU.WaitAddress = 0xffffffff;
+
+	if (CPUExtra.Cycles >= CPUExtra.NextEvent)
+		return;
+
+	CPUExtra.Cycles = CPUExtra.NextEvent;
+	CPU.Executing = false;
+	APUMainLoop();
+	CPU.Executing = true;
+}
+
 static inline void CPUShutdown(void)
 {
 	if (CPU.Registers.PBPC != CPU.WaitAddress)
@@ -29,17 +42,7 @@ static inline void CPUShutdown(void)
 	if (CPU.Flags & (IRQ_FLAG | NMI_FLAG))
 		return;
 
-
-	CPU.WaitAddress = 0xffffffff;
-
-	if (CPUExtra.Cycles < CPUExtra.NextEvent)
-	{
-		CPUExtra.Cycles = CPUExtra.NextEvent;
-		CPU.Executing = false;
-		APUMainLoop();
-		CPU.Executing = true;
-		CPU.WaitCounter = 1; /* This might be unnecessary. */
-	}
+	CPUForceShutdown();
 }
 
 static inline bool CPUBranchCheck(uint16_t opAddress)

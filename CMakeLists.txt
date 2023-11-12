@@ -1,7 +1,50 @@
-cmake_minimum_required(VERSION 3.12)
+cmake_minimum_required(VERSION 3.15)
 set(CMAKE_C_STANDARD 11)
 
 project(uosnes)
+
+if(NOT CMAKE_BUILD_TYPE)
+	set(CMAKE_BUILD_TYPE "Release")
+endif ()
+
+if (CMAKE_C_COMPILER_ID MATCHES "MSVC")
+	if (CMAKE_BUILD_TYPE STREQUAL "Release")
+		string(APPEND CMAKE_C_FLAGS " /O2")
+	elseif (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+		string(APPEND CMAKE_C_FLAGS " /O2 /Zi")
+	elseif (CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+		string(APPEND CMAKE_C_FLAGS " /Os")
+	else ()
+		string(APPEND CMAKE_C_FLAGS " /Od /Zi")
+	endif ()
+else ()
+	if (CMAKE_C_COMPILER_ID MATCHES "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
+		if (CMAKE_BUILD_TYPE STREQUAL "Release")
+			string(APPEND CMAKE_C_FLAGS_RELEASE " -O3 -ffast-math")
+		elseif (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+			string(APPEND CMAKE_C_FLAGS_RELEASE " -O3 -ffast-math -g")
+		elseif (CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+			if (CMAKE_C_COMPILER_ID MATCHES "Clang")
+				string(APPEND CMAKE_C_FLAGS_RELEASE " -Oz")
+			else ()
+				string(APPEND CMAKE_C_FLAGS_RELEASE " -Os")
+			endif ()
+		else ()
+			string(APPEND CMAKE_C_FLAGS_DEBUG "-Og -g")
+		endif ()
+	endif ()
+
+	if (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+		set(CMAKE_BUILD_TYPE "Release")
+	elseif (CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+		set(CMAKE_BUILD_TYPE "Release")
+	endif ()
+endif ()
+
+if (CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo" OR CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
+	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
+endif ()
+
 include_directories(platform include)
 add_executable(uosnes
 platform/config.c
@@ -23,10 +66,12 @@ snes/trigtables.c
 snes/dma.c
 
 # PPU-related functionality
+snes/ppu/event.c
 snes/clip.c snes/gfx.c snes/ppu.c snes/tile.c
 
 # APU-related functionality
-snes/apuexec.c snes/resampler.c snes/snesapu.c snes/soundux.c snes/spc700.c
+snes/apu/resampler.c
+snes/apuexec.c snes/snesapu.c snes/soundux.c snes/spc700.c
 
 # Controller handling
 snes/controls.cpp snes/controls2.c

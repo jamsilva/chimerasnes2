@@ -1,60 +1,60 @@
-#include <stdbool.h>
-
 #include "chisnes.h"
 #include "memmap.h"
 #include "sdd1.h"
 
-static int32_t  valid_bits;
-static uint16_t in_stream;
-static uint8_t* in_buf;
-static uint8_t  bit_ctr[8];
-static uint8_t  context_states[32];
-static bool     context_MPS[32];
-static int32_t  bitplane_type;
-static int32_t  high_context_bits;
-static int32_t  low_context_bits;
-static int32_t  prev_bits[8];
+#include "utils/base.h"
+
+static int32_t       valid_bits;
+static uint16_t      in_stream;
+static uint8_t*      in_buf;
+static uint8_t       bit_ctr[8];
+static uint8_t       context_states[32];
+static int32_t       bitplane_type;
+static int32_t       high_context_bits;
+static int32_t       low_context_bits;
+static int32_t       prev_bits[8];
+static BIT_ARRAY(32, context_MPS);
 
 static struct
 {
-	uint8_t code_size;
-	uint8_t MPS_next;
-	uint8_t LPS_next;
+	BITS(3, code_size);
+	BITS(5, LPS_next);
+	BITS(6, MPS_next);
 } evolution_table[] =
 {
 	/*  0 */ {0, 25, 25},
-	/*  1 */ {0, 2, 1},
-	/*  2 */ {0, 3, 1},
-	/*  3 */ {0, 4, 2},
-	/*  4 */ {0, 5, 3},
-	/*  5 */ {1, 6, 4},
-	/*  6 */ {1, 7, 5},
-	/*  7 */ {1, 8, 6},
-	/*  8 */ {1, 9, 7},
-	/*  9 */ {2, 10, 8},
-	/* 10 */ {2, 11, 9},
-	/* 11 */ {2, 12, 10},
-	/* 12 */ {2, 13, 11},
-	/* 13 */ {3, 14, 12},
-	/* 14 */ {3, 15, 13},
-	/* 15 */ {3, 16, 14},
-	/* 16 */ {3, 17, 15},
-	/* 17 */ {4, 18, 16},
-	/* 18 */ {4, 19, 17},
-	/* 19 */ {5, 20, 18},
-	/* 20 */ {5, 21, 19},
-	/* 21 */ {6, 22, 20},
-	/* 22 */ {6, 23, 21},
-	/* 23 */ {7, 24, 22},
-	/* 24 */ {7, 24, 23},
-	/* 25 */ {0, 26, 1},
-	/* 26 */ {1, 27, 2},
-	/* 27 */ {2, 28, 4},
-	/* 28 */ {3, 29, 8},
-	/* 29 */ {4, 30, 12},
-	/* 30 */ {5, 31, 16},
-	/* 31 */ {6, 32, 18},
-	/* 32 */ {7, 24, 22}
+	/*  1 */ {0, 1,  2},
+	/*  2 */ {0, 1,  3},
+	/*  3 */ {0, 2,  4},
+	/*  4 */ {0, 3,  5},
+	/*  5 */ {1, 4,  6},
+	/*  6 */ {1, 5,  7},
+	/*  7 */ {1, 6,  8},
+	/*  8 */ {1, 7,  9},
+	/*  9 */ {2, 8,  10},
+	/* 10 */ {2, 9,  11},
+	/* 11 */ {2, 10, 12},
+	/* 12 */ {2, 11, 13},
+	/* 13 */ {3, 12, 14},
+	/* 14 */ {3, 13, 15},
+	/* 15 */ {3, 14, 16},
+	/* 16 */ {3, 15, 17},
+	/* 17 */ {4, 16, 18},
+	/* 18 */ {4, 17, 19},
+	/* 19 */ {5, 18, 20},
+	/* 20 */ {5, 19, 21},
+	/* 21 */ {6, 20, 22},
+	/* 22 */ {6, 21, 23},
+	/* 23 */ {7, 22, 24},
+	/* 24 */ {7, 23, 24},
+	/* 25 */ {0, 1,  26},
+	/* 26 */ {1, 2,  27},
+	/* 27 */ {2, 4,  28},
+	/* 28 */ {3, 8,  29},
+	/* 29 */ {4, 12, 30},
+	/* 30 */ {5, 16, 31},
+	/* 31 */ {6, 18, 32},
+	/* 32 */ {7, 22, 24}
 };
 
 static uint8_t run_table[128] =
@@ -127,7 +127,7 @@ static inline uint8_t GetCodeword(int32_t bits)
 	return run_table[tmp];
 }
 
-static inline uint8_t GolombGetBit(int32_t code_size)
+static inline uint8_t GolombGetBit(uint8_t code_size)
 {
 	if (!bit_ctr[code_size])
 		bit_ctr[code_size] = GetCodeword(code_size);
@@ -154,16 +154,16 @@ static inline bool ProbGetBit(uint8_t context)
 
 		if (state < 2)
 		{
-			context_MPS[context] = !context_MPS[context];
-			return context_MPS[context]; /* just inverted, so just return it */
+			context_MPS ^= BIT_AT(context);
+			return !!(context_MPS & BIT_AT(context));
 		}
 		else
-			return !context_MPS[context]; /* we know bit is 1, so use a constant */
+			return !(context_MPS & BIT_AT(context));
 	}
 	else if (bit)
 		context_states[context] = evolution_table[state].MPS_next;
 
-	return context_MPS[context]; /* we know bit is 0, so don't bother xoring */
+	return !!(context_MPS & BIT_AT(context));
 }
 
 static inline uint8_t GetBit(uint8_t cur_bitplane)
@@ -207,9 +207,9 @@ void SDD1_decompress(uint8_t* out, uint8_t* in, int32_t len)
 	in_stream = (in[0] << 11) | (in[1] << 3);
 	valid_bits = 5;
 	in_buf = in + 2;
+	context_MPS = 0;
 	memset(bit_ctr,        0, sizeof(bit_ctr));
 	memset(context_states, 0, sizeof(context_states));
-	memset(context_MPS,    0, sizeof(context_MPS));
 	memset(prev_bits,      0, sizeof(prev_bits));
 
 	switch (bitplane_type)
@@ -262,7 +262,9 @@ void SDD1_decompress(uint8_t* out, uint8_t* in, int32_t len)
 				if (!--len)
 					return;
 
-				if (!(i += 32))
+				i += 32;
+
+				if (!i)
 					plane = (plane + 2) & 7;
 			}
 

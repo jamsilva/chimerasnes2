@@ -50,25 +50,25 @@ static inline void t_tick(int t, int step)
 		return;
 
 	APU.t_ticks[t] -= t_freq[t];
-	APU.t_stage1_ticks[t] = !APU.t_stage1_ticks[t];
+	APU.t_stage1_ticks ^= BIT_AT(t);
 	t_sync_stage1(t);
 }
 
 void t_sync_stage1(int t)
 {
 	bool old_line;
-	bool new_line = APU.t_stage1_ticks[t];
+	bool new_line = !!(APU.t_stage1_ticks & BIT_AT(t));
 
 	if (!(IAPU.RAM[0xf0] & 0x08) || (IAPU.RAM[0xf0] & 0x01)) /* timers_enabled & timers_disabled */
 		new_line = false;
 
-	old_line = APU.t_current_line[t];
-	APU.t_current_line[t] = new_line;
+	old_line = !!(APU.t_current_line & BIT_AT(t));
+	SET_VALUE_OF_BIT_AT(APU.t_current_line, t, new_line);
 
 	if (old_line != 1 || new_line != 0) /* only pulse on 1->0 transition */
 		return;
 
-	if (!APU.TimerEnabled[t])
+	if (!(APU.TimerEnabled & BIT_AT(t)))
 		return;
 
 	APU.Timer[t] = (APU.Timer[t] + 1) & 0xff; /* 8-bit counter increment */
@@ -103,7 +103,6 @@ void smp_add_clocks(int32_t clocks)
 			speed = 2;
 		case 0xC0:
 			speed = 10;
-		case 0x00:
 		default:
 			speed = 1;
 	}

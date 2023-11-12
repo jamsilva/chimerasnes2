@@ -26,7 +26,7 @@ void SetOBC1(uint8_t Byte, uint16_t Address)
 		case 0x7ff1:
 		case 0x7ff2:
 		case 0x7ff3:
-			Memory->OBC1RAM[OBC1.basePtr + (OBC1.address << 2) + (Address & ~0x7ff0)] = Byte;
+			Memory->OBC1RAM[OBC1.basePtr + (OBC1.address << 2) + (Address & 3)] = Byte;
 			break;
 		case 0x7ff4:
 		{
