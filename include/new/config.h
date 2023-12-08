@@ -47,7 +47,7 @@ enum
 	NUMCHIPS   = 0x7f
 };
 
-enum /* Version of the SNES chips for the original SNES model; model 2 (Mini / Jr.) increased each by 1, also SA-1 */
+enum /* Version of the SNES chips for the original SNES model; model 2 (Mini / Jr.) increased each by 1; also the SA-1 chip version */
 {
 	CPU_VER  = 2,   /* S-CPU  aka 5A22 */
 	PPU1_VER = 1,   /* S-PPU1 aka 5C77 */
@@ -68,7 +68,6 @@ typedef struct
 	int32_t VMaxMaster;
 	int32_t VMax;
 	int32_t HBlankStart;
-	int32_t HDMAInit;
 	int32_t HDMAStart;
 	int32_t NMITriggerPos;
 	int32_t WRAMRefreshPos;
@@ -85,7 +84,6 @@ typedef struct
 	BIT(         APUEnabled);
 	BIT(         BlockInvalidVRAMAccess);
 	BIT(         JoystickEnabled);
-	BIT(         DisableMasterVolume);
 	BITS(7,      Chip); /* Bitmask, see the related enum above */
 	BIT_ARRAY(8, JoystickConnected);
 	uint8_t      SRAMInitialValue;
@@ -95,8 +93,6 @@ typedef struct
 	uint32_t     FrameTime;
 	uint32_t     SoundPlaybackRate;
 	int32_t      ControllerOption; /* uosnes */
-	int32_t      HDMATimingHack;
-	int32_t      SoundBufferSize;
 } SSettings;
 
 extern SSettings Settings;

@@ -59,9 +59,6 @@ enum
 
 typedef struct
 {
-	uint8_t NSRTHeader[32];
-	int32_t HeaderCount;
-
 	uint8_t* RAM;
 	uint8_t* ROM;
 	uint8_t* VRAM;
@@ -73,7 +70,6 @@ typedef struct
 	uint8_t* BSRAM;
 	uint8_t* BIOSROM;
 
-	bool8  HiROM;
 	bool8  LoROM;
 	uint32_t SRAMMask;
 	uint8_t  SRAMSize;
@@ -91,20 +87,10 @@ typedef struct
 	int32_t  ROMFramesPerSecond;
 	uint32_t CalculatedSize;
 	uint32_t CalculatedSizeROM;
-	uint32_t calc_ofs;
 	uint32_t BSXMemoryPack;
-	uint32_t SufamiTurbo;
 	int    BSXInitialized;
-	uint32_t CalculatedChecksum;
-	uint32_t ROMChecksum;
-	uint32_t ROMComplementChecksum;
 	char   ROMFilename[_MAX_PATH];
-	char   BSXBIOSROMFileName[_MAX_PATH];
-	char   SFTBIOSROMFileName[_MAX_PATH];
-	char   ScreenShotDirectory[_MAX_PATH];
-	char   SPCDumpDirectory[_MAX_PATH];
 	uint8_t  ROMRegion;
-	uint32_t ROMCRC32;
 	uint8_t  ExtendedFormat;
 } CMemory;
 
@@ -172,7 +158,6 @@ uint32_t CalculateROM(uint32_t data_size);
 bool8  match_na(const char*);
 bool8  match_id(const char*);
 void   ApplyROMFixes();
-void   ClearForced();
 
 const char* TVStandard();
 const char* Speed();
@@ -185,24 +170,11 @@ const char* Headers();
 const char* ROMID();
 const char* CompanyID();
 void        ParseSNESHeader(uint8_t*);
-void   ResetSpeedMap();
-
-typedef struct
-{
-	int    cartType;
-	int32_t  cartSizeA, cartSizeB;
-	int32_t  sramSizeA, sramSizeB;
-	uint32_t sramMaskA, sramMaskB;
-	uint32_t cartOffsetA, cartOffsetB;
-	uint8_t *sramA, *sramB;
-	char   fileNameA[PATH_MAX + 1], fileNameB[PATH_MAX + 1];
-} SMulti;
+void        ResetSpeedMap();
 
 extern CMemory* Memory;
-extern SMulti  Multi;
 
 void  AutoSaveSRAM();
-bool8 LoadZip(const char*, int32_t*, int32_t*, uint8_t*);
 
 #include "getset.h"
 

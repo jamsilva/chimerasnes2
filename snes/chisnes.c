@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "uosnes.h"
 #include "chisnes.h"
 #include "memmap.h"
 #include "soundux.h"
@@ -23,27 +22,7 @@ char* ParseArgs(char** argv, int argc)
 	{
 		if (*argv[i] == '-')
 		{
-			if (strcasecmp(argv[i], "-ra") == 0 || strcasecmp(argv[i], "-ratio") == 0)
-			{
-				if ((i + 1) < argc)
-				{
-				}
-				else
-					Usage();
-			}
-			else if (!strcasecmp(argv[i], "-hdmatiming"))
-			{
-				if (i + 1 < argc)
-				{
-					int p = atoi(argv[++i]);
-
-					if (p >= 0 && p <= 350)
-						Settings.HDMATimingHack = p;
-				}
-				else
-					Usage();
-			}
-			else if (strcasecmp(argv[i], "-nocheat") == 0)
+			if (strcasecmp(argv[i], "-nocheat") == 0)
 			{
 				Settings.ApplyCheats = false;
 			}
@@ -69,8 +48,8 @@ char* ParseArgs(char** argv, int argc)
 			{
 				if (i + 1 < argc)
 				{
-					uint32_t      address;
-					uint8_t       byte;
+					uint32_t address;
+					uint8_t byte;
 					const char* error;
 
 					if ((error = ProActionReplayToRaw(argv[++i], &address, &byte)) == NULL)
@@ -111,17 +90,6 @@ char* ParseArgs(char** argv, int argc)
 				else
 					Usage();
 			}
-			else if (strcasecmp(argv[i], "-r") == 0 || strcasecmp(argv[i], "-soundquality") == 0 || strcasecmp(argv[i], "-sq") == 0)
-			{
-				if (i + 1 < argc)
-					Settings.SoundPlaybackRate = atoi(argv[++i]) & 7;
-				else
-					Usage();
-			}
-			else if (strcasecmp(argv[i], "-nomastervolume") == 0 || strcasecmp(argv[i], "-nmv") == 0)
-			{
-				Settings.DisableMasterVolume = true;
-			}
 			else
 				i = ParseArg(argv, i, argc);
 		}
@@ -141,33 +109,33 @@ void ParseCheatsFile(const char* rom_filename)
 	char        ext[_MAX_EXT];
 	char        fname[_MAX_PATH];
 	char        buf[80];
-	uint32_t      address;
-	uint8_t       byte;
-	uint8_t       bytes[3];
+	uint32_t    address;
+	uint8_t     byte;
+	uint8_t     bytes[3];
 	bool8       sram;
-	uint8_t       num_bytes;
+	uint8_t     num_bytes;
 	const char* error;
 	char*       p;
-
 	_splitpath(rom_filename, drive, dir, name, ext);
 	_makepath(fname, drive, dir, name, "pat");
+	f = fopen(fname, "r");
 
-	if ((f = fopen(fname, "r")) != NULL)
+	if (f == NULL)
+		return;
+
+	while (fgets(buf, 80, f) != NULL)
 	{
-		while (fgets(buf, 80, f) != NULL)
-		{
-			if ((p = strrchr(buf, '\n')) != NULL)
-				*p = '\0';
+		if ((p = strrchr(buf, '\n')) != NULL)
+			*p = '\0';
 
-			if (((error = GameGenieToRaw(buf, &address, &byte)) == NULL) || ((error = ProActionReplayToRaw(buf, &address, &byte)) == NULL))
-				AddCheat(true, false, address, byte);
-			else if ((error = GoldFingerToRaw(buf, &address, &sram, &num_bytes, bytes)) == NULL)
-				for (int c = 0; c < num_bytes; c++)
-					AddCheat(true, false, address + c, bytes[c]);
-		}
-
-		fclose(f);
+		if (((error = GameGenieToRaw(buf, &address, &byte)) == NULL) || ((error = ProActionReplayToRaw(buf, &address, &byte)) == NULL))
+			AddCheat(true, false, address, byte);
+		else if ((error = GoldFingerToRaw(buf, &address, &sram, &num_bytes, bytes)) == NULL)
+			for (int c = 0; c < num_bytes; c++)
+				AddCheat(true, false, address + c, bytes[c]);
 	}
+
+	fclose(f);
 }
 
 void LoadSettings()
@@ -179,8 +147,7 @@ void LoadSettings()
 
 	/* Joystick options */
 	Settings.JoystickEnabled = true;
-	Settings.JoystickConnected = 0;
-	Settings.JoystickConnected |= BIT_AT(0);
+	Settings.JoystickConnected  = BIT_AT(0);
 	Settings.JoystickConnected |= BIT_AT(1);
 
 	/* ROM timing options (see also H_Max above) */
@@ -193,13 +160,9 @@ void LoadSettings()
 	Settings.RAMInitialValue  = 0x55;
 
 	/* Sound options */
-	Settings.SoundPlaybackRate   = SoundRates[DefaultOptions.SoundRate];
-	Settings.SoundBufferSize     = 3;
-	Settings.DisableMasterVolume = false;
-	Settings.Mute                = false;
+	Settings.Mute = false;
 
 	/* Others */
 	Settings.ApplyCheats      = false;
-	Settings.HDMATimingHack   = 100;
 	Settings.ControllerOption = SNES_JOYPAD;
 }

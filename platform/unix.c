@@ -1,4 +1,3 @@
-#include "uosnes.h"
 #include "chisnes.h"
 #include "memmap.h"
 #include "cpuexec.h"
@@ -41,7 +40,7 @@
 
 #include <locale.h>
 
-static const char *s9x_base_dir = NULL, *rom_filename = NULL, *snapshot_filename = NULL, *play_smv_filename = NULL, *record_smv_filename = NULL;
+static const char *rom_filename = NULL, *snapshot_filename = NULL, *play_smv_filename = NULL, *record_smv_filename = NULL;
 
 static char default_dir[PATH_MAX + 1];
 
@@ -381,14 +380,6 @@ int ParseArg(char** argv, int i, int argc)
 			Usage();
 	}
 	else
-	    if (strcasecmp(argv[i], "-b") == 0 || strcasecmp(argv[i], "-bs") == 0 || strcasecmp(argv[i], "-buffersize") == 0)
-	{
-		if (i + 1 < argc)
-			Settings.SoundBufferSize = atoi(argv[++i]);
-		else
-			Usage();
-	}
-	else
 		i = ParseDisplayArg(argv, i, argc);
 
 	return i;
@@ -413,9 +404,6 @@ int main(int argc, char** argv)
 		execv(argv[0], argv);
 	}
 
-	__argc = argc;
-	__argv = argv;
-
 	setlocale(LC_ALL, "");
 
 	if (argc < 2)
@@ -423,17 +411,14 @@ int main(int argc, char** argv)
 
 	snprintf(default_dir, PATH_MAX + 1, "%s%s%s", getenv("HOME"), SLASH_STR, ".uosnes");
 
-	LoadDefaultOptions();
 	LoadSettings();
 
 	Settings.JoystickEnabled     = true;
 	Settings.SoundPlaybackRate   = 4; // 32000Hz
-	Settings.SoundBufferSize     = 0;
 	Settings.APUEnabled          = true;
 	Settings.FrameTimePAL        = 19997;
 	Settings.FrameTimeNTSC       = 16639;
 	Settings.FrameTime           = Settings.FrameTimeNTSC;
-	Settings.DisableMasterVolume = false;
 	Settings.ApplyCheats         = false;
 
 	GUI.FilterMethod = 0;
@@ -448,12 +433,12 @@ int main(int argc, char** argv)
 		OutOfMemory();
 
 	SetRenderPixelFormat(RGB565);
-
 	InitDisplay(argc, argv);
+
 	if (!GraphicsInit())
 		OutOfMemory();
 
-	InitSound(Settings.SoundPlaybackRate, true, Settings.SoundBufferSize);
+	InitSound(4, true, 0);
 
 	if (!Settings.APUEnabled)
 		SetSoundMute(true);
@@ -528,10 +513,6 @@ int main(int argc, char** argv)
 		if (Settings.Paused)
 		{
 			SetSoundMute(true);
-		}
-
-		if (Settings.Paused)
-		{
 			ProcessEvents(false);
 			usleep(100000);
 		}
@@ -544,10 +525,6 @@ int main(int argc, char** argv)
 		if (!Settings.Paused)
 		{
 			SetSoundMute(false);
-		}
-
-		if (!Settings.Paused)
-		{
 			CPUMainLoop();
 		}
 	}
@@ -709,13 +686,13 @@ const char* GetDirectory(enum s9x_getdirtype dirtype)
 	static char s[PATH_MAX + 1];
 
 	if (dirNames[dirtype][0])
-		snprintf(s, PATH_MAX + 1, "%s%s%s", s9x_base_dir, SLASH_STR, dirNames[dirtype]);
+		snprintf(s, PATH_MAX + 1, "%s%s%s", getenv("HOME"), SLASH_STR, dirNames[dirtype]);
 	else
 	{
 		switch (dirtype)
 		{
 		case DEFAULT_DIR:
-			strncpy(s, s9x_base_dir, PATH_MAX + 1);
+			strncpy(s, getenv("HOME"), PATH_MAX + 1);
 			s[PATH_MAX] = 0;
 			break;
 
@@ -752,99 +729,9 @@ const char* GetFilename(const char* ex, enum s9x_getdirtype dirtype)
 {
 	static char s[PATH_MAX + 1];
 	char        drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-
 	_splitpath(Memory->ROMFilename, drive, dir, fname, ext);
 	snprintf(s, PATH_MAX + 1, "%s%s%s%s", GetDirectory(dirtype), SLASH_STR, fname, ex);
-
-	return (s);
-}
-
-const char* GetFilenameInc(const char* ex, enum s9x_getdirtype dirtype)
-{
-	static char s[PATH_MAX + 1];
-	char        drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-
-	unsigned int i = 0;
-	const char*  d;
-	struct stat  buf;
-
-	_splitpath(Memory->ROMFilename, drive, dir, fname, ext);
-	d = GetDirectory(dirtype);
-
-	do
-		snprintf(s, PATH_MAX + 1, "%s%s%s.%03d%s", d, SLASH_STR, fname, i++, ex);
-	while (stat(s, &buf) == 0 && i < 1000);
-
-	return (s);
-}
-
-const char* Basename(const char* f)
-{
-	const char* p;
-
-	if ((p = strrchr(f, '/')) != NULL || (p = strrchr(f, '\\')) != NULL)
-		return (p + 1);
-
-	return (f);
-}
-
-const char* ChooseFilename(bool8 read_only)
-{
-	char s[PATH_MAX + 1];
-	char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-
-	const char* filename;
-	char        title[64];
-
-	_splitpath(Memory->ROMFilename, drive, dir, fname, ext);
-	snprintf(s, PATH_MAX + 1, "%s.frz", fname);
-	sprintf(title, "%s snapshot filename", read_only ? "Select load" : "Choose save");
-
-	SetSoundMute(true);
-	filename = SelectFilename(s, GetDirectory(SNAPSHOT_DIR), "frz", title);
-	SetSoundMute(false);
-
-	return (filename);
-}
-
-bool8 OpenSnapshotFile(const char* filename, bool8 read_only, STREAM* file)
-{
-	char s[PATH_MAX + 1];
-	char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-
-	_splitpath(filename, drive, dir, fname, ext);
-
-	if (*drive || *dir == SLASH_CHAR || (strlen(dir) > 1 && *dir == '.' && *(dir + 1) == SLASH_CHAR))
-	{
-		strncpy(s, filename, PATH_MAX + 1);
-		s[PATH_MAX] = 0;
-	}
-	else
-		snprintf(s, PATH_MAX + 1, "%s%s%s", GetDirectory(SNAPSHOT_DIR), SLASH_STR, fname);
-
-	if (!*ext && strlen(s) <= PATH_MAX - 4)
-		strcat(s, ".frz");
-
-	if ((*file = OPEN_STREAM(s, read_only ? "rb" : "wb")))
-		return (true);
-
-	return (false);
-}
-
-void CloseSnapshotFile(STREAM file)
-{
-	CLOSE_STREAM(file);
-}
-
-bool8 InitUpdate()
-{
-	return (true);
-}
-
-bool8 DeinitUpdate(int Width, int Height)
-{
-	PutImage(Width, Height);
-	return (true);
+	return s;
 }
 
 static unsigned long now()
@@ -929,15 +816,6 @@ void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext
 	}
 }
 
-void ToggleSoundChannel(int c)
-{
-	if (c == 8)
-		so.sound_switch = 255;
-	else
-		so.sound_switch ^= 1 << c;
-	SetSoundControl(so.sound_switch);
-}
-
 static void SoundTrigger()
 {
 	if (Settings.APUEnabled && !so.mute_sound)
@@ -977,9 +855,6 @@ void InitTimer()
 
 void SyncSpeed()
 {
-	if (IPPU.RenderThisFrame && !(GFX.DoInterlace && GFX.InterlaceFrame == 0))
-		DeinitUpdate(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
-
 	/* Check events */
 
 	static struct timeval next1 = { 0, 0 };
@@ -1008,20 +883,16 @@ void SyncSpeed()
 	{
 		IPPU.SkippedFrames = 0;
 	}
-	else
+	else if (timercmp(&next1, &now, <)) /* If we were behind the schedule, check how much it is */
 	{
-		/* If we were behind the schedule, check how much it is */
-		if (timercmp(&next1, &now, <))
+		unsigned lag = (now.tv_sec - next1.tv_sec) * 1000000 + now.tv_usec - next1.tv_usec;
+		if (lag >= 1000000)
 		{
-			unsigned lag = (now.tv_sec - next1.tv_sec) * 1000000 + now.tv_usec - next1.tv_usec;
-			if (lag >= 1000000)
-			{
-				/* More than a second behind means probably
-				 * pause. The next line prevents the magic
-				 * fast-forward effect.
-				 */
-				next1 = now;
-			}
+			/* More than a second behind means probably
+			 * pause. The next line prevents the magic
+			 * fast-forward effect.
+			 */
+			next1 = now;
 		}
 	}
 
@@ -1074,12 +945,16 @@ static int Rates[7] = { 0, 8000, 11025, 22050, 32000, 44100, 48000 };
 
 static int BufferSizes[7] = { 0, 256, 256, 512, 512, 1024, 1024 };
 
-bool8 OpenSoundDevice(int mode, bool8 stereo, int buffer_size)
+static int sound_fd;
+static int buffer_size;
+
+bool8 OpenSoundDevice(int mode, bool8 stereo, int buf_size)
 {
+	buffer_size = buf_size;
 	/* Linux version (OSS) */
 	int J, K, istereo = stereo;
 
-	if ((so.sound_fd = open("/dev/dsp", O_WRONLY)) < 0)
+	if ((sound_fd = open("/dev/dsp", O_WRONLY)) < 0)
 	{
 		perror("/dev/dsp");
 		return (false);
@@ -1088,13 +963,13 @@ bool8 OpenSoundDevice(int mode, bool8 stereo, int buffer_size)
 	// Test and check back to http://snes9x.com/forum/topic.asp?TOPIC_ID=8512
 	J = AFMT_S16_NE;
 
-	if (ioctl(so.sound_fd, SNDCTL_DSP_SETFMT, &J) < 0)
+	if (ioctl(sound_fd, SNDCTL_DSP_SETFMT, &J) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_SETFMT");
 		return false;
 	}
 
-	if (ioctl(so.sound_fd, SNDCTL_DSP_STEREO, &istereo) < 0)
+	if (ioctl(sound_fd, SNDCTL_DSP_STEREO, &istereo) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_STEREO");
 		return false;
@@ -1102,7 +977,7 @@ bool8 OpenSoundDevice(int mode, bool8 stereo, int buffer_size)
 
 	so.playback_rate = Rates[mode & 0x07];
 
-	if (ioctl(so.sound_fd, SNDCTL_DSP_SPEED, &so.playback_rate) < 0)
+	if (ioctl(sound_fd, SNDCTL_DSP_SPEED, &so.playback_rate) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_SPEED");
 		return false;
@@ -1122,13 +997,13 @@ bool8 OpenSoundDevice(int mode, bool8 stereo, int buffer_size)
 	int power2 = long_log2(buffer_size);
 	J = K = power2 | (3 << 16);
 
-	if (ioctl(so.sound_fd, SNDCTL_DSP_SETFRAGMENT, &J) < 0)
+	if (ioctl(sound_fd, SNDCTL_DSP_SETFRAGMENT, &J) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_SETFRAGMENT");
 		return false;
 	}
 
-	ioctl(so.sound_fd, SNDCTL_DSP_GETBLKSIZE, &so.buffer_size);
+	ioctl(sound_fd, SNDCTL_DSP_GETBLKSIZE, &buffer_size);
 	return true;
 }
 
@@ -1147,6 +1022,8 @@ void GenerateSound()
 {
 }
 
+static int32_t play_position = 0;
+
 void* ProcessSound(void*)
 {
 	/* If threads in use, this is to loop indefinitely */
@@ -1154,27 +1031,27 @@ void* ProcessSound(void*)
 
 	audio_buf_info info;
 
-	if (ioctl(so.sound_fd, SNDCTL_DSP_GETOSPACE, &info) == -1 || info.bytes < so.buffer_size)
+	if (ioctl(sound_fd, SNDCTL_DSP_GETOSPACE, &info) == -1 || info.bytes < buffer_size)
 	{
 		return (NULL);
 	}
 
 	/* Number of samples to generate now */
-	int sample_count = so.buffer_size;
+	int sample_count = buffer_size;
 
 	/* to prevent running out of buffer space,
 		* create less samples
 		*/
 	sample_count >>= 1;
 
-	unsigned byte_offset = so.play_position;
+	unsigned byte_offset = play_position;
 	MixSamplesO(Buf, sample_count, byte_offset & SOUND_BUFFER_SIZE_MASK);
 
 	unsigned bytes_to_write = sample_count;
 	bytes_to_write <<= 1;
 
-	so.play_position += bytes_to_write;
-	so.play_position &= SOUND_BUFFER_SIZE_MASK; /* wrap to beginning */
+	play_position += bytes_to_write;
+	play_position &= SOUND_BUFFER_SIZE_MASK; /* wrap to beginning */
 
 	/* Feed the samples to the soundcard until nothing is left */
 	for (;;)
@@ -1187,7 +1064,7 @@ void* ProcessSound(void*)
 		if (I == 0)
 			break;
 
-		I = write(so.sound_fd, (char*) Buf + byte_offset, I);
+		I = write(sound_fd, (char*) Buf + byte_offset, I);
 		if (I > 0)
 		{
 			bytes_to_write -= I;
@@ -1211,9 +1088,7 @@ uint32_t ReadJoypad(int which)
 		return 0;
 
 	if (which == 0)
-	{
 		++JoyReadCount;
-	}
 
 	return ((Settings.JoystickConnected & BIT_AT(which) ? 0x80000000 : 0) | joypads[which]);
 }

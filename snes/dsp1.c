@@ -927,9 +927,9 @@ void DSP1SetByte(uint8_t byte, uint16_t address)
 				DSP1.Op0DL = (DSP1.Op0DX * DSP1.matrixA[1][0] >> 15) + (DSP1.Op0DY * DSP1.matrixA[1][1] >> 15) + (DSP1.Op0DZ * DSP1.matrixA[1][2] >> 15);
 				DSP1.Op0DU = (DSP1.Op0DX * DSP1.matrixA[2][0] >> 15) + (DSP1.Op0DY * DSP1.matrixA[2][1] >> 15) + (DSP1.Op0DZ * DSP1.matrixA[2][2] >> 15);
 				DSP1.out_count = 6;
-				Write16s(&DSP1.output[0], DSP1.Op0DF);
-				Write16s(&DSP1.output[2], DSP1.Op0DL);
-				Write16s(&DSP1.output[4], DSP1.Op0DU);
+				Write16s(DSP1.output,     DSP1.Op0DF);
+				Write16s(DSP1.output + 2, DSP1.Op0DL);
+				Write16s(DSP1.output + 4, DSP1.Op0DU);
 				break;
 			case 0x19:
 			case 0x1d: /* Objective matrix B */

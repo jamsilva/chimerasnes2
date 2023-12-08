@@ -1,6 +1,8 @@
 #include "dsp.h"
 
-static inline void DSP4ClearOut()
+#include "utils/math.h"
+
+static inline void DSP4ClearOut(void)
 {
 	DSP4.out_count = 0;
 	DSP4.out_index = 0;
@@ -37,22 +39,22 @@ static inline void DSP4Wait(int8_t x) /* Used to wait for DSP I/O */
 
 static inline int32_t DSP4SignExtend8s(int32_t a) /* 1.7.8 -> 1.15.16 */
 {
-	return ((int32_t) ((int16_t) a)) << 8;
+	return SignExtend16s(a) << 8;
 }
 
 static inline int32_t DSP4SignExtend16s(int32_t a) /* 1.15.0 -> 1.15.16 */
 {
-	return ((int32_t) ((int16_t) a)) << 16;
+	return SignExtend16s(a) << 16;
 }
 
-static inline int16_t DSP4Read16s()
+static inline int16_t DSP4Read16s(void)
 {
 	int16_t out = Read16s(DSP4.parameters + DSP4.in_index);
 	DSP4.in_index += 2;
 	return out;
 }
 
-static inline int32_t DSP4Read32s()
+static inline int32_t DSP4Read32s(void)
 {
 	int32_t out = Read32s(DSP4.parameters + DSP4.in_index);
 	DSP4.in_index += 4;
@@ -61,22 +63,22 @@ static inline int32_t DSP4Read32s()
 
 static int16_t DSP4Inverse(int16_t);
 static void    DSP4Multiply(int16_t, int16_t, int32_t*);
-static void    DSP4Op01();
-static void    DSP4Op03();
-static void    DSP4Op05();
-static void    DSP4Op06();
-static void    DSP4Op07();
-static void    DSP4Op08();
-static void    DSP4Op09();
+static void    DSP4Op01(void);
+static void    DSP4Op03(void);
+static void    DSP4Op05(void);
+static void    DSP4Op06(void);
+static void    DSP4Op07(void);
+static void    DSP4Op08(void);
+static void    DSP4Op09(void);
 static void    DSP4Op0a(int16_t, int16_t*, int16_t*, int16_t*, int16_t*);
 static void    DSP4Op0b(bool*, int16_t, int16_t, int16_t, bool, bool);
-static void    DSP4Op0d();
-static void    DSP4Op0e();
-static void    DSP4Op0f();
-static void    DSP4Op10();
+static void    DSP4Op0d(void);
+static void    DSP4Op0e(void);
+static void    DSP4Op0f(void);
+static void    DSP4Op10(void);
 static void    DSP4Op11(int16_t, int16_t, int16_t, int16_t, int16_t*);
-static void    DSP4SetByteInternal();
-static void    DSP4GetByteInternal();
+static void    DSP4SetByteInternal(void);
+static void    DSP4GetByteInternal(void);
 
 static int16_t DSP4Inverse(int16_t value)
 {
@@ -107,7 +109,7 @@ static void DSP4Multiply(int16_t Multiplicand, int16_t Multiplier, int32_t* Prod
 	*Product = (Multiplicand * Multiplier << 1) >> 1;
 }
 
-static void DSP4Op01()
+static void DSP4Op01(void)
 {
 	DSP4.waiting4command = false;
 
@@ -303,13 +305,13 @@ static void DSP4Op01()
 	DSP4.waiting4command = true;
 }
 
-static void DSP4Op03()
+static void DSP4Op03(void)
 {
 	DSP4.OAM_RowMax = 33;
 	memset(DSP4.OAM_Row, 0, 64);
 }
 
-static void DSP4Op05()
+static void DSP4Op05(void)
 {
 	DSP4.OAM_index = 0;
 	DSP4.OAM_bits = 0;
@@ -317,13 +319,13 @@ static void DSP4Op05()
 	DSP4.sprite_count = 0;
 }
 
-static void DSP4Op06()
+static void DSP4Op06(void)
 {
 	DSP4ClearOut();
 	DSP4Write16Words(DSP4.OAM_attr);
 }
 
-static void DSP4Op07()
+static void DSP4Op07(void)
 {
 	DSP4.waiting4command = false;
 
@@ -472,7 +474,7 @@ static void DSP4Op07()
 	DSP4.waiting4command = true;
 }
 
-static void DSP4Op08()
+static void DSP4Op08(void)
 {
 	int16_t win_left, win_right;
 	int16_t view_x[2], view_y[2];
@@ -770,7 +772,7 @@ static void DSP4Op08()
 	DSP4.waiting4command = true;
 }
 
-static void DSP4Op09()
+static void DSP4Op09(void)
 {
 	DSP4.waiting4command = false;
 
@@ -1014,16 +1016,16 @@ terminate:
 
 static void DSP4Op0a(int16_t n2, int16_t* o1, int16_t* o2, int16_t* o3, int16_t* o4)
 {
-	static const uint16_t Op0A_Values[16] =
+	static const uint16_t op0aValues[16] =
 	{
 		0x0000, 0x0030, 0x0060, 0x0090, 0x00c0, 0x00f0, 0x0120, 0x0150,
 		0xfe80, 0xfeb0, 0xfee0, 0xff10, 0xff40, 0xff70, 0xffa0, 0xffd0
 	};
 
-	*o4 = Op0A_Values[(n2 & 0x000f)];
-	*o3 = Op0A_Values[(n2 & 0x00f0) >> 4];
-	*o2 = Op0A_Values[(n2 & 0x0f00) >> 8];
-	*o1 = Op0A_Values[(n2 & 0xf000) >> 12];
+	*o4 = op0aValues[(n2 & 0x000f)];
+	*o3 = op0aValues[(n2 & 0x00f0) >> 4];
+	*o2 = op0aValues[(n2 & 0x0f00) >> 8];
+	*o1 = op0aValues[(n2 & 0xf000) >> 12];
 }
 
 static void DSP4Op0b(bool* draw, int16_t sp_x, int16_t sp_y, int16_t sp_attr, bool size, bool stop)
@@ -1086,7 +1088,7 @@ static void DSP4Op0b(bool* draw, int16_t sp_x, int16_t sp_y, int16_t sp_attr, bo
 		DSP4Write16s(0);
 }
 
-static void DSP4Op0d()
+static void DSP4Op0d(void)
 {
 	DSP4.waiting4command = false;
 
@@ -1250,13 +1252,13 @@ static void DSP4Op0d()
 	DSP4.waiting4command = true;
 }
 
-static void DSP4Op0e()
+static void DSP4Op0e(void)
 {
 	DSP4.OAM_RowMax = 16;
 	memset(DSP4.OAM_Row, 0, 64);
 }
 
-static void DSP4Op0f()
+static void DSP4Op0f(void)
 {
 	DSP4.waiting4command = false;
 
@@ -1484,7 +1486,7 @@ static void DSP4Op0f()
 	DSP4.waiting4command = true;
 }
 
-static void DSP4Op10()
+static void DSP4Op10(void)
 {
 	DSP4.waiting4command = false;
 
@@ -1672,7 +1674,7 @@ static void DSP4Op11(int16_t A, int16_t B, int16_t C, int16_t D, int16_t* M)
 	*M = ((A * 0x0155 >> 2) & 0xf000) | ((B * 0x0155 >> 6) & 0x0f00) | ((C * 0x0155 >> 10) & 0x00f0) | ((D * 0x0155 >> 14) & 0x000f);
 }
 
-static void DSP4SetByteInternal()
+static void DSP4SetByteInternal(void)
 {
 	/* clear pending read */
 	if (DSP4.out_index < DSP4.out_count)
@@ -1845,7 +1847,7 @@ static void DSP4SetByteInternal()
 	}
 }
 
-static void DSP4GetByteInternal()
+static void DSP4GetByteInternal(void)
 {
 	if (!DSP4.out_count)
 	{

@@ -805,7 +805,7 @@ static bool BSX_LoadBIOS()
 	FILE* fp;
 	bool r = false;
 
-	fp = fopen(Memory->BSXBIOSROMFileName, "rb");
+	fp = fopen(NULL /* FIXME: load actual BS-X BIOS */, "rb");
 
 	if (fp)
 	{
@@ -834,10 +834,8 @@ void InitBSX()
 
 		Settings.Chip = BSFW;
 		Memory->LoROM  = true;
-		Memory->HiROM  = false;
 
 		memmove(Memory->BIOSROM, Memory->ROM, BIOS_SIZE);
-		Memory->calc_ofs = Memory->BIOSROM - Memory->ROM;
 
 		FlashMode = false;
 		FlashSize = FLASH_SIZE;
@@ -846,10 +844,8 @@ void InitBSX()
 	}
 	else
 	{
-		int r1, r2;
-
-		r1 = (is_bsx(Memory->ROM + 0x7FC0) == 1);
-		r2 = (is_bsx(Memory->ROM + 0xFFC0) == 1);
+		int r1 = (is_bsx(Memory->ROM + 0x7FC0) == 1);
+		int r2 = (is_bsx(Memory->ROM + 0xFFC0) == 1);
 
 		/* BS Zooっと麻雀 ロム認識*/
 		if ((strncmp((char*) &Memory->ROM[0xffc0], "Ｚｏｏっと麻雀！", 16) == 0) || (strncmp((char*) &Memory->ROM[0xffc0], "Zooっと麻雀!IVT", 15) == 0))
@@ -868,10 +864,7 @@ void InitBSX()
 		{
 			// BS games
 			Settings.Chip = BS;
-
-			Memory->LoROM = r1 ? true : false;
-			Memory->HiROM = r2 ? true : false;
-
+			Memory->LoROM = r1;
 			uint8_t* header = r1 ? Memory->ROM + 0x7FC0 : Memory->ROM + 0xFFC0;
 
 			FlashMode = (header[0x18] & 0xEF) == 0x20 ? false : true;

@@ -301,8 +301,8 @@ static void CX4DoScaleRotate(int32_t row_padding)
 
 	/* Clear the output RAM */
 	memset(Memory->CX4RAM, 0, (w + row_padding / 4) * h / 2);
-	Cx = (int16_t) Read16u(Memory->CX4RAM + 0x1f83);
-	Cy = (int16_t) Read16u(Memory->CX4RAM + 0x1f86);
+	Cx = Read16s(Memory->CX4RAM + 0x1f83);
+	Cy = Read16s(Memory->CX4RAM + 0x1f86);
 
 	/* Calculate start position (i.e. (Ox, Oy) = (0, 0))
 	   The low 12 bits are fractional, so (Cx<<12) gives us the Cx we want in
@@ -548,10 +548,10 @@ static void CX4SprDisintegrate()
 	uint32_t x, y, i, j;
 	uint8_t width = Memory->CX4RAM[0x1f89];
 	uint8_t height = Memory->CX4RAM[0x1f8c];
-	int32_t Cx = (int16_t) Read16u(Memory->CX4RAM + 0x1f80);
-	int32_t Cy = (int16_t) Read16u(Memory->CX4RAM + 0x1f83);
-	int32_t scaleX = (int16_t) Read16u(Memory->CX4RAM + 0x1f86);
-	int32_t scaleY = (int16_t) Read16u(Memory->CX4RAM + 0x1f8f);
+	int32_t Cx = Read16s(Memory->CX4RAM + 0x1f80);
+	int32_t Cy = Read16s(Memory->CX4RAM + 0x1f83);
+	int32_t scaleX = Read16s(Memory->CX4RAM + 0x1f86);
+	int32_t scaleY = Read16s(Memory->CX4RAM + 0x1f8f);
 	uint32_t StartX = -Cx * scaleX + (Cx << 8);
 	uint32_t StartY = -Cy * scaleY + (Cy << 8);
 	uint8_t* src = Memory->CX4RAM + 0x600;

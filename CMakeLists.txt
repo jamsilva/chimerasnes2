@@ -54,7 +54,6 @@ add_executable(uosnes
 platform/render.c
 platform/unix.c
 platform/unix_config.c
-platform/uosnes.c
 platform/x11.cpp
 
 snes/apu.c

@@ -163,7 +163,7 @@ static const char* speed_names[4] = { "Var", "Slow", "Med", "Fast" };
 static const int ptrspeeds[4] = { 1, 1, 4, 8 };
 
 // Note: these should be in asciibetical order!
-#define THE_COMMANDS S(BeginRecordingMovie), S(ClipWindows), S(DecEmuTurbo), S(DecFrameRate), S(DecFrameTime), S(DecTurboSpeed), S(EmuTurbo), S(EndRecordingMovie), S(ExitEmu), S(IncEmuTurbo), S(IncFrameRate), S(IncFrameTime), S(IncTurboSpeed), S(LoadMovie), S(LoadOopsFile), S(Pause), S(QuickLoad000), S(QuickLoad001), S(QuickLoad002), S(QuickLoad003), S(QuickLoad004), S(QuickLoad005), S(QuickLoad006), S(QuickLoad007), S(QuickLoad008), S(QuickLoad009), S(QuickLoad010), S(QuickSave000), S(QuickSave001), S(QuickSave002), S(QuickSave003), S(QuickSave004), S(QuickSave005), S(QuickSave006), S(QuickSave007), S(QuickSave008), S(QuickSave009), S(QuickSave010), S(ResetX), S(SaveSPC), S(Screenshot), S(SeekToFrame), S(SoftResetX), S(SoundChannel0), S(SoundChannel1), S(SoundChannel2), S(SoundChannel3), S(SoundChannel4), S(SoundChannel5), S(SoundChannel6), S(SoundChannel7), S(SoundChannelsOn), S(SwapJoypads), S(ToggleBG0), S(ToggleBG1), S(ToggleBG2), S(ToggleBG3), S(ToggleEmuTurbo), S(ToggleHDMA), S(ToggleSprites), S(ToggleTransparency)
+#define THE_COMMANDS S(BeginRecordingMovie), S(ClipWindows), S(DecEmuTurbo), S(DecFrameRate), S(DecFrameTime), S(DecTurboSpeed), S(EmuTurbo), S(EndRecordingMovie), S(ExitEmu), S(IncEmuTurbo), S(IncFrameRate), S(IncFrameTime), S(IncTurboSpeed), S(LoadMovie), S(LoadOopsFile), S(Pause), S(QuickLoad000), S(QuickLoad001), S(QuickLoad002), S(QuickLoad003), S(QuickLoad004), S(QuickLoad005), S(QuickLoad006), S(QuickLoad007), S(QuickLoad008), S(QuickLoad009), S(QuickLoad010), S(QuickSave000), S(QuickSave001), S(QuickSave002), S(QuickSave003), S(QuickSave004), S(QuickSave005), S(QuickSave006), S(QuickSave007), S(QuickSave008), S(QuickSave009), S(QuickSave010), S(ResetX), S(SaveSPC), S(Screenshot), S(SeekToFrame), S(SoftResetX), S(SwapJoypads), S(ToggleBG0), S(ToggleBG1), S(ToggleBG2), S(ToggleBG3), S(ToggleEmuTurbo), S(ToggleHDMA), S(ToggleSprites), S(ToggleTransparency)
 
 #define S(x) x
 
@@ -2160,21 +2160,6 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 			case Pause:
 				Settings.Paused = !Settings.Paused;
 				DisplayStateChange("Pause", Settings.Paused);
-				break;
-
-			case SoundChannel0:
-			case SoundChannel1:
-			case SoundChannel2:
-			case SoundChannel3:
-			case SoundChannel4:
-			case SoundChannel5:
-			case SoundChannel6:
-			case SoundChannel7:
-				ToggleSoundChannel(i - SoundChannel0);
-				break;
-
-			case SoundChannelsOn:
-				ToggleSoundChannel(8);
 				break;
 
 			case SwapJoypads:

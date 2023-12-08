@@ -1,7 +1,6 @@
 #define __auto_type auto
 extern "C"
 {
-#include "uosnes.h"
 #include "chisnes.h"
 #include "memmap.h"
 #include "ppu.h"
@@ -27,7 +26,7 @@ extern "C"
 #include <X11/keysym.h>
 #include <X11/cursorfont.h>
 
-GUIData       GUI;
+GUIData         GUI;
 extern uint32_t joypads[8];
 
 void Scale8(int width, int height);
@@ -393,22 +392,15 @@ int ErrorHandler(Display*, XErrorEvent*)
 	return (0);
 }
 
-void SetTitle(const char* string)
-{
-	XmbSetWMProperties(GUI.display, GUI.window, string, NULL, __argv, __argc, NULL, NULL, NULL);
-	XFlush(GUI.display);
-}
-
 bool ReadMousePosition(int which1, int& x, int& y, uint32_t& buttons)
 {
-	if (which1 == 0)
-	{
-		x       = GUI.mouse_x;
-		y       = GUI.mouse_y;
-		buttons = GUI.mouse_buttons;
-		return (true);
-	}
-	return (false);
+	if (which1 != 0)
+		return false;
+
+	x = GUI.mouse_x;
+	y = GUI.mouse_y;
+	buttons = GUI.mouse_buttons;
+	return true;
 }
 
 bool ReadSuperScopePosition(int& x, int& y, uint32_t& buttons)
@@ -416,8 +408,7 @@ bool ReadSuperScopePosition(int& x, int& y, uint32_t& buttons)
 	x       = (int) ((GUI.mouse_x - GUI.box.x) * (256.0 / (double) GUI.box.width));
 	y       = (int) ((GUI.mouse_y - GUI.box.y) * (224.0 / (double) GUI.box.height));
 	buttons = (GUI.mouse_buttons & 3) | (GUI.superscope_turbo << 2) | (GUI.superscope_pause << 3);
-
-	return (true);
+	return true;
 }
 
 static uint32_t GetNormalSpeed()
@@ -434,7 +425,7 @@ static unsigned GetSpeedPercentage()
 static void SetSpeedPercentage(unsigned p)
 {
 	const uint32_t normalspeed = GetNormalSpeed();
-	Settings.FrameTime       = normalspeed * 100 / p;
+	Settings.FrameTime = normalspeed * 100 / p;
 }
 } // extern "C"
 
@@ -448,7 +439,6 @@ static class KeyboardSetup
 	{
 		FUNC_NONE = 0,
 		PLAYING_KEY,
-		TOGGLE_SOUND,
 		WRITE_SAVE_NUM,
 		WRITE_SAVE_ASK,
 		LOAD_SAVE_NUM,
@@ -486,8 +476,6 @@ static class KeyboardSetup
 		{
 		case PLAYING_KEY:
 			return "PLAYING_KEY";
-		case TOGGLE_SOUND:
-			return "TOGGLE_SOUND";
 		case WRITE_SAVE_NUM:
 			return "WRITE_SAVE_NUM";
 		case WRITE_SAVE_ASK:
@@ -755,18 +743,6 @@ static class KeyboardSetup
 		Define(PLAYING_KEY, 0x20000000, XK_KP_Add);
 		Define(PLAYING_KEY, 0x40000000, XK_End);
 		Define(PLAYING_KEY, 0x80000000, XK_Next);
-		// toggle sound channels
-		// Careful: alt + f-keys might be bound to the window manager!
-		Define(TOGGLE_SOUND, 0, Alt(XK_F4), Ctrl(XK_F4));
-		Define(TOGGLE_SOUND, 1, Alt(XK_F5), Ctrl(XK_F5));
-		Define(TOGGLE_SOUND, 2, Alt(XK_F6), Ctrl(XK_F6));
-		Define(TOGGLE_SOUND, 3, Alt(XK_F7), Ctrl(XK_F7));
-		Define(TOGGLE_SOUND, 4, Alt(XK_F8), Ctrl(XK_F8));
-		Define(TOGGLE_SOUND, 5, Alt(XK_F9), Ctrl(XK_F9));
-		Define(TOGGLE_SOUND, 6, Alt(XK_F10), Ctrl(XK_F10));
-		Define(TOGGLE_SOUND, 7, Alt(XK_F11), Ctrl(XK_F11));
-		// re-enable all sound channels
-		Define(TOGGLE_SOUND, 8, Alt(XK_F12), Ctrl(XK_F12));
 		// numbered quicksaves
 		Define(WRITE_SAVE_NUM, 0, XK_F1);
 		Define(WRITE_SAVE_NUM, 1, XK_F2);
@@ -899,16 +875,6 @@ void ProcessEvents(bool block)
 					joypads[0] &= ~word1;
 					joypads[1] &= ~word2;
 				}
-				break;
-			}
-			case KeyboardSetup::TOGGLE_SOUND:
-			{
-				if (event.type != KeyPress)
-					break;
-				if (func.param > 8)
-					break;
-
-				ToggleSoundChannel(func.param);
 				break;
 			}
 			case KeyboardSetup::FRAMETIME_INC:
@@ -1221,47 +1187,6 @@ void SetPalette()
 	}
 }
 
-const char* SelectFilename(const char* def, const char* dir1, const char* ext1, const char* title)
-{
-	static char path[PATH_MAX];
-	char        buffer[PATH_MAX];
-
-	XAutoRepeatOn(GUI.display);
-
-	printf("\n%s (default: %s): ", title, def);
-	fflush(stdout);
-	if (fgets(buffer, sizeof(buffer) - 1, stdin))
-	{
-		// XAutoRepeatOff (GUI.display);
-
-		char* p = buffer;
-		while (isspace(*p))
-			p++;
-		if (!*p)
-		{
-			strcpy(buffer, def);
-			p = buffer;
-		}
-
-		char* q = strrchr(p, '\n');
-		if (q)
-			*q = 0;
-
-		char fname[PATH_MAX];
-		char drive[_MAX_DRIVE];
-		char dir[_MAX_DIR];
-		char ext[_MAX_EXT];
-
-		_splitpath(p, drive, dir, fname, ext);
-		_makepath(path, drive, *dir ? dir : dir1, fname, *ext ? ext : ext1);
-		return (path);
-	}
-
-	// XAutoRepeatOff (GUI.display);
-
-	return (NULL);
-}
-
 void Scale8(int width, int height)
 {
 	uint32_t x_error;
@@ -1408,41 +1333,41 @@ void Convert16To24(int width, int height)
 				*d++         = (((pixel >> 11) & 0x1f) << (GUI.RedShift + 3)) | (((pixel >> 6) & 0x1f) << (GUI.GreenShift + 3)) | ((pixel & 0x1f) << (GUI.BlueShift + 3));
 			}
 		}
+
+		return;
 	}
-	else
+
+	// Scale and convert
+	uint32_t x_error;
+	uint32_t x_fraction;
+	uint32_t y_error = 0;
+	uint32_t y_fraction;
+	int    yy = 0;
+
+	x_fraction = (width * 0x10000) / GUI.window_width;
+	y_fraction = (height * 0x10000) / GUI.window_height;
+
+	for (int y = 0; y < GUI.window_height; y++)
 	{
-		// Scale and convert
-		uint32_t x_error;
-		uint32_t x_fraction;
-		uint32_t y_error = 0;
-		uint32_t y_fraction;
-		int    yy = 0;
-
-		x_fraction = (width * 0x10000) / GUI.window_width;
-		y_fraction = (height * 0x10000) / GUI.window_height;
-
-		for (int y = 0; y < GUI.window_height; y++)
+		uint32_t* d = (uint32_t*) (GUI.image_date + y * GUI.bytes_per_line);
+		uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch);
+		y_error += y_fraction;
+		while (y_error >= 0x10000)
 		{
-			uint32_t* d = (uint32_t*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch);
-			y_error += y_fraction;
-			while (y_error >= 0x10000)
-			{
-				yy++;
-				y_error -= 0x10000;
-			}
-			x_error = 0;
-			for (int x = 0; x < GUI.window_width; x++)
-			{
-				uint32_t pixel = *s;
-				*d++         = (((pixel >> 11) & 0x1f) << (GUI.RedShift + 3)) | (((pixel >> 6) & 0x1f) << (GUI.GreenShift + 3)) | ((pixel & 0x1f) << (GUI.BlueShift + 3));
+			yy++;
+			y_error -= 0x10000;
+		}
+		x_error = 0;
+		for (int x = 0; x < GUI.window_width; x++)
+		{
+			uint32_t pixel = *s;
+			*d++         = (((pixel >> 11) & 0x1f) << (GUI.RedShift + 3)) | (((pixel >> 6) & 0x1f) << (GUI.GreenShift + 3)) | ((pixel & 0x1f) << (GUI.BlueShift + 3));
 
-				x_error += x_fraction;
-				while (x_error >= 0x10000)
-				{
-					s++;
-					x_error -= 0x10000;
-				}
+			x_error += x_fraction;
+			while (x_error >= 0x10000)
+			{
+				s++;
+				x_error -= 0x10000;
 			}
 		}
 	}
@@ -1831,27 +1756,10 @@ int ParseDisplayArg(char** argv, int ind, int)
 	return ind;
 }
 
-void ExtraUsage()
-{
-}
-
 // MYO
 void HandlePortCommand(command_t cmd, int16_t data1, int16_t data2)
 {
 	return;
-}
-
-const char* StringInput(const char* message)
-{
-	static char buffer[256];
-
-	printf("%s: ", message);
-	fflush(stdout);
-
-	if (fgets(buffer, sizeof(buffer) - 2, stdin))
-		return (buffer);
-
-	return (NULL);
 }
 
 bool PollButton(uint32_t id, bool* pressed)
@@ -1867,10 +1775,5 @@ bool PollPointer(uint32_t id, int16_t* x, int16_t* y)
 bool PollAxis(uint32_t id, int16_t* value)
 {
 	return false;
-}
-
-bool ContinueUpdate(int Width, int Height)
-{
-	return true;
 }
 } // extern "C"

@@ -29,12 +29,9 @@ SDSP1            DSP1;
 SDSP2            DSP2;
 SDSP3            DSP3;
 SDSP4            DSP4;
-SST010           ST010;
 SOBC1            OBC1;
-SSRTCSnap        srtcsnap;
 SRTCData         RTCData;
 SBSX             BSX;
-SMulti           Multi;
 SSettings        Settings;
 SSettings        DefaultSettings; // uosnes
 SCheatData       Cheat;

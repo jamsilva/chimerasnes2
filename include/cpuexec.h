@@ -4,8 +4,8 @@
 #include "new/cpu.h"
 #include "ppu.h"
 
-void Reset();
-void SoftReset();
-void SetHCycles(int32_t HDMATimingHack); // uosnes
+void Reset(void);
+void SoftReset(void);
+void SetHCycles(void);
 
 #endif

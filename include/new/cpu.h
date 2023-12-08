@@ -31,10 +31,10 @@ typedef struct
 /* exec.c */
 extern void (*CPUMainLoop)(void);
 
-void CPUSetMainLoop      (void);
-void CPUSync             (void);
-void SetIRQSource        (uint8_t source);
-void ClearIRQSource      (uint8_t source);
+void CPUSetMainLoop(void);
+void CPUSync       (void);
+void SetIRQSource  (uint8_t source);
+void ClearIRQSource(uint8_t source);
 
 static inline void CPUAddCycles(int32_t cycles)
 {

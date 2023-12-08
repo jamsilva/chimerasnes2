@@ -26,7 +26,7 @@ static inline void Reschedule(void)
 		case HC_HCOUNTER_MAX_EVENT:
 		case HC_IRQ_5_7_EVENT:
 			next = HC_HDMA_INIT_EVENT;
-			hpos = Timings.HDMAInit;
+			hpos = SNES_HDMA_INIT_HC;
 			break;
 		case HC_HDMA_INIT_EVENT:
 		case HC_IRQ_7_9_EVENT:

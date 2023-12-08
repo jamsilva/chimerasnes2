@@ -108,7 +108,7 @@ static inline void DeleteHTimerEvent()
 			break;
 		case HC_IRQ_5_7_EVENT:
 			CPUExtra.WhichEvent = HC_HDMA_INIT_EVENT;
-			CPUExtra.NextEvent = Timings.HDMAInit;
+			CPUExtra.NextEvent = SNES_HDMA_INIT_HC;
 			break;
 		case HC_IRQ_7_9_EVENT:
 			CPUExtra.WhichEvent = HC_RENDER_EVENT;

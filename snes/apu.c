@@ -139,8 +139,7 @@ void SetAPUControl(uint8_t byte)
 
 void SetAPUTimerCounter()
 {
-	EXT.APUTimerCounter = (long) ((((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) * SNES_CYCLES_PER_SCANLINE) / (SNES_CYCLES_PER_SCANLINE * RATE_64K));
-	return;
+	EXT.APUTimerCounter = (long) (((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) / RATE_64K);
 }
 
 uint8_t GetAPUDSP(uint8_t reg)

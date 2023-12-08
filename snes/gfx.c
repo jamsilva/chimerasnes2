@@ -169,13 +169,8 @@ void StartScreenRefresh()
 			GFX.InterlaceFrame = 1;
 		else
 		{
-			if (!InitUpdate())
-			{
-				IPPU.RenderThisFrame = false;
-				return;
-			}
-
 			GFX.InterlaceFrame = 0;
+
 			if (GFX.DoInterlace)
 				GFX.DoInterlace--;
 
@@ -232,21 +227,19 @@ void EndScreenRefresh()
 		if (GFX.DoInterlace && GFX.InterlaceFrame == 0)
 		{
 			ControlEOF();
-			ContinueUpdate(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
 		}
 		else
 		{
 			if (IPPU.ColorsChanged)
 			{
-				uint32_t saved       = PPU.CGDATA[0];
+				uint32_t saved = PPU.CGDATA[0];
 				IPPU.ColorsChanged = false;
 				SetPalette();
 				PPU.CGDATA[0] = saved;
 			}
 
 			ControlEOF();
-
-			// DeinitUpdate(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
+			PutImage(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
 		}
 	}
 	else
@@ -255,60 +248,65 @@ void EndScreenRefresh()
 	ApplyCheats();
 
 	if (CPUExtra.SRAMModified)
+	{
 		CPUExtra.SRAMModified = false;
+		AutoSaveSRAM();
+	}
 }
 
 void RenderLine(uint8_t C)
 {
-	if (IPPU.RenderThisFrame)
-	{
-		LineData[C].BG[0].VOffset = PPU.BG[0].VOffset + 1;
-		LineData[C].BG[0].HOffset = PPU.BG[0].HOffset;
-		LineData[C].BG[1].VOffset = PPU.BG[1].VOffset + 1;
-		LineData[C].BG[1].HOffset = PPU.BG[1].HOffset;
-
-		if (PPU.BGMode == 7)
-		{
-			SLineMatrixData* p = &LineMatrixData[C];
-			p->MatrixA                = PPU.MatrixA;
-			p->MatrixB                = PPU.MatrixB;
-			p->MatrixC                = PPU.MatrixC;
-			p->MatrixD                = PPU.MatrixD;
-			p->CentreX                = PPU.CentreX;
-			p->CentreY                = PPU.CentreY;
-			p->M7HOFS                 = PPU.M7HOFS;
-			p->M7VOFS                 = PPU.M7VOFS;
-		}
-		else
-		{
-			LineData[C].BG[2].VOffset = PPU.BG[2].VOffset + 1;
-			LineData[C].BG[2].HOffset = PPU.BG[2].HOffset;
-			LineData[C].BG[3].VOffset = PPU.BG[3].VOffset + 1;
-			LineData[C].BG[3].HOffset = PPU.BG[3].HOffset;
-		}
-
-		IPPU.CurrentLine = C + 1;
-	}
-	else
+	if (!IPPU.RenderThisFrame)
 	{
 		// if we're not rendering this frame, we still need to update this
 		// XXX: Check ForceBlank? Or anything else?
 		if (IPPU.OBJChanged)
 			SetupOBJ();
+
 		PPU.RangeTimeOver |= GFX.OBJLines[C].RTOFlags;
+		return;
 	}
+
+	LineData[C].BG[0].VOffset = PPU.BG[0].VOffset + 1;
+	LineData[C].BG[0].HOffset = PPU.BG[0].HOffset;
+	LineData[C].BG[1].VOffset = PPU.BG[1].VOffset + 1;
+	LineData[C].BG[1].HOffset = PPU.BG[1].HOffset;
+
+	if (PPU.BGMode == 7)
+	{
+		SLineMatrixData* p = &LineMatrixData[C];
+		p->MatrixA = PPU.MatrixA;
+		p->MatrixB = PPU.MatrixB;
+		p->MatrixC = PPU.MatrixC;
+		p->MatrixD = PPU.MatrixD;
+		p->CentreX = PPU.CentreX;
+		p->CentreY = PPU.CentreY;
+		p->M7HOFS = PPU.M7HOFS;
+		p->M7VOFS = PPU.M7VOFS;
+	}
+	else
+	{
+		LineData[C].BG[2].VOffset = PPU.BG[2].VOffset + 1;
+		LineData[C].BG[2].HOffset = PPU.BG[2].HOffset;
+		LineData[C].BG[3].VOffset = PPU.BG[3].VOffset + 1;
+		LineData[C].BG[3].HOffset = PPU.BG[3].HOffset;
+	}
+
+	IPPU.CurrentLine = C + 1;
 }
 
 static inline void RenderScreen(bool8 sub)
 {
 	uint8_t BGActive;
-	int   D;
+	int D;
 
 	if (!sub)
 	{
 		GFX.S = GFX.Screen;
+
 		if (GFX.DoInterlace && GFX.InterlaceFrame)
 			GFX.S += GFX.RealPPL;
+
 		GFX.DB   = GFX.ZBuffer;
 		GFX.Clip = IPPU.Clip[0];
 		BGActive = Memory->FillRAM[0x212c];
@@ -337,32 +335,32 @@ static inline void RenderScreen(bool8 sub)
 	BG.NameSelect = 0;
 	SelectTileRenderers(PPU.BGMode, sub, false);
 
-#define DO_BG(n, pal, depth, hires, offset, Zh, Zl, voffoff)            \
-	if (BGActive & (1 << n))                                            \
-	{                                                                   \
-		BG.StartPalette = pal;                                          \
-		BG.EnableMath   = !sub && (Memory->FillRAM[0x2131] & (1 << n));  \
-		BG.TileSizeH    = (!hires && PPU.BG[n].BGSize) ? 16 : 8;        \
-		BG.TileSizeV    = (PPU.BG[n].BGSize) ? 16 : 8;                  \
-		SelectTileConverter(depth, hires, sub, PPU.BGMosaic & BIT_AT(n));     \
-                                                                        \
-		if (offset)                                                     \
-		{                                                               \
-			BG.OffsetSizeH = (!hires && PPU.BG[2].BGSize) ? 16 : 8;     \
-			BG.OffsetSizeV = (PPU.BG[2].BGSize) ? 16 : 8;               \
-                                                                        \
-			if (PPU.BGMosaic & BIT_AT(n) && (hires || PPU.Mosaic > 1))           \
-				DrawBackgroundOffsetMosaic(n, D + Zh, D + Zl, voffoff); \
-			else                                                        \
-				DrawBackgroundOffset(n, D + Zh, D + Zl, voffoff);       \
-		}                                                               \
-		else                                                            \
-		{                                                               \
-			if (PPU.BGMosaic & BIT_AT(n) && (hires || PPU.Mosaic > 1))           \
-				DrawBackgroundMosaic(n, D + Zh, D + Zl);                \
-			else                                                        \
-				DrawBackground(n, D + Zh, D + Zl);                      \
-		}                                                               \
+#define DO_BG(n, pal, depth, hires, offset, Zh, Zl, voffoff)              \
+	if (BGActive & (1 << n))                                              \
+	{                                                                     \
+		BG.StartPalette = pal;                                            \
+		BG.EnableMath   = !sub && (Memory->FillRAM[0x2131] & (1 << n));   \
+		BG.TileSizeH    = (!hires && PPU.BG[n].BGSize) ? 16 : 8;          \
+		BG.TileSizeV    = (PPU.BG[n].BGSize) ? 16 : 8;                    \
+		SelectTileConverter(depth, hires, sub, PPU.BGMosaic & BIT_AT(n)); \
+                                                                          \
+		if (offset)                                                       \
+		{                                                                 \
+			BG.OffsetSizeH = (!hires && PPU.BG[2].BGSize) ? 16 : 8;       \
+			BG.OffsetSizeV = (PPU.BG[2].BGSize) ? 16 : 8;                 \
+                                                                          \
+			if (PPU.BGMosaic & BIT_AT(n) && (hires || PPU.Mosaic > 1))    \
+				DrawBackgroundOffsetMosaic(n, D + Zh, D + Zl, voffoff);   \
+			else                                                          \
+				DrawBackgroundOffset(n, D + Zh, D + Zl, voffoff);         \
+		}                                                                 \
+		else                                                              \
+		{                                                                 \
+			if (PPU.BGMosaic & BIT_AT(n) && (hires || PPU.Mosaic > 1))    \
+				DrawBackgroundMosaic(n, D + Zh, D + Zl);                  \
+			else                                                          \
+				DrawBackground(n, D + Zh, D + Zl);                        \
+		}                                                                 \
 	}
 
 	switch (PPU.BGMode)
@@ -1691,14 +1689,6 @@ static inline void DrawBackdrop()
 	}
 }
 
-void ReRefresh()
-{
-	// Be careful when calling this function from the thread other than the emulation one...
-	// Here it's assumed no drawing occurs from the emulation thread when Settings.Paused is true.
-	if (Settings.Paused)
-		DeinitUpdate(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
-}
-
 static uint32_t BuildPixelRGB565(uint32_t, uint32_t, uint32_t);
 static uint32_t BuildPixelRGB555(uint32_t, uint32_t, uint32_t);
 static uint32_t BuildPixelBGR565(uint32_t, uint32_t, uint32_t);
@@ -1715,16 +1705,16 @@ static uint32_t BuildPixel2GBR565(uint32_t, uint32_t, uint32_t);
 static uint32_t BuildPixel2GBR555(uint32_t, uint32_t, uint32_t);
 static uint32_t BuildPixel2RGB5551(uint32_t, uint32_t, uint32_t);
 
-	#define _BUILD_PIXEL(F)                                                          \
-		static uint32_t BuildPixel##F(uint32_t R, uint32_t G, uint32_t B)                    \
-		{                                                                            \
-			return (BUILD_PIXEL_##F(R, G, B));                                       \
-		}                                                                            \
-                                                                                     \
-		static uint32_t BuildPixel2##F(uint32_t R, uint32_t G, uint32_t B)                   \
-		{                                                                            \
-			return (BUILD_PIXEL2_##F(R, G, B));                                      \
-		}
+#define _BUILD_PIXEL(F)                                                          \
+	static uint32_t BuildPixel##F(uint32_t R, uint32_t G, uint32_t B)            \
+	{                                                                            \
+		return (BUILD_PIXEL_##F(R, G, B));                                       \
+	}                                                                            \
+                                                                                 \
+	static uint32_t BuildPixel2##F(uint32_t R, uint32_t G, uint32_t B)           \
+	{                                                                            \
+		return (BUILD_PIXEL2_##F(R, G, B));                                      \
+	}
 
 _BUILD_PIXEL(RGB565)
 _BUILD_PIXEL(RGB555)
@@ -1766,37 +1756,28 @@ bool8 SetRenderPixelFormat(int format)
 
 	switch (format)
 	{
-	case RGB565:
-		_BUILD_SETUP(RGB565)
-		return (true);
-
-	case RGB555:
-		_BUILD_SETUP(RGB555)
-		return (true);
-
-	case BGR565:
-		_BUILD_SETUP(BGR565)
-		return (true);
-
-	case BGR555:
-		_BUILD_SETUP(BGR555)
-		return (true);
-
-	case GBR565:
-		_BUILD_SETUP(GBR565)
-		return (true);
-
-	case GBR555:
-		_BUILD_SETUP(GBR555)
-		return (true);
-
-	case RGB5551:
-		_BUILD_SETUP(RGB5551)
-		return (true);
-
-	default:
-		break;
+		case RGB565:
+			_BUILD_SETUP(RGB565)
+			return true;
+		case RGB555:
+			_BUILD_SETUP(RGB555)
+			return true;
+		case BGR565:
+			_BUILD_SETUP(BGR565)
+			return true;
+		case BGR555:
+			_BUILD_SETUP(BGR555)
+			return true;
+		case GBR565:
+			_BUILD_SETUP(GBR565)
+			return true;
+		case GBR555:
+			_BUILD_SETUP(GBR555)
+			return true;
+		case RGB5551:
+			_BUILD_SETUP(RGB5551)
+			return true;
+		default:
+			return false;
 	}
-
-	return (false);
 }

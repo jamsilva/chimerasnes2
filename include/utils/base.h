@@ -234,3 +234,23 @@ static inline int16_t Clamp16s(int32_t x)
 
 	return (int16_t) x;
 }
+
+static inline int32_t SignExtend8s(int32_t v)
+{
+	return (int32_t) ((int8_t) ((uint32_t) v));
+}
+
+static inline int32_t SignExtend16s(int32_t v)
+{
+	return (int32_t) ((int16_t) ((uint32_t) v));
+}
+
+static inline int32_t SignExtend8u(int32_t v)
+{
+	return (int32_t) ((uint8_t) v);
+}
+
+static inline int32_t SignExtend16u(int32_t v)
+{
+	return (int32_t) ((uint16_t) v);
+}

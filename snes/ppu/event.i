@@ -121,7 +121,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			CPUExtra.NextEvent = -1;
 			break;
 		case HC_HDMA_INIT_EVENT:
-			CheckMissingHTimerPosition(Timings.HDMAInit);
+			CheckMissingHTimerPosition(SNES_HDMA_INIT_HC);
 
 			if (CPUExtra.VCounter == 0)
 				StartHDMA();

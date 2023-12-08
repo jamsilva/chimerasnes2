@@ -94,9 +94,9 @@ void SoftReset()
 	InitCheatData();
 }
 
-void SetHCycles(int32_t HDMATimingHack)
+void SetHCycles(void)
 {
-	Timings.HDMAStart = SNES_HDMA_START_HC + HDMATimingHack - 100;
+	Timings.HDMAStart = SNES_HDMA_START_HC;
 	Timings.HBlankStart = SNES_HBLANK_START_HC + Timings.HDMAStart - SNES_HDMA_START_HC;
 	SetAPUTimerCounter();
 }

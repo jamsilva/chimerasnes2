@@ -223,31 +223,18 @@ extern FXRegs_s FXRegs;
 #define USEX16(a)  ((uint32_t) ((uint16_t) (a)))
 #define SUSEX16(a) ((int32_t)  ((uint16_t) (a)))
 
-/* Set/Clr Sign and Zero flag */
-#define TSZ(num) \
-	TS(S, (num & 0x8000)); \
-	TS(Z, (!USEX16(num)))
-
-/* Clear flags */
-#define CLRFLAGS                                         \
-	FXRegs.vStatusReg &= ~(FLG_ALT1 | FLG_ALT2 | FLG_B); \
-	FXRegs.pvDreg = FXRegs.pvSreg = &R0
-
 /* Read current RAM-Bank */
 #define RAM(adr) (FXRegs.pvRamBank[USEX16(adr)])
 
 /* Read current ROM-Bank */
 #define ROM(idx) (FXRegs.pvRomBank[USEX16(idx)])
 
-/* Access the current value in the pipe */
-#define PIPE FXRegs.vPipe
-
 /* Access data in the current program bank */
 #define PRGBANK(idx) FXRegs.pvPrgBank[USEX16(idx)]
 
 /* Update pipe from ROM */
 #define FETCHPIPE \
-	PIPE = PRGBANK(R15)
+	FXRegs.vPipe = PRGBANK(R15)
 
 /* Access source register */
 #define SREG (*FXRegs.pvSreg)
@@ -296,6 +283,12 @@ extern FXRegs_s FXRegs;
 
 extern void (*fx_OpcodeTable[])();
 extern void (*fx_PlotTable[])();
+
+static inline void fxClearFlags(void)
+{
+	FXRegs.vStatusReg &= ~(FLG_ALT1 | FLG_ALT2 | FLG_B);
+	FXRegs.pvDreg = FXRegs.pvSreg = &R0;
+}
 
 void fx_run(uint32_t nInstructions);
 

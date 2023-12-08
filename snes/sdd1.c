@@ -71,13 +71,12 @@ static uint8_t run_table[128] =
 
 void SetSDD1MemoryMap(uint32_t bank, uint32_t value)
 {
-	int32_t c;
+	int32_t c, i;
 	bank = 0xc00 + bank * 0x100;
 	value = value * 1024 * 1024;
 
 	for (c = 0; c < 0x100; c += 16)
 	{
-		int32_t i;
 		uint8_t* block = Memory->ROM + (value + (c << 12));
 
 		for (i = c; i < c + 16; i++)
@@ -208,106 +207,57 @@ void SDD1_decompress(uint8_t* out, uint8_t* in, int32_t len)
 	valid_bits = 5;
 	in_buf = in + 2;
 	context_MPS = 0;
+	i = plane = 0;
 	memset(bit_ctr,        0, sizeof(bit_ctr));
 	memset(context_states, 0, sizeof(context_states));
 	memset(prev_bits,      0, sizeof(prev_bits));
 
-	switch (bitplane_type)
+	if (bitplane_type == 3)
 	{
-		case 0:
-			while (1)
-			{
-				for (byte1 = byte2 = 0, bit = 0x80; bit; bit >>= 1)
-				{
-					if (GetBit(0))
-						byte1 |= bit;
+		do
+		{
+			for (byte1 = 0, bit = 1; bit; bit <<= 1, plane++)
+				if (GetBit(plane))
+					byte1 |= bit;
 
-					if (GetBit(1))
-						byte2 |= bit;
-				}
+			*(out++) = byte1;
+		} while (--len);
 
-				*(out++) = byte1;
+		return;
+	}
 
-				if (!--len)
-					return;
+	while (true)
+	{
+		for (byte1 = byte2 = 0, bit = 0x80; bit; bit >>= 1)
+		{
+			if (GetBit(plane))
+				byte1 |= bit;
 
-				*(out++) = byte2;
+			if (GetBit(plane + 1))
+				byte2 |= bit;
+		}
 
-				if (!--len)
-					return;
-			}
+		*(out++) = byte1;
 
-			break;
-		case 1:
-			i = plane = 0;
+		if (!--len)
+			return;
 
-			while (1)
-			{
-				for (byte1 = byte2 = 0, bit = 0x80; bit; bit >>= 1)
-				{
-					if (GetBit(plane))
-						byte1 |= bit;
+		*(out++) = byte2;
 
-					if (GetBit(plane + 1))
-						byte2 |= bit;
-				}
+		if (!--len)
+			return;
 
-				*(out++) = byte1;
+		if (bitplane_type == 0)
+			continue;
 
-				if (!--len)
-					return;
+		i += 32;
 
-				*(out++) = byte2;
+		if (i)
+			continue;
 
-				if (!--len)
-					return;
-
-				i += 32;
-
-				if (!i)
-					plane = (plane + 2) & 7;
-			}
-
-			break;
-		case 2:
-			i = plane = 0;
-
-			while (1)
-			{
-				for (byte1 = byte2 = 0, bit = 0x80; bit; bit >>= 1)
-				{
-					if (GetBit(plane))
-						byte1 |= bit;
-
-					if (GetBit(plane + 1))
-						byte2 |= bit;
-				}
-
-				*(out++) = byte1;
-
-				if (!--len)
-					return;
-
-				*(out++) = byte2;
-
-				if (!--len)
-					return;
-
-				if (!(i += 32))
-					plane ^= 2;
-			}
-
-			break;
-		case 3:
-			do
-			{
-				for (byte1 = plane = 0, bit = 1; bit; bit <<= 1, plane++)
-					if (GetBit(plane))
-						byte1 |= bit;
-
-				*(out++) = byte1;
-			} while (--len);
-
-			break;
+		if (bitplane_type == 1)
+			plane = (plane + 2) & 7;
+		else
+			plane ^= 2;
 	}
 }

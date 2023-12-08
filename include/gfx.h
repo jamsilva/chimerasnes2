@@ -36,7 +36,7 @@ typedef struct
 	uint8_t   InterlaceFrame;
 	uint32_t  StartY;
 	uint32_t  EndY;
-	bool8   ClipColors;
+	bool8     ClipColors;
 	uint8_t   OBJWidths[128];
 	uint8_t   OBJVisibleTiles[128];
 
@@ -122,8 +122,8 @@ typedef struct
 extern uint16_t BlackColourMap[256];
 extern uint16_t DirectColourMaps[8][256];
 extern uint8_t  mul_brightness[16][32];
-extern SBG    BG;
-extern SGFX   GFX;
+extern SBG      BG;
+extern SGFX     GFX;
 
 #define H_FLIP     0x4000
 #define V_FLIP     0x8000
@@ -137,20 +137,22 @@ extern SGFX   GFX;
 
 static inline uint16_t COLOR_SUB(uint16_t C1, uint16_t C2)
 {
-	uint16_t mC1, mC2, v = ALPHA_BITS_MASK;
+	uint16_t v = ALPHA_BITS_MASK;
+	uint16_t mC1 = C1 & FIRST_COLOR_MASK;
+	uint16_t mC2 = C2 & FIRST_COLOR_MASK;
 
-	mC1 = C1 & FIRST_COLOR_MASK;
-	mC2 = C2 & FIRST_COLOR_MASK;
 	if (mC1 > mC2)
 		v += (mC1 - mC2);
 
 	mC1 = C1 & SECOND_COLOR_MASK;
 	mC2 = C2 & SECOND_COLOR_MASK;
+
 	if (mC1 > mC2)
 		v += (mC1 - mC2);
 
 	mC1 = C1 & THIRD_COLOR_MASK;
 	mC2 = C2 & THIRD_COLOR_MASK;
+
 	if (mC1 > mC2)
 		v += (mC1 - mC2);
 
@@ -169,10 +171,6 @@ bool8 SetRenderPixelFormat(int);
 // external port interface which must be implemented or initialised for each port
 bool8 GraphicsInit();
 void  GraphicsDeinit();
-bool8 InitUpdate();
-bool8 DeinitUpdate(int, int);
-bool  ContinueUpdate(int, int);
-void  ReRefresh();
 void  SetPalette();
 void  SyncSpeed();
 

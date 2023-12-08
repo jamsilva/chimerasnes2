@@ -20,13 +20,13 @@ static void fx_stop() /* 00 - stop - stop GSU execution (and maybe generate an I
 
 	FXRegs.vPlotOptionReg = 0;
 	FXRegs.vPipe = 1;
-	CLRFLAGS;
+	fxClearFlags();
 	R15++;
 }
 
 static void fx_nop() /* 01 - nop - no operation */
 {
-	CLRFLAGS;
+	fxClearFlags();
 	R15++;
 }
 
@@ -41,7 +41,7 @@ static void fx_cache() /* 02 - cache - reintialize GSU cache */
 		FXRegs.bCacheActive = true;
 	}
 
-	CLRFLAGS;
+	fxClearFlags();
 	R15++;
 }
 
@@ -55,7 +55,7 @@ static void fx_lsr() /* 03 - lsr - logic shift right */
 	FXRegs.vSign = v;
 	FXRegs.vZero = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_rol() /* 04 - rol - rotate left */
@@ -67,26 +67,26 @@ static void fx_rol() /* 04 - rol - rotate left */
 	FXRegs.vSign = v;
 	FXRegs.vZero = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_bra() /* 05 - bra - branch always */
 {
-	uint8_t v = PIPE;
+	uint8_t v = FXRegs.vPipe;
 	R15++;
 	FETCHPIPE;
 	R15 += SEX8(v);
 }
 
 /* Branch on condition */
-#define BRA_COND(cond)  \
-	uint8_t v = PIPE;   \
-	R15++;              \
-	FETCHPIPE;          \
-	                    \
-	if (cond)           \
-		R15 += SEX8(v); \
-	else                \
+#define BRA_COND(cond)        \
+	uint8_t v = FXRegs.vPipe; \
+	R15++;                    \
+	FETCHPIPE;                \
+	                          \
+	if (cond)                 \
+		R15 += SEX8(v);       \
+	else                      \
 		R15++
 
 #define TEST_S \
@@ -157,7 +157,7 @@ static void fx_bvs() /* 0f - bvs - branch on overflow set */
 	if (TF(B))                              \
 	{                                       \
 		FXRegs.avReg[(reg)] = SREG;         \
-		CLRFLAGS;                           \
+		fxClearFlags();                     \
 	}                                       \
 	else                                    \
 		FXRegs.pvDreg = &FXRegs.avReg[reg]; \
@@ -168,7 +168,7 @@ static void fx_bvs() /* 0f - bvs - branch on overflow set */
 	if (TF(B))                              \
 	{                                       \
 		FXRegs.avReg[(reg)] = SREG;         \
-		CLRFLAGS;                           \
+		fxClearFlags();                     \
 		READR14;                            \
 	}                                       \
 	else                                    \
@@ -180,7 +180,7 @@ static void fx_bvs() /* 0f - bvs - branch on overflow set */
 	if (TF(B))                              \
 	{                                       \
 		FXRegs.avReg[(reg)] = SREG;         \
-		CLRFLAGS;                           \
+		fxClearFlags();                     \
 	}                                       \
 	else                                    \
 	{                                       \
@@ -359,7 +359,7 @@ static void fx_with_r15()
 	FXRegs.vLastRamAdr = FXRegs.avReg[reg];             \
 	RAM(FXRegs.avReg[reg]) = (uint8_t) SREG;            \
 	RAM(FXRegs.avReg[reg] ^ 1) = (uint8_t) (SREG >> 8); \
-	CLRFLAGS;                                           \
+	fxClearFlags();                                     \
 	R15++
 
 static void fx_stw_r0()
@@ -426,7 +426,7 @@ static void fx_stw_r11()
 #define FX_STB(reg)                          \
 	FXRegs.vLastRamAdr = FXRegs.avReg[reg];  \
 	RAM(FXRegs.avReg[reg]) = (uint8_t) SREG; \
-	CLRFLAGS;                                \
+	fxClearFlags();                          \
 	R15++
 
 static void fx_stb_r0()
@@ -498,7 +498,7 @@ static void fx_loop() /* 3c - loop - decrement loop counter, and branch on not z
 	else
 		R15++;
 
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_alt1() /* 3d - alt1 - set alt1 mode */
@@ -532,7 +532,7 @@ static void fx_alt3() /* 3f - alt3 - set alt3 mode */
 	R15++;                                             \
 	DREG = v;                                          \
 	TESTR14;                                           \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_ldw_r0()
 {
@@ -602,7 +602,7 @@ static void fx_ldw_r11()
 	R15++;                                  \
 	DREG = v;                               \
 	TESTR14;                                \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_ldb_r0()
 {
@@ -671,7 +671,7 @@ static void fx_plot_2bit() /* 4c - plot - plot pixel with R1,R2 as x,y and the c
 	uint8_t* a;
 	uint8_t v, c;
 	R15++;
-	CLRFLAGS;
+	fxClearFlags();
 	R1++;
 
 	if (!(FXRegs.vPlotOptionReg & 0x01) && !(FXRegs.vColorReg & 0xf))
@@ -703,7 +703,7 @@ static void fx_rpix_2bit() /* 2c(ALT1) - rpix - read color of the pixel with R1,
 	uint8_t* a;
 	uint8_t v;
 	R15++;
-	CLRFLAGS;
+	fxClearFlags();
 	a = FXRegs.apvScreen[y >> 3] + FXRegs.x[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
 	DREG = 0;
@@ -719,7 +719,7 @@ static void fx_plot_4bit() /* 4c - plot - plot pixel with R1,R2 as x,y and the c
 	uint8_t* a;
 	uint8_t v, c;
 	R15++;
-	CLRFLAGS;
+	fxClearFlags();
 	R1++;
 
 	if (!(FXRegs.vPlotOptionReg & 0x01) && !(FXRegs.vColorReg & 0xf))
@@ -761,7 +761,7 @@ static void fx_rpix_4bit() /* 4c(ALT1) - rpix - read color of the pixel with R1,
 	uint8_t* a;
 	uint8_t v;
 	R15++;
-	CLRFLAGS;
+	fxClearFlags();
 	a = FXRegs.apvScreen[y >> 3] + FXRegs.x[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
 	DREG = 0;
@@ -779,7 +779,7 @@ static void fx_plot_8bit() /* 8c - plot - plot pixel with R1,R2 as x,y and the c
 	uint8_t* a;
 	uint8_t v, c;
 	R15++;
-	CLRFLAGS;
+	fxClearFlags();
 	R1++;
 	c = (uint8_t) FXRegs.vColorReg;
 
@@ -842,7 +842,7 @@ static void fx_rpix_8bit() /* 4c(ALT1) - rpix - read color of the pixel with R1,
 	uint8_t* a;
 	uint8_t v;
 	R15++;
-	CLRFLAGS;
+	fxClearFlags();
 	a = FXRegs.apvScreen[y >> 3] + FXRegs.x[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
 	DREG = 0;
@@ -872,7 +872,7 @@ static void fx_swap() /* 4d - swap - swap upper and lower byte of a register */
 	FXRegs.vSign = v;
 	FXRegs.vZero = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_color() /* 4e - color - copy source register to color register */
@@ -890,7 +890,7 @@ static void fx_color() /* 4e - color - copy source register to color register */
 	else
 		FXRegs.vColorReg = USEX8(c);
 
-	CLRFLAGS;
+	fxClearFlags();
 	R15++;
 }
 
@@ -904,7 +904,7 @@ static void fx_cmode() /* 4e(ALT1) - cmode - set plot option register */
 		FXRegs.vScreenHeight = FXRegs.vScreenRealHeight;
 
 	fx_computeScreenPointers();
-	CLRFLAGS;
+	fxClearFlags();
 	R15++;
 }
 
@@ -916,7 +916,7 @@ static void fx_not() /* 4f - not - perform xor with 1 on all bits */
 	FXRegs.vSign = v;
 	FXRegs.vZero = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 /* 50-5f - add rn - add, register + register */
@@ -929,7 +929,7 @@ static void fx_not() /* 4f - not - perform xor with 1 on all bits */
 	R15++;                                                                             \
 	DREG = s;                                                                          \
 	TESTR14;                                                                           \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_add_r0()
 {
@@ -1021,7 +1021,7 @@ static void fx_add_r15()
 	R15++;                                                                             \
 	DREG = s;                                                                          \
 	TESTR14;                                                                           \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_adc_r0()
 {
@@ -1113,7 +1113,7 @@ static void fx_adc_r15()
 	R15++;                                                 \
 	DREG = s;                                              \
 	TESTR14;                                               \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_add_i0()
 {
@@ -1205,7 +1205,7 @@ static void fx_add_i15()
 	R15++;                                                    \
 	DREG = s;                                                 \
 	TESTR14;                                                  \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_adc_i0()
 {
@@ -1297,7 +1297,7 @@ static void fx_adc_i15()
 	R15++;                                                               \
 	DREG = s;                                                            \
 	TESTR14;                                                             \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_sub_r0()
 {
@@ -1389,7 +1389,7 @@ static void fx_sub_r15()
 	R15++;                                                                                 \
 	DREG = s;                                                                              \
 	TESTR14;                                                                               \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_sbc_r0()
 {
@@ -1481,7 +1481,7 @@ static void fx_sbc_r15()
 	R15++;                                                 \
 	DREG = s;                                              \
 	TESTR14;                                               \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_sub_i0()
 {
@@ -1571,7 +1571,7 @@ static void fx_sub_i15()
 	FXRegs.vSign = s;                                                    \
 	FXRegs.vZero = s;                                                    \
 	R15++;                                                               \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_cmp_r0()
 {
@@ -1663,7 +1663,7 @@ static void fx_merge() /* 70 - merge - R7 as upper byte, R8 as lower byte (used 
 	FXRegs.vSign = ((v | (v << 8)) & 0x8000);
 	FXRegs.vCarry = (v & 0xe0e0) != 0;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 /* 71-7f - and rn - register & register */
@@ -1674,7 +1674,7 @@ static void fx_merge() /* 70 - merge - R7 as upper byte, R8 as lower byte (used 
 	FXRegs.vSign = v;                      \
 	FXRegs.vZero = v;                      \
 	TESTR14;                               \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_and_r1()
 {
@@ -1759,7 +1759,7 @@ static void fx_and_r15()
 	FXRegs.vSign = v;                       \
 	FXRegs.vZero = v;                       \
 	TESTR14;                                \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_bic_r1()
 {
@@ -1844,7 +1844,7 @@ static void fx_bic_r15()
 	FXRegs.vSign = v;        \
 	FXRegs.vZero = v;        \
 	TESTR14;                 \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_and_i1()
 {
@@ -1929,7 +1929,7 @@ static void fx_and_i15()
 	FXRegs.vSign = v;         \
 	FXRegs.vZero = v;         \
 	TESTR14;                  \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_bic_i1()
 {
@@ -2014,7 +2014,7 @@ static void fx_bic_i15()
 	FXRegs.vSign = v;                                               \
 	FXRegs.vZero = v;                                               \
 	TESTR14;                                                        \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_mult_r0()
 {
@@ -2104,7 +2104,7 @@ static void fx_mult_r15()
 	FXRegs.vSign = v;                                    \
 	FXRegs.vZero = v;                                    \
 	TESTR14;                                             \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_umult_r0()
 {
@@ -2194,7 +2194,7 @@ static void fx_umult_r15()
 	FXRegs.vSign = v;                                       \
 	FXRegs.vZero = v;                                       \
 	TESTR14;                                                \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_mult_i0()
 {
@@ -2284,7 +2284,7 @@ static void fx_mult_i15()
 	FXRegs.vSign = v;                            \
 	FXRegs.vZero = v;                            \
 	TESTR14;                                     \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_umult_i0()
 {
@@ -2370,14 +2370,14 @@ static void fx_sbk() /* 90 - sbk - store word to last accessed RAM address */
 {
 	RAM(FXRegs.vLastRamAdr) = (uint8_t) SREG;
 	RAM(FXRegs.vLastRamAdr ^ 1) = (uint8_t) (SREG >> 8);
-	CLRFLAGS;
+	fxClearFlags();
 	R15++;
 }
 
 /* 91-94 - link #n - R11 = R15 + immediate */
 #define FX_LINK_I(lkn) \
 	R11 = R15 + lkn;   \
-	CLRFLAGS;          \
+	fxClearFlags();    \
 	R15++
 
 static void fx_link_i1()
@@ -2408,7 +2408,7 @@ static void fx_sex() /* 95 - sex - sign extend 8 bit to 16 bit */
 	FXRegs.vSign = v;
 	FXRegs.vZero = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_asr() /* 96 - asr - aritmetric shift right by one */
@@ -2421,7 +2421,7 @@ static void fx_asr() /* 96 - asr - aritmetric shift right by one */
 	FXRegs.vSign = v;
 	FXRegs.vZero = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_div2() /* 96(ALT1) - div2 - aritmetric shift right by one */
@@ -2440,7 +2440,7 @@ static void fx_div2() /* 96(ALT1) - div2 - aritmetric shift right by one */
 	FXRegs.vSign = v;
 	FXRegs.vZero = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_ror() /* 97 - ror - rotate right by one */
@@ -2452,13 +2452,13 @@ static void fx_ror() /* 97 - ror - rotate right by one */
 	FXRegs.vSign = v;
 	FXRegs.vZero = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 /* 98-9d - jmp rn - jump to address of register */
 #define FX_JMP(reg)          \
 	R15 = FXRegs.avReg[reg]; \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_jmp_r8()
 {
@@ -2537,7 +2537,7 @@ static void fx_lob() /* 9e - lob - set upper byte to zero (keep low byte) */
 	FXRegs.vSign = v << 8;
 	FXRegs.vZero = v << 8;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_fmult() /* 9f - fmult - 16 bit to 32 bit signed multiplication, upper 16 bits only */
@@ -2551,7 +2551,7 @@ static void fx_fmult() /* 9f - fmult - 16 bit to 32 bit signed multiplication, u
 	FXRegs.vZero = v;
 	FXRegs.vCarry = (c >> 15) & 1;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 /* 9f(ALT1) - lmult - 16 bit to 32 bit signed multiplication */
@@ -2568,17 +2568,17 @@ static void fx_lmult()
 	/* XXX R6 or R4? */
 	FXRegs.vCarry = (R4 >> 15) & 1; /* should it be bit 15 of R4 instead? */
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 /* a0-af - ibt rn,#pp - immediate byte transfer */
 #define FX_IBT(reg)              \
-	uint8_t v = PIPE;            \
+	uint8_t v = FXRegs.vPipe;    \
 	R15++;                       \
 	FETCHPIPE;                   \
 	R15++;                       \
 	FXRegs.avReg[reg] = SEX8(v); \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_ibt_r0()
 {
@@ -2663,13 +2663,13 @@ static void fx_ibt_r15()
 
 /* a0-af(ALT1) - lms rn,(yy) - load word from RAM (short address) */
 #define FX_LMS(reg)                                                     \
-	FXRegs.vLastRamAdr = ((uint32_t) PIPE) << 1;                        \
+	FXRegs.vLastRamAdr = ((uint32_t) FXRegs.vPipe) << 1;                \
 	R15++;                                                              \
 	FETCHPIPE;                                                          \
 	R15++;                                                              \
 	FXRegs.avReg[reg] = (uint32_t) RAM(FXRegs.vLastRamAdr);             \
 	FXRegs.avReg[reg] |= ((uint32_t) RAM(FXRegs.vLastRamAdr + 1)) << 8; \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_lms_r0()
 {
@@ -2754,14 +2754,14 @@ static void fx_lms_r15()
 
 /* a0-af(ALT2) - sms (yy),rn - store word in RAM (short address) */
 /* If rn == r15, is the value of r15 before or after the extra byte is read? */
-#define FX_SMS(reg)                                   \
-	uint32_t v = FXRegs.avReg[reg];                   \
-	FXRegs.vLastRamAdr = ((uint32_t) PIPE) << 1;      \
-	R15++;                                            \
-	FETCHPIPE;                                        \
-	RAM(FXRegs.vLastRamAdr) = (uint8_t) v;            \
-	RAM(FXRegs.vLastRamAdr + 1) = (uint8_t) (v >> 8); \
-	CLRFLAGS;                                         \
+#define FX_SMS(reg)                                      \
+	uint32_t v = FXRegs.avReg[reg];                      \
+	FXRegs.vLastRamAdr = ((uint32_t) FXRegs.vPipe) << 1; \
+	R15++;                                               \
+	FETCHPIPE;                                           \
+	RAM(FXRegs.vLastRamAdr) = (uint8_t) v;               \
+	RAM(FXRegs.vLastRamAdr + 1) = (uint8_t) (v >> 8);    \
+	fxClearFlags();                                      \
 	R15++
 
 static void fx_sms_r0()
@@ -2856,7 +2856,7 @@ static void fx_sms_r15()
 		FXRegs.vSign = v;                    \
 		FXRegs.vZero = v;                    \
 		TESTR14;                             \
-		CLRFLAGS;                            \
+		fxClearFlags();                      \
 	}                                        \
 	else                                     \
 	{                                        \
@@ -2952,7 +2952,7 @@ static void fx_hib() /* c0 - hib - move high-byte to low-byte */
 	FXRegs.vSign = v << 8;
 	FXRegs.vZero = v << 8;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 /* c1-cf - or rn */
@@ -2963,7 +2963,7 @@ static void fx_hib() /* c0 - hib - move high-byte to low-byte */
 	FXRegs.vSign = v;                      \
 	FXRegs.vZero = v;                      \
 	TESTR14;                               \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_or_r1()
 {
@@ -3048,7 +3048,7 @@ static void fx_or_r15()
 	FXRegs.vSign = v;                      \
 	FXRegs.vZero = v;                      \
 	TESTR14;                               \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_xor_r1()
 {
@@ -3133,7 +3133,7 @@ static void fx_xor_r15()
 	FXRegs.vSign = v;        \
 	FXRegs.vZero = v;        \
 	TESTR14;                 \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_or_i1()
 {
@@ -3218,7 +3218,7 @@ static void fx_or_i15()
 	FXRegs.vSign = v;        \
 	FXRegs.vZero = v;        \
 	TESTR14;                 \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_xor_i1()
 {
@@ -3300,7 +3300,7 @@ static void fx_xor_i15()
 	FXRegs.avReg[reg] += 1;           \
 	FXRegs.vSign = FXRegs.avReg[reg]; \
 	FXRegs.vZero = FXRegs.avReg[reg]; \
-	CLRFLAGS;                         \
+	fxClearFlags();                   \
 	R15++
 
 static void fx_inc_r0()
@@ -3394,7 +3394,7 @@ static void fx_getc() /* df - getc - transfer ROM buffer to color register */
 	else
 		FXRegs.vColorReg = USEX8(c);
 
-	CLRFLAGS;
+	fxClearFlags();
 	R15++;
 }
 
@@ -3402,7 +3402,7 @@ static void fx_ramb() /* df(ALT2) - ramb - set current RAM bank */
 {
 	FXRegs.vRamBankReg = SREG & (FX_RAM_BANKS - 1);
 	FXRegs.pvRamBank = FXRegs.apvRamBank[FXRegs.vRamBankReg & 0x3];
-	CLRFLAGS;
+	fxClearFlags();
 	R15++;
 }
 
@@ -3410,7 +3410,7 @@ static void fx_romb() /* df(ALT3) - romb - set current ROM bank */
 {
 	FXRegs.vRomBankReg = USEX8(SREG) & 0x7f;
 	FXRegs.pvRomBank = FXRegs.apvRomBank[FXRegs.vRomBankReg];
-	CLRFLAGS;
+	fxClearFlags();
 	R15++;
 }
 
@@ -3419,7 +3419,7 @@ static void fx_romb() /* df(ALT3) - romb - set current ROM bank */
 	FXRegs.avReg[reg] -= 1;           \
 	FXRegs.vSign = FXRegs.avReg[reg]; \
 	FXRegs.vZero = FXRegs.avReg[reg]; \
-	CLRFLAGS;                         \
+	fxClearFlags();                   \
 	R15++
 
 static void fx_dec_r0()
@@ -3504,7 +3504,7 @@ static void fx_getb() /* ef - getb - get byte from ROM at address R14 */
 	R15++;
 	DREG = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_getbh() /* ef(ALT1) - getbh - get high-byte from ROM at address R14 */
@@ -3514,7 +3514,7 @@ static void fx_getbh() /* ef(ALT1) - getbh - get high-byte from ROM at address R
 	R15++;
 	DREG = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_getbl() /* ef(ALT2) - getbl - get low-byte from ROM at address R14 */
@@ -3524,7 +3524,7 @@ static void fx_getbl() /* ef(ALT2) - getbl - get low-byte from ROM at address R1
 	R15++;
 	DREG = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 static void fx_getbs() /* ef(ALT3) - getbs - get sign extended byte from ROM at address R14 */
@@ -3533,20 +3533,20 @@ static void fx_getbs() /* ef(ALT3) - getbs - get sign extended byte from ROM at 
 	R15++;
 	DREG = v;
 	TESTR14;
-	CLRFLAGS;
+	fxClearFlags();
 }
 
 /* f0-ff - iwt rn,#xx - immediate word transfer to register */
-#define FX_IWT(reg)        \
-	uint32_t v = PIPE;     \
-	R15++;                 \
-	FETCHPIPE;             \
-	R15++;                 \
-	v |= USEX8(PIPE) << 8; \
-	FETCHPIPE;             \
-	R15++;                 \
-	FXRegs.avReg[reg] = v; \
-	CLRFLAGS
+#define FX_IWT(reg)                \
+	uint32_t v = FXRegs.vPipe;     \
+	R15++;                         \
+	FETCHPIPE;                     \
+	R15++;                         \
+	v |= USEX8(FXRegs.vPipe) << 8; \
+	FETCHPIPE;                     \
+	R15++;                         \
+	FXRegs.avReg[reg] = v;         \
+	fxClearFlags()
 
 static void fx_iwt_r0()
 {
@@ -3631,16 +3631,16 @@ static void fx_iwt_r15()
 
 /* f0-ff(ALT1) - lm rn,(xx) - load word from RAM */
 #define FX_LM(reg)                                                \
-	FXRegs.vLastRamAdr = PIPE;                                    \
+	FXRegs.vLastRamAdr = FXRegs.vPipe;                            \
 	R15++;                                                        \
 	FETCHPIPE;                                                    \
 	R15++;                                                        \
-	FXRegs.vLastRamAdr |= USEX8(PIPE) << 8;                       \
+	FXRegs.vLastRamAdr |= USEX8(FXRegs.vPipe) << 8;               \
 	FETCHPIPE;                                                    \
 	R15++;                                                        \
 	FXRegs.avReg[reg] = RAM(FXRegs.vLastRamAdr);                  \
 	FXRegs.avReg[reg] |= USEX8(RAM(FXRegs.vLastRamAdr ^ 1)) << 8; \
-	CLRFLAGS
+	fxClearFlags()
 
 static void fx_lm_r0()
 {
@@ -3727,15 +3727,15 @@ static void fx_lm_r15()
 /* If rn == r15, is the value of r15 before or after the extra bytes are read? */
 #define FX_SM(reg)                                    \
 	uint32_t v = FXRegs.avReg[reg];                   \
-	FXRegs.vLastRamAdr = PIPE;                        \
+	FXRegs.vLastRamAdr = FXRegs.vPipe;                \
 	R15++;                                            \
 	FETCHPIPE;                                        \
 	R15++;                                            \
-	FXRegs.vLastRamAdr |= USEX8(PIPE) << 8;           \
+	FXRegs.vLastRamAdr |= USEX8(FXRegs.vPipe) << 8;   \
 	FETCHPIPE;                                        \
 	RAM(FXRegs.vLastRamAdr) = (uint8_t) v;            \
 	RAM(FXRegs.vLastRamAdr ^ 1) = (uint8_t) (v >> 8); \
-	CLRFLAGS; \
+	fxClearFlags(); \
 	R15++
 
 static void fx_sm_r0()
@@ -3825,7 +3825,7 @@ void fx_run(uint32_t nInstructions)
 	while (TF(G) && (nInstructions-- > 0))
 	{
 		/* Execute instruction from the pipe, and fetch next byte to the pipe */
-		uint32_t vOpcode = (uint32_t) PIPE;
+		uint32_t vOpcode = (uint32_t) FXRegs.vPipe;
 		FETCHPIPE;
 		(*fx_OpcodeTable[(FXRegs.vStatusReg & 0x300) | vOpcode])();
 

@@ -183,7 +183,7 @@ int ScoreLoROM(bool8 skip_header, int32_t romoff)
 	if (Memory->CalculatedSize <= 1024 * 1024 * 16)
 		score += 2;
 
-	if ((1 << (Memory->ROM[o + 0xd7] - 7)) > 48)
+	if (Memory->ROM[o + 0xd7] > 12)
 		score -= 1;
 
 	if (!AllASCII(Memory->ROM + o + 0xb0, 6))
@@ -197,37 +197,13 @@ int ScoreLoROM(bool8 skip_header, int32_t romoff)
 
 uint32_t HeaderRemove(uint32_t size, uint8_t* buf)
 {
-	uint32_t calc_size = (size / 0x2000) * 0x2000;
+	char* nsrt = buf + 0x1E8;
 
-	if (size - calc_size == 512)
-	{
-		uint8_t* NSRTHead = buf + 0x1D0; // NSRT Header Location
+	if (!!strncmp("NSRT", nsrt, 4))
+		return size;
 
-		// detect NSRT header
-		if (!strncmp("NSRT", (char*) &NSRTHead[24], 4))
-		{
-			if (NSRTHead[28] == 22)
-			{
-				uint8_t sum = 0;
-
-				while(NSRTHead != NSRTHead + sizeof(Memory->NSRTHeader))
-					sum += *NSRTHead++;
-
-				if (((sum & 0xFF) == NSRTHead[30]) &&
-					(NSRTHead[30] + NSRTHead[31] == 255) &&
-					((NSRTHead[0] & 0x0F) <= 13) &&
-					(((NSRTHead[0] & 0xF0) >> 4) <= 3) &&
-					((NSRTHead[0] & 0xF0) >> 4))
-					memcpy(Memory->NSRTHeader, NSRTHead, sizeof(Memory->NSRTHeader));
-			}
-		}
-
-		memmove(buf, buf + 512, calc_size);
-		Memory->HeaderCount++;
-		size -= 512;
-	}
-
-	return (size);
+	memmove(buf, buf + 512, size - 512);
+	return size - 512;
 }
 
 char* Safe(const char* s)
@@ -398,9 +374,7 @@ bool8 LoadROM(const char* filename)
 
 	Memory->CalculatedSize    = 0;
 	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-	Memory->calc_ofs          = 0;
 	Memory->BSXMemoryPack     = 0;
-	Memory->SufamiTurbo       = 0;
 	Memory->BSXInitialized    = BSX_NO_INITIALIZED; // for ResetBSX()
 	retry_count       = 0;
 
@@ -429,7 +403,7 @@ again:
 	orig_hi_score = hi_score = ScoreHiROM(false, 0);
 	orig_lo_score = lo_score = ScoreLoROM(false, 0);
 
-	if (Memory->HeaderCount == 0 && strncmp((char*) &Memory->ROM[0], "BANDAI SFC-ADX", 14) && ((hi_score > lo_score && ScoreHiROM(true, 0) > hi_score) || (hi_score <= lo_score && ScoreLoROM(true, 0) > lo_score)))
+	if (strncmp((char*) &Memory->ROM[0], "BANDAI SFC-ADX", 14) && ((hi_score > lo_score && ScoreHiROM(true, 0) > hi_score) || (hi_score <= lo_score && ScoreLoROM(true, 0) > lo_score)))
 	{
 		memmove(Memory->ROM, Memory->ROM + 512, TotalFileSize - 512);
 		TotalFileSize -= 512;
@@ -485,7 +459,6 @@ again:
 	if (lo_score >= hi_score)
 	{
 		Memory->LoROM = true;
-		Memory->HiROM = false;
 
 		// Ignore map type byte if not 0x2x or 0x3x
 		if ((RomHeader[0x7fd5] & 0xf0) == 0x20 || (RomHeader[0x7fd5] & 0xf0) == 0x30)
@@ -516,63 +489,53 @@ again:
 		}
 
 		Memory->LoROM = false;
-		Memory->HiROM = true;
 	}
 
 	/* スーファミターボ BIOS読み込み*/
 	if ((strncmp((char*) &Memory->ROM[0], "BANDAI SFC-ADX", 14) == 0) && !(strncmp((char*) &Memory->ROM[0x10], "SFC-ADX BACKUP", 14) == 0))
 	{
 		LoadSFTBIOS();
-
 		Memory->LoROM = true;
-		Memory->HiROM = false;
 		Interleaved = false;
 		Tales = false;
 	}
 	else if (strncmp((char*) &Memory->ROM[0x7fc0], "YUYU NO QUIZ DE GO!GO!", 22) == 0 || strncmp((char*) &Memory->ROM[0x7fc0], "SP MOMOTAROU DENTETSU2", 22) == 0 || strncmp((char*) &Memory->ROM[0x7fc0], "SUPER FORMATION SOCCE", 21) == 0)
 	{
 		Memory->LoROM = true;
-		Memory->HiROM = false;
 		Interleaved = false;
 	}
 	/* BS Zooっと麻雀 ロム認識*/
 	else if ((strncmp((char*) &Memory->ROM[0xffc0], "Ｚｏｏっと麻雀！", 16) == 0) || (strncmp((char*) &Memory->ROM[0xffc0], "Zooっと麻雀!IVT", 15) == 0))
 	{
 		Memory->LoROM = false;
-		Memory->HiROM = true;
 	}
 	/* 再BS探偵倶楽部 ロム認識*/
 	else if (strncmp((char*) &Memory->ROM[0xffc0], "再BS探偵倶楽部", 14) == 0)
 	{
 		Memory->LoROM = false;
-		Memory->HiROM = true;
 	}
 	/* BATMAN--REVENGE JOKER (USA) ロム認識*/
 	else if (strncmp((char*) &Memory->ROM[0xffc0], "BATMAN--REVENGE JOKER", 21) == 0)
 	{
 		Memory->LoROM = true;
-		Memory->HiROM = false;
 		Interleaved  = true;
 	}
 	/* THE DUEL: TEST DRIVE ロム認識*/
 	else if (strncmp((char*) &Memory->ROM[0x7fc0], "THE DUEL: TEST DRIVE", 20) == 0)
 	{
 		Memory->LoROM = true;
-		Memory->HiROM = false;
 		Interleaved  = false;
 	}
 	/* ポパイ いじわる魔女シーハッグの巻 ロム認識*/
 	else if (strncmp((char*) &Memory->ROM[0x7fc0], "POPEYE IJIWARU MAJO", 19) == 0)
 	{
 		Memory->LoROM = true;
-		Memory->HiROM = false;
 		Interleaved  = false;
 	}
 	/* Ｐｏｐ’ｎツインビー サンプル版 ロム認識*/
 	else if (strncmp((char*) &Memory->ROM[0x7fc0], "POPN TWINBEE", 12) == 0)
 	{
 		Memory->LoROM = true;
-		Memory->HiROM = false;
 		Interleaved  = false;
 	}
 	/* Mario Early Years: Fun with Numbers ロム認識*/
@@ -593,7 +556,6 @@ again:
 		}
 
 		Memory->LoROM = true;
-		Memory->HiROM = false;
 		memset(Memory->ROM + Memory->CalculatedSize, 0, MAX_ROM_SIZE - Memory->CalculatedSize);
 	}
 
@@ -613,20 +575,17 @@ again:
 			}
 
 			Memory->LoROM = false;
-			Memory->HiROM = true;
 		}
 		else
 		{
-			bool8 t = Memory->LoROM;
-			Memory->LoROM = Memory->HiROM;
-			Memory->HiROM = t;
+			Memory->LoROM = !Memory->LoROM;
 			DeinterleaveType1(Memory->CalculatedSize, Memory->ROM);
 		}
 
 		hi_score = ScoreHiROM(false, 0);
 		lo_score = ScoreLoROM(false, 0);
 
-		if ((Memory->HiROM && (lo_score >= hi_score || hi_score < 0)) || (Memory->LoROM && (hi_score > lo_score || lo_score < 0)))
+		if ((!Memory->LoROM && (lo_score >= hi_score || hi_score < 0)) || (Memory->LoROM && (hi_score > lo_score || lo_score < 0)))
 		{
 			if (retry_count == 0)
 			{
@@ -650,7 +609,6 @@ again:
 uint32_t FileLoader(uint8_t* buffer, const char* filename, int32_t maxsize)
 {
 	// <- ROM size without header
-	// ** Memory->HeaderCount
 	// ** Memory->ROMFilename
 
 	int32_t totalSize = 0;
@@ -658,8 +616,6 @@ uint32_t FileLoader(uint8_t* buffer, const char* filename, int32_t maxsize)
 	char  drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], name[_MAX_FNAME + 1], exts[_MAX_EXT + 1];
 	char* ext;
 	ext = &exts[0];
-	memset(Memory->NSRTHeader, 0, sizeof(Memory->NSRTHeader));
-	Memory->HeaderCount = 0;
 	_splitpath(filename, drive, dir, name, exts);
 	_makepath(fname, drive, dir, name, exts);
 	STREAM fp = OPEN_STREAM(fname, "rb");
@@ -706,13 +662,12 @@ uint32_t FileLoader(uint8_t* buffer, const char* filename, int32_t maxsize)
 void InitROM(bool8 Interleaved)
 {
 	SuperFX.nRomBanks = Memory->CalculatedSize >> 15;
-	Memory->CalculatedChecksum  = 0;
 	uint8_t* RomHeader = Memory->ROM + 0x7FB0;
 
 	if (Memory->ExtendedFormat == BIGFIRST)
 		RomHeader += 0x400000;
 
-	if (Memory->HiROM)
+	if (!Memory->LoROM)
 		RomHeader += 0x8000;
 
 	memset(Memory->BlockIsRAM, 0, MEMMAP_NUM_BLOCKS);
@@ -747,7 +702,7 @@ void InitROM(bool8 Interleaved)
 	switch (Settings.Chip)
 	{
 	case DSP_1:
-		if (Memory->HiROM)
+		if (!Memory->LoROM)
 		{
 			DSP0.boundary = 0x7000;
 			DSP0.maptype  = M_DSP1_HIROM;
@@ -796,7 +751,7 @@ void InitROM(bool8 Interleaved)
 
 	Map_Initialize();
 
-	if (Memory->HiROM)
+	if (!Memory->LoROM)
 	{
 		// Enable S-RTC (Real Time Clock) emulation for Dai Kaijyu Monogatari 2
 		if (((Memory->ROMType & 0xf0) >> 4) == 5)
@@ -947,75 +902,29 @@ void InitROM(bool8 Interleaved)
 	if ((Settings.Chip & BS) == BS)
 		Memory->ROMRegion = 0;
 
-	int    calc_size = Memory->BSXMemoryPack > 0 ? Memory->BSXMemoryPack : Memory->CalculatedSize;
-	uint32_t sum1      = 0;
-	uint32_t sum2      = 0;
-
-	if (0 == Memory->CalculatedChecksum)
-	{
-		int power2 = 0;
-		int size   = calc_size;
-
-		while (size >>= 1)
-			power2++;
-
-		size             = 1 << power2;
-		uint32_t remainder = calc_size - size;
-
-		int i;
-
-		for (i = 0; i < size; i++)
-			sum1 += Memory->ROM[Memory->calc_ofs + i];
-
-		for (i = 0; i < (int) remainder; i++)
-			sum2 += Memory->ROM[Memory->calc_ofs + size + i];
-
-		int sub = 0;
-
-		if ((Settings.Chip & BS) == BS && Memory->BSXMemoryPack > 0)
-		{
-			if (Memory->HiROM)
-			{
-				for (i = 0; i < 48; i++)
-					sub += Memory->ROM[Memory->calc_ofs + 0xffb0 + i];
-			}
-			else if (Memory->LoROM)
-			{
-				for (i = 0; i < 48; i++)
-					sub += Memory->ROM[Memory->calc_ofs + 0x7fb0 + i];
-			}
-
-			sum1 -= sub;
-		}
-
-		if (remainder)
-			sum1 += sum2 * (size / remainder);
-
-		sum1 &= 0xffff;
-		Memory->CalculatedChecksum = sum1;
-	}
+	int calc_size = Memory->BSXMemoryPack > 0 ? Memory->BSXMemoryPack : Memory->CalculatedSize;
 
 	// Korea refers to South Korea, which uses NTSC
 	switch (Memory->ROMRegion)
 	{
-	case 13:
-	case 1:
-	case 0:
-		Settings.PAL = false;
-		break;
-	default:
-		Settings.PAL = true;
-		break;
+		case 13:
+		case 1:
+		case 0:
+			Settings.PAL = false;
+			break;
+		default:
+			Settings.PAL = true;
+			break;
 	}
 
 	if (Settings.PAL)
 	{
-		Settings.FrameTime        = Settings.FrameTimePAL;
+		Settings.FrameTime = Settings.FrameTimePAL;
 		Memory->ROMFramesPerSecond = 50;
 	}
 	else
 	{
-		Settings.FrameTime        = Settings.FrameTimeNTSC;
+		Settings.FrameTime = Settings.FrameTimeNTSC;
 		Memory->ROMFramesPerSecond = 60;
 	}
 
@@ -1037,7 +946,6 @@ void InitROM(bool8 Interleaved)
 
 	Timings.HMax         = SNES_CYCLES_PER_SCANLINE;
 	Timings.HBlankStart  = SNES_HBLANK_START_HC;
-	Timings.HDMAInit     = SNES_HDMA_INIT_HC;
 	Timings.HDMAStart    = SNES_HDMA_START_HC;
 	Timings.VMaxMaster   = Settings.PAL ? SNES_MAX_PAL_VCOUNTER : SNES_MAX_NTSC_VCOUNTER;
 	Timings.VMax         = Timings.VMaxMaster;
@@ -1056,11 +964,8 @@ void InitROM(bool8 Interleaved)
 	// Wild Guns, Mighty Morphin Power Rangers - The Fighting Edition
 	Timings.NMIDMADelay  = 24;
 	Timings.IRQPendCount = 0;
-
 	Settings.BlockInvalidVRAMAccess = true;
-
-	SetHCycles(Settings.HDMATimingHack);
-
+	SetHCycles();
 	ResetSpeedMap();
 
 	// SA-1 Speedup settings
@@ -1420,24 +1325,23 @@ bool8 SaveSRAM(const char* filename)
 	if (size > 0x20000)
 		size = 0x20000;
 
-	if (size && *Memory->ROMFilename)
-	{
-		FILE* file;
+	if (!size || !*Memory->ROMFilename)
+		return false;
 
-		if ((file = fopen(filename, "wb")))
-		{
-			fwrite((char*) Memory->SRAM, size, 1, file);
-			fclose(file);
-			chown(filename, getuid(), getgid());
 
-			if ((Settings.Chip & S_RTC) == S_RTC)
-				SaveSRTC();
+	FILE* file = fopen(filename, "wb");
 
-			return (true);
-		}
-	}
+	if (!file)
+		return false;
 
-	return (false);
+	fwrite((char*) Memory->SRAM, size, 1, file);
+	fclose(file);
+	chown(filename, getuid(), getgid());
+
+	if ((Settings.Chip & S_RTC) == S_RTC)
+		SaveSRTC();
+
+	return true;
 }
 
 void FixROMSpeed()
@@ -1941,23 +1845,6 @@ void TalesROMMap(bool8 Interleaved)
 		}
 	}
 
-	Memory->ROMChecksum           = Memory->Map[8][0xFFDE] + (Memory->Map[8][0xFFDF] << 8);
-	Memory->ROMComplementChecksum = Memory->Map[8][0xFFDC] + (Memory->Map[8][0xFFDD] << 8);
-	int sum = 0;
-
-	for (i = 0x40; i < 0x80; i++)
-	{
-		uint8_t* bank_low  = (uint8_t*) Memory->Map[i << 4];
-		uint8_t* bank_high = (uint8_t*) Memory->Map[(i << 4) + 0x800];
-
-		for (c = 0; c < 0x10000; c++)
-		{
-			sum += bank_low[c];
-			sum += bank_high[c];
-		}
-	}
-
-	Memory->CalculatedChecksum = sum & 0xFFFF;
 	MapRAM();
 	WriteProtectROM();
 }
@@ -2458,18 +2345,6 @@ void JumboLoROMMap(bool8 Interleaved)
 			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
 	}
 
-	// ROM type has to be 64 Mbit header!
-	int sum = 0, k, l;
-
-	for (k = 0; k < 256; k++)
-	{
-		uint8_t* bank = 0x8000 + Memory->Map[8 + (k << 4)]; // use upper half of the banks, and adjust for LoROM.
-
-		for (l = 0; l < 0x8000; l++)
-			sum += bank[l];
-	}
-
-	Memory->CalculatedChecksum = sum & 0xFFFF;
 	MapRAM();
 	WriteProtectROM();
 }
@@ -2536,15 +2411,6 @@ void SPC7110HiROMMap()
 		Memory->BlockIsROM[0xD00 + c] = Memory->BlockIsROM[0xE00 + c] = Memory->BlockIsROM[0xF00 + c] = true;
 	}
 
-	int sum = 0;
-
-	for (i = 0; i < (int) Memory->CalculatedSize; i++)
-		sum += Memory->ROM[i];
-
-	if (Memory->CalculatedSize == 0x300000)
-		sum <<= 1;
-
-	Memory->CalculatedChecksum = sum & 0xFFFF;
 	MapRAM();
 	WriteProtectROM();
 }
@@ -2649,7 +2515,7 @@ const char* Speed()
 
 const char* MapType()
 {
-	return Memory->HiROM ? "HiROM" : "LoROM";
+	return Memory->LoROM ? "LoROM" : "HiROM";
 }
 
 const char* StaticRAMSize()
@@ -3067,9 +2933,6 @@ void ApplyROMFixes()
 	// sram value fixes
 	if (strcmp(Memory->ROMName, "SUPER DRIFT OUT") == 0 || strcmp(Memory->ROMName, "SATAN IS OUR FATHER!") == 0 || strcmp(Memory->ROMName, "goemon 4") == 0)
 		Settings.SRAMInitialValue = 0x00;
-
-	if ((Settings.Chip & BS) == BS && Memory->LoROM && Memory->BSXMemoryPack == 0x80000 && strcmp(Memory->ROMName, "F-ZERO") == 0 && Memory->ROMChecksum == 0xb10d && Memory->ROMComplementChecksum == 0x4ef2 && Memory->ROM[0x7fd0] != 0xFF) // fix memory pack position bits
-		Memory->ROM[0x7fd0] = 0xFF;
 }
 
 // Read variable size MSB int from a file
@@ -3239,7 +3102,7 @@ void LoadSFTBIOS()
 {
 	FILE* fbios;
 
-	if ((fbios = fopen(Memory->SFTBIOSROMFileName, "rb")))
+	if ((fbios = fopen(NULL /* FIXME: load actual SFT BIOS */, "rb")))
 	{
 		size_t len = fread(Memory->BIOSROM, 1, 0x40200, fbios);
 		fclose(fbios);
@@ -3256,7 +3119,6 @@ void LoadSFTBIOS()
 			if (fbios_ofs)
 				memmove(&Memory->BIOSROM[0], &Memory->BIOSROM[fbios_ofs], 0x100000);
 
-			Memory->SufamiTurbo    = Memory->CalculatedSize;
 			Memory->CalculatedSize = 0x300000;
 		}
 	}
@@ -3271,7 +3133,7 @@ void LoadBSXBIOS()
 
 	Memory->BSXMemoryPack = Memory->CalculatedSize;
 
-	if ((fbios = fopen(Memory->BSXBIOSROMFileName, "rb")))
+	if ((fbios = fopen(NULL /* FIXME: load actual BS-X BIOS */, "rb")))
 	{
 		size_t len = fread(Memory->BIOSROM, 1, 0x100200, fbios);
 		fclose(fbios);
@@ -3311,8 +3173,6 @@ void ParseSNESHeader(uint8_t* RomHeader)
 	else
 		Memory->ROMSize = RomHeader[0x27];
 
-	Memory->ROMChecksum           = RomHeader[0x2e] + (RomHeader[0x2f] << 8);
-	Memory->ROMComplementChecksum = RomHeader[0x2c] + (RomHeader[0x2d] << 8);
 	Memory->ROMRegion             = ((Settings.Chip & BS) == BS) ? 0 : RomHeader[0x29];
 	memmove(Memory->ROMId, &RomHeader[0x2], 4);
 
