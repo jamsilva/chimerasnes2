@@ -1,7 +1,7 @@
+#include "apu.h"
 #include "chisnes.h"
 #include "spc700.h"
 #include "memmap.h"
-#include "apu.h"
 #include "apumem.h"
 
 /* SPC700/Sound DSP chips have a 24.57MHz crystal on their PCB. */
@@ -48,9 +48,8 @@ static inline void PushW(uint16_t w)
 
 static inline uint16_t PopW()
 {
-	uint8_t l = Pop();
-	uint8_t h = Pop();
-	return l | h << 8;
+	uint16_t r = Pop();
+	return r | (Pop() << 8);
 }
 
 static inline void APUSetZN8(uint8_t b)
@@ -66,7 +65,8 @@ static inline void APUSetZN16(uint16_t w)
 static inline void TCALL(int32_t n)
 {
 	PushW(IAPU.Registers.PC + 1);
-	IAPU.Registers.PC = APUGetByte(0xffde - (n << 1)) | (APUGetByte(0xffde - (n << 1) + 1) << 8);
+	IAPU.Registers.PC  = APUGetByte(0xffde - (n << 1));
+	IAPU.Registers.PC |= APUGetByte(0xffde - (n << 1) + 1) << 8;
 }
 
 static inline uint8_t ADC(uint8_t a, uint8_t b)
@@ -92,7 +92,8 @@ static inline uint16_t ADDW(uint16_t a, uint16_t b)
 {
 	uint16_t r;
 	APUClearCarry();
-	r = ADC(a, b) | (ADC(a >> 8, b >> 8) << 8);
+	r = ADC(a, b);
+	r |= ADC(a >> 8, b >> 8) << 8;
 	APUSetZN16(r);
 	return r;
 }
@@ -120,21 +121,22 @@ static inline uint16_t SUBW(uint16_t a, uint16_t b)
 {
 	uint16_t r;
 	APUSetCarry();
-	r = SBC(a, b) | (SBC(a >> 8, b >> 8) << 8);
+	r = SBC(a, b);
+	r |= SBC(a >> 8, b >> 8) << 8;
 	APUSetZN16(r);
 	return r;
 }
 
 static inline void CMP(uint8_t a, uint8_t b)
 {
-	int r      = a - b;
+	int r = a - b;
 	IAPU.Carry = (r >= 0);
 	APUSetZN8(r);
 }
 
 static inline void CMPW(uint16_t a, uint16_t b)
 {
-	int r      = a - b;
+	int r = a - b;
 	IAPU.Carry = (r >= 0);
 	APUSetZN16(r);
 }
@@ -158,8 +160,8 @@ static inline uint8_t LSR(uint8_t b)
 static inline uint8_t ROL(uint8_t b)
 {
 	uint32_t carry = (uint32_t) APUCheckCarry();
-	IAPU.Carry     = !!(b & 0x80);
-	b              = (b << 1) | carry;
+	IAPU.Carry = !!(b & 0x80);
+	b = (b << 1) | carry;
 	APUSetZN8(b);
 	return b;
 }
@@ -167,8 +169,8 @@ static inline uint8_t ROL(uint8_t b)
 static inline uint8_t ROR(uint8_t b)
 {
 	uint32_t carry = (uint32_t) APUCheckCarry() << 7;
-	IAPU.Carry     = !!(b & 0x01);
-	b              = carry | (b >> 1);
+	IAPU.Carry = !!(b & 0x01);
+	b = carry | (b >> 1);
 	APUSetZN8(b);
 	return b;
 }
@@ -176,48 +178,51 @@ static inline uint8_t ROR(uint8_t b)
 static inline uint16_t Relative()
 {
 	int8_t a = Op1();
-	return ((int32_t) (IAPU.Registers.PC + 2) + a);
+	return (int32_t) (IAPU.Registers.PC + 2) + a;
 }
 
 static inline uint16_t Relative2()
 {
 	int8_t a = Op2();
-	return ((int32_t) (IAPU.Registers.PC + 3) + a);
+	return (int32_t) (IAPU.Registers.PC + 3) + a;
 }
 
 static inline uint16_t IndexedXIndirect()
 {
 	uint8_t a = Op1() + IAPU.Registers.X;
-	return (APUGetByteDP(a) | (APUGetByteDP(a + 1) << 8));
+	uint16_t r = APUGetByteDP(a);
+	return r | (APUGetByteDP(a + 1) << 8);
 }
 
 static inline uint16_t IndirectIndexedY()
 {
 	uint8_t a = Op1();
-	//(0 | 1) + x  note, don't forget "()"
-	return ((APUGetByteDP(a) | (APUGetByteDP(a + 1) << 8)) + IAPU.Registers.YA.B.Y);
+	uint16_t r = APUGetByteDP(a);
+	return (r | (APUGetByteDP(a + 1) << 8)) + IAPU.Registers.YA.B.Y;
 }
 
 static inline uint16_t Absolute()
 {
-	return (APUGetByte(IAPU.Registers.PC + 1) | (APUGetByte(IAPU.Registers.PC + 2) << 8));
+	uint16_t r = APUGetByte(IAPU.Registers.PC + 1);
+	return r | (APUGetByte(IAPU.Registers.PC + 2) << 8);
 }
 
 static inline uint16_t AbsoluteX()
 {
-	/* (0 | 1) + x  note, don't forget "()" */
-	return ((APUGetByte(IAPU.Registers.PC + 1) | (APUGetByte(IAPU.Registers.PC + 2) << 8)) + IAPU.Registers.X);
+	uint16_t r = APUGetByte(IAPU.Registers.PC + 1);
+	return (r | (APUGetByte(IAPU.Registers.PC + 2) << 8)) + IAPU.Registers.X;
 }
 
 static inline uint16_t AbsoluteY()
 {
-	/* (0 | 1) + y  note, don't forget "()" */
-	return ((APUGetByte(IAPU.Registers.PC + 1) | (APUGetByte(IAPU.Registers.PC + 2) << 8)) + IAPU.Registers.YA.B.Y);
+	uint16_t r = APUGetByte(IAPU.Registers.PC + 1);
+	return (r | (APUGetByte(IAPU.Registers.PC + 2) << 8)) + IAPU.Registers.YA.B.Y;
 }
 
 static inline void MemBit(uint16_t* a, uint8_t* b)
 {
-	uint16_t tmp = APUGetByte(IAPU.Registers.PC + 1) | (APUGetByte(IAPU.Registers.PC + 2) << 8);
+	uint16_t tmp = APUGetByte(IAPU.Registers.PC + 1);
+	tmp |= APUGetByte(IAPU.Registers.PC + 2) << 8;
 	*b = tmp >> 13;
 	*a = tmp & 0x1fff;
 }
@@ -518,7 +523,8 @@ static void Apu18() /* OR dp,#00 */
 
 static void Apu19() /* OR (X),(Y) */
 {
-	uint8_t v = APUGetByteDP(IAPU.Registers.X) | APUGetByteDP(IAPU.Registers.YA.B.Y);
+	uint8_t v = APUGetByteDP(IAPU.Registers.X);
+	v |= APUGetByteDP(IAPU.Registers.YA.B.Y);
 	APUSetZN8(v);
 	APUSetByteDP(v, IAPU.Registers.X);
 	IAPU.Registers.PC++;
@@ -590,16 +596,14 @@ static void Apu8A() /* EOR1 C, membit */
 	uint8_t  b;
 	MemBit(&a, &b);
 
-	if (APUCheckCarry())
+	if (APUGetByte(a) & (1 << b))
 	{
-		if (APUGetByte(a) & (1 << b))
+		if (APUCheckCarry())
 			APUClearCarry();
-	}
-	else
-	{
-		if (APUGetByte(a) & (1 << b))
+		else
 			APUSetCarry();
 	}
+
 	IAPU.Registers.PC += 3;
 }
 
@@ -745,7 +749,8 @@ static void Apu0F() /* BRK */
 	Push(IAPU.Registers.P);
 	APUSetBreak();
 	APUClearInterrupt();
-	IAPU.Registers.PC = APUGetByte(0xffde) | (APUGetByte(0xffdf) << 8);
+	IAPU.Registers.PC  = APUGetByte(0xffde);
+	IAPU.Registers.PC |= APUGetByte(0xffdf) << 8;
 }
 
 static void ApuEF_FF() /* SLEEP / STOP */
@@ -770,7 +775,7 @@ static void Apu80() /* SETC */
 
 static void ApuED() /* NOTC */
 {
-	IAPU.Carry ^= 1;
+	IAPU.Carry = !IAPU.Carry;
 	IAPU.Registers.PC++;
 }
 
@@ -783,8 +788,8 @@ static void Apu40() /* SETP */
 static void Apu1A() /* DECW dp */
 {
 	uint8_t  a = Op1();
-	uint16_t v = APUGetByteDP(a) + (APUGetByteDP(a + 1) << 8);
-	v--;
+	uint16_t v = APUGetByteDP(a);
+	v += (APUGetByteDP(a + 1) << 8) - 1;
 	APUSetByteDP((uint8_t) v, a);
 	APUSetByteDP(v >> 8, a + 1);
 	APUSetZN16(v);
@@ -794,7 +799,8 @@ static void Apu1A() /* DECW dp */
 static void Apu5A() /* CMPW YA,dp */
 {
 	uint8_t  a = Op1();
-	uint16_t v = APUGetByteDP(a) + (APUGetByteDP(a + 1) << 8);
+	uint16_t v = APUGetByteDP(a);
+	v += APUGetByteDP(a + 1) << 8;
 	CMPW(IAPU.Registers.YA.W, v);
 	IAPU.Registers.PC += 2;
 }
@@ -802,8 +808,8 @@ static void Apu5A() /* CMPW YA,dp */
 static void Apu3A() /* INCW dp */
 {
 	uint8_t  a = Op1();
-	uint16_t v = APUGetByteDP(a) + (APUGetByteDP(a + 1) << 8);
-	v++;
+	uint16_t v = APUGetByteDP(a);
+	v += (APUGetByteDP(a + 1) << 8) + 1;
 	APUSetByteDP((uint8_t) v, a);
 	APUSetByteDP(v >> 8, a + 1);
 	APUSetZN16(v);
@@ -813,14 +819,16 @@ static void Apu3A() /* INCW dp */
 static void Apu7A() /* ADDW YA,dp */
 {
 	uint8_t a = Op1();
-	IAPU.Registers.YA.W = ADDW(IAPU.Registers.YA.W, APUGetByteDP(a) + (APUGetByteDP(a + 1) << 8));
+	uint8_t v = APUGetByteDP(a);
+	IAPU.Registers.YA.W = ADDW(IAPU.Registers.YA.W, v + (APUGetByteDP(a + 1) << 8));
 	IAPU.Registers.PC += 2;
 }
 
 static void Apu9A() /* SUBW YA,dp */
 {
 	uint8_t a = Op1();
-	IAPU.Registers.YA.W = SUBW(IAPU.Registers.YA.W, APUGetByteDP(a) + (APUGetByteDP(a + 1) << 8));
+	uint8_t v = APUGetByteDP(a);
+	IAPU.Registers.YA.W = SUBW(IAPU.Registers.YA.W, v + (APUGetByteDP(a + 1) << 8));
 	IAPU.Registers.PC += 2;
 }
 
@@ -913,7 +921,8 @@ static void Apu78() /* CMP dp,#00 */
 
 static void Apu79() /* CMP (X),(Y) */
 {
-	CMP(APUGetByteDP(IAPU.Registers.X), APUGetByteDP(IAPU.Registers.YA.B.Y));
+	uint8_t x = APUGetByteDP(IAPU.Registers.X);
+	CMP(x, APUGetByteDP(IAPU.Registers.YA.B.Y));
 	IAPU.Registers.PC++;
 }
 
@@ -955,8 +964,9 @@ static void ApuAD() /* CMP Y,#00 */
 
 static void Apu1F() /* JMP (abs+X) */
 {
-	uint16_t a        = Absolute();
-	IAPU.Registers.PC = APUGetByte(a + IAPU.Registers.X) | (APUGetByte(a + IAPU.Registers.X + 1) << 8);
+	uint16_t a         = Absolute();
+	IAPU.Registers.PC  = APUGetByte(a + IAPU.Registers.X);
+	IAPU.Registers.PC |= APUGetByte(a + IAPU.Registers.X + 1) << 8;
 }
 
 static void Apu5F() /* JMP abs */
@@ -1307,7 +1317,8 @@ static void Apu58() /* EOR dp,#00 */
 
 static void Apu59() /* EOR (X),(Y) */
 {
-	uint8_t v = APUGetByteDP(IAPU.Registers.X) ^ APUGetByteDP(IAPU.Registers.YA.B.Y);
+	uint8_t v = APUGetByteDP(IAPU.Registers.X);
+	v ^= APUGetByteDP(IAPU.Registers.YA.B.Y);
 	APUSetZN8(v);
 	APUSetByteDP(v, IAPU.Registers.X);
 	IAPU.Registers.PC++;
@@ -1528,7 +1539,8 @@ static void Apu98() /* ADC dp,#00 */
 
 static void Apu99() /* ADC (X),(Y) */
 {
-	uint8_t v = ADC(APUGetByteDP(IAPU.Registers.X), APUGetByteDP(IAPU.Registers.YA.B.Y));
+	uint8_t x = APUGetByteDP(IAPU.Registers.X);
+	uint8_t v = ADC(x, APUGetByteDP(IAPU.Registers.YA.B.Y));
 	APUSetByteDP(v, IAPU.Registers.X);
 	IAPU.Registers.PC++;
 }
@@ -1542,7 +1554,8 @@ static void Apu8D() /* MOV Y,#00 */
 
 static void Apu8F() /* MOV dp,#00 */
 {
-	APUSetByteDP(Op1(), Op2());
+	uint8_t a = Op1();
+	APUSetByteDP(a, Op2());
 	IAPU.Registers.PC += 3;
 }
 
@@ -1656,7 +1669,8 @@ static void ApuB8() /* SBC dp,#00 */
 
 static void ApuB9() /* SBC (X),(Y) */
 {
-	uint8_t v = SBC(APUGetByteDP(IAPU.Registers.X), APUGetByteDP(IAPU.Registers.YA.B.Y));
+	uint8_t x = APUGetByteDP(IAPU.Registers.X);
+	uint8_t v = SBC(x, APUGetByteDP(IAPU.Registers.YA.B.Y));
 	APUSetByteDP(v, IAPU.Registers.X);
 	IAPU.Registers.PC++;
 }
@@ -1914,7 +1928,8 @@ static void ApuF9() /* MOV X,dp+Y */
 
 static void ApuFA() /* MOV dp(dest),dp(src) */
 {
-	APUSetByteDP(APUGetByteDP(Op1()), Op2());
+	uint8_t a = APUGetByteDP(Op1());
+	APUSetByteDP(a, Op2());
 	IAPU.Registers.PC += 3;
 }
 

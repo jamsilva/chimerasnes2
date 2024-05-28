@@ -387,10 +387,23 @@ int ParseArg(char** argv, int i, int argc)
 
 #include "cheats.h"
 
+#if defined(__has_feature)
+	#if __has_feature(address_sanitizer) && !defined(__SANITIZE_ADDRESS__)
+		#define __SANITIZE_ADDRESS__
+	#endif
+#endif
+
+#define ASAN      "/usr/lib/libasan.so"
 #define PULSE_DSP "/usr/lib/pulseaudio/libpulsedsp.so"
 
 int main(int argc, char** argv)
 {
+#ifdef __SANITIZE_ADDRESS__
+	char* asanPulseDSP = ASAN " " PULSE_DSP;
+#else
+	char* asanPulseDSP = PULSE_DSP;
+#endif
+
 	char* preloaded = getenv("LD_PRELOAD");
 
 	if (!preloaded)
@@ -398,8 +411,8 @@ int main(int argc, char** argv)
 
 	if (!strstr(preloaded, PULSE_DSP))
 	{
-		char* new_preloaded = (char*) malloc(strlen(preloaded) + 1 + strlen(PULSE_DSP) + 1);
-		sprintf(new_preloaded, "%s %s", preloaded, PULSE_DSP);
+		char* new_preloaded = (char*) malloc(strlen(preloaded) + 1 + strlen(asanPulseDSP) + 1);
+		sprintf(new_preloaded, "%s %s", preloaded, asanPulseDSP);
 		setenv("LD_PRELOAD", new_preloaded, 1);
 		execv(argv[0], argv);
 	}
