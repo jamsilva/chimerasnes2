@@ -68,22 +68,19 @@ enum
 
 typedef struct
 {
-	uint8_t*      RAM;
-	bool8         Executing;
-	uint8_t       Carry;
+	BIT(          Carry);
+	BIT(          Overflow);
 	uint8_t       Zero;
-	uint8_t       Overflow;
+	uint8_t*      RAM;
 	SAPURegisters Registers;
 } SIAPU;
 
 typedef struct
 {
-	BIT(     CPUSync);
 	BIT(     ShowROM);
 	BITS(3,  t_stage1_ticks);
 	BITS(3,  t_current_line);
 	BITS(3,  TimerEnabled);
-	uint8_t  Flags;
 	uint8_t  KeyedChannels;
 	uint8_t  OutPorts[4];
 	uint8_t  ExtraRAM[64];

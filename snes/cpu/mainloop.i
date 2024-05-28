@@ -1,7 +1,5 @@
 static void CONCAT(CPUMainLoop, SUFFIX)(void)
 {
-	bool exitLoop = false;
-
 	do
 	{
 		bool execInterrupt = false;
@@ -11,11 +9,7 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 			if (CPU.Flags & SCAN_KEYS_FLAG)
 			{
 				CPU.Flags &= ~SCAN_KEYS_FLAG;
-
-				if (APU.CPUSync)
-					exitLoop = true;
-				else
-					return;
+				return;
 			}
 
 			if (CPU.Flags & NMI_FLAG)
@@ -103,9 +97,6 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 		if (CPUExtra.Cycles >= CPUExtra.NextEvent)
 			HEVENT_PROCESSING
 
-		if (APU.CPUSync)
-			return;
-
 		APUMainLoop();
-	} while (!exitLoop);
+	} while (true);
 }

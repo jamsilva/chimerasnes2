@@ -84,7 +84,7 @@ void OutOfMemory()
 	DeinitMemory();
 	DeinitAPU();
 
-	exit(1);
+	_exit(1);
 }
 
 int ParseArg(char** argv, int i, int argc)
@@ -394,7 +394,7 @@ int main(int argc, char** argv)
 	char* preloaded = getenv("LD_PRELOAD");
 
 	if (!preloaded)
-		preloaded = (char*) "";
+		preloaded = "";
 
 	if (!strstr(preloaded, PULSE_DSP))
 	{
@@ -413,13 +413,12 @@ int main(int argc, char** argv)
 
 	LoadSettings();
 
-	Settings.JoystickEnabled     = true;
-	Settings.SoundPlaybackRate   = 4; // 32000Hz
-	Settings.APUEnabled          = true;
-	Settings.FrameTimePAL        = 19997;
-	Settings.FrameTimeNTSC       = 16639;
-	Settings.FrameTime           = Settings.FrameTimeNTSC;
-	Settings.ApplyCheats         = false;
+	Settings.JoystickEnabled = true;
+	Settings.APUEnabled      = true;
+	Settings.FrameTimePAL    = 19997;
+	Settings.FrameTimeNTSC   = 16639;
+	Settings.FrameTime       = Settings.FrameTimeNTSC;
+	Settings.ApplyCheats     = false;
 
 	GUI.FilterMethod = 0;
 
@@ -439,9 +438,6 @@ int main(int argc, char** argv)
 		OutOfMemory();
 
 	InitSound(4, true, 0);
-
-	if (!Settings.APUEnabled)
-		SetSoundMute(true);
 
 	InitInputDevices();
 
@@ -472,7 +468,7 @@ int main(int argc, char** argv)
 	if (!loaded)
 	{
 		fprintf(stderr, "Error opening the ROM file.\n");
-		exit(1);
+		_exit(1);
 	}
 
 	LoadSRAM(GetFilename(".srm", SRAM_DIR));
@@ -505,14 +501,11 @@ int main(int argc, char** argv)
 	uint32_t JoypadSkip = 0;
 
 	InitTimer();
-	if (!Settings.APUEnabled)
-		SetSoundMute(false);
 
 	while (1)
 	{
 		if (Settings.Paused)
 		{
-			SetSoundMute(true);
 			ProcessEvents(false);
 			usleep(100000);
 		}
@@ -523,12 +516,10 @@ int main(int argc, char** argv)
 		ProcessInput();
 
 		if (!Settings.Paused)
-		{
-			SetSoundMute(false);
 			CPUMainLoop();
-		}
 	}
-	return (0);
+
+	return 0;
 }
 
 void AutoSaveSRAM()
@@ -538,7 +529,6 @@ void AutoSaveSRAM()
 
 void Exit()
 {
-	SetSoundMute(true);
 	GraphicsDeinit();
 	DeinitDisplay();
 	SaveSRAM(GetFilename(".srm", SRAM_DIR));
@@ -556,7 +546,7 @@ void InitInputDevices()
 void InitJoysticks()
 {
 	#ifdef JSIOCGVERSION
-	int           version;
+	int version;
 	unsigned char axes, buttons;
 
 	if ((js_fd[0] = open(js_device[0], O_RDONLY | O_NONBLOCK)) < 0)
@@ -818,7 +808,7 @@ void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext
 
 static void SoundTrigger()
 {
-	if (Settings.APUEnabled && !so.mute_sound)
+	if (Settings.APUEnabled && !Settings.Mute)
 		ProcessSound(NULL);
 }
 
@@ -941,14 +931,10 @@ static long long_log2(long num)
 #define MAX_BUFFER_SIZE        SOUND_BUFFER_SIZE
 #define SOUND_BUFFER_SIZE_MASK (SOUND_BUFFER_SIZE - 1)
 
-static int Rates[7] = { 0, 8000, 11025, 22050, 32000, 44100, 48000 };
-
-static int BufferSizes[7] = { 0, 256, 256, 512, 512, 1024, 1024 };
-
 static int sound_fd;
 static int buffer_size;
 
-bool8 OpenSoundDevice(int mode, bool8 stereo, int buf_size)
+bool8 OpenSoundDevice(bool8 stereo, int buf_size)
 {
 	buffer_size = buf_size;
 	/* Linux version (OSS) */
@@ -975,24 +961,16 @@ bool8 OpenSoundDevice(int mode, bool8 stereo, int buf_size)
 		return false;
 	}
 
-	so.playback_rate = Rates[mode & 0x07];
+	int rate = 32000;
 
-	if (ioctl(sound_fd, SNDCTL_DSP_SPEED, &so.playback_rate) < 0)
+	if (ioctl(sound_fd, SNDCTL_DSP_SPEED, &rate) < 0)
 	{
 		perror("ioctl SNDCTL_DSP_SPEED");
 		return false;
 	}
 
-	SetPlaybackRate(so.playback_rate);
-
 	if (buffer_size == 0)
-		buffer_size = BufferSizes[mode & 7];
-
-	if (buffer_size > MAX_BUFFER_SIZE / 4)
-		buffer_size = MAX_BUFFER_SIZE / 4;
-
-	buffer_size *= 2;
-	buffer_size *= 2;
+		buffer_size = 2048;
 
 	int power2 = long_log2(buffer_size);
 	J = K = power2 | (3 << 16);
@@ -1013,16 +991,12 @@ static volatile bool8 block_signal         = false;
 static volatile bool8 block_generate_sound = false;
 static volatile bool8 pending_signal       = false;
 
-void WriteSamples(int32_t l, int32_t r)
-{
-	WriteSamples0(l, r);
-}
-
-void GenerateSound()
-{
-}
-
 static int32_t play_position = 0;
+
+void MixSamplesO(uint8_t* buffer, int sample_count, int byte_offset)
+{
+	MixSamples(buffer + byte_offset, sample_count);
+}
 
 void* ProcessSound(void*)
 {
@@ -1032,16 +1006,14 @@ void* ProcessSound(void*)
 	audio_buf_info info;
 
 	if (ioctl(sound_fd, SNDCTL_DSP_GETOSPACE, &info) == -1 || info.bytes < buffer_size)
-	{
-		return (NULL);
-	}
+		return NULL;
 
 	/* Number of samples to generate now */
 	int sample_count = buffer_size;
 
 	/* to prevent running out of buffer space,
-		* create less samples
-		*/
+	 * create less samples
+	 */
 	sample_count >>= 1;
 
 	unsigned byte_offset = play_position;
@@ -1057,27 +1029,29 @@ void* ProcessSound(void*)
 	for (;;)
 	{
 		int I = bytes_to_write;
+
 		if (byte_offset + I > SOUND_BUFFER_SIZE)
-		{
 			I = SOUND_BUFFER_SIZE - byte_offset;
-		}
+
 		if (I == 0)
 			break;
 
 		I = write(sound_fd, (char*) Buf + byte_offset, I);
+
 		if (I > 0)
 		{
 			bytes_to_write -= I;
 			byte_offset += I;
 			byte_offset &= SOUND_BUFFER_SIZE_MASK; /* wrap */
 		}
+
 		/* give up if an unrecoverable error happened */
 		if (I < 0 && errno != EINTR)
 			break;
 	}
-	/* All data sent. */
 
-	return (NULL);
+	/* All data sent. */
+	return NULL;
 }
 
 static uint32_t JoyReadCount;

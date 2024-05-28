@@ -211,10 +211,10 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 
 	if ((Address & 0xffc0) == 0x2140) /* APUIO{0,1,2,3} */
 	{
-		CPUExtra.SSMPSync = true;
-		APUMainLoop(); /* write_port will run the APU until given clock before writing value */
-		CPUExtra.SSMPSync = false;
-		IAPU.RAM[0xf4 + (Address & 3)] = Byte;
+		if (Settings.APUEnabled)
+			APUMainLoop(); /* write_port will run the APU until given clock before writing value */
+
+		IAPU.RAM[(Address & 3) | 0xf4] = Byte;
 		Memory->FillRAM[Address] = Byte;
 		return;
 	}

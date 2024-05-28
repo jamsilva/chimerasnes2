@@ -46,16 +46,6 @@ void CPUSetMainLoop(void)
 		CPUMainLoop = &CPUMainLoopFast;
 }
 
-void CPUSync(void)
-{
-	if (APU.Cycles - CPUExtra.Cycles <= Timings.OneCycle)
-		return;
-
-	APU.CPUSync = true;
-	CPUMainLoop();
-	APU.CPUSync = false;
-}
-
 void SetIRQSource(uint8_t source)
 {
 	CPU.IRQActive |= source;

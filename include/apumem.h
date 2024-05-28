@@ -14,7 +14,7 @@ static inline uint8_t APUGetByte(uint16_t addr)
 		case 0xf1: /* CONTROL */
 		case 0xfa: /* T0TARGET */
 		case 0xfb: /* T1TARGET */
-		case 0xfc: /* T2TARGET -- write-only registers */
+		case 0xfc: /* T2TARGET - write-only registers */
 			return 0x00;
 		case 0xf2: /* DSPADDR */
 		case 0xf4: /* CPUIO0 */
@@ -28,7 +28,7 @@ static inline uint8_t APUGetByte(uint16_t addr)
 			return GetAPUDSP(IAPU.RAM[0xf2] & 0x7f); /* 0x80-0xff are read-only mirrors of 0x00-0x7f */
 		case 0xfd: /* T0OUT */
 		case 0xfe: /* T1OUT */
-		case 0xff: /* T2OUT -- 4-bit counter values */
+		case 0xff: /* T2OUT - 4-bit counter values */
 			r = IAPU.RAM[addr] & 15;
 			IAPU.RAM[addr] = 0;
 			return r;
@@ -79,10 +79,7 @@ static inline void APUSetByte(uint8_t byte, uint16_t addr)
 	case 0xf5: /* CPUIO1 */
 	case 0xf6: /* CPUIO2 */
 	case 0xf7: /* CPUIO3 */
-		if (!CPUExtra.SSMPSync && !CPUExtra.InDMAorHDMA)
-			CPUSync(); /* "HIOUDEN" "ZAN3 SFC" */
-
-		APU.OutPorts[addr - 0xf4] = byte;
+		APU.OutPorts[addr & 3] = byte;
 		break;
 	case 0xfa: /* T0TARGET */
 	case 0xfb: /* T1TARGET */
@@ -92,7 +89,7 @@ static inline void APUSetByte(uint8_t byte, uint16_t addr)
 		break;
 	case 0xfd: /* T0OUT */
 	case 0xfe: /* T1OUT */
-	case 0xff: /* T2OUT -- read-only registers */
+	case 0xff: /* T2OUT - read-only registers */
 		break;
 	default:
 		if ((IAPU.RAM[0xf0] & 0x02) && !(IAPU.RAM[0xf0] & 0x04)) /* writes to $ffc0-$ffff always go to apuram, even if the iplrom is enabled */

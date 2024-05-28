@@ -91,7 +91,6 @@ typedef struct
 	uint32_t     FrameTimePAL;
 	uint32_t     FrameTimeNTSC;
 	uint32_t     FrameTime;
-	uint32_t     SoundPlaybackRate;
 	int32_t      ControllerOption; /* uosnes */
 } SSettings;
 

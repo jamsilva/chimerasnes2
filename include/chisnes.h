@@ -40,14 +40,10 @@
 // 0-340
 #define SNES_HCOUNTER_MAX 341
 
-#define SPC700_TO_65C816_RATIO 2
-
 #define ONE_CYCLE      6
 #define SLOW_ONE_CYCLE 8
 #define TWO_CYCLES     12
 #define ONE_DOT_CYCLE  4
-#define DELAY_CYCLES   16
-#define MAX_CYCLES     0x7fffffff
 
 /* NTSC master clock signal 21.477272MHz
  * PPU: master clock / 4
@@ -61,8 +57,7 @@
  * 1 / PPU clock * 341 -> 64.093us
  * 64.093us / (1 / 3.546895MHz) -> 228 cycles per scanline.  */
 
-#define SNES_CYCLES_PER_SCANLINE       (SNES_HCOUNTER_MAX * ONE_DOT_CYCLE)
-#define SNES_CYCLES_PER_SCANLINE_SHORT ((SNES_HCOUNTER_MAX - 1) * ONE_DOT_CYCLE)
+#define SNES_CYCLES_PER_SCANLINE (SNES_HCOUNTER_MAX * ONE_DOT_CYCLE)
 
 // 0.000063509 second
 #define SNES_SCANLINE_TIME (SNES_CYCLES_PER_SCANLINE / NTSC_MASTER_CLOCK)
@@ -74,12 +69,8 @@
 #define FREQ_64K         384
 #define RATE_64K         64081
 
-#define HBLANK_START           (ONE_DOT_CYCLE * (22 + 256))
-#define HBLANK_END             (ONE_DOT_CYCLE * 22)
-#define RESET_POS              188
-#define DRAM_REFRESH_POS       538
-#define DRAM_REFRESH_POS_SHORT 534
-#define DRAM_REFRESH_LENGTH    (ONE_DOT_CYCLE * 10)
+#define HBLANK_START (ONE_DOT_CYCLE * (22 + 256))
+#define HBLANK_END   (ONE_DOT_CYCLE * 22)
 // NTSC/PAL Differences, It referred to nesdev.
 //
 // Consoles in the USA and Europe run at different speeds due to the different television standards used.
@@ -90,7 +81,7 @@
 // Length of VBLANK 	20 scanlines        70 scanlines
 #define SNES_NTSC_CYCLES_PER_SECOND 21477272
 // 26601712 * 4 / 5 == 21281369.6
-#define SNES_PAL_CYCLES_PER_SECOND 21281370
+#define SNES_PAL_CYCLES_PER_SECOND  21281370
 #define SNES_CYCLES_PER_SECOND     (Settings.PAL ? SNES_PAL_CYCLES_PER_SECOND : SNES_NTSC_CYCLES_PER_SECOND)
 //
 // old definition End
@@ -138,10 +129,9 @@ enum
 
 typedef struct
 {
-	uint32_t Clock;
 	uint32_t t64Cnt;
-	long   NextAPUTimerPos;
-	long   APUTimerCounter;
+	int32_t  NextAPUTimerPos;
+	int32_t  APUTimerCounter;
 	uint32_t APUTimerCounter_err;
 } SEXTState;
 

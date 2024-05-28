@@ -5,6 +5,8 @@
 #include "apumem.h"
 #include "new/config.h"
 
+static const int32_t t_freq[3] = { 192, 192, 24 };
+
 static inline int32_t calc_t64kCycles(int32_t add)
 {
 	int32_t a = add * SNES_CYCLES_PER_SCANLINE;
@@ -20,7 +22,7 @@ static inline void APUExecute()
 {
 	uint8_t op;
 
-	if (!IAPU.Executing)
+	if (!Settings.APUEnabled)
 	{
 		APU.Cycles = CPUExtra.Cycles;
 		return;
@@ -40,8 +42,6 @@ static inline void APUExecute()
 	}
 }
 
-static const int32_t t_freq[3] = { 192, 192, 24 };
-
 static inline void t_tick(int t, int step)
 {
 	APU.t_ticks[t] += step;
@@ -56,16 +56,16 @@ static inline void t_tick(int t, int step)
 
 void t_sync_stage1(int t)
 {
-	bool old_line;
-	bool new_line = !!(APU.t_stage1_ticks & BIT_AT(t));
+	bool oldLine;
+	bool newLine = !!(APU.t_stage1_ticks & BIT_AT(t));
 
 	if (!(IAPU.RAM[0xf0] & 0x08) || (IAPU.RAM[0xf0] & 0x01)) /* timers_enabled & timers_disabled */
-		new_line = false;
+		newLine = false;
 
-	old_line = !!(APU.t_current_line & BIT_AT(t));
-	SET_VALUE_OF_BIT_AT(APU.t_current_line, t, new_line);
+	oldLine = !!(APU.t_current_line & BIT_AT(t));
+	SET_VALUE_OF_BIT_AT(APU.t_current_line, t, newLine);
 
-	if (old_line != 1 || new_line != 0) /* only pulse on 1->0 transition */
+	if (oldLine != 1 || newLine != 0) /* only pulse on 1->0 transition */
 		return;
 
 	if (!(APU.TimerEnabled & BIT_AT(t)))
@@ -124,6 +124,5 @@ void smp_add_clocks(int32_t clocks)
 
 void APUMainLoop()
 {
-	if (!APU.CPUSync)
-		APUExecute();
+	APUExecute();
 }

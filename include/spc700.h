@@ -52,7 +52,6 @@ typedef union
 
 typedef struct
 {
-	int8_t   _SAPURegisters_PAD1 : 8;
 	uint8_t  P;
 	uint8_t  X;
 	uint8_t  S;

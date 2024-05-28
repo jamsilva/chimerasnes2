@@ -21,6 +21,7 @@
 #include "display.h"
 #include "ppu.h"
 #include "cpuexec.h"
+#include "snesapu.h"
 
 #include "new/config.h"
 #include "new/cpu.h"
@@ -2686,6 +2687,8 @@ void ApplyROMFixes()
 	// XXX: What's happening?
 	if (match_na("X-MEN")) // Spider-Man and the X-Men
 		Settings.BlockInvalidVRAMAccess = false;
+
+	APUSeparateEcho(match_na("SUPER MARIOWORLD"));
 
 	// OAM hacks because we don't fully understand the
 	// behavior of the SNES.

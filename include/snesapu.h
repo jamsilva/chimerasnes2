@@ -1,12 +1,7 @@
 #ifndef CHISNES_SNESAPU_H_
 #define CHISNES_SNESAPU_H_
 
-// DSP options ----------------------------------
-#define DSP_ANALOG  0x01 // Simulate analog anomalies
-#define DSP_OLDSMP  0x02 // Traditional ADPCM routine
-#define DSP_SURND   0x04 //"Surround" sound
-#define DSP_REVERSE 0x08 // Reverse stereo samples
-#define DSP_NOECHO  0x10 // Disable echo (must not be bit 0 or 5, see disEcho)
+#define DSP_NOECHO 0x10 // Disable echo (must not be bit 0 or 5, see disEcho)
 
 // Mixing flags
 #define MFLG_MUTE 0x01 // Mute voice
@@ -53,19 +48,18 @@ typedef struct
 
 extern VoiceMix mix[8]; // Mixing structures for each voice
 
+void  APUSeparateEcho(bool separate);
 bool8 InitAPUDSP();
 void  DeinitAPUDSP();
 void  ResetAPUDSP();
-void  SetAPUDSPOpt(int chn, int bits, int32_t rate, int opts);
 void  StoreAPUDSP();
 void  RestoreAPUDSP();
 void  SetAPUDSPAmp(int32_t amp);
-void  EmuAPUDSP(uint8_t* pBuf, int32_t num);
+void  EmuAPUDSP(int16_t* buf, int32_t num);
 void  SetAPUDSP(uint8_t address, uint8_t data);
 void  smpdsp_run();
 void  ClearSamples();
 void  SetBufferSize(int ms);
-void  WriteSamples0(int32_t l, int32_t r);
 void  WriteSamples(int32_t l, int32_t r);
 
 #endif

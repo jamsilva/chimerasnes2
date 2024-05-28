@@ -115,7 +115,6 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 					Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC - ONE_DOT_CYCLE;     /* HC = 534 */
 			}
 
-			EXT.Clock += Timings.HMax;
 			CheckMissingHTimerPosition(0);
 			SetVIRQ(CPUExtra.VCounter);
 			CPUExtra.NextEvent = -1;

@@ -62,43 +62,32 @@ void ResetAPU()
 	for (i = 0; i < 3; i++)
 		APU.t_ticks[i] = 0;
 
-	IAPU.Registers.PC     = 0xffc0;
-	IAPU.Registers.YA.B.A = 0x00;
-	IAPU.Registers.X      = 0x00;
-	IAPU.Registers.YA.B.Y = 0x00;
-	IAPU.Registers.S      = 0xef;
-	IAPU.Registers.P      = 0x02;
-
+	IAPU.Registers.PC   = 0xffc0;
+	IAPU.Registers.YA.W = 0x00;
+	IAPU.Registers.X    = 0x00;
+	IAPU.Registers.P    = 0x02;
+	IAPU.Registers.S    = 0xef;
 	APUUnpackStatus();
-	IAPU.Executing = Settings.APUEnabled;
-
-	EXT.NextAPUTimerPos     = APU.Cycles;
+	EXT.NextAPUTimerPos = APU.Cycles;
 	EXT.APUTimerCounter_err = 0;
-
 	SetAPUTimerCounter();
-
 	EXT.t64Cnt = 0;
 	EXT.APUTimerCounter_err += EXT.APUTimerCounter;
 	EXT.NextAPUTimerPos += EXT.APUTimerCounter_err >> FIXED_POINT_SHIFT;
 	EXT.APUTimerCounter_err &= FIXED_POINT_REMAINDER;
-
-	IAPU.RAM[0xf0] = 0x0A; // timers_enabled & ram_writable
-
-	APU.ShowROM      = true;
+	IAPU.RAM[0xf0] = 0x0a; /* timers_enabled & ram_writable */
 	IAPU.RAM[0xf1]   = 0x80;
+	APU.ShowROM      = true;
 	APU.TimerEnabled = 0;
 
 	for (i = 0; i < 3; i++)
 	{
-		APU.TimerTarget[i]       = 0;
-		APU.Timer[i]             = 0;
+		APU.TimerTarget[i] = 0;
+		APU.Timer[i]       = 0;
 	}
 
-	// soundux.cpp SoundData
-	ResetSound();
-
-	// SNESAPU
-	ResetAPUDSP();
+	ResetSound(); /* soundux.cpp SoundData */
+	ResetAPUDSP(); /* SNESAPU */
 }
 
 void SetAPUControl(uint8_t byte)
@@ -107,7 +96,7 @@ void SetAPUControl(uint8_t byte)
 
 	for (i = 0; i <= 2; i++)
 	{
-		if (!(byte & (1 << i)) || (APU.TimerEnabled & BIT_AT(i)))
+		if (!(byte & BIT_AT(i)) || (APU.TimerEnabled & BIT_AT(i)))
 			continue;
 
 		APU.Timer[i]   = 0;
@@ -123,16 +112,10 @@ void SetAPUControl(uint8_t byte)
 	SET_VALUE_OF_BIT_AT(APU.TimerEnabled, 2, (byte & 4) >> 2);
 
 	if (byte & 0x10)
-	{
-		IAPU.RAM[0xf4] = 0;
-		IAPU.RAM[0xf5] = 0;
-	}
+		IAPU.RAM[0xf4] = IAPU.RAM[0xf5] = 0;
 
 	if (byte & 0x20)
-	{
-		IAPU.RAM[0xf6] = 0;
-		IAPU.RAM[0xf7] = 0;
-	}
+		IAPU.RAM[0xf6] = IAPU.RAM[0xf7] = 0;
 
 	APU.ShowROM = !!(byte & 0x80);
 }

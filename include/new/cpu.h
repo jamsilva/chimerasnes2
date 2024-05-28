@@ -13,7 +13,6 @@ typedef struct
 	BIT(     InDMAorHDMA);
 	BIT(     InWRAMDMAorHDMA);
 	BIT(     SRAMModified);
-	BIT(     SSMPSync);
 	uint8_t  HDMARanInDMA;
 	uint8_t  WhichEvent;
 	uint16_t VCounter;
@@ -32,7 +31,6 @@ typedef struct
 extern void (*CPUMainLoop)(void);
 
 void CPUSetMainLoop(void);
-void CPUSync       (void);
 void SetIRQSource  (uint8_t source);
 void ClearIRQSource(uint8_t source);
 
