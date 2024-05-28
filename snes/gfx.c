@@ -12,8 +12,6 @@ extern SLineMatrixData LineMatrixData[240];
 
 void ComputeClipWindows();
 
-static int font_width = 8, font_height = 9;
-
 static void        SetupOBJ();
 static void        DrawOBJS(int);
 static void        DrawBackground(int, uint8_t, uint8_t);
@@ -714,8 +712,10 @@ static void SetupOBJ()
 					}
 
 					GFX.OBJLines[Y].Tiles -= GFX.OBJVisibleTiles[S];
+
 					if (GFX.OBJLines[Y].Tiles < 0)
 						GFX.OBJLines[Y].RTOFlags |= 0x80;
+
 					GFX.OBJLines[Y].OBJ[j].Sprite = S;
 					GFX.OBJLines[Y].OBJ[j++].Line = OBJOnLine[Y][S] & ~0x80;
 				}
@@ -742,12 +742,13 @@ static void DrawOBJS(int D)
 
 	for (uint32_t Y = GFX.StartY, Offset = Y * GFX.PPL; Y <= GFX.EndY; Y++, Offset += GFX.PPL)
 	{
-		int I     = 0;
+		int I = 0;
 		int tiles = GFX.OBJLines[Y].Tiles;
 
 		for (int S = GFX.OBJLines[Y].OBJ[I].Sprite; S >= 0 && I < 32; S = GFX.OBJLines[Y].OBJ[++I].Sprite)
 		{
 			tiles += GFX.OBJVisibleTiles[S];
+
 			if (tiles <= 0)
 				continue;
 
@@ -829,19 +830,22 @@ static void DrawOBJS(int D)
 
 static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 {
-	BG.TileAddress = PPU.BG[bg].NameBase << 13;
-
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;
-
+	BG.TileAddress = PPU.BG[bg].NameBase << 13;
 	SC0 = (uint16_t*) &Memory->VRAM[PPU.BG[bg].SCBase << 1];
 	SC1 = (PPU.BG[bg].SCSize & 1) ? SC0 + 1024 : SC0;
+
 	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC1 -= 0x8000;
+
 	SC2 = (PPU.BG[bg].SCSize & 2) ? SC1 + 1024 : SC0;
+
 	if (SC2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC2 -= 0x8000;
+
 	SC3 = (PPU.BG[bg].SCSize & 1) ? SC2 + 1024 : SC2;
+
 	if (SC3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC3 -= 0x8000;
 
@@ -945,6 +949,7 @@ static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 			{
 				uint32_t l = HPos & 7;
 				uint32_t w = 8 - l;
+
 				if (w > Width)
 					w = Width;
 
@@ -959,6 +964,7 @@ static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 				{
 					DrawClippedTile(Tile, Offset, l, w, VirtAlign, Lines);
 					t++;
+
 					if (HTile == 31)
 						t = b2;
 					else if (HTile == 63)
@@ -970,7 +976,9 @@ static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 						DrawClippedTile(TILE_PLUS(Tile, (HTile & 1)), Offset, l, w, VirtAlign, Lines);
 					else
 						DrawClippedTile(TILE_PLUS(Tile, 1 - (HTile & 1)), Offset, l, w, VirtAlign, Lines);
+
 					t += HTile & 1;
+
 					if (HTile == 63)
 						t = b2;
 					else if (HTile == 127)
@@ -1041,19 +1049,22 @@ static void DrawBackground(int bg, uint8_t Zh, uint8_t Zl)
 
 static void DrawBackgroundMosaic(int bg, uint8_t Zh, uint8_t Zl)
 {
-	BG.TileAddress = PPU.BG[bg].NameBase << 13;
-
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;
-
+	BG.TileAddress = PPU.BG[bg].NameBase << 13;
 	SC0 = (uint16_t*) &Memory->VRAM[PPU.BG[bg].SCBase << 1];
 	SC1 = (PPU.BG[bg].SCSize & 1) ? SC0 + 1024 : SC0;
+
 	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC1 -= 0x8000;
+
 	SC2 = (PPU.BG[bg].SCSize & 2) ? SC1 + 1024 : SC0;
+
 	if (SC2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC2 -= 0x8000;
+
 	SC3 = (PPU.BG[bg].SCSize & 1) ? SC2 + 1024 : SC2;
+
 	if (SC3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC3 -= 0x8000;
 
@@ -1204,31 +1215,39 @@ static void DrawBackgroundMosaic(int bg, uint8_t Zh, uint8_t Zl)
 
 static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 {
-	BG.TileAddress = PPU.BG[bg].NameBase << 13;
-
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;
 	uint16_t *BPS0, *BPS1, *BPS2, *BPS3;
-
+	BG.TileAddress = PPU.BG[bg].NameBase << 13;
 	BPS0 = (uint16_t*) &Memory->VRAM[PPU.BG[2].SCBase << 1];
 	BPS1 = (PPU.BG[2].SCSize & 1) ? BPS0 + 1024 : BPS0;
+
 	if (BPS1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS1 -= 0x8000;
+
 	BPS2 = (PPU.BG[2].SCSize & 2) ? BPS1 + 1024 : BPS0;
+
 	if (BPS2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS2 -= 0x8000;
+
 	BPS3 = (PPU.BG[2].SCSize & 1) ? BPS2 + 1024 : BPS2;
+
 	if (BPS3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS3 -= 0x8000;
 
 	SC0 = (uint16_t*) &Memory->VRAM[PPU.BG[bg].SCBase << 1];
 	SC1 = (PPU.BG[bg].SCSize & 1) ? SC0 + 1024 : SC0;
+
 	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC1 -= 0x8000;
+
 	SC2 = (PPU.BG[bg].SCSize & 2) ? SC1 + 1024 : SC0;
+
 	if (SC2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC2 -= 0x8000;
+
 	SC3 = (PPU.BG[bg].SCSize & 1) ? SC2 + 1024 : SC2;
+
 	if (SC3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC3 -= 0x8000;
 
@@ -1239,7 +1258,6 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 	int OffsetEnableMask = 0x2000 << bg;
 	int PixWidth         = IPPU.DoubleWidthPixels ? 2 : 1;
 
-	void (*DrawTile)(uint32_t, uint32_t, uint32_t, uint32_t);
 	void (*DrawClippedTile)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 
 	for (int clip = 0; clip < GFX.Clip[bg].Count; clip++)
@@ -1247,15 +1265,9 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 		GFX.ClipColors = !(GFX.Clip[bg].DrawMode[clip] & 1);
 
 		if (BG.EnableMath && (GFX.Clip[bg].DrawMode[clip] & 2))
-		{
-			DrawTile        = GFX.DrawTileMath;
 			DrawClippedTile = GFX.DrawClippedTileMath;
-		}
 		else
-		{
-			DrawTile        = GFX.DrawTileNomath;
 			DrawClippedTile = GFX.DrawClippedTileNomath;
-		}
 
 		for (uint32_t Y = GFX.StartY; Y <= GFX.EndY; Y++)
 		{
@@ -1281,7 +1293,6 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 			s2 += (HOffsetRow & 0x1f) << 5;
 			s                   = ((VOffsetRow & 0x20) ? BPS2 : BPS0) + ((VOffsetRow & 0x1f) << 5);
 			int32_t VOffsetOffset = s - s1;
-
 			uint32_t Left        = GFX.Clip[bg].Left[clip];
 			uint32_t Right       = GFX.Clip[bg].Right[clip];
 			uint32_t Offset      = Left * PixWidth + Y * GFX.PPL;
@@ -1402,6 +1413,7 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 
 				uint32_t l = HPos & 7;
 				uint32_t w = 8 - l;
+
 				if (w > Width)
 					w = Width;
 
@@ -1413,16 +1425,11 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 					Tile = TILE_PLUS(Tile, ((Tile & V_FLIP) ? t2 : t1));
 
 				if (BG.TileSizeH == 8)
-				{
 					DrawClippedTile(Tile, Offset, l, w, VirtAlign, 1);
-				}
+				else if (!(Tile & H_FLIP))
+					DrawClippedTile(TILE_PLUS(Tile, (HTile & 1)), Offset, l, w, VirtAlign, 1);
 				else
-				{
-					if (!(Tile & H_FLIP))
-						DrawClippedTile(TILE_PLUS(Tile, (HTile & 1)), Offset, l, w, VirtAlign, 1);
-					else
-						DrawClippedTile(TILE_PLUS(Tile, 1 - (HTile & 1)), Offset, l, w, VirtAlign, 1);
-				}
+					DrawClippedTile(TILE_PLUS(Tile, 1 - (HTile & 1)), Offset, l, w, VirtAlign, 1);
 
 				Left += w;
 				Offset += 8 * PixWidth;
@@ -1434,31 +1441,39 @@ static void DrawBackgroundOffset(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 
 static void DrawBackgroundOffsetMosaic(int bg, uint8_t Zh, uint8_t Zl, int VOffOff)
 {
-	BG.TileAddress = PPU.BG[bg].NameBase << 13;
-
 	uint32_t  Tile;
 	uint16_t *SC0, *SC1, *SC2, *SC3;
 	uint16_t *BPS0, *BPS1, *BPS2, *BPS3;
-
+	BG.TileAddress = PPU.BG[bg].NameBase << 13;
 	BPS0 = (uint16_t*) &Memory->VRAM[PPU.BG[2].SCBase << 1];
 	BPS1 = (PPU.BG[2].SCSize & 1) ? BPS0 + 1024 : BPS0;
+
 	if (BPS1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS1 -= 0x8000;
+
 	BPS2 = (PPU.BG[2].SCSize & 2) ? BPS1 + 1024 : BPS0;
+
 	if (BPS2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS2 -= 0x8000;
+
 	BPS3 = (PPU.BG[2].SCSize & 1) ? BPS2 + 1024 : BPS2;
+
 	if (BPS3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		BPS3 -= 0x8000;
 
 	SC0 = (uint16_t*) &Memory->VRAM[PPU.BG[bg].SCBase << 1];
 	SC1 = (PPU.BG[bg].SCSize & 1) ? SC0 + 1024 : SC0;
+
 	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC1 -= 0x8000;
+
 	SC2 = (PPU.BG[bg].SCSize & 2) ? SC1 + 1024 : SC0;
+
 	if (SC2 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC2 -= 0x8000;
+
 	SC3 = (PPU.BG[bg].SCSize & 1) ? SC2 + 1024 : SC2;
+
 	if (SC3 >= (uint16_t*) (Memory->VRAM + 0x10000))
 		SC3 -= 0x8000;
 
@@ -1632,6 +1647,7 @@ static void DrawBackgroundOffsetMosaic(int bg, uint8_t Zh, uint8_t Zl, int VOffO
 				}
 
 				uint32_t w = PPU.Mosaic - (Left % PPU.Mosaic);
+
 				if (w > Width)
 					w = Width;
 
@@ -1643,13 +1659,10 @@ static void DrawBackgroundOffsetMosaic(int bg, uint8_t Zh, uint8_t Zl, int VOffO
 
 				if (BG.TileSizeH == 8)
 					DrawPix(Tile, Offset, VirtAlign, HPos & 7, w, Lines);
-				else
-				{
-					if (!(Tile & H_FLIP))
-						DrawPix(TILE_PLUS(Tile, (HTile & 1)), Offset, VirtAlign, HPos & 7, w, Lines);
-					else if (!(Tile & V_FLIP))
-						DrawPix(TILE_PLUS(Tile, 1 - (HTile & 1)), Offset, VirtAlign, HPos & 7, w, Lines);
-				}
+				else if (!(Tile & H_FLIP))
+					DrawPix(TILE_PLUS(Tile, (HTile & 1)), Offset, VirtAlign, HPos & 7, w, Lines);
+				else if (!(Tile & V_FLIP))
+					DrawPix(TILE_PLUS(Tile, 1 - (HTile & 1)), Offset, VirtAlign, HPos & 7, w, Lines);
 
 				Left += w;
 				Offset += w * PixWidth;

@@ -104,7 +104,7 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? true : BLANK_TILE);
+		return non_zero ? true : BLANK_TILE;
 	}
 
 	static uint8_t ConvertTile4(uint8_t* pCache, uint32_t TileAddr, uint32_t)
@@ -119,7 +119,6 @@
 			uint32_t p1 = 0;
 			uint32_t p2 = 0;
 			uint8_t  pix;
-
 			DOBIT(0,  0);
 			DOBIT(1,  1);
 			DOBIT(16, 2);
@@ -129,13 +128,13 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? true : BLANK_TILE);
+		return non_zero ? true : BLANK_TILE;
 	}
 
 	static uint8_t ConvertTile8(uint8_t* pCache, uint32_t TileAddr, uint32_t)
 	{
-		uint8_t*  tp       = &Memory->VRAM[TileAddr];
-		uint32_t* p        = (uint32_t*) pCache;
+		uint8_t*  tp = &Memory->VRAM[TileAddr];
+		uint32_t* p = (uint32_t*) pCache;
 		uint32_t  non_zero = 0;
 		uint8_t   line;
 
@@ -144,7 +143,6 @@
 			uint32_t p1 = 0;
 			uint32_t p2 = 0;
 			uint8_t  pix;
-
 			DOBIT(0,  0);
 			DOBIT(1,  1);
 			DOBIT(16, 2);
@@ -158,7 +156,7 @@
 			non_zero |= p1 | p2;
 		}
 
-		return (non_zero ? true : BLANK_TILE);
+		return non_zero ? true : BLANK_TILE;
 	}
 
 	#undef DOBIT
@@ -186,7 +184,6 @@
 			uint32_t p1 = 0;
 			uint32_t p2 = 0;
 			uint8_t  pix;
-
 			DOBIT(0, 0);
 			DOBIT(1, 1);
 			*p++ = p1;
@@ -214,7 +211,6 @@
 			uint32_t p1 = 0;
 			uint32_t p2 = 0;
 			uint8_t  pix;
-
 			DOBIT(0, 0);
 			DOBIT(1, 1);
 			DOBIT(16, 2);
@@ -307,10 +303,8 @@
 		void (**DB)(uint32_t, uint32_t, uint32_t);
 		void (**DM7BG1)(uint32_t, uint32_t, int);
 		void (**DM7BG2)(uint32_t, uint32_t, int);
-		bool8 M7M1, M7M2;
-
-		M7M1 = (PPU.BGMosaic & BIT_AT(0)) && PPU.Mosaic > 1;
-		M7M2 = (PPU.BGMosaic & BIT_AT(1)) && PPU.Mosaic > 1;
+		bool M7M1 = (PPU.BGMosaic & BIT_AT(0)) && PPU.Mosaic > 1;
+		bool M7M2 = (PPU.BGMosaic & BIT_AT(1)) && PPU.Mosaic > 1;
 
 		if (!IPPU.DoubleWidthPixels)
 		{
@@ -324,7 +318,7 @@
 		}
 		else
 		{
-			bool8 hires, interlace;
+			bool hires, interlace;
 
 			if (obj) // OBJ
 			{
@@ -416,87 +410,83 @@
 	{
 		switch (depth)
 		{
-		case 8:
-			BG.ConvertTile = BG.ConvertTileFlip = ConvertTile8;
-			BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_8BIT];
-			BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_8BIT];
-			BG.TileShift = 6;
-			BG.PaletteShift = 0;
-			BG.PaletteMask = 0;
-			BG.DirectColourMode = Memory->FillRAM[0x2130] & 1;
-
-			break;
-
-		case 4:
-			if (hires)
-			{
-				if (sub || mosaic)
+			case 8:
+				BG.ConvertTile = BG.ConvertTileFlip = ConvertTile8;
+				BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_8BIT];
+				BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_8BIT];
+				BG.TileShift = 6;
+				BG.PaletteShift = 0;
+				BG.PaletteMask = 0;
+				BG.DirectColourMode = Memory->FillRAM[0x2130] & 1;
+				break;
+			case 4:
+				if (hires)
 				{
-					BG.ConvertTile = ConvertTile4h_even;
-					BG.Buffer = IPPU.TileCache[TILE_4BIT_EVEN];
-					BG.Buffered = IPPU.TileCached[TILE_4BIT_EVEN];
-					BG.ConvertTileFlip = ConvertTile4h_odd;
-					BG.BufferFlip = IPPU.TileCache[TILE_4BIT_ODD];
-					BG.BufferedFlip = IPPU.TileCached[TILE_4BIT_ODD];
+					if (sub || mosaic)
+					{
+						BG.ConvertTile = ConvertTile4h_even;
+						BG.Buffer = IPPU.TileCache[TILE_4BIT_EVEN];
+						BG.Buffered = IPPU.TileCached[TILE_4BIT_EVEN];
+						BG.ConvertTileFlip = ConvertTile4h_odd;
+						BG.BufferFlip = IPPU.TileCache[TILE_4BIT_ODD];
+						BG.BufferedFlip = IPPU.TileCached[TILE_4BIT_ODD];
+					}
+					else
+					{
+						BG.ConvertTile = ConvertTile4h_odd;
+						BG.Buffer = IPPU.TileCache[TILE_4BIT_ODD];
+						BG.Buffered = IPPU.TileCached[TILE_4BIT_ODD];
+						BG.ConvertTileFlip = ConvertTile4h_even;
+						BG.BufferFlip = IPPU.TileCache[TILE_4BIT_EVEN];
+						BG.BufferedFlip = IPPU.TileCached[TILE_4BIT_EVEN];
+					}
 				}
 				else
 				{
-					BG.ConvertTile = ConvertTile4h_odd;
-					BG.Buffer = IPPU.TileCache[TILE_4BIT_ODD];
-					BG.Buffered = IPPU.TileCached[TILE_4BIT_ODD];
-					BG.ConvertTileFlip = ConvertTile4h_even;
-					BG.BufferFlip = IPPU.TileCache[TILE_4BIT_EVEN];
-					BG.BufferedFlip = IPPU.TileCached[TILE_4BIT_EVEN];
+					BG.ConvertTile = BG.ConvertTileFlip = ConvertTile4;
+					BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_4BIT];
+					BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_4BIT];
 				}
-			}
-			else
-			{
-				BG.ConvertTile = BG.ConvertTileFlip = ConvertTile4;
-				BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_4BIT];
-				BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_4BIT];
-			}
 
-			BG.TileShift = 5;
-			BG.PaletteShift = 10 - 4;
-			BG.PaletteMask = 7 << 4;
-			BG.DirectColourMode = false;
-
-			break;
-
-		case 2:
-			if (hires)
-			{
-				if (sub || mosaic)
+				BG.TileShift = 5;
+				BG.PaletteShift = 10 - 4;
+				BG.PaletteMask = 7 << 4;
+				BG.DirectColourMode = false;
+				break;
+			case 2:
+				if (hires)
 				{
-					BG.ConvertTile = ConvertTile2h_even;
-					BG.Buffer = IPPU.TileCache[TILE_2BIT_EVEN];
-					BG.Buffered = IPPU.TileCached[TILE_2BIT_EVEN];
-					BG.ConvertTileFlip = ConvertTile2h_odd;
-					BG.BufferFlip = IPPU.TileCache[TILE_2BIT_ODD];
-					BG.BufferedFlip = IPPU.TileCached[TILE_2BIT_ODD];
+					if (sub || mosaic)
+					{
+						BG.ConvertTile = ConvertTile2h_even;
+						BG.Buffer = IPPU.TileCache[TILE_2BIT_EVEN];
+						BG.Buffered = IPPU.TileCached[TILE_2BIT_EVEN];
+						BG.ConvertTileFlip = ConvertTile2h_odd;
+						BG.BufferFlip = IPPU.TileCache[TILE_2BIT_ODD];
+						BG.BufferedFlip = IPPU.TileCached[TILE_2BIT_ODD];
+					}
+					else
+					{
+						BG.ConvertTile = ConvertTile2h_odd;
+						BG.Buffer = IPPU.TileCache[TILE_2BIT_ODD];
+						BG.Buffered = IPPU.TileCached[TILE_2BIT_ODD];
+						BG.ConvertTileFlip = ConvertTile2h_even;
+						BG.BufferFlip = IPPU.TileCache[TILE_2BIT_EVEN];
+						BG.BufferedFlip = IPPU.TileCached[TILE_2BIT_EVEN];
+					}
 				}
 				else
 				{
-					BG.ConvertTile = ConvertTile2h_odd;
-					BG.Buffer = IPPU.TileCache[TILE_2BIT_ODD];
-					BG.Buffered = IPPU.TileCached[TILE_2BIT_ODD];
-					BG.ConvertTileFlip = ConvertTile2h_even;
-					BG.BufferFlip = IPPU.TileCache[TILE_2BIT_EVEN];
-					BG.BufferedFlip = IPPU.TileCached[TILE_2BIT_EVEN];
+					BG.ConvertTile = BG.ConvertTileFlip = ConvertTile2;
+					BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_2BIT];
+					BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_2BIT];
 				}
-			}
-			else
-			{
-				BG.ConvertTile = BG.ConvertTileFlip = ConvertTile2;
-				BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_2BIT];
-				BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_2BIT];
-			}
 
-			BG.TileShift = 4;
-			BG.PaletteShift = 10 - 2;
-			BG.PaletteMask = 7 << 2;
-			BG.DirectColourMode = false;
-			break;
+				BG.TileShift = 4;
+				BG.PaletteShift = 10 - 2;
+				BG.PaletteMask = 7 << 2;
+				BG.DirectColourMode = false;
+				break;
 		}
 	}
 
@@ -1059,14 +1049,14 @@ extern SLineMatrixData LineMatrixData[240];
 			int   HMosaic = 1, VMosaic = 1, MosaicStart = 0;                                                         \
 			int32_t MLeft = Left, MRight = Right;                                                                      \
                                                                                                                      \
-			if ((PPU.BGMosaic & BIT_AT(0)))                                                                                     \
+			if (PPU.BGMosaic & BIT_AT(0))                                                                                     \
 			{                                                                                                        \
 				VMosaic     = PPU.Mosaic;                                                                            \
 				MosaicStart = ((uint32_t) GFX.StartY - PPU.MosaicStart) % VMosaic;                                     \
 				StartY -= MosaicStart;                                                                               \
 			}                                                                                                        \
                                                                                                                      \
-			if ((PPU.BGMosaic & BIT_AT(BG)))                                                                                    \
+			if (PPU.BGMosaic & BIT_AT(BG))                                                                                    \
 			{                                                                                                        \
 				HMosaic = PPU.Mosaic;                                                                                \
 				MLeft -= MLeft % HMosaic;                                                                            \

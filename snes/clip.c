@@ -12,55 +12,52 @@ static uint8_t region_map[6][6] =
 };
 
 static inline uint8_t CalcWindowMask(int, uint8_t, uint8_t);
-static inline void  StoreWindowRegions(uint8_t, ClipData*, int, int16_t*, uint8_t*, bool8, bool8 s);
+static inline void    StoreWindowRegions(uint8_t, ClipData*, int, int16_t*, uint8_t*, bool8, bool8 s);
 
 static inline uint8_t CalcWindowMask(int i, uint8_t W1, uint8_t W2)
 {
 	if (!(PPU.ClipWindow1Enable & BIT_AT(i)))
 	{
 		if (!(PPU.ClipWindow2Enable & BIT_AT(i)))
-			return (0);
-		else
-		{
-			if (!(PPU.ClipWindow2Inside & BIT_AT(i)))
-				return (~W2);
-			return (W2);
-		}
+			return 0;
+
+		if (!(PPU.ClipWindow2Inside & BIT_AT(i)))
+			return ~W2;
+
+		return W2;
 	}
 	else
 	{
 		if (!(PPU.ClipWindow2Enable & BIT_AT(i)))
 		{
 			if (!(PPU.ClipWindow1Inside & BIT_AT(i)))
-				return (~W1);
-			return (W1);
+				return ~W1;
+
+			return W1;
 		}
 		else
 		{
 			if (!(PPU.ClipWindow1Inside & BIT_AT(i)))
 				W1 = ~W1;
+
 			if (!(PPU.ClipWindow2Inside & BIT_AT(i)))
 				W2 = ~W2;
 
 			switch (PPU.ClipWindowOverlapLogic[i])
 			{
-			case 0: // OR
-				return (W1 | W2);
-
-			case 1: // AND
-				return (W1 & W2);
-
-			case 2: // XOR
-				return (W1 ^ W2);
-
-			case 3: // XNOR
-				return (~(W1 ^ W2));
+				case 0: // OR
+					return W1 | W2;
+				case 1: // AND
+					return W1 & W2;
+				case 2: // XOR
+					return W1 ^ W2;
+				case 3: // XNOR
+					return ~(W1 ^ W2);
 			}
 		}
 	}
 
-	// Never get here
-	return (0);
+	return 0;
 }
 
 static inline void StoreWindowRegions(uint8_t Mask, ClipData* Clip, int n_regions, int16_t* windows, uint8_t* drawing_modes, bool8 sub, bool8 StoreMode0)
@@ -70,9 +67,11 @@ static inline void StoreWindowRegions(uint8_t Mask, ClipData* Clip, int n_region
 	for (int j = 0; j < n_regions; j++)
 	{
 		int DrawMode = drawing_modes[j];
+
 		if (sub)
 			DrawMode |= 1;
-		if (Mask & (1 << j))
+
+		if (Mask & BIT_AT(j))
 			DrawMode = 0;
 
 		if (!StoreMode0 && !DrawMode)
@@ -161,10 +160,10 @@ void ComputeClipWindows()
 
 	if (PPU.Window1Left <= PPU.Window1Right)
 	{
-		for (i = 0; windows[i] != PPU.Window1Left; i++)
-			;
-		for (j = i; windows[j] != PPU.Window1Right + 1; j++)
-			;
+		for (i = 0; windows[i] != PPU.Window1Left; i++);
+
+		for (j = i; windows[j] != PPU.Window1Right + 1; j++);
+
 		W1 = region_map[i][j];
 	}
 	else
@@ -172,10 +171,10 @@ void ComputeClipWindows()
 
 	if (PPU.Window2Left <= PPU.Window2Right)
 	{
-		for (i = 0; windows[i] != PPU.Window2Left; i++)
-			;
-		for (j = i; windows[j] != PPU.Window2Right + 1; j++)
-			;
+		for (i = 0; windows[i] != PPU.Window2Left; i++);
+
+		for (j = i; windows[j] != PPU.Window2Right + 1; j++);
+
 		W2 = region_map[i][j];
 	}
 	else
@@ -189,41 +188,42 @@ void ComputeClipWindows()
 
 	switch (Memory->FillRAM[0x2130] & 0xc0)
 	{
-	case 0x00:
-		CW_color = 0;
-		break;
-	case 0x40:
-		CW_color = ~CW;
-		break;
-	case 0x80:
-		CW_color = CW;
-		break;
-	case 0xc0:
-		CW_color = 0xff;
-		break;
+		case 0x00:
+			CW_color = 0;
+			break;
+		case 0x40:
+			CW_color = ~CW;
+			break;
+		case 0x80:
+			CW_color = CW;
+			break;
+		case 0xc0:
+			CW_color = 0xff;
+			break;
 	}
 
 	switch (Memory->FillRAM[0x2130] & 0x30)
 	{
-	case 0x00:
-		CW_math = 0;
-		break;
-	case 0x10:
-		CW_math = ~CW;
-		break;
-	case 0x20:
-		CW_math = CW;
-		break;
-	case 0x30:
-		CW_math = 0xff;
-		break;
+		case 0x00:
+			CW_math = 0;
+			break;
+		case 0x10:
+			CW_math = ~CW;
+			break;
+		case 0x20:
+			CW_math = CW;
+			break;
+		case 0x30:
+			CW_math = 0xff;
+			break;
 	}
 
 	for (i = 0; i < n_regions; i++)
 	{
-		if (!(CW_color & (1 << i)))
+		if (!(CW_color & BIT_AT(i)))
 			drawing_modes[i] |= 1;
-		if (!(CW_math & (1 << i)))
+
+		if (!(CW_math & BIT_AT(i)))
 			drawing_modes[i] |= 2;
 	}
 
@@ -240,7 +240,7 @@ void ComputeClipWindows()
 
 		for (int sub = 0; sub < 2; sub++)
 		{
-			if (Memory->FillRAM[sub + 0x212e] & (1 << j))
+			if (Memory->FillRAM[sub + 0x212e] & BIT_AT(j))
 				StoreWindowRegions(W, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub, false);
 			else
 				StoreWindowRegions(0, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub, false);

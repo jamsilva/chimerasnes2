@@ -11,7 +11,7 @@
 
 void Usage()
 {
-	exit(1);
+	_Exit(1);
 }
 
 char* ParseArgs(char** argv, int argc)

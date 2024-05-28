@@ -59,19 +59,19 @@ static void CX4TransfWireFrameCommon()
 	cx4y = CX4WFYVal;
 
 	/* Rotate X */
-	tanval = -CX4WFX2Val << 9;
-	cx4y2 = (cx4y * Cos16s(tanval) - cx4z * Sin16s(tanval)) >> 15;
-	cx4z2 = (cx4y * Sin16s(tanval) + cx4z * Cos16s(tanval)) >> 15;
+	tanval = SignedShiftLeftN(-CX4WFX2Val, 9);
+	cx4y2 = SignedShiftRightN(cx4y * Cos16s(tanval) - cx4z * Sin16s(tanval), 15);
+	cx4z2 = SignedShiftRightN(cx4y * Sin16s(tanval) + cx4z * Cos16s(tanval), 15);
 
 	/* Rotate Y */
-	tanval = -CX4WFY2Val << 9;
-	cx4x2 = (cx4x * Cos16s(tanval) + cx4z2 * Sin16s(tanval)) >> 15;
-	cx4z = (cx4x * -Sin16s(tanval) + cx4z2 * Cos16s(tanval)) >> 15;
+	tanval = SignedShiftLeftN(-CX4WFY2Val, 9);
+	cx4x2 = SignedShiftRightN(cx4x * Cos16s(tanval) + cx4z2 * Sin16s(tanval), 15);
+	cx4z = SignedShiftRightN(cx4x * -Sin16s(tanval) + cx4z2 * Cos16s(tanval), 15);
 
 	/* Rotate Z */
-	tanval = -CX4WFDist << 9;
-	cx4x = (cx4x2 * Cos16s(tanval) - cx4y2 * Sin16s(tanval)) >> 15;
-	cx4y = (cx4x2 * Sin16s(tanval) + cx4y2 * Cos16s(tanval)) >> 15;
+	tanval = SignedShiftLeftN(-CX4WFDist, 9);
+	cx4x = SignedShiftRightN(cx4x2 * Cos16s(tanval) - cx4y2 * Sin16s(tanval), 15);
+	cx4y = SignedShiftRightN(cx4x2 * Sin16s(tanval) + cx4y2 * Cos16s(tanval), 15);
 }
 
 static void CX4TransfWireFrame()
@@ -93,8 +93,8 @@ static void CX4TransfWireFrame2()
 	CX4TransfWireFrameCommon();
 
 	/* Scale */
-	CX4WFXVal = (int16_t) (((int32_t) cx4x * CX4WFScale) >> 8);
-	CX4WFYVal = (int16_t) (((int32_t) cx4y * CX4WFScale) >> 8);
+	CX4WFXVal = (int16_t) SignedShiftRightN((int32_t) cx4x * CX4WFScale, 8);
+	CX4WFYVal = (int16_t) SignedShiftRightN((int32_t) cx4y * CX4WFScale, 8);
 }
 
 static void CX4CalcWireFrame()
@@ -105,7 +105,7 @@ static void CX4CalcWireFrame()
 	if (AbsN(CX4WFXVal) > AbsN(CX4WFYVal))
 	{
 		CX4WFDist = AbsN(CX4WFXVal) + 1;
-		CX4WFYVal = (int16_t) (((int32_t) CX4WFYVal << 8) / AbsN(CX4WFXVal));
+		CX4WFYVal = (int16_t) (SignedShiftLeftN((int32_t) CX4WFYVal, 8) / AbsN(CX4WFXVal));
 
 		if (CX4WFXVal < 0)
 			CX4WFXVal = -256;
@@ -115,7 +115,7 @@ static void CX4CalcWireFrame()
 	else if (CX4WFYVal != 0)
 	{
 		CX4WFDist = AbsN(CX4WFYVal) + 1;
-		CX4WFXVal = (int16_t) (((int32_t) CX4WFXVal << 8) / AbsN(CX4WFYVal));
+		CX4WFXVal = (int16_t) (SignedShiftLeftN((int32_t) CX4WFXVal, 8) / AbsN(CX4WFYVal));
 
 		if (CX4WFYVal < 0)
 			CX4WFYVal = -256;
@@ -287,8 +287,8 @@ static void CX4DoScaleRotate(int32_t row_padding)
 	else
 	{
 		int16_t AngleS = (Read16u(Memory->CX4RAM + 0x1f80) + 1) & 0x1ff;
-		int16_t AngleC = CosToSinAngle(AngleS) >> 1;
-		AngleS >>= 1;
+		int16_t AngleC = SignedShiftRightN(CosToSinAngle(AngleS), 1);
+		AngleS = SignedShiftRightN(AngleS, 1);
 		A = (int16_t)   SAR32s(sinTable[AngleC] * XScale, 15);
 		B = (int16_t) (-SAR32s(sinTable[AngleS] * YScale, 15));
 		C = (int16_t)   SAR32s(sinTable[AngleS] * XScale, 15);
@@ -377,20 +377,20 @@ static void CX4DrawLine(int32_t X1, int32_t Y1, int16_t Z1, int32_t X2, int32_t 
 	CX4WFY2Val = Memory->CX4RAM[0x1f87];
 	CX4WFDist = Memory->CX4RAM[0x1f88];
 	CX4TransfWireFrame2();
-	X1 = (CX4WFXVal + 48) << 8;
-	Y1 = (CX4WFYVal + 48) << 8;
+	X1 = SignedShiftLeftN(CX4WFXVal + 48, 8);
+	Y1 = SignedShiftLeftN(CX4WFYVal + 48, 8);
 	CX4WFXVal = (int16_t) X2;
 	CX4WFYVal = (int16_t) Y2;
 	CX4WFZVal = Z2;
 	CX4TransfWireFrame2();
-	X2 = (CX4WFXVal + 48) << 8;
-	Y2 = (CX4WFYVal + 48) << 8;
+	X2 = SignedShiftLeftN(CX4WFXVal + 48, 8);
+	Y2 = SignedShiftLeftN(CX4WFYVal + 48, 8);
 
 	/* Get line info */
-	CX4WFXVal  = (int16_t) (X1 >> 8);
-	CX4WFYVal  = (int16_t) (Y1 >> 8);
-	CX4WFX2Val = (int16_t) (X2 >> 8);
-	CX4WFY2Val = (int16_t) (Y2 >> 8);
+	CX4WFXVal  = (int16_t) SignedShiftRightN(X1, 8);
+	CX4WFYVal  = (int16_t) SignedShiftRightN(Y1, 8);
+	CX4WFX2Val = (int16_t) SignedShiftRightN(X2, 8);
+	CX4WFY2Val = (int16_t) SignedShiftRightN(Y2, 8);
 	CX4CalcWireFrame();
 	X2 = (int16_t) CX4WFXVal;
 	Y2 = (int16_t) CX4WFYVal;

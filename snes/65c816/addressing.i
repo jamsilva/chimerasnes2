@@ -97,6 +97,7 @@ static inline uint32_t NAMED(AbsoluteIndexedIndirect)(AccessMode a) /* (a,X) */
 {
 	uint16_t addr = NAMED(Immediate16Slow)(READ);
 	uint16_t addr2;
+	(void) a;
 	addr += NAME.Registers.X.W;
 	addr2 = NAMED(GetWord)(NAME.ShiftedPB | addr, WRAP_BANK); /* Address load wraps within the bank */
 	NAME.OpenBus = addr2 >> 8;
@@ -107,6 +108,7 @@ static inline uint32_t NAMED(AbsoluteIndirectLongSlow)(AccessMode a) /* [a] */
 {
 	uint16_t addr = NAMED(Immediate16Slow)(READ);
 	uint32_t addr2 = NAMED(GetWord)(addr, WRAP_NONE); /* No info on wrapping, but it doesn't matter anyway due to mirroring */
+	(void) a;
 	NAME.OpenBus = addr2 >> 8; /* this is necessary, the next GetByte may return it */
 	NAME.OpenBus = NAMED(GetByte)(addr + 2);
 	return addr2 | (NAME.OpenBus << 16);
@@ -116,6 +118,7 @@ static inline uint32_t NAMED(AbsoluteIndirectLong)(AccessMode a) /* [a] */
 {
 	uint16_t addr = NAMED(Immediate16)(READ);
 	uint32_t addr2 = NAMED(GetWord)(addr, WRAP_NONE); /* No info on wrapping, but it doesn't matter anyway due to mirroring */
+	(void) a;
 	NAME.OpenBus = addr2 >> 8; /* this is necessary, the next GetByte may return it */
 	NAME.OpenBus = NAMED(GetByte)(addr + 2);
 	return addr2 | (NAME.OpenBus << 16);
@@ -123,16 +126,18 @@ static inline uint32_t NAMED(AbsoluteIndirectLong)(AccessMode a) /* [a] */
 
 static inline uint32_t NAMED(AbsoluteIndirectSlow)(AccessMode a) /* (a) */
 {
-	uint16_t addr2 = NAMED(GetWord)(NAMED(Immediate16Slow)(READ), WRAP_NONE); /* No info on wrapping, but it doesn't matter anyway due to mirroring */
-	NAME.OpenBus = addr2 >> 8;
-	return addr2;
+	uint16_t addr = NAMED(GetWord)(NAMED(Immediate16Slow)(READ), WRAP_NONE); /* No info on wrapping, but it doesn't matter anyway due to mirroring */
+	(void) a;
+	NAME.OpenBus = addr >> 8;
+	return addr;
 }
 
 static inline uint32_t NAMED(AbsoluteIndirect)(AccessMode a) /* (a) */
 {
-	uint16_t addr2 = NAMED(GetWord)(NAMED(Immediate16)(READ), WRAP_NONE); /* No info on wrapping, but it doesn't matter anyway due to mirroring */
-	NAME.OpenBus = addr2 >> 8;
-	return addr2;
+	uint16_t addr = NAMED(GetWord)(NAMED(Immediate16)(READ), WRAP_NONE); /* No info on wrapping, but it doesn't matter anyway due to mirroring */
+	(void) a;
+	NAME.OpenBus = addr >> 8;
+	return addr;
 }
 
 static inline uint32_t NAMED(AbsoluteSlow)(AccessMode a) /* a */
@@ -261,6 +266,7 @@ static inline uint32_t NAMED(DirectIndirectLongSlow)(AccessMode a) /* [d] */
 {
 	uint16_t addr = NAMED(DirectSlow)(READ);
 	uint32_t addr2 = NAMED(GetWord)(addr, WRAP_NONE);
+	(void) a;
 	NAME.OpenBus = addr2 >> 8; /* this is necessary, the next GetByte may return it */
 	NAME.OpenBus = NAMED(GetByte)(addr + 2);
 	return addr2 | (NAME.OpenBus << 16);
@@ -270,6 +276,7 @@ static inline uint32_t NAMED(DirectIndirectLong)(AccessMode a) /* [d] */
 {
 	uint16_t addr = NAMED(Direct)(READ);
 	uint32_t addr2 = NAMED(GetWord)(addr, WRAP_NONE);
+	(void) a;
 	NAME.OpenBus = addr2 >> 8; /* this is necessary, the next GetByte may return it */
 	NAME.OpenBus = NAMED(GetByte)(addr + 2);
 	return addr2 | (NAME.OpenBus << 16);

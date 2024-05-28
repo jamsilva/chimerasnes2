@@ -6,6 +6,10 @@
 
 static void RenderNothing(SSurface* Src, SSurface* Dst, RECT* srcRect, RECT* dstRect)
 {
+	(void) Src;
+	(void) Dst;
+	(void) srcRect;
+	(void) dstRect;
 	// Just an empty procedure, so that it never happens that something 'bad' is rendered =)
 }
 
@@ -413,95 +417,10 @@ static uint8_t color_table[0x10000 * 4];
 		dp += Dst->Pitch;                                     \
 	}
 
-/***********************
- Render method macros */
-
-#define RENDER_METHOD(name, w, h, sh, depth, render_line)                                                   \
-	static void Render##name##W##w##H##h##depth(SSurface* Src, SSurface* Dst, RECT* srcRect, RECT* dstRect) \
-	{                                                                                                       \
-		uint8_t* pSrc   = (Src->Surface + srcRect->top * Src->Pitch + srcRect->left * SRC_PIXSIZE##depth);    \
-		uint8_t* pDst   = (Dst->Surface + dstRect->top * Dst->Pitch + dstRect->left * DST_PIXSIZE##depth);    \
-		int    width  = (srcRect->right - srcRect->left);                                                   \
-		int    height = (srcRect->bottom - srcRect->top);                                                   \
-		for (; height; height -= (sh))                                                                      \
-		{                                                                                                   \
-			render_line(depth);                                                                             \
-		}                                                                                                   \
-		ExtendHeight_previos = ExtendHeight;                                                                \
-	}
-
-// simply copy line render
-RENDER_METHOD(, 11, 11, 1, _16to16, COPY_LINE_W11H11)
-// simply copy H2 line render
-RENDER_METHOD(, 11, 12, 1, _16to16, COPY_LINE_W11H12)
-// simply W2 line render
-RENDER_METHOD(, 12, 11, 1, _16to16, RENDER_LINE_W12H11)
-// simply W2H2 line render
-RENDER_METHOD(, 12, 12, 1, _16to16, RENDER_LINE_W12H12)
-// simply copy scanline render
-RENDER_METHOD(Scanline, 11, 12, 1, _16to16, COPY_SCANLINE_W11H12)
-// simply W2H2 scanline render
-RENDER_METHOD(Scanline, 12, 12, 1, _16to16, RENDER_SCANLINE_W12H12)
-// depth convert render
-RENDER_METHOD(, 11, 11, 1, _16to8, RENDER_LINE_W11H11)
-RENDER_METHOD(, 11, 11, 1, _16to24, RENDER_LINE_W11H11)
-RENDER_METHOD(, 11, 11, 1, _16to32, RENDER_LINE_W11H11)
-// depth convert W2 render
-RENDER_METHOD(, 12, 11, 1, _16to8, RENDER_LINE_W12H11)
-RENDER_METHOD(, 12, 11, 1, _16to24, RENDER_LINE_W12H11)
-RENDER_METHOD(, 12, 11, 1, _16to32, RENDER_LINE_W12H11)
-// depth convert H2 render
-RENDER_METHOD(, 11, 12, 1, _16to8, RENDER_LINE_W11H12)
-RENDER_METHOD(, 11, 12, 1, _16to24, RENDER_LINE_W11H12)
-RENDER_METHOD(, 11, 12, 1, _16to32, RENDER_LINE_W11H12)
-// depth convert W2H2 render
-RENDER_METHOD(, 12, 12, 1, _16to8, RENDER_LINE_W12H12)
-RENDER_METHOD(, 12, 12, 1, _16to24, RENDER_LINE_W12H12)
-RENDER_METHOD(, 12, 12, 1, _16to32, RENDER_LINE_W12H12)
-// depth convert scanline render
-RENDER_METHOD(Scanline, 11, 12, 1, _16to8, RENDER_SCANLINE_W11H12)
-RENDER_METHOD(Scanline, 11, 12, 1, _16to24, RENDER_SCANLINE_W11H12)
-RENDER_METHOD(Scanline, 11, 12, 1, _16to32, RENDER_SCANLINE_W11H12)
-// depth convert W2 scanline render
-RENDER_METHOD(Scanline, 12, 12, 1, _16to8, RENDER_SCANLINE_W12H12)
-RENDER_METHOD(Scanline, 12, 12, 1, _16to24, RENDER_SCANLINE_W12H12)
-RENDER_METHOD(Scanline, 12, 12, 1, _16to32, RENDER_SCANLINE_W12H12)
-
-RENDER_METHOD(, 23, 23, 2, _16to8, RENDER_LINE_W23H23)
-RENDER_METHOD(, 13, 13, 1, _16to8, RENDER_LINE_W13H13)
-RENDER_METHOD(, 14, 14, 1, _16to8, RENDER_LINE_W14H14)
-RENDER_METHOD(, 23, 13, 1, _16to8, RENDER_LINE_W23H13)
-RENDER_METHOD(, 13, 23, 2, _16to8, RENDER_LINE_W13H23)
-RENDER_METHOD(, 14, 12, 1, _16to8, RENDER_LINE_W14H12)
-RENDER_METHOD(, 12, 14, 1, _16to8, RENDER_LINE_W12H14)
-
-RENDER_METHOD(, 23, 23, 2, _16to16, RENDER_LINE_W23H23)
-RENDER_METHOD(, 13, 13, 1, _16to16, RENDER_LINE_W13H13)
-RENDER_METHOD(, 14, 14, 1, _16to16, RENDER_LINE_W14H14)
-RENDER_METHOD(, 23, 13, 1, _16to16, RENDER_LINE_W23H13)
-RENDER_METHOD(, 13, 23, 2, _16to16, RENDER_LINE_W13H23)
-RENDER_METHOD(, 14, 12, 1, _16to16, RENDER_LINE_W14H12)
-RENDER_METHOD(, 12, 14, 1, _16to16, RENDER_LINE_W12H14)
-
-RENDER_METHOD(, 23, 23, 2, _16to24, RENDER_LINE_W23H23)
-RENDER_METHOD(, 13, 13, 1, _16to24, RENDER_LINE_W13H13)
-RENDER_METHOD(, 14, 14, 1, _16to24, RENDER_LINE_W14H14)
-RENDER_METHOD(, 23, 13, 1, _16to24, RENDER_LINE_W23H13)
-RENDER_METHOD(, 13, 23, 2, _16to24, RENDER_LINE_W13H23)
-RENDER_METHOD(, 14, 12, 1, _16to24, RENDER_LINE_W14H12)
-RENDER_METHOD(, 12, 14, 1, _16to24, RENDER_LINE_W12H14)
-
-RENDER_METHOD(, 23, 23, 2, _16to32, RENDER_LINE_W23H23)
-RENDER_METHOD(, 13, 13, 1, _16to32, RENDER_LINE_W13H13)
-RENDER_METHOD(, 14, 14, 1, _16to32, RENDER_LINE_W14H14)
-RENDER_METHOD(, 23, 13, 1, _16to32, RENDER_LINE_W23H13)
-RENDER_METHOD(, 13, 23, 2, _16to32, RENDER_LINE_W13H23)
-RENDER_METHOD(, 14, 12, 1, _16to32, RENDER_LINE_W14H12)
-RENDER_METHOD(, 12, 14, 1, _16to32, RENDER_LINE_W12H14)
-
 static inline void CreatePalette16to24()
 {
 	uint32_t pixel;
+
 	if (RedShift < BlueShift)
 	{
 		// Order is RGB

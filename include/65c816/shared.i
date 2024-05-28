@@ -47,8 +47,7 @@ typedef enum
 	GSU_IRQ_SOURCE       = BIT_AT(1),
 	SA1_DMA_IRQ_SOURCE   = BIT_AT(2),
 	SA1_TIMER_IRQ_SOURCE = BIT_AT(3),
-	SA1_IRQ_SOURCE       = BIT_AT(4),
-	SNES_IRQ_SOURCE      = SA1_IRQ_SOURCE
+	OTHER_CPU_IRQ_SOURCE = BIT_AT(4) /* S-CPU <-> SA-1 */
 } IRQSource;
 
 typedef enum

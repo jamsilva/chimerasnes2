@@ -23,7 +23,6 @@ typedef struct
 {
 	bool     waiting4command : 1;
 	bool     first_parameter : 1;
-	int8_t   _SDSP1_PAD1     : 6;
 	uint8_t  command;
 	uint8_t  parameters[512];
 	uint8_t  output[512];
@@ -32,7 +31,6 @@ typedef struct
 	int16_t  VOffset;
 	int16_t  VPlane_C;
 	int16_t  VPlane_E;
-	int16_t  _SDSP1_PAD2     : 16;
 	uint32_t in_count;
 	uint32_t in_index;
 	uint32_t out_count;
@@ -254,7 +252,6 @@ typedef struct
 	bool     Op05HasLen      : 1;
 	bool     Op06HasLen      : 1;
 	bool     Op0DHasLen      : 1;
-	int16_t  _SDSP2_PAD1     : 12;
 	uint8_t  command;
 	uint8_t  Op05Transparent;
 	uint8_t  parameters[512];
@@ -328,7 +325,6 @@ typedef struct
 	bool     waiting4command : 1;
 	bool     half_command    : 1;
 	bool     sprite_size     : 1;  /* sprite size: 8x8 or 16x16 */
-	int16_t  _SDSP4_PAD1     : 13;
 	int8_t   Logic;                /* controls op flow */
 	uint8_t  byte;
 	uint8_t  parameters[512];

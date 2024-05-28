@@ -142,7 +142,7 @@ enum
 #define ASSIGN_POINTRf(n, s) MapPointer(n, cmd = GetCommandT(s), false)
 #define ASSIGN_POINTRt(n, s) MapPointer(n, cmd = GetCommandT(s), true)
 
-#define KeyIsPressed(km, k) (1 & (((unsigned char*) km)[(k) >> 3] >> ((k) &7)))
+#define KeyIsPressed(km, k) (1 & (((uint8_t*) km)[(k) >> 3] >> ((k) &7)))
 
 void SetupDefaultKeymap(void)
 {
@@ -333,38 +333,38 @@ void ChangeInputDevice(void)
 {
 	switch (Settings.ControllerOption)
 	{
-	case SNES_MOUSE:
-		SetController(0, CTL_MOUSE, 0, 0, 0, 0);
-		SetController(1, CTL_JOYPAD, 1, 0, 0, 0);
-		break;
-	case SNES_MOUSE_SWAPPED:
-		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		SetController(1, CTL_MOUSE, 1, 0, 0, 0);
-		break;
-	case SNES_SUPERSCOPE:
-		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		SetController(1, CTL_SUPERSCOPE, 0, 0, 0, 0);
-		break;
-	case SNES_MULTIPLAYER5:
-		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		SetController(1, CTL_MP5, 1, 2, 3, 4);
-		break;
-	case SNES_MULTIPLAYER8:
-		SetController(0, CTL_MP5, 0, 1, 2, 3);
-		SetController(1, CTL_MP5, 4, 5, 6, 7);
-		break;
-	case SNES_JUSTIFIER:
-		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		SetController(1, CTL_JUSTIFIER, 0, 0, 0, 0);
-		break;
-	case SNES_JUSTIFIER_2:
-		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		SetController(1, CTL_JUSTIFIER, 1, 0, 0, 0);
-		break;
-	default:
-	case SNES_JOYPAD:
-		SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-		SetController(1, CTL_JOYPAD, 1, 0, 0, 0);
-		break;
+		case SNES_MOUSE:
+			SetController(0, CTL_MOUSE, 0, 0, 0, 0);
+			SetController(1, CTL_JOYPAD, 1, 0, 0, 0);
+			break;
+		case SNES_MOUSE_SWAPPED:
+			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+			SetController(1, CTL_MOUSE, 1, 0, 0, 0);
+			break;
+		case SNES_SUPERSCOPE:
+			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+			SetController(1, CTL_SUPERSCOPE, 0, 0, 0, 0);
+			break;
+		case SNES_MULTIPLAYER5:
+			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+			SetController(1, CTL_MP5, 1, 2, 3, 4);
+			break;
+		case SNES_MULTIPLAYER8:
+			SetController(0, CTL_MP5, 0, 1, 2, 3);
+			SetController(1, CTL_MP5, 4, 5, 6, 7);
+			break;
+		case SNES_JUSTIFIER:
+			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+			SetController(1, CTL_JUSTIFIER, 0, 0, 0, 0);
+			break;
+		case SNES_JUSTIFIER_2:
+			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+			SetController(1, CTL_JUSTIFIER, 1, 0, 0, 0);
+			break;
+		default:
+		case SNES_JOYPAD:
+			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+			SetController(1, CTL_JOYPAD, 1, 0, 0, 0);
+			break;
 	}
 }

@@ -12,8 +12,8 @@ enum
 	RGB5551
 };
 
-#define BUILD_PIXEL(R, G, B)          ((*GFX.BuildPixel)(R, G, B))
-#define BUILD_PIXEL2(R, G, B)         ((*GFX.BuildPixel2)(R, G, B))
+#define BUILD_PIXEL(R, G, B)  ((*GFX.BuildPixel)(R, G, B))
+#define BUILD_PIXEL2(R, G, B) ((*GFX.BuildPixel2)(R, G, B))
 
 extern uint32_t MAX_RED;
 extern uint32_t MAX_GREEN;

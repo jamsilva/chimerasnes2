@@ -15,7 +15,7 @@ static inline void SA1CharConv2(void)
 		case 0: /* depth = 8, bits = 64, offset shift = 6 */
 			to = Memory->FillRAM + 0x3000 + (dest & 0x7ff) + (offset << 6);
 
-			for (l = 0; l < 8; l++, from += 8)
+			for (l = 0; l < 8; l++, from += 8, to += 2)
 			{
 				for (b = 0; b < 8; b++)
 				{
@@ -29,15 +29,13 @@ static inline void SA1CharConv2(void)
 					to[48] = (to[48] << 1) | ((r >> 6) & 1);
 					to[49] = (to[49] << 1) | ((r >> 7) & 1);
 				}
-
-				to += 2;
 			}
 
 			break;
 		case 1: /* depth = 4, bits = 32, offset shift = 5 */
 			to = Memory->FillRAM + 0x3000 + (dest & 0x7ff) + (offset << 5);
 
-			for (l = 0; l < 8; l++, from += 8)
+			for (l = 0; l < 8; l++, from += 8, to += 2)
 			{
 				for (b = 0; b < 8; b++)
 				{
@@ -47,15 +45,13 @@ static inline void SA1CharConv2(void)
 					to[16] = (to[16] << 1) | ((r >> 2) & 1);
 					to[17] = (to[17] << 1) | ((r >> 3) & 1);
 				}
-
-				to += 2;
 			}
 
 			break;
 		default: /* depth = 2, bits = 16, offset shift = 4 */
 			to = Memory->FillRAM + 0x3000 + (dest & 0x7ff) + (offset << 4);
 
-			for (l = 0; l < 8; l++, from += 8)
+			for (l = 0; l < 8; l++, from += 8, to += 2)
 			{
 				for (b = 0; b < 8; b++)
 				{
@@ -63,8 +59,6 @@ static inline void SA1CharConv2(void)
 					to[0] = (to[0] << 1) | ((r >> 0) & 1);
 					to[1] = (to[1] << 1) | ((r >> 1) & 1);
 				}
-
-				to += 2;
 			}
 
 			break;
@@ -173,8 +167,8 @@ uint8_t SA1Get(uint16_t address)
 	{
 		case 0x2300:
 			return (uint8_t) ((Memory->FillRAM[0x2209] & 0x5f) |
-			                  (CPU.IRQActive & SA1_IRQ_SOURCE     ? 0x80 : 0) |
-			                  (CPU.IRQActive & SA1_DMA_IRQ_SOURCE ? 0x20 : 0));
+			                  (CPU.IRQActive & OTHER_CPU_IRQ_SOURCE ? 0x80 : 0) |
+			                  (CPU.IRQActive & SA1_DMA_IRQ_SOURCE   ? 0x20 : 0));
 		case 0x2301:
 			return (Memory->FillRAM[0x2200] & 0xf) | (Memory->FillRAM[address] & 0xf0);
 		case 0x2306:
@@ -224,7 +218,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 				{
 					Memory->FillRAM[0x220b] &= ~0x80;
 					SA1.Flags |= IRQ_FLAG;
-					SA1.IRQActive |= SNES_IRQ_SOURCE;
+					SA1.IRQActive |= OTHER_CPU_IRQ_SOURCE;
 					SA1.Executing = !SA1Extra.Waiting && SA1.Opcodes;
 				}
 			}
@@ -243,7 +237,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if (((byte ^ Memory->FillRAM[address]) & 0x80) && (Memory->FillRAM[0x2300] & byte & 0x80)) /* IRQ */
 			{
 				Memory->FillRAM[0x2202] &= ~0x80;
-				SetIRQSource(SA1_IRQ_SOURCE);
+				SetIRQSource(OTHER_CPU_IRQ_SOURCE);
 			}
 
 			if (((byte ^ Memory->FillRAM[address]) & 0x20) && (Memory->FillRAM[0x2300] & byte & 0x20)) /* NMI */
@@ -258,7 +252,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if (byte & 0x80) /* IRQ */
 			{
 				Memory->FillRAM[0x2300] &= ~0x80;
-				ClearIRQSource(SA1_IRQ_SOURCE);
+				ClearIRQSource(OTHER_CPU_IRQ_SOURCE);
 			}
 
 			if (byte & 0x20) /* NMI */
@@ -280,7 +274,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if (Memory->FillRAM[0x2201] & 0x80)
 			{
 				Memory->FillRAM[0x2202] &= ~0x80;
-				SetIRQSource(SA1_IRQ_SOURCE);
+				SetIRQSource(OTHER_CPU_IRQ_SOURCE);
 			}
 
 			return;
@@ -289,7 +283,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			{
 				Memory->FillRAM[0x220b] &= ~0x80;
 				SA1.Flags |= IRQ_FLAG;
-				SA1.IRQActive |= SNES_IRQ_SOURCE;
+				SA1.IRQActive |= OTHER_CPU_IRQ_SOURCE;
 			}
 
 			if (((byte ^ Memory->FillRAM[address]) & 0x40) && (Memory->FillRAM[0x2301] & byte & 0x40)) /* Timer IRQ */
@@ -314,7 +308,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 		case 0x220b: /* SA-1 interrupt clear */
 			if (byte & 0x80) /* IRQ */
 			{
-				SA1.IRQActive &= ~SNES_IRQ_SOURCE;
+				SA1.IRQActive &= ~OTHER_CPU_IRQ_SOURCE;
 				Memory->FillRAM[0x2301] &= ~0x80;
 			}
 

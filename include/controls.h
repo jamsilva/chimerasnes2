@@ -18,9 +18,6 @@
 #define AxisPseudopointer   253
 #define AxisPseudobuttons   252
 
-// These are automatically kicked out to the HandlePortCommand function.
-// If your port wants to define port-specific commands or whatever, use these values for the command_t type field.
-
 #define ButtonPort  251
 #define AxisPort    250
 #define PointerPort 249
@@ -136,9 +133,9 @@ void UnmapAllControls(void);
 
 typedef enum
 {
-	CTL_NONE,   // all ids ignored
-	CTL_JOYPAD, // use id1 to specify 0-7
-	CTL_MOUSE,  // use id1 to specify 0-1
+	CTL_NONE,      // all ids ignored
+	CTL_JOYPAD,    // use id1 to specify 0-7
+	CTL_MOUSE,     // use id1 to specify 0-1
 	CTL_SUPERSCOPE,
 	CTL_JUSTIFIER, // use id1: 0=one justifier, 1=two justifiers
 	CTL_MP5        // use id1-id4 to specify pad 0-7 (or -1)
@@ -155,7 +152,7 @@ bool VerifyControllers(void);
 // Functions for translation command_t's into strings, and vice versa.
 // free() the returned string after you're done with it.
 
-char*        GetCommandName(command_t command);
+char*     GetCommandName(command_t command);
 command_t GetCommandT(const char* name);
 
 // Returns an array of strings naming all the snes9x commands.
@@ -167,7 +164,7 @@ const char** GetAllSnesCommands(void);
 // Generic mapping functions
 
 command_t GetMapping(uint32_t id);
-void         UnmapID(uint32_t id);
+void      UnmapID(uint32_t id);
 
 // Button mapping functions.
 // If a button is mapped with poll = true, then PollButton will be called whenever snes9x feels a need for that mapping.
@@ -207,21 +204,6 @@ void ReportAxis(uint32_t id, int16_t value);
 // If cmd.type is a pointer, data1 and data2 are the positions of the pointer.
 
 void ApplyCommand(command_t cmd, int16_t data1, int16_t data2);
-
-//////////
-// These functions are called by snes9x into your port, so each port should implement them.
-
-// If something was mapped with poll = true, these functions will be called when snes9x needs the button/axis/pointer state.
-// Fill in the reference options as appropriate.
-
-bool PollButton(uint32_t id, bool* pressed);
-bool PollPointer(uint32_t id, int16_t* x, int16_t* y);
-bool PollAxis(uint32_t id, int16_t* value);
-
-// These are called when snes9x tries to apply a command with a *Port type.
-// data1 and data2 are filled in like ApplyCommand.
-
-void HandlePortCommand(command_t cmd, int16_t data1, int16_t data2);
 
 // Called before already-read SNES joypad data is being used by the game if your port defines SNES_JOY_READ_CALLBACKS.
 
@@ -268,7 +250,7 @@ struct SControlSnapshot
 	uint8_t mouse_speed[2];
 	uint8_t justifier_select;
 	uint8_t dummy3[8];
-	bool8 pad_read, pad_read_last;
+	bool8   pad_read, pad_read_last;
 	uint8_t internal[60]; // yes, we need to save this!
 };
 

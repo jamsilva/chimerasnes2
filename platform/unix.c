@@ -40,7 +40,7 @@
 
 #include <locale.h>
 
-static const char *rom_filename = NULL, *snapshot_filename = NULL, *play_smv_filename = NULL, *record_smv_filename = NULL;
+static const char *rom_filename = NULL;
 
 static char default_dir[PATH_MAX + 1];
 
@@ -491,8 +491,6 @@ int main(int argc, char** argv)
 
 	TextMode();
 
-	GraphicsMode();
-
 	size_t inbytesleft, outbytesleft;
 	char * inbuf_p, *outbuf_p;
 	char   romname[256];
@@ -548,7 +546,7 @@ void Exit()
 	SaveCheatFile(GetFilename(".cht", CHEAT_DIR));
 	DeinitMemory();
 	DeinitAPU();
-	exit(0);
+	_exit(0);
 }
 
 void InitInputDevices()
@@ -560,7 +558,7 @@ void InitJoysticks()
 {
 	#ifdef JSIOCGVERSION
 	int version;
-	unsigned char axes, buttons;
+	uint8_t axes, buttons;
 
 	if ((js_fd[0] = open(js_device[0], O_RDONLY | O_NONBLOCK)) < 0)
 	{
@@ -577,6 +575,7 @@ void InitJoysticks()
 		close(js_fd[0]);
 		return;
 	}
+
 	js_fd[1] = open(js_device[1], O_RDONLY | O_NONBLOCK);
 	js_fd[2] = open(js_device[2], O_RDONLY | O_NONBLOCK);
 	js_fd[3] = open(js_device[3], O_RDONLY | O_NONBLOCK);
@@ -737,31 +736,6 @@ const char* GetFilename(const char* ex, enum s9x_getdirtype dirtype)
 	return s;
 }
 
-static unsigned long now()
-{
-	static unsigned long seconds_base = 0;
-	struct timeval       tp;
-	gettimeofday(&tp, NULL);
-	if (!seconds_base)
-		seconds_base = tp.tv_sec;
-
-	return ((tp.tv_sec - seconds_base) * 1000 + tp.tv_usec / 1000);
-}
-
-void OutputFrameRate()
-{
-	static int FrameCount     = 0;
-	static unsigned long then = 0;
-
-	if (++FrameCount % 60 == 0)
-	{
-		unsigned long here = now();
-		//      printf ("\rFrame rate: %.2lfms", (double) (here - then) / 60);
-		//      fflush (stdout);
-		then = here;
-	}
-}
-
 void _makepath(char* path, const char*, const char* dir, const char* fname, const char* ext)
 {
 	if (dir && *dir)
@@ -833,6 +807,7 @@ void StopTimer()
 	timeout.it_interval.tv_usec = 0;
 	timeout.it_value.tv_sec     = 0;
 	timeout.it_value.tv_usec    = 0;
+
 	if (setitimer(ITIMER_REAL, &timeout, NULL) < 0)
 		perror("setitimer");
 }
@@ -841,17 +816,16 @@ void InitTimer()
 {
 	struct itimerval timeout;
 	struct sigaction sa;
-
 	memset(&sa, 0, sizeof(struct sigaction));
 	sa.sa_handler = (SIG_PF) SoundTrigger;
 	sa.sa_flags   = SA_RESTART;
 	sigemptyset(&sa.sa_mask);
 	sigaction(SIGALRM, &sa, NULL);
-
 	timeout.it_interval.tv_sec  = 0;
 	timeout.it_interval.tv_usec = 10000;
 	timeout.it_value.tv_sec     = 0;
 	timeout.it_value.tv_usec    = 10000;
+
 	if (setitimer(ITIMER_REAL, &timeout, NULL) < 0)
 		perror("setitimer");
 }
@@ -859,10 +833,8 @@ void InitTimer()
 void SyncSpeed()
 {
 	/* Check events */
-
 	static struct timeval next1 = { 0, 0 };
 	struct timeval        now;
-
 	ProcessEvents(false);
 
 	while (gettimeofday(&now, NULL) < 0)
@@ -882,6 +854,7 @@ void SyncSpeed()
 	unsigned limit = timercmp(&next1, &now, <) ? 10 : 1;
 
 	IPPU.RenderThisFrame = ++IPPU.SkippedFrames >= limit;
+
 	if (IPPU.RenderThisFrame)
 	{
 		IPPU.SkippedFrames = 0;
@@ -889,6 +862,7 @@ void SyncSpeed()
 	else if (timercmp(&next1, &now, <)) /* If we were behind the schedule, check how much it is */
 	{
 		unsigned lag = (now.tv_sec - next1.tv_sec) * 1000000 + now.tv_usec - next1.tv_usec;
+
 		if (lag >= 1000000)
 		{
 			/* More than a second behind means probably

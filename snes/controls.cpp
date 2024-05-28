@@ -1,4 +1,3 @@
-#define __auto_type auto
 #include "utils/base.h"
 
 #include <map>
@@ -156,45 +155,16 @@ static bool                          FLAG_LATCH        = false;
 static int32_t                       curcontrollers[2] = { NONE, NONE };
 static int32_t                       newcontrollers[2] = { JOYPAD0, NONE };
 
-static const char* color_names[32] = { "Trans", "Black", "25Grey", "50Grey", "75Grey", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Sky", "Blue", "Violet", "MagicPink", "Purple", NULL, "tBlack", "t25Grey", "t50Grey", "t75Grey", "tWhite", "tRed", "tOrange", "tYellow", "tGreen", "tCyan", "tSky", "tBlue", "tViolet", "tMagicPink", "tPurple" };
-
 static const char* speed_names[4] = { "Var", "Slow", "Med", "Fast" };
 
 static const int ptrspeeds[4] = { 1, 1, 4, 8 };
 
-// Note: these should be in asciibetical order!
-#define THE_COMMANDS S(BeginRecordingMovie), S(ClipWindows), S(DecEmuTurbo), S(DecFrameRate), S(DecFrameTime), S(DecTurboSpeed), S(EmuTurbo), S(EndRecordingMovie), S(ExitEmu), S(IncEmuTurbo), S(IncFrameRate), S(IncFrameTime), S(IncTurboSpeed), S(LoadMovie), S(LoadOopsFile), S(Pause), S(QuickLoad000), S(QuickLoad001), S(QuickLoad002), S(QuickLoad003), S(QuickLoad004), S(QuickLoad005), S(QuickLoad006), S(QuickLoad007), S(QuickLoad008), S(QuickLoad009), S(QuickLoad010), S(QuickSave000), S(QuickSave001), S(QuickSave002), S(QuickSave003), S(QuickSave004), S(QuickSave005), S(QuickSave006), S(QuickSave007), S(QuickSave008), S(QuickSave009), S(QuickSave010), S(ResetX), S(SaveSPC), S(Screenshot), S(SeekToFrame), S(SoftResetX), S(SwapJoypads), S(ToggleBG0), S(ToggleBG1), S(ToggleBG2), S(ToggleBG3), S(ToggleEmuTurbo), S(ToggleHDMA), S(ToggleSprites), S(ToggleTransparency)
-
-#define S(x) x
-
-enum command_numbers
-{
-	THE_COMMANDS,
-	LAST_COMMAND
-};
-
-#undef S
-#define S(x) #x
-
-static const char* command_names[LAST_COMMAND + 1] = { THE_COMMANDS, NULL };
-
-#undef S
-#undef THE_COMMANDS
-
-static void        DisplayStateChange(const char*, bool);
 static void        DoGunLatch(int, int);
 static int         maptype(int);
-static bool        strless(const char*, const char*);
-static int         findstr(const char*, const char**, int);
 static int         get_threshold(const char**);
 static const char* maptypename(int);
 static int32_t     ApplyMulti(command_t*, int32_t, int16_t);
-static void        do_polling(int);
 static void        UpdatePolledMouse(int);
-
-static void DisplayStateChange(const char* str, bool on)
-{
-}
 
 static void DoGunLatch(int x, int y)
 {
@@ -730,12 +700,6 @@ char* GetCommandName(command_t command)
 
 		break;
 
-	case ButtonCommand:
-		if (command.button.command >= LAST_COMMAND)
-			return (strdup("None"));
-
-		return (strdup(command_names[command.button.command]));
-
 	case Pointer:
 		if (!command.pointer.aim_mouse0 && !command.pointer.aim_mouse1 && !command.pointer.aim_scope && !command.pointer.aim_justifier0 && !command.pointer.aim_justifier1)
 			return (strdup("None"));
@@ -901,22 +865,6 @@ char* GetCommandName(command_t command)
 	}
 
 	return (strdup(s.c_str()));
-}
-
-static bool strless(const char* a, const char* b)
-{
-	return (strcmp(a, b) < 0);
-}
-
-static int findstr(const char* needle, const char** haystack, int numstr)
-{
-	const char** r;
-
-	r = std::lower_bound(haystack, haystack + numstr, needle, strless);
-	if (r >= haystack + numstr || strcmp(needle, *r))
-		return (-1);
-
-	return (r - haystack);
 }
 
 static int get_threshold(const char** ss)
@@ -1547,22 +1495,8 @@ command_t GetCommandT(const char* name)
 		cmd.button.multi_idx = multis.size() - 1;
 		cmd.type             = ButtonMulti;
 	}
-	else
-	{
-		i = findstr(name, command_names, LAST_COMMAND);
-		if (i < 0)
-			return (cmd);
-
-		cmd.type           = ButtonCommand;
-		cmd.button.command = i;
-	}
 
 	return (cmd);
-}
-
-const char** GetAllSneCommands(void)
-{
-	return command_names;
 }
 
 command_t GetMapping(uint32_t id)
@@ -2117,73 +2051,6 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 
 		return;
 
-	case ButtonCommand:
-		if (((enum command_numbers) cmd.button.command) >= LAST_COMMAND)
-		{
-			fprintf(stderr, "Unknown command %04x\n", cmd.button.command);
-			return;
-		}
-
-		if (data1)
-		{
-			switch ((enum command_numbers)(i = cmd.button.command))
-			{
-			case ExitEmu:
-				Exit();
-				break;
-
-			case IncFrameTime: // Increase emulated frame time by 1ms
-				Settings.FrameTime += 1000;
-				sprintf(buf, "Emulated frame time: %dms", Settings.FrameTime / 1000);
-				break;
-
-			case DecFrameTime: // Decrease emulated frame time by 1ms
-				if (Settings.FrameTime >= 1000)
-					Settings.FrameTime -= 1000;
-				sprintf(buf, "Emulated frame time: %dms", Settings.FrameTime / 1000);
-				break;
-
-			case IncTurboSpeed:
-				if (turbo_time >= 120)
-					break;
-				turbo_time++;
-				sprintf(buf, "Turbo speed: %d", turbo_time);
-				break;
-
-			case DecTurboSpeed:
-				if (turbo_time <= 1)
-					break;
-				turbo_time--;
-				sprintf(buf, "Turbo speed: %d", turbo_time);
-				break;
-
-			case Pause:
-				Settings.Paused = !Settings.Paused;
-				DisplayStateChange("Pause", Settings.Paused);
-				break;
-
-			case SwapJoypads:
-				if ((curcontrollers[0] != NONE && !(curcontrollers[0] >= JOYPAD0 && curcontrollers[0] <= JOYPAD7)))
-				{
-					break;
-				}
-
-				if ((curcontrollers[1] != NONE && !(curcontrollers[1] >= JOYPAD0 && curcontrollers[1] <= JOYPAD7)))
-				{
-					break;
-				}
-
-				newcontrollers[1] = curcontrollers[0];
-				newcontrollers[0] = curcontrollers[1];
-				break;
-
-			case LAST_COMMAND:
-				break;
-			}
-		}
-
-		return;
-
 	case Pointer:
 		if (cmd.pointer.aim_mouse0)
 		{
@@ -2376,12 +2243,6 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 
 		return;
 
-	case ButtonPort:
-	case AxisPort:
-	case PointerPort:
-		HandlePortCommand(cmd, data1, data2);
-		return;
-
 	case ButtonMulti:
 		if (cmd.button.multi_idx >= (int) multis.size())
 			return;
@@ -2404,47 +2265,6 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 	default:
 		fprintf(stderr, "WARNING: Unknown command type %d\n", cmd.type);
 		return;
-	}
-}
-
-static void do_polling(int mp)
-{
-	std::set<uint32_t>::iterator itr;
-
-	if (pollmap[mp].empty())
-		return;
-
-	for (itr = pollmap[mp].begin(); itr != pollmap[mp].end(); itr++)
-	{
-		switch (maptype(keymap[*itr].type))
-		{
-		case MAP_BUTTON:
-		{
-			bool pressed;
-			if (PollButton(*itr, &pressed))
-				ReportButton(*itr, pressed);
-			break;
-		}
-
-		case MAP_AXIS:
-		{
-			int16_t value;
-			if (PollAxis(*itr, &value))
-				ReportAxis(*itr, value);
-			break;
-		}
-
-		case MAP_POINTER:
-		{
-			int16_t x, y;
-			if (PollPointer(*itr, &x, &y))
-				ReportPointer(*itr, x, y);
-			break;
-		}
-
-		default:
-			break;
-		}
 	}
 }
 
@@ -2519,30 +2339,8 @@ void SetJoypadLatch(bool latch)
 
 			switch (i = curcontrollers[n])
 			{
-			case MP5:
-				for (int j = 0, k = mp5[n].pads[j]; j < 4; k = mp5[n].pads[++j])
-				{
-					if (k == NONE)
-						continue;
-					do_polling(k);
-				}
-
-				break;
-
-			case JOYPAD0:
-			case JOYPAD1:
-			case JOYPAD2:
-			case JOYPAD3:
-			case JOYPAD4:
-			case JOYPAD5:
-			case JOYPAD6:
-			case JOYPAD7:
-				do_polling(i);
-				break;
-
 			case MOUSE0:
 			case MOUSE1:
-				do_polling(i);
 				UpdatePolledMouse(i);
 				break;
 
@@ -2565,16 +2363,13 @@ void SetJoypadLatch(bool latch)
 				if (!(superscope.phys_buttons & SUPERSCOPE_TURBO))
 					superscope.next_buttons &= ~(SUPERSCOPE_CURSOR | SUPERSCOPE_FIRE);
 
-				do_polling(i);
 				break;
 
 			case TWO_JUSTIFIERS:
-				do_polling(TWO_JUSTIFIERS);
 				// fall through
 
 			case ONE_JUSTIFIER:
 				justifier.buttons ^= JUSTIFIER_SELECT;
-				do_polling(ONE_JUSTIFIER);
 				break;
 
 			default:
@@ -2792,9 +2587,7 @@ void DoAutoJoypad(void)
 
 void ControlEOF(void)
 {
-	struct crosshair* c;
-	int               i, j;
-
+	int i, j;
 	PPU.GunVLatch = 1000; // i.e., never latch
 	PPU.GunHLatch = 0;
 
@@ -2833,26 +2626,16 @@ void ControlEOF(void)
 
 			break;
 
-		case MOUSE0:
-		case MOUSE1:
-			c = &mouse[i - MOUSE0].crosshair;
-			break;
-
 		case SUPERSCOPE:
 			if (n == 1 && !(superscope.phys_buttons & SUPERSCOPE_OFFSCREEN))
 			{
 				if (superscope.next_buttons & (SUPERSCOPE_FIRE | SUPERSCOPE_CURSOR))
 					DoGunLatch(superscope.x, superscope.y);
-
-				c = &superscope.crosshair;
 			}
 
 			break;
 
 		case TWO_JUSTIFIERS:
-			if (n == 1 && !justifier.offscreen[1])
-				c = &justifier.crosshair[1];
-
 			i = (justifier.buttons & JUSTIFIER_SELECT) ? 1 : 0;
 			goto do_justifier;
 
@@ -2864,9 +2647,6 @@ void ControlEOF(void)
 			{
 				if (i >= 0 && !justifier.offscreen[i])
 					DoGunLatch(justifier.x[i], justifier.y[i]);
-
-				if (!justifier.offscreen[0])
-					c = &justifier.crosshair[0];
 			}
 
 			break;
@@ -2946,8 +2726,6 @@ void ControlEOF(void)
 			exemultis.erase(jt);
 		}
 	}
-
-	do_polling(POLL_ALL);
 
 	pad_read_last = pad_read;
 	pad_read      = false;

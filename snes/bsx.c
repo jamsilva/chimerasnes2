@@ -46,7 +46,7 @@ static const uint8_t init2192[32] = // FIXME
 	00, 00, 00, 00, 00, 00, 00, 00, 00
 };
 
-static bool  FlashMode;
+static bool     FlashMode;
 static uint32_t FlashSize;
 static uint8_t *MapROM, *FlashROM;
 
@@ -63,9 +63,9 @@ static void  BSX_Map_Dirty();
 static void  BSX_Map();
 static void  BSX_Set_Bypass_FlashIO(uint16_t, uint8_t);
 static uint8_t BSX_Get_Bypass_FlashIO(uint16_t);
-static bool BSX_LoadBIOS();
+static bool  BSX_LoadBIOS();
 static void  map_psram_mirror_sub(uint32_t);
-static int   is_bsx(unsigned char*);
+static int   is_bsx(uint8_t*);
 
 static void BSX_Map_SNES()
 {
@@ -1002,7 +1002,6 @@ void BSXPostLoadState()
 
 	memcpy(temp, BSX.MMC, sizeof(BSX.MMC));
 	memcpy(temp1, BSX.prevMMC, sizeof(BSX.MMC));
-
 	memcpy(BSX.MMC, BSX.prevMMC, sizeof(BSX.MMC));
 
 	// force remap all
@@ -1023,41 +1022,37 @@ void BSXPostLoadState()
 	BSX_RTC.hours   = BSX.test2192[12];
 }
 
-static bool valid_normal_bank(unsigned char bankbyte)
+static bool valid_normal_bank(uint8_t bankbyte)
 {
 	switch (bankbyte)
 	{
-	case 32:
-	case 33:
-	case 48:
-	case 49:
-		return true;
-		break;
+		case 32:
+		case 33:
+		case 48:
+		case 49:
+			return true;
+		default:
+			return false;
 	}
-
-	return false;
 }
 
-static int is_bsx(unsigned char* p)
+static int is_bsx(uint8_t* p)
 {
-	if ((p[26] == 0x33 || p[26] == 0xFF) && (!p[21] || (p[21] & 131) == 128) && valid_normal_bank(p[24]))
-	{
-		unsigned char m = p[22];
+	if ((p[26] != 0x33 && p[26] != 0xFF) || (p[21] && (p[21] & 131) != 128) || !valid_normal_bank(p[24]))
+		return 0;
 
-		if (!m && !p[23])
-			return (2);
+	uint8_t m = p[22];
 
-		if ((m == 0xFF && p[23] == 0xFF) || (!(m & 0xF) && ((m >> 4) - 1 < 12)))
-			return (1);
-	}
+	if (!m && !p[23])
+		return 2;
 
-	return (0);
+	if ((m == 0xFF && p[23] == 0xFF) || (!(m & 0xF) && ((m >> 4) - 1 < 12)))
+		return 1;
 }
 
 void SyncBSXRTC(time_t st)
 {
 	struct tm* tmr = localtime(&st);
-
 	BSX_RTC.ticks = 0;
 	memcpy(BSX.test2192, init2192, sizeof(init2192));
 	BSX.test2192[10] = BSX_RTC.seconds = tmr->tm_sec;

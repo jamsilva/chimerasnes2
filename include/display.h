@@ -30,7 +30,6 @@ void        PutImage(int, int);
 void        InitDisplay(int, char**);
 void        DeinitDisplay();
 void        TextMode();
-void        GraphicsMode();
 void        SetPalette();
 const char* GetDirectory(enum s9x_getdirtype);
 const char* GetFilename(const char*, enum s9x_getdirtype);

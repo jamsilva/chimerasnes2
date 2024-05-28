@@ -51,7 +51,7 @@ static inline bool CPUBranchCheck(uint16_t opAddress)
 		return false;
 
 	CPUExtra.BranchSkip = false;
-	return (CPU.Registers.PCw > opAddress);
+	return CPU.Registers.PCw > opAddress;
 }
 
 static inline void CPUSetWaitCounter(void)

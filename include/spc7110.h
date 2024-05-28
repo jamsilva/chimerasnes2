@@ -19,7 +19,6 @@ typedef struct
 {
 	time_t  last_used;
 	bool    init        : 1;
-	int8_t  _S7RTC_PAD1 : 7;
 	uint8_t control;
 	uint8_t reg[16];
 	int16_t index;

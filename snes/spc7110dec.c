@@ -1,5 +1,5 @@
-#include "memmap.h"
 #include "spc7110dec.h"
+#include "memmap.h"
 
 #define SPC7110_DECOMP_BUFFER_SIZE 64 /* must be >= 64, and must be a power of two */
 
@@ -46,8 +46,8 @@ typedef struct
 
 	struct
 	{
-		bool    invert : 1;
-		uint8_t index  : 7;
+		BIT(    invert);
+		BITS(7, index);
 	} context[32];
 } SPC7110Decomp;
 

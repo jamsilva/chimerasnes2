@@ -28,10 +28,10 @@
  *
  * Other internal registers
  * 3030 - SFR  status flag register (16bit)
- * 3032 -   unused
+ * 3032 - unused
  * 3033 - BRAMR Backup RAM register (8bit)
  * 3034 - PBR  program bank register (8bit)
- * 3035 -   unused
+ * 3035 - unused
  * 3036 - ROMBR   rom bank register (8bit)
  * 3037 - CFGR control flags register (8bit)
  * 3038 - SCBR screen base register (8bit)
@@ -46,22 +46,22 @@
  *
  * SFR status flag register bits:
  *  0   -
- *  1   Z   Zero flag
- *  2   CY  Carry flag
- *  3   S   Sign flag
- *  4   OV  Overflow flag
- *  5   G   Go flag (set to 1 when the GSU is running)
- *  6   R   Set to 1 when reading ROM using R14 address
+ *  1   Z    Zero flag
+ *  2   CY   Carry flag
+ *  3   S    Sign flag
+ *  4   OV   Overflow flag
+ *  5   G    Go flag (set to 1 when the GSU is running)
+ *  6   R    Set to 1 when reading ROM using R14 address
  *  7   -
- *  8   ALT1   Mode set-up flag for the next instruction
- *  9   ALT2   Mode set-up flag for the next instruction
- * 10   IL  Immediate lower 8-bit flag
- * 11   IH  Immediate higher 8-bit flag
- * 12   B   Set to 1 when the WITH instruction is executed
+ *  8   ALT1 Mode set-up flag for the next instruction
+ *  9   ALT2 Mode set-up flag for the next instruction
+ * 10   IL   Immediate lower 8-bit flag
+ * 11   IH   Immediate higher 8-bit flag
+ * 12   B    Set to 1 when the WITH instruction is executed
  * 13   -
  * 14   -
- * 15   IRQ Set to 1 when GSU caused an interrupt
- *              Set to 0 when read by 658c16
+ * 15   IRQ  Set to 1 when GSU caused an interrupt
+ *           Set to 0 when read by 658c16
  *
  * BRAMR = 0, BackupRAM is disabled
  * BRAMR = 1, BackupRAM is enabled
@@ -94,17 +94,17 @@
  * RAN = 0  SNES has game pak RAM access
  * RAN = 1  GSU has game pak RAM access
  *
- * HT1  HT0  Screen height mode
- *  0    0   128 pixels high
- *  0    1   160 pixels high
- *  1    0   192 pixels high
- *  1    1   OBJ mode
+ * HT1  HT0 Screen height mode
+ *  0    0  128 pixels high
+ *  0    1  160 pixels high
+ *  1    0  192 pixels high
+ *  1    1  OBJ mode
  *
- * MD1  MD0  Color depth mode
- *  0    0   4 color mode
- *  0    1   16 color mode
- *  1    0   not used
- *  1    1   256 color mode
+ * MD1  MD0 Color depth mode
+ *  0    0  4 color mode
+ *  0    1  16 color mode
+ *  1    0  not used
+ *  1    1  256 color mode
  *
  * CBR cache base register bits:
  * 15-4       Specify base address for data to cache from ROM or RAM
@@ -154,7 +154,6 @@ typedef struct
 	uint8_t   bCacheActive;
 
 	/* FxChip registers */
-	int8_t    _FXRegs_s_PAD1 : 8;
 	uint8_t   vRomBuffer;               /* Current byte read by R14 */
 	uint8_t   vPipe;                    /* Instructionset pipe */
 	uint32_t  avReg[16];                /* 16 Generic registers */

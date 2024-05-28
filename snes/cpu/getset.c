@@ -443,21 +443,17 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_CPU:
-			if (CPUExtra.InDMAorHDMA)
-			{
-				CPU.OpenBus = CPUGetByte(address);
-				return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
-			}
+			if (!CPUExtra.InDMAorHDMA)
+				CPUGet(address & 0xffff) | (CPUGet((address + 1) & 0xffff) << 8);
 
-			return CPUGet(address & 0xffff) | (CPUGet((address + 1) & 0xffff) << 8);
+			CPU.OpenBus = CPUGetByte(address);
+			return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
 		case MAP_PPU:
-			if (CPUExtra.InDMAorHDMA)
-			{
-				CPU.OpenBus = CPUGetByte(address);
-				return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
-			}
+			if (!CPUExtra.InDMAorHDMA)
+				return GetPPU(address & 0xffff) | (GetPPU((address + 1) & 0xffff) << 8);
 
-			return GetPPU(address & 0xffff) | (GetPPU((address + 1) & 0xffff) << 8);
+			CPU.OpenBus = CPUGetByte(address);
+			return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
 		case MAP_LOROM_SRAM:
 		case MAP_SA1RAM:
 			if (Memory->SRAMMask >= MEMMAP_MASK)
@@ -676,34 +672,32 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 
 			return;
 		case MAP_LOROM_SRAM:
-			if (Memory->SRAMMask)
+			if (!Memory->SRAMMask)
+				return;
+
+			if (Memory->SRAMMask < MEMMAP_MASK)
 			{
-				if (Memory->SRAMMask < MEMMAP_MASK)
-				{
-					Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = (uint8_t) word;
-					Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] = word >> 8;
-				}
-				else
-					Write16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask), word);
-
-				CPUExtra.SRAMModified = true;
+				Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = (uint8_t) word;
+				Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] = word >> 8;
 			}
+			else
+				Write16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask), word);
 
+			CPUExtra.SRAMModified = true;
 			return;
 		case MAP_HIROM_SRAM:
-			if (Memory->SRAMMask)
+			if (!Memory->SRAMMask)
+				return;
+
+			if (Memory->SRAMMask < MEMMAP_MASK)
 			{
-				if (Memory->SRAMMask < MEMMAP_MASK)
-				{
-					Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask] = (uint8_t) word;
-					Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0xf0000) >> 3)) & Memory->SRAMMask] = word >> 8;
-				}
-				else
-					Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask), word);
-
-				CPUExtra.SRAMModified = true;
+				Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask] = (uint8_t) word;
+				Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0xf0000) >> 3)) & Memory->SRAMMask] = word >> 8;
 			}
+			else
+				Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask), word);
 
+			CPUExtra.SRAMModified = true;
 			return;
 		case MAP_BWRAM:
 			Write16u(Memory->BWRAM + ((address & 0x7fff) - 0x6000), word);

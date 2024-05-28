@@ -14,7 +14,6 @@ extern uint8_t (*GetSETA)(uint32_t);
 typedef struct
 {
 	bool    control_enable : 1;
-	int8_t  _SST010_PAD1   : 7;
 	uint8_t execute;
 	uint8_t op_reg;
 	uint8_t input_params[16];

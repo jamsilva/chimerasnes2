@@ -193,8 +193,6 @@ void    DoAutoJoypad();
 void    LatchCounters(bool8 force);
 void    TryGunLatch(bool8 force);
 
-#define CYCLES    (CPUExtra.Cycles)
-
 #define BlankCheck() (PPU.ForcedBlanking || (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE))
 
 static inline void FlushRedraw()
