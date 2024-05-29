@@ -361,9 +361,6 @@ uint8_t CPUGetByte(uint32_t address)
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_CPU:
-			if (CPUExtra.InDMAorHDMA && ((address & 0xfe00) == 0x4000 || (address & 0xffe0) == 0x4200 || (address & 0xff80) == 0x4300))
-				return 0x00;
-
 			return CPUGet(address & 0xffff);
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
@@ -404,6 +401,7 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
 	int32_t  block;
 	uint8_t* getAddress;
+	uint16_t low;
 
 	if ((address & mask) == mask)
 	{
@@ -443,17 +441,17 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_CPU:
-			if (!CPUExtra.InDMAorHDMA)
-				CPUGet(address & 0xffff) | (CPUGet((address + 1) & 0xffff) << 8);
-
-			CPU.OpenBus = CPUGetByte(address);
-			return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
+			low = CPUGet(address & 0xffff);
+			return low | (CPUGet((address + 1) & 0xffff) << 8);
 		case MAP_PPU:
-			if (!CPUExtra.InDMAorHDMA)
-				return GetPPU(address & 0xffff) | (GetPPU((address + 1) & 0xffff) << 8);
+			if (CPUExtra.InDMAorHDMA)
+			{
+				CPU.OpenBus = CPUGetByte(address);
+				return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
+			}
 
-			CPU.OpenBus = CPUGetByte(address);
-			return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
+			low = GetPPU(address & 0xffff);
+			return low | (GetPPU((address + 1) & 0xffff) << 8);
 		case MAP_LOROM_SRAM:
 		case MAP_SA1RAM:
 			if (Memory->SRAMMask >= MEMMAP_MASK)
@@ -469,21 +467,29 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 		case MAP_BWRAM:
 			return Read16u(Memory->BWRAM + ((address & 0x7fff) - 0x6000));
 		case MAP_DSP:
-			return GetDSP(address & 0xffff) | (GetDSP((address + 1) & 0xffff) << 8);
+			low = GetDSP(address & 0xffff);
+			return low | (GetDSP((address + 1) & 0xffff) << 8);
 		case MAP_SPC7110_ROM:
-			return GetSPC7110Byte(address) | (GetSPC7110Byte(address + 1) << 8);
+			low = GetSPC7110Byte(address);
+			return low | (GetSPC7110Byte(address + 1) << 8);
 		case MAP_SPC7110_DRAM:
-			return GetSPC7110(0x4800) | (GetSPC7110(0x4800) << 8);
+			low = GetSPC7110(0x4800);
+			return low | (GetSPC7110(0x4800) << 8);
 		case MAP_CX4:
-			return GetCX4(address & 0xffff) | (GetCX4((address + 1) & 0xffff) << 8);
+			low = GetCX4(address & 0xffff);
+			return low | (GetCX4((address + 1) & 0xffff) << 8);
 		case MAP_OBC_RAM:
-			return GetOBC1(address & 0xffff) | (GetOBC1((address + 1) & 0xffff) << 8);
+			low = GetOBC1(address & 0xffff);
+			return low | (GetOBC1((address + 1) & 0xffff) << 8);
 		case MAP_SETA_DSP:
-			return GetSETA(address) | (GetSETA(address + 1) << 8);
+			low = GetSETA(address);
+			return low | (GetSETA(address + 1) << 8);
 		case MAP_BSX:
-			return GetBSX(address) | (GetBSX(address + 1) << 8);
+			low = GetBSX(address);
+			return low | (GetBSX(address + 1) << 8);
 		case MAP_XBAND:
-			return XBandGet(address) | (XBandGet(address + 1) << 8);
+			low = XBandGet(address);
+			return low | (XBandGet(address + 1) << 8);
 		default:
 			return CPU.OpenBus | (CPU.OpenBus << 8);
 	}
