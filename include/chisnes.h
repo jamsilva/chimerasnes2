@@ -4,6 +4,12 @@
 #include "port.h"
 #include "new/cpu.h"
 
+#define ROM_NAME_LEN        (22 + 1)
+#define ROM_ID_LEN          (4 + 1)
+#define SAFE_LEN_MULTIPLIER (3)
+#define SAFE_ROM_NAME_LEN   (((ROM_NAME_LEN - 1) * SAFE_LEN_MULTIPLIER) + 1)
+#define SAFE_ROM_ID_LEN     (((ROM_ID_LEN   - 1) * SAFE_LEN_MULTIPLIER) + 1)
+
 #define SNES_WIDTH           256
 #define SNES_HEIGHT          224
 #define SNES_HEIGHT_EXTENDED 239
@@ -113,8 +119,6 @@ enum
 	SNES_JUSTIFIER_2,
 	SNES_MAX_CONTROLLER_OPTIONS
 };
-
-#define ROM_NAME_LEN 23
 
 typedef struct
 {

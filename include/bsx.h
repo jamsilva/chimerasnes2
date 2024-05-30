@@ -6,12 +6,14 @@
 
 typedef struct
 {
-	bool  dirty;         // Changed register values
-	bool  dirty2;        // Changed register values
-	bool  bootup;        // Start in bios mapping
-	bool  flash_enable;  // Flash state
-	bool  write_enable;  // ROM write protection
-	bool  read_enable;   // Allow card vendor reading
+	bool     BSXMemoryPack;
+	bool     BSXInitialized;
+	bool     dirty;         // Changed register values
+	bool     dirty2;        // Changed register values
+	bool     bootup;        // Start in bios mapping
+	bool     flash_enable;  // Flash state
+	bool     write_enable;  // ROM write protection
+	bool     read_enable;   // Allow card vendor reading
 	uint32_t flash_command; // Flash command
 	uint32_t old_write;     // Previous flash write address
 	uint32_t new_write;     // Current flash write address
@@ -26,14 +28,14 @@ typedef struct
 extern SBSX BSX;
 
 uint8_t  GetBSX(uint32_t);
-void   SetBSX(uint8_t, uint32_t);
+void     SetBSX(uint8_t, uint32_t);
 uint8_t  GetBSXPPU(uint16_t);
-void   SetBSXPPU(uint8_t, uint16_t);
+void     SetBSXPPU(uint8_t, uint16_t);
 uint8_t* GetBasePointerBSX(uint32_t);
-void   InitBSX();
-void   ResetBSX(bool full);
-void   BSXPostLoadState();
-void   SyncBSXRTC(time_t);
+void     InitBSX();
+void     ResetBSX(bool full);
+void     BSXPostLoadState();
+void     SyncBSXRTC(time_t);
 
 #define BSX_NO_INITIALIZED   0
 #define BSX_YES_INITIALIZED  1

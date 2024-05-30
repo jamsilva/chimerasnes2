@@ -268,7 +268,7 @@ void FxReset(FXInfo_s* psFXInfo) /* Reset the FxChip */
 {
 	int32_t i;
 	SuperFX.oneLineDone  = false;
-	SuperFX.speedPerLine = (uint32_t) (0.417 * 10.5e6 * ((1.0 / (float) Memory->ROMFramesPerSecond) / ((float) (Timings.VMax))));
+	SuperFX.speedPerLine = (uint32_t) (0.417 * 10.5e6 * ((1.0 / (Settings.PAL ? 50.0 : 60.0)) / ((float) (Timings.VMax))));
 	memset(&FXRegs, 0, sizeof(FXRegs_s)); /* Clear all internal variables */
 	FXRegs.pvSreg = FXRegs.pvDreg = &R0; /* Set default registers */
 
@@ -303,7 +303,7 @@ void FxReset(FXInfo_s* psFXInfo) /* Reset the FxChip */
 		else
 		{
 			b %= FXRegs.nRomBanks * 2;
-			FXRegs.apvRomBank[i] = &FXRegs.pvRom[(b << 16) + 0x200000];
+			FXRegs.apvRomBank[i] = &FXRegs.pvRom[(b << 16) + 0x800000];
 		}
 	}
 

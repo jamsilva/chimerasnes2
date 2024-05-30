@@ -154,7 +154,6 @@ void LoadSettings()
 	Settings.PAL           = false;
 	Settings.FrameTimePAL  = 20;
 	Settings.FrameTimeNTSC = 16;
-	Settings.FrameTime     = Settings.FrameTimeNTSC;
 
 	Settings.SRAMInitialValue = 0xAA;
 	Settings.RAMInitialValue  = 0x55;

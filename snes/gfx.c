@@ -881,8 +881,7 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 {
 	struct
 	{
-		bool     Value         : 1;
-		int16_t  _Windows_PAD1 : 15;
+		BIT(     Value);
 		uint16_t Pos;
 	} Windows[7];
 

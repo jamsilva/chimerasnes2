@@ -384,23 +384,6 @@ bool ReadSuperScopePosition(int& x, int& y, uint32_t& buttons)
 	buttons = (GUI.mouse_buttons & 3) | (GUI.superscope_turbo << 2) | (GUI.superscope_pause << 3);
 	return true;
 }
-
-static uint32_t GetNormalSpeed()
-{
-	return Settings.PAL ? Settings.FrameTimePAL : Settings.FrameTimeNTSC;
-}
-
-static unsigned GetSpeedPercentage()
-{
-	const uint32_t normalspeed = GetNormalSpeed();
-	return normalspeed * 100 / Settings.FrameTime;
-}
-
-static void SetSpeedPercentage(unsigned p)
-{
-	const uint32_t normalspeed = GetNormalSpeed();
-	Settings.FrameTime = normalspeed * 100 / p;
-}
 } // extern "C"
 
 #include <map>
@@ -732,53 +715,6 @@ void ProcessEvents(bool block)
 					joypads[0] &= ~word1;
 					joypads[1] &= ~word2;
 				}
-				break;
-			}
-			case KeyboardSetup::FRAMETIME_INC:
-			{
-				if (event.type != KeyPress)
-					break;
-
-				unsigned CurSpeed = GetSpeedPercentage();
-				if (CurSpeed < 10)
-					++CurSpeed;
-				else if (CurSpeed < 150)
-					CurSpeed += 5;
-				else if (CurSpeed < 200)
-					CurSpeed += 10;
-				else if (CurSpeed < 400)
-					CurSpeed += 20;
-				else if (CurSpeed < 500)
-					CurSpeed += 50;
-				else if (CurSpeed < 1500)
-					CurSpeed += 100;
-
-				SetSpeedPercentage(CurSpeed);
-				break;
-			}
-			case KeyboardSetup::FRAMETIME_DEC:
-			{
-				if (event.type != KeyPress)
-					break;
-
-				unsigned CurSpeed = GetSpeedPercentage();
-
-				if (CurSpeed <= 1)
-					;
-				else if (CurSpeed <= 10)
-					--CurSpeed;
-				else if (CurSpeed <= 150)
-					CurSpeed -= 5;
-				else if (CurSpeed <= 200)
-					CurSpeed -= 10;
-				else if (CurSpeed <= 400)
-					CurSpeed -= 20;
-				else if (CurSpeed <= 500)
-					CurSpeed -= 50;
-				else
-					CurSpeed -= 100;
-
-				SetSpeedPercentage(CurSpeed);
 				break;
 			}
 			case KeyboardSetup::PAUSE:

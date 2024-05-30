@@ -475,8 +475,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 
 uint8_t SA1GetByte(uint32_t address)
 {
-	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* getAddress = SA1Extra.Map[block];
+	uint8_t* getAddress = SA1Extra.Map[(address & 0xffffff) >> MEMMAP_SHIFT];
 
 	if (getAddress >= (uint8_t*) MAP_LAST)
 		return getAddress[address & 0xffff];
@@ -498,7 +497,6 @@ uint8_t SA1GetByte(uint32_t address)
 				return (Memory->SRAM[(address >> 2) & 0x3ffff] >> ((address & 3) << 1)) & 3;
 			else
 				return (Memory->SRAM[(address >> 1) & 0x3ffff] >> ((address & 1) << 2)) & 15;
-
 		case MAP_BWRAM_BITMAP2:
 			address = (address & 0xffff) - 0x6000;
 
@@ -534,8 +532,9 @@ uint16_t SA1GetWord(uint32_t address, wrap_t w)
 
 void SA1SetByte(uint8_t byte, uint32_t address)
 {
-	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* setAddress = SA1Extra.WriteMap[block];
+	uint8_t* setAddress = SA1Extra.WriteMap[(address & 0xffffff) >> MEMMAP_SHIFT];
+	CPU.WaitAddress = 0xffffffff;
+	CPU.WaitCounter = 1;
 
 	if (setAddress >= (uint8_t*) MAP_LAST)
 	{
@@ -551,7 +550,7 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 		case MAP_LOROM_SRAM:
 		case MAP_HIROM_SRAM:
 		case MAP_SA1RAM:
-			Memory->SRAM[address & 0xffff] = byte;
+			Memory->SRAM[address & 0x3ffff] = byte;
 			return;
 		case MAP_BWRAM:
 			SA1Extra.BWRAM[address & 0x1fff] = byte;
@@ -615,7 +614,6 @@ void SA1SetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 			SA1SetByte(word >> 8, a.xPBPC);
 			break;
 		case WRAP_NONE:
-		default:
 			SA1SetByte(word >> 8, address + 1);
 			break;
 	}

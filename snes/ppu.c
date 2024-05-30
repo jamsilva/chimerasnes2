@@ -189,9 +189,9 @@ void FixColourBrightness()
 
 	for (i = 0; i < 256; i++)
 	{
-		IPPU.Red[i] = IPPU.XB[PPU.CGDATA[i] & 0x1f];
-		IPPU.Green[i] = IPPU.XB[(PPU.CGDATA[i] >> 5) & 0x1f];
-		IPPU.Blue[i] = IPPU.XB[(PPU.CGDATA[i] >> 10) & 0x1f];
+		IPPU.Red[i]   = IPPU.XB[ PPU.CGDATA[i]        & 0x1f];
+		IPPU.Green[i] = IPPU.XB[(PPU.CGDATA[i] >> 5)  & 0x1f];
+		IPPU.Blue[i]  = IPPU.XB[(PPU.CGDATA[i] >> 10) & 0x1f];
 		IPPU.ScreenColors[i] = BUILD_PIXEL(IPPU.Red[i], IPPU.Green[i], IPPU.Blue[i]);
 	}
 }
@@ -217,7 +217,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 		return;
 	}
 
-	if (Address > 0x2183)
+	if (Address >= 0x2188)
 	{
 		if (Settings.Chip == GSU && Address >= 0x3000 && Address <= 0x32ff)
 		{
@@ -747,7 +747,7 @@ uint8_t GetPPU(uint16_t Address)
 		return Memory->FillRAM[Address];
 	}
 
-	if (Address > 0x2183)
+	if (Address >= 0x2188)
 	{
 		if (Settings.Chip == GSU && Address >= 0x3000 && Address <= 0x32ff)
 			return GetSuperFX(Address);
@@ -979,9 +979,9 @@ void SoftResetPPU()
 
 	for (c = 0; c < 256; c++)
 	{
-		IPPU.Red[c] = (c & 7) << 2;
+		IPPU.Red[c]   = (c & 7) << 2;
 		IPPU.Green[c] = ((c >> 3) & 7) << 2;
-		IPPU.Blue[c] = ((c >> 6) & 2) << 3;
+		IPPU.Blue[c]  = ((c >> 6) & 2) << 3;
 		PPU.CGDATA[c] = IPPU.Red[c] | (IPPU.Green[c] << 5) | (IPPU.Blue[c] << 10);
 	}
 
@@ -1093,8 +1093,11 @@ void SoftResetPPU()
 	memset(&Memory->FillRAM[0x2100], 0, 0x100);
 	memset(&Memory->FillRAM[0x4200], 0, 0x100);
 	memset(&Memory->FillRAM[0x4000], 0, 0x100);
+	memset(&Memory->FillRAM[0x1000], 0, 0x1000);
 
 	Memory->FillRAM[0x4201] = Memory->FillRAM[0x4213] = 0xff;
+	Memory->FillRAM[0x2126] = Memory->FillRAM[0x2128] = 1;
+
 	memset(GFX.ZBuffer, 0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
 	memset(GFX.SubZBuffer, 0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
 }

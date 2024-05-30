@@ -387,6 +387,8 @@ int ParseArg(char** argv, int i, int argc)
 
 #include "cheats.h"
 
+const char* ROMFilename;
+
 #if defined(__has_feature)
 	#if __has_feature(address_sanitizer) && !defined(__SANITIZE_ADDRESS__)
 		#define __SANITIZE_ADDRESS__
@@ -430,7 +432,6 @@ int main(int argc, char** argv)
 	Settings.APUEnabled      = true;
 	Settings.FrameTimePAL    = 19997;
 	Settings.FrameTimeNTSC   = 16639;
-	Settings.FrameTime       = Settings.FrameTimeNTSC;
 	Settings.ApplyCheats     = false;
 
 	GUI.FilterMethod = 0;
@@ -458,6 +459,7 @@ int main(int argc, char** argv)
 
 	if (rom_filename)
 	{
+		ROMFilename = rom_filename;
 		loaded = LoadROM(rom_filename);
 
 		if (!loaded && rom_filename[0])
@@ -703,7 +705,7 @@ const char* GetDirectory(enum s9x_getdirtype dirtype)
 			break;
 
 		case ROMFILENAME_DIR:
-			strncpy(s, Memory->ROMFilename, PATH_MAX + 1);
+			strncpy(s, ROMFilename, PATH_MAX + 1);
 			s[PATH_MAX] = 0;
 
 			for (int i = strlen(s); i >= 0; i--)
@@ -730,7 +732,7 @@ const char* GetFilename(const char* ex, enum s9x_getdirtype dirtype)
 {
 	static char s[PATH_MAX + 1];
 	char        drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-	_splitpath(Memory->ROMFilename, drive, dir, fname, ext);
+	_splitpath(ROMFilename, drive, dir, fname, ext);
 	snprintf(s, PATH_MAX + 1, "%s%s%s%s", GetDirectory(dirtype), SLASH_STR, fname, ex);
 	return s;
 }
@@ -895,7 +897,8 @@ void SyncSpeed()
 	}
 
 	/* Calculate the timestamp of the next frame. */
-	next1.tv_usec += Settings.FrameTime;
+	next1.tv_usec += (Settings.PAL ? Settings.FrameTimePAL : Settings.FrameTimeNTSC);
+
 	if (next1.tv_usec >= 1000000)
 	{
 		next1.tv_sec += next1.tv_usec / 1000000;

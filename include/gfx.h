@@ -9,14 +9,14 @@
 
 typedef struct
 {
-	uint32_t Count[6];
-	uint32_t Left[6][6];
-	uint32_t Right[6][6];
+	uint8_t  Count[6];
+	uint16_t Left[6][6];
+	uint16_t Right[6][6];
 } ClipData;
 
 typedef struct
 {
-	bool      Pseudo : 1;
+	BIT(      Pseudo);
 	uint8_t   Z1;        /* Depth for comparison */
 	uint8_t   Z2;        /* Depth to save */
 	uint8_t   OBJVisibleTiles[128];
@@ -87,8 +87,7 @@ typedef struct
 
 typedef struct
 {
-	bool     DirectColourMode : 1;
-	int32_t _SBG_PAD1         : 31;
+	BIT(     DirectColourMode);
 	uint32_t BitShift;
 	uint8_t* Buffer;
 	uint8_t* Buffered;

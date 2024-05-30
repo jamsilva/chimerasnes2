@@ -11,8 +11,7 @@
 
 uint8_t* GetBasePointer(uint32_t address)
 {
-	int32_t block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* getAddress = Memory->Map[block];
+	uint8_t* getAddress = Memory->Map[(address & 0xffffff) >> MEMMAP_SHIFT];
 
 	if (getAddress >= (uint8_t*) MAP_LAST)
 		return getAddress;
@@ -48,38 +47,38 @@ uint8_t* GetBasePointer(uint32_t address)
 	}
 }
 
-uint8_t* GetMemPointer(uint32_t Address)
+uint8_t* GetMemPointer(uint32_t address)
 {
-	uint8_t* GetAddress = Memory->Map[(Address & 0xffffff) >> MEMMAP_SHIFT];
+	uint8_t* getAddress = Memory->Map[(address & 0xffffff) >> MEMMAP_SHIFT];
 
-	if (GetAddress >= (uint8_t*) MAP_LAST)
-		return GetAddress + (Address & 0xffff);
+	if (getAddress >= (uint8_t*) MAP_LAST)
+		return getAddress + (address & 0xffff);
 
-	switch ((intptr_t) GetAddress)
+	switch ((intptr_t) getAddress)
 	{
-	case MAP_LOROM_SRAM:
-		if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
-			return NULL;
+		case MAP_LOROM_SRAM:
+			if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
+				return NULL;
 
-		return Memory->SRAM + ((((Address & 0xff0000) >> 1) | (Address & 0x7fff)) & Memory->SRAMMask);
-	case MAP_HIROM_SRAM:
-		if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
-			return NULL;
+			return Memory->SRAM + (address & 0x7fff);
+		case MAP_HIROM_SRAM:
+			if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
+				return NULL;
 
-		return Memory->SRAM + (((Address & 0x7fff) - 0x6000 + ((Address & 0xf0000) >> 3)) & Memory->SRAMMask);
-	case MAP_BWRAM:
-		return Memory->BWRAM - 0x6000 + (Address & 0x7fff);
-	case MAP_SA1RAM:
-		return Memory->SRAM + (Address & 0xffff);
-	case MAP_SPC7110_ROM:
-		return GetBasePointerSPC7110(Address) + (Address & 0xffff);
-	case MAP_CX4:
-		return GetMemPointerCX4(Address & 0xffff);
-	case MAP_OBC_RAM:
-		return GetMemPointerOBC1(Address & 0xffff);
-	case MAP_XBAND:
-		return XBandGetMemPointer(Address);
-	default:
-		return NULL;
+			return Memory->SRAM + (address & 0x7fff) - 0x6000;
+		case MAP_BWRAM:
+			return Memory->BWRAM + (address & 0x7fff) - 0x6000;
+		case MAP_SA1RAM:
+			return Memory->SRAM + (address & 0xffff);
+		case MAP_SPC7110_ROM:
+			return GetBasePointerSPC7110(address) + (address & 0xffff);
+		case MAP_CX4:
+			return GetMemPointerCX4(address & 0xffff);
+		case MAP_OBC_RAM:
+			return GetMemPointerOBC1(address & 0xffff);
+		case MAP_XBAND:
+			return XBandGetMemPointer(address);
+		default:
+			return NULL;
 	}
 }

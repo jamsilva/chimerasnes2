@@ -22,17 +22,9 @@ enum /* Extended ROM Formats */
 
 enum
 {
-	MAP_TYPE_I_O,
-	MAP_TYPE_ROM,
-	MAP_TYPE_RAM
-};
-
-enum
-{
 	MAP_CPU,
 	MAP_PPU,
 	MAP_LOROM_SRAM,
-	MAP_LOROM_SRAM_B,
 	MAP_HIROM_SRAM,
 	MAP_DSP,
 	MAP_SA1RAM,
@@ -45,7 +37,6 @@ enum
 	MAP_CX4,
 	MAP_OBC_RAM,
 	MAP_SETA_DSP,
-	MAP_SETA_RISC,
 	MAP_BSX,
 	MAP_XBAND,
 	MAP_NONE,
@@ -54,127 +45,100 @@ enum
 
 enum
 {
-	MAX_ROM_SIZE = 0x800000
+	SRAM_SIZE    = 0x80000,
+	MAX_ROM_SIZE = 0xC00000
+};
+
+enum
+{
+	MAP_TYPE_I_O,
+	MAP_TYPE_ROM,
+	MAP_TYPE_RAM
 };
 
 typedef struct
 {
-	uint8_t* RAM;
-	uint8_t* ROM;
-	uint8_t* VRAM;
-	uint8_t* SRAM;
-	uint8_t* BWRAM;
-	uint8_t* FillRAM;
-	uint8_t* CX4RAM;
-	uint8_t* OBC1RAM;
-	uint8_t* BSRAM;
-	uint8_t* BIOSROM;
-
-	bool8  LoROM;
-	uint32_t SRAMMask;
+	BIT(     LoROM);
+	char     ROMId[SAFE_ROM_ID_LEN];
+	char     ROMName[SAFE_ROM_NAME_LEN];
+	uint8_t  ExtendedFormat;
 	uint8_t  SRAMSize;
-	uint8_t* Map[MEMMAP_NUM_BLOCKS];
-	uint8_t* WriteMap[MEMMAP_NUM_BLOCKS];
-	uint8_t  MemorySpeed[MEMMAP_NUM_BLOCKS];
-	uint8_t  BlockIsRAM[MEMMAP_NUM_BLOCKS];
-	uint8_t  BlockIsROM[MEMMAP_NUM_BLOCKS];
-	char   ROMName[ROM_NAME_LEN];
-	char   ROMId[5];
-	char   CompanyId[3];
+	uint8_t  ROMRegion;
+	uint8_t  ROMSize;
 	uint8_t  ROMSpeed;
 	uint8_t  ROMType;
-	uint8_t  ROMSize;
-	int32_t  ROMFramesPerSecond;
+	uint8_t  BlockIsRAM[MEMMAP_NUM_BLOCKS];
+	uint8_t  BlockIsROM[MEMMAP_NUM_BLOCKS];
+	uint8_t  RAM[0x20000];
+	uint8_t  SRAM[SRAM_SIZE];
+	uint8_t  VRAM[0x10000];
+	uint8_t  FillRAM[MAX_ROM_SIZE + 0x200 + 0x8000];
+	uint16_t CompanyId;
 	uint32_t CalculatedSize;
-	uint32_t CalculatedSizeROM;
-	uint32_t BSXMemoryPack;
-	int    BSXInitialized;
-	char   ROMFilename[_MAX_PATH];
-	uint8_t  ROMRegion;
-	uint8_t  ExtendedFormat;
+	uint32_t SRAMMask;
+	uint8_t* BWRAM;
+	uint8_t* CX4RAM;
+	uint8_t* OBC1RAM;
+	uint8_t* PSRAM;
+	uint8_t* BIOSROM;
+	uint8_t* ROM;
+	uint8_t* Map[MEMMAP_NUM_BLOCKS];
+	uint8_t* WriteMap[MEMMAP_NUM_BLOCKS];
 } CMemory;
-
-uint32_t map_mirror(uint32_t, uint32_t);
-void   map_lorom(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-void   map_hirom(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-void   map_lorom_offset(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-void   map_hirom_offset(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-void   map_space(uint32_t, uint32_t, uint32_t, uint32_t, uint8_t*);
-void   map_index(uint32_t, uint32_t, uint32_t, uint32_t, int, int);
-void   map_System();
-void   map_WRAM();
-void   map_LoROMSRAM();
-void   map_DSP();
-void   map_CX4();
-void   map_OBC1();
-void   map_SetaRISC();
-void   map_SetaDSP();
-void   map_WriteProtectROM();
-void   Map_Initialize();
-void   Map_LoROMMap();
-void   Map_SufamiTurboPseudoLoROMMap();
-
-bool8  LoadROM(const char*);
-uint32_t HeaderRemove(uint32_t, uint8_t*);
-uint32_t FileLoader(uint8_t* buffer, const char* filename, int32_t maxsize);
-void   InitROM(bool8);
-bool8  LoadSRAM(const char*);
-bool8  SaveSRAM(const char*);
-bool8  LoadSRTC();
-bool8  SaveSRTC();
-
-bool8 InitMemory();
-void  DeinitMemory();
-void  LoadBSXBIOS();
-void  LoadSFTBIOS();
-
-void  WriteProtectROM();
-void  FixROMSpeed();
-void  MapRAM();
-void  MapExtraRAM();
-char* Safe(const char*);
-
-void JumboLoROMMap(bool8);
-void LoROMMap();
-void LoROM24MBSMap();
-void SRAM512KLoROMMap();
-void SRAM1024KLoROMMap();
-void HiROMMap();
-void SuperFXROMMap();
-void TalesROMMap(bool8);
-void AlphaROMMap();
-void SA1ROMMap();
-void BSLoROMMap();
-void CapcomProtect_LoROMMap();
-void SPC7110HiROMMap();
-void SPC7110Sram(uint8_t);
-void SetaDSPMap();
-void XBANDHiROMMap();
-
-bool8  AllASCII(uint8_t* b, int size);
-int    ScoreHiROM(bool8 skip_header, int32_t offset);
-int    ScoreLoROM(bool8 skip_header, int32_t offset);
-uint32_t CalculateROM(uint32_t data_size);
-bool8  match_na(const char*);
-bool8  match_id(const char*);
-void   ApplyROMFixes();
-
-const char* TVStandard();
-const char* Speed();
-const char* StaticRAMSize();
-const char* MapType();
-const char* MapMode();
-const char* KartContents();
-const char* Size();
-const char* Headers();
-const char* ROMID();
-const char* CompanyID();
-void        ParseSNESHeader(uint8_t*);
-void        ResetSpeedMap();
 
 extern CMemory* Memory;
 
-void  AutoSaveSRAM();
+bool     LoadROM(const char*);
+void     InitROM();
+bool     InitMemory();
+void     DeinitMemory();
+bool     match_na(const char* str);
+bool     match_lo_na(const char* str);
+bool     match_hi_na(const char* str);
+bool     match_id(const char* str);
+void     ApplyROMFixes();
+void     SA1ShutdownAddressHacks();
+void     ParseSNESHeader(uint8_t*);
+bool     LoadSRAM(const char*);
+bool     SaveSRAM(const char*);
+bool     LoadSRTC();
+bool     SaveSRTC();
+void     LoadBSXBIOS();
+uint32_t CalculateROM(uint32_t data_size);
+void     ResetSpeedMap();
+void     AutoSaveSRAM();
+
+uint32_t map_mirror(uint32_t, uint32_t);
+void     map_lorom(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+void     map_hirom(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+void     map_lorom_offset(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+void     map_hirom_offset(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+void     map_space(uint32_t, uint32_t, uint32_t, uint32_t, uint8_t*);
+void     map_index(uint32_t, uint32_t, uint32_t, uint32_t, intptr_t, int32_t);
+void     map_System();
+void     map_WRAM();
+void     map_LoROMSRAM();
+void     map_HiROMSRAM();
+void     map_DSP();
+void     map_CX4();
+void     map_OBC1();
+void     map_SetaDSP();
+void     map_XBAND();
+void     map_WriteProtectROM();
+void     Map_Initialize();
+void     Map_LoROMMap();
+void     Map_NoMAD1LoROMMap();
+void     Map_JumboLoROMMap();
+void     Map_ROM24MBSLoROMMap();
+void     Map_SRAM512KLoROMMap();
+void     Map_SufamiTurboPseudoLoROMMap();
+void     Map_SuperFXLoROMMap();
+void     Map_SetaDSPLoROMMap();
+void     Map_SDD1LoROMMap();
+void     Map_SA1LoROMMap();
+void     Map_HiROMMap();
+void     Map_ExtendedHiROMMap();
+void     Map_SPC7110HiROMMap();
 
 #include "getset.h"
 

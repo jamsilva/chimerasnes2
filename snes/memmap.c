@@ -1,6 +1,3 @@
-/* This source code is must be "Shift-JIS" charset for Japanese cart name */
-/* ‚ ‚¢‚¤‚¦‚¨ */
-/* ½°Êß°Ì§Ð½À */
 #include "memmap.h"
 
 #include <assert.h>
@@ -27,409 +24,753 @@
 #include "new/cpu.h"
 #include "new/sa1.h"
 
-static int   retry_count = 0;
-static uint8_t bytes0x2000[0x2000];
-static bool8 SufamiTurboBIOSSig(uint8_t* file, int32_t size);
-static bool8 BSXBIOSSig(uint8_t* file, int32_t size);
-
-extern char* rom_filename;
-
-void DeinterleaveType1(int TotalFileSize, uint8_t* base)
+static void DeinterleaveType1(int32_t size, uint8_t* base)
 {
-	int   i;
-	int   nblocks = TotalFileSize >> 16;
-	uint8_t blocks[256];
+	uint8_t  b;
+	int32_t  i, j;
+	uint8_t* tmp = NULL;
+	uint8_t  blocks[256];
+	int32_t  nblocks = size >> 15;
 
-	for (i = 0; i < nblocks; i++)
+	for (i = 0, j = 0; i < nblocks; i += 2, j++)
 	{
-		blocks[i * 2]     = i + nblocks;
-		blocks[i * 2 + 1] = i;
+		blocks[i]     = j + nblocks;
+		blocks[i + 1] = j;
 	}
 
-	uint8_t* tmp = (uint8_t*) malloc(0x8000);
+	tmp = malloc(0x8000);
 
 	if (!tmp)
 		return;
 
-	for (i = 0; i < nblocks * 2; i++)
+	for (i = 0; i < nblocks; i++)
 	{
-		for (int j = i; j < nblocks * 2; j++)
+		for (j = i; j < nblocks; j++)
 		{
 			if (blocks[j] != i)
 				continue;
 
-			memmove(tmp, &base[blocks[j] * 0x8000], 0x8000);
-			memmove(&base[blocks[j] * 0x8000], &base[blocks[i] * 0x8000], 0x8000);
-			memmove(&base[blocks[i] * 0x8000], tmp, 0x8000);
-			uint8_t b   = blocks[j];
+			memcpy(tmp,                       base + blocks[j] * 0x8000, 0x8000); /* memmove converted: Different mallocs [Neb] */
+			memcpy(base + blocks[j] * 0x8000, base + blocks[i] * 0x8000, 0x8000); /* memmove converted: Different addresses, or identical for blocks[i] == blocks[j] [Neb] */
+			memcpy(base + blocks[i] * 0x8000, tmp,                       0x8000); /* memmove converted: Different mallocs [Neb] */
+			b = blocks[j];
 			blocks[j] = blocks[i];
 			blocks[i] = b;
 			break;
 		}
 	}
 
-	free((char*) tmp);
+	free(tmp);
 }
 
-void DeinterleaveGD24(int TotalFileSize, uint8_t* base)
+static bool AllASCII(uint8_t* b, int32_t size)
 {
-	if (TotalFileSize != 0x300000)
-		return;
+	int32_t i;
 
-	uint8_t* tmp = (uint8_t*) malloc(0x80000);
-
-	if (!tmp)
-		return;
-
-	memmove(tmp, &base[0x180000], 0x80000);
-	memmove(&base[0x180000], &base[0x200000], 0x80000);
-	memmove(&base[0x200000], &base[0x280000], 0x80000);
-	memmove(&base[0x280000], tmp, 0x80000);
-	free((char*) tmp);
-	DeinterleaveType1(TotalFileSize, base);
-}
-
-bool8 AllASCII(uint8_t* b, int size)
-{
-	for (int i = 0; i < size; i++)
+	for (i = 0; i < size; i++)
 		if (b[i] < 32 || b[i] > 126)
 			return false;
 
 	return true;
 }
 
-int ScoreHiROM(bool8 skip_header, int32_t romoff)
+static int32_t ScoreHiROM(bool skip_header, int32_t romoff)
 {
-	int score = 0;
-	int o     = romoff + 0xff00 + (skip_header ?  0x200 : 0);
+	uint8_t* buf = Memory->ROM + 0xff00 + romoff + (skip_header ? 0x200 : 0);
+	int32_t  score = 0;
 
 	/* Check for extended HiROM expansion used in Mother 2 Deluxe et al.*/
 	/* Looks for size byte 13 (8MB) and an actual ROM size greater than 4MB */
-	if (Memory->ROM[o + 0xd7] == 13 && Memory->CalculatedSize > 1024 * 1024 * 4)
-		score += 5;
+	if (buf[0xd7] == 13 && Memory->CalculatedSize > 1024 * 1024 * 4)
+		score += 3;
 
-	if (Memory->ROM[o + 0xd5] & 0x1)
+	if (buf[0xd5] & 0x1)
 		score += 2;
 
-	if (Memory->ROM[o + 0xd5] == 0x23) /* Mode 23 is SA-1 */
+	if (buf[0xd5] == 0x23) /* Mode 23 is SA-1 */
 		score -= 2;
 
-	if (Memory->ROM[o + 0xd4] == 0x20)
+	if (buf[0xd4] == 0x20)
 		score += 2;
 
-	if ((Memory->ROM[o + 0xdc] + (Memory->ROM[o + 0xdd] << 8) + Memory->ROM[o + 0xde] + (Memory->ROM[o + 0xdf] << 8)) == 0xffff)
+	if ((buf[0xdc] | (buf[0xdd] << 8)) + (buf[0xde] | (buf[0xdf] << 8)) == 0xffff)
 	{
 		score += 2;
 
-		if (Memory->ROM[o + 0xde] + (Memory->ROM[o + 0xdf] << 8))
+		if (buf[0xde] + (buf[0xdf] << 8))
 			score++;
 	}
 
-	if (Memory->ROM[o + 0xda] == 0x33)
+	if (buf[0xda] == 0x33)
 		score += 2;
 
-	if ((Memory->ROM[o + 0xd5] & 0xf) < 4)
+	if ((buf[0xd5] & 0xf) < 4)
 		score += 2;
 
-	if (!(Memory->ROM[o + 0xfd] & 0x80))
+	if (!(buf[0xfd] & 0x80))
 		score -= 6;
 
-	if ((Memory->ROM[o + 0xfc] | (Memory->ROM[o + 0xfd] << 8)) > 0xffb0)
+	if ((buf[0xfc] | (buf[0xfd] << 8)) > 0xffb0)
 		score -= 2; /* reduced after looking at a scan by Cowering */
 
 	if (Memory->CalculatedSize > 1024 * 1024 * 3)
 		score += 4;
 
-	if (Memory->ROM[o + 0xd7] > 12)
+	if (buf[0xd7] > 12)
 		score -= 1;
 
-	if (!AllASCII(Memory->ROM + o + 0xb0, 6))
+	if (!AllASCII(buf + 0xb0, 6))
 		score -= 1;
 
-	if (!AllASCII(Memory->ROM + o + 0xc0, ROM_NAME_LEN - 1))
+	if (!AllASCII(buf + 0xc0, ROM_NAME_LEN - 1))
 		score -= 1;
 
 	return score;
 }
 
-int ScoreLoROM(bool8 skip_header, int32_t romoff)
+static int32_t ScoreLoROM(bool skip_header, int32_t romoff)
 {
-	int score = 0;
-	int o = romoff + 0x7f00 + (skip_header ? 0x200 : 0);
+	uint8_t* buf = Memory->ROM + 0x7f00 + romoff + (skip_header ? 0x200 : 0);
+	int32_t  score = 0;
 
-	if (!(Memory->ROM[o + 0xd5] & 0x1))
+	if (!(buf[0xd5] & 0x1))
 		score += 3;
 
-	if (Memory->ROM[o + 0xd5] == 0x23) /* Mode23 is SA-1 */
+	if (buf[0xd5] == 0x23) /* Mode23 is SA-1 */
 		score += 2;
 
-	if ((Memory->ROM[o + 0xdc] + (Memory->ROM[o + 0xdd] << 8) + Memory->ROM[o + 0xde] + (Memory->ROM[o + 0xdf] << 8)) == 0xffff)
+	if ((buf[0xdc] | (buf[0xdd] << 8)) + (buf[0xde] | (buf[0xdf] << 8)) == 0xffff)
 	{
 		score += 2;
 
-		if ((Memory->ROM[o + 0xde] + (Memory->ROM[o + 0xdf] << 8)) != 0)
+		if (buf[0xde] + (buf[0xdf] << 8))
 			score++;
 	}
 
-	if (Memory->ROM[o + 0xda] == 0x33)
+	if (buf[0xda] == 0x33)
 		score += 2;
 
-	if ((Memory->ROM[o + 0xd5] & 0xf) < 4)
+	if ((buf[0xd5] & 0xf) < 4)
 		score += 2;
 
-	if (!(Memory->ROM[o + 0xfd] & 0x80))
+	if (!(buf[0xfd] & 0x80))
 		score -= 6;
 
-	if ((Memory->ROM[o + 0xfc] | (Memory->ROM[o + 0xfd] << 8)) > 0xffb0)
+	if ((buf[0xfc] | (buf[0xfd] << 8)) > 0xffb0)
 		score -= 2; /* reduced per Cowering suggestion */
 
 	if (Memory->CalculatedSize <= 1024 * 1024 * 16)
 		score += 2;
 
-	if (Memory->ROM[o + 0xd7] > 12)
+	if (BIT_AT(buf[0xd7] - 7) > 48)
 		score -= 1;
 
-	if (!AllASCII(Memory->ROM + o + 0xb0, 6))
+	if (!AllASCII(buf + 0xb0, 6))
 		score -= 1;
 
-	if (!AllASCII(Memory->ROM + o + 0xc0, ROM_NAME_LEN - 1))
+	if (!AllASCII(buf + 0xc0, ROM_NAME_LEN - 1))
 		score -= 1;
 
 	return score;
 }
 
-uint32_t HeaderRemove(uint32_t size, uint8_t* buf)
+static void MakeSafe(char* s)
 {
-	char* nsrt = (char*) buf + 0x1E8;
+	size_t olen = strlen(s);
+	uint8_t* oc = (uint8_t*) s + olen * (SAFE_LEN_MULTIPLIER - 1);
+	uint8_t* nc = (uint8_t*) s;
+	memmove(oc, s, olen + 1);
 
-	if (!!strncmp("NSRT", nsrt, 4))
-		return size;
+	for ( ; *oc ; oc++)
+	{
+		if (*oc >= 32 && *oc <= 127)
+			*nc++ = *oc;
+		else
+			nc += sprintf((char*) nc, "$%02x", *oc);
+	}
 
-	memmove(buf, buf + 512, size - 512);
-	return size - 512;
+	*nc = '\0';
 }
 
-char* Safe(const char* s)
+bool InitMemory(void)
 {
-	static char* safe;
-	static int   safe_len = 0;
+	Memory          = calloc(1, sizeof(*Memory));
+	Memory->ROM     = Memory->FillRAM + 0x8000;
+	Memory->CX4RAM  = Memory->ROM + 0x400000 + 8192 * 8; /* CX4 */
+	Memory->OBC1RAM = Memory->ROM + 0x400000;            /* OBC1 */
+	Memory->BIOSROM = Memory->ROM + 0x300000;            /* BS-X */
+	Memory->PSRAM   = Memory->ROM + 0x400000;            /* BS-X */
+	IPPU.TileCache[TILE_2BIT]  = (uint8_t*) calloc(MAX_2BIT_TILES, 128);
+	IPPU.TileCache[TILE_4BIT]  = (uint8_t*) calloc(MAX_4BIT_TILES, 128);
+	IPPU.TileCache[TILE_8BIT]  = (uint8_t*) calloc(MAX_8BIT_TILES, 128);
+	IPPU.TileCached[TILE_2BIT] = (uint8_t*) calloc(MAX_2BIT_TILES, 1);
+	IPPU.TileCached[TILE_4BIT] = (uint8_t*) calloc(MAX_4BIT_TILES, 1);
+	IPPU.TileCached[TILE_8BIT] = (uint8_t*) calloc(MAX_8BIT_TILES, 1);
 
-	if (s == NULL)
-	{
-		if (safe != NULL)
-		{
-			free((char*) safe);
-			safe = NULL;
-		}
-
-		return NULL;
-	}
-
-	int len = strlen(s);
-
-	if (!safe || len + 1 > safe_len)
-	{
-		if (safe)
-			free((char*) safe);
-
-		safe = (char*) malloc(safe_len = len + 1);
-	}
-
-	for (int i = 0; i < len; i++)
-		safe[i] = s[i];
-
-	safe[len] = 0;
-	return (safe);
-}
-
-/**********************************************************************************************/
-/* InitMemory()                                                                                     */
-/* This function allocates all the memory needed by the emulator                              */
-/**********************************************************************************************/
-bool8 InitMemory()
-{
-	Memory = calloc(1, sizeof(*Memory));
-
-	// Sailor Moon advised for "cep" memory editor.
-	if ((Memory->RAM = (uint8_t*) calloc(0x20000 + 0x10, sizeof(uint8_t))))
-	{
-		memcpy(Memory->RAM, "SNES WRAM:      ", 0x10);
-		Memory->RAM += 0x10;
-	}
-
-	Memory->SRAM = (uint8_t*) calloc(0x20000, sizeof(uint8_t));
-	Memory->VRAM = (uint8_t*) calloc(0x10000, sizeof(uint8_t));
-	Memory->ROM  = (uint8_t*) calloc(MAX_ROM_SIZE + 0x200 + 0x8000, sizeof(uint8_t));
-
-	Memory->FillRAM = NULL;
-
-	IPPU.TileCache[TILE_2BIT]  = (uint8_t*) calloc(MAX_2BIT_TILES * 128, sizeof(uint8_t));
-	IPPU.TileCache[TILE_4BIT]  = (uint8_t*) calloc(MAX_4BIT_TILES * 128, sizeof(uint8_t));
-	IPPU.TileCache[TILE_8BIT]  = (uint8_t*) calloc(MAX_8BIT_TILES * 128, sizeof(uint8_t));
-
-	IPPU.TileCached[TILE_2BIT] = (uint8_t*) calloc(MAX_2BIT_TILES, sizeof(uint8_t));
-	IPPU.TileCached[TILE_4BIT] = (uint8_t*) calloc(MAX_4BIT_TILES, sizeof(uint8_t));
-	IPPU.TileCached[TILE_8BIT] = (uint8_t*) calloc(MAX_8BIT_TILES, sizeof(uint8_t));
-
-	if (!Memory->RAM || !Memory->SRAM || !Memory->VRAM || !Memory->ROM || !IPPU.TileCache[TILE_2BIT] || !IPPU.TileCache[TILE_4BIT] || !IPPU.TileCache[TILE_8BIT] || !IPPU.TileCached[TILE_2BIT] || !IPPU.TileCached[TILE_4BIT] || !IPPU.TileCached[TILE_8BIT])
+	if (!Memory || !IPPU.TileCache[TILE_2BIT] || !IPPU.TileCache[TILE_4BIT] || !IPPU.TileCache[TILE_8BIT] || !IPPU.TileCached[TILE_2BIT] || !IPPU.TileCached[TILE_4BIT] || !IPPU.TileCached[TILE_8BIT])
 	{
 		DeinitMemory();
 		return false;
 	}
 
-	// FillRAM uses first 32K of ROM image area, otherwise space just
-	// wasted. Might be read by the SuperFX code.
-
-	Memory->FillRAM = Memory->ROM;
-
-	// Add 0x8000 to ROM image pointer to stop SuperFX code accessing
-	// unallocated memory (can cause crash on some ports).
-	Memory->ROM += 0x8000;
-
-	Memory->CX4RAM   = Memory->ROM + 0x400000 + 8192 * 8; // CX4
-	Memory->OBC1RAM = Memory->ROM + 0x400000;            // OBC1
-	Memory->BIOSROM = Memory->ROM + 0x300000;            // BS
-	Memory->BSRAM   = Memory->ROM + 0x400000;            // BS
-
 	SuperFX.pvRegisters = Memory->FillRAM + 0x3000;
-	SuperFX.nRamBanks = 2; // Most only use 1.  1=64KB=512Mb, 2=128KB=1024Mb
+	SuperFX.nRamBanks = 2; /* Most only use 1.  1 = 64KB = 512Mb, 2 = 128KB = 1024Mb */
 	SuperFX.pvRam = Memory->SRAM;
 	SuperFX.nRomBanks = (2 * 1024 * 1024) / (32 * 1024);
 	SuperFX.pvRom = (uint8_t*) Memory->ROM;
 	return true;
 }
 
-void DeinitMemory()
+void DeinitMemory(void)
 {
-	if (Memory->RAM)
+	int32_t t;
+	free(Memory);
+	Memory = NULL;
+
+	for (t = 0; t < 3; t++)
 	{
-		Memory->RAM -= 0x10;
-		free((char*) Memory->RAM);
-		Memory->RAM = NULL;
+		free(IPPU.TileCache[t]);
+		free(IPPU.TileCached[t]);
+		IPPU.TileCache[t] = IPPU.TileCached[t] = NULL;
 	}
-
-	if (Memory->SRAM)
-	{
-		free((char*) Memory->SRAM);
-		Memory->SRAM = NULL;
-	}
-
-	if (Memory->VRAM)
-	{
-		free((char*) Memory->VRAM);
-		Memory->VRAM = NULL;
-	}
-
-	if (Memory->ROM)
-	{
-		Memory->ROM -= 0x8000;
-		free((char*) Memory->ROM);
-		Memory->ROM = NULL;
-	}
-
-	for (int t = 0; t < 3; t++)
-	{
-		if (IPPU.TileCache[t])
-		{
-			free(IPPU.TileCache[t]);
-			IPPU.TileCache[t] = NULL;
-		}
-
-		if (IPPU.TileCached[t])
-		{
-			free(IPPU.TileCached[t]);
-			IPPU.TileCached[t] = NULL;
-		}
-	}
-
-	Safe(NULL);
 }
 
-/**********************************************************************************************/
-/* LoadROM()                                                                                  */
-/* This function loads a Snes-Backup image                                                    */
-/**********************************************************************************************/
-
-bool8 LoadROM(const char* filename)
+static void LoadSFTBIOS(void)
 {
-	int32_t TotalFileSize = 0;
-	bool8 Interleaved   = false;
-	bool8 Tales         = false;
+	FILE* fp;
+	char path[PATH_MAX + 1];
+	const char* dir = "."; // FIXME: GetBIOSDir();
+	strcpy(path, dir);
+	strcat(path, SLASH_STR);
+	strcat(path, "STBIOS.bin");
+	fp = fopen(path, "rb");
 
+	if (!fp)
+		return;
+
+	fread(Memory->ROM, 1, 0x40000, fp);
+	fclose(fp);
+}
+
+static char* ROMName(char* buf)
+{
+	return buf + sprintf(buf, "\"%s\"", Memory->ROMName);
+}
+
+static char* ROMId(char* buf)
+{
+	return buf + sprintf(buf, "(%s)", Memory->ROMId);
+}
+
+static char* CompanyName(char* buf)
+{
+	static const char* nintendo_licensees[] =
+	{
+		[0x000] = "Unlicensed",
+		[0x001] = "Nintendo",
+		[0x002] = "Rocket Games/Ajinomoto",
+		[0x003] = "Imagineer-Zoom",
+		[0x004] = "Gray Matter",
+		[0x005] = "Zamuse",
+		[0x006] = "Falcom",
+		[0x008] = "Capcom",
+		[0x009] = "Hot B Co.",
+		[0x00A] = "Jaleco",
+		[0x00B] = "Coconuts Japan",
+		[0x00C] = "Coconuts Japan/G.X.Media",
+		[0x00D] = "Micronet",
+		[0x00E] = "Technos",
+		[0x00F] = "Mebio Software",
+		[0x010] = "Shouei System",
+		[0x011] = "Starfish",
+		[0x013] = "Mitsui Fudosan/Dentsu",
+		[0x015] = "Warashi Inc.",
+		[0x017] = "Nowpro",
+		[0x019] = "Game Village",
+		[0x01A] = "IE Institute",
+		[0x024] = "Banarex",
+		[0x025] = "Starfish",
+		[0x026] = "Infocom",
+		[0x027] = "Electronic Arts Japan",
+		[0x029] = "Cobra Team",
+		[0x02A] = "Human/Field",
+		[0x02B] = "KOEI",
+		[0x02C] = "Hudson Soft",
+		[0x02D] = "S.C.P./Game Village",
+		[0x02E] = "Yanoman",
+		[0x030] = "Tecmo Products",
+		[0x031] = "Japan Glary Business",
+		[0x032] = "Forum/OpenSystem",
+		[0x033] = "Virgin Games (Japan)",
+		[0x034] = "SMDE",
+		[0x035] = "Yojigen",
+		[0x037] = "Daikokudenki",
+		[0x03D] = "Creatures Inc.",
+		[0x03E] = "TDK Deep Impresion",
+		[0x048] = "Destination Software/KSS",
+		[0x049] = "Sunsoft/Tokai Engineering",
+		[0x04A] = "POW (Planning Office Wada)/VR 1 Japan",
+		[0x04B] = "Micro World",
+		[0x04D] = "San-X",
+		[0x04E] = "Enix",
+		[0x04F] = "Loriciel/Electro Brain",
+		[0x050] = "Kemco Japan",
+		[0x051] = "Seta Co.,Ltd.",
+		[0x052] = "Culture Brain",
+		[0x053] = "Irem Corp.",
+		[0x054] = "Palsoft",
+		[0x055] = "Visit Co., Ltd.",
+		[0x056] = "Intec",
+		[0x057] = "System Sacom",
+		[0x058] = "Poppo",
+		[0x059] = "Ubisoft Japan",
+		[0x05B] = "Media Works",
+		[0x05C] = "NEC InterChannel",
+		[0x05D] = "Tam",
+		[0x05E] = "Gajin/Jordan",
+		[0x05F] = "Smilesoft",
+		[0x062] = "Mediakite",
+		[0x06C] = "Viacom",
+		[0x06D] = "Carrozzeria",
+		[0x06E] = "Dynamic",
+		[0x070] = "Magifact",
+		[0x071] = "Hect",
+		[0x072] = "Codemasters",
+		[0x073] = "Taito/GAGA Communications",
+		[0x074] = "Laguna",
+		[0x075] = "Telstar Fun & Games/Event/Taito",
+		[0x077] = "Arcade Zone Ltd.",
+		[0x078] = "Entertainment International/Empire Software",
+		[0x079] = "Loriciel",
+		[0x07A] = "Gremlin Graphics",
+		[0x090] = "Seika Corp.",
+		[0x091] = "UBI SOFT Entertainment Software",
+		[0x092] = "Sunsoft US",
+		[0x094] = "Life Fitness",
+		[0x096] = "System 3",
+		[0x097] = "Spectrum Holobyte",
+		[0x099] = "Irem",
+		[0x09B] = "Raya Systems",
+		[0x09C] = "Renovation Products",
+		[0x09D] = "Malibu Games",
+		[0x09F] = "Eidos/U.S. Gold",
+		[0x0A0] = "Playmates Interactive",
+		[0x0A3] = "Fox Interactive",
+		[0x0A4] = "Time Warner Interactive",
+		[0x0AA] = "Disney Interactive",
+		[0x0AC] = "Black Pearl",
+		[0x0AE] = "Advanced Productions",
+		[0x0B1] = "GT Interactive",
+		[0x0B2] = "RARE",
+		[0x0B3] = "Crave Entertainment",
+		[0x0B4] = "Absolute Entertainment",
+		[0x0B5] = "Acclaim",
+		[0x0B6] = "Activision",
+		[0x0B7] = "American Sammy",
+		[0x0B8] = "Take 2/GameTek",
+		[0x0B9] = "Hi Tech",
+		[0x0BA] = "LJN Ltd.",
+		[0x0BC] = "Mattel",
+		[0x0BE] = "Mindscape/Red Orb Entertainment",
+		[0x0BF] = "Romstar",
+		[0x0C0] = "Taxan",
+		[0x0C1] = "Midway/Tradewest",
+		[0x0C3] = "American Softworks Corp.",
+		[0x0C4] = "Majesco Sales Inc.",
+		[0x0C5] = "3DO",
+		[0x0C8] = "Hasbro",
+		[0x0C9] = "NewKidCo",
+		[0x0CA] = "Telegames",
+		[0x0CB] = "Metro3D",
+		[0x0CD] = "Vatical Entertainment",
+		[0x0CE] = "LEGO Media",
+		[0x0D0] = "Xicat Interactive",
+		[0x0D1] = "Cryo Interactive",
+		[0x0D4] = "Red Storm Entertainment",
+		[0x0D5] = "Microids",
+		[0x0D7] = "Conspiracy/Swing",
+		[0x0D8] = "Titus",
+		[0x0D9] = "Virgin Interactive",
+		[0x0DA] = "Maxis",
+		[0x0DC] = "LucasArts Entertainment",
+		[0x0DF] = "Ocean",
+		[0x0E1] = "Electronic Arts",
+		[0x0E3] = "Laser Beam",
+		[0x0E6] = "Elite Systems",
+		[0x0E7] = "Electro Brain",
+		[0x0E8] = "The Learning Company",
+		[0x0E9] = "BBC",
+		[0x0EB] = "Software 2000",
+		[0x0ED] = "BAM! Entertainment",
+		[0x0EE] = "Studio 3",
+		[0x0F2] = "Classified Games",
+		[0x0F4] = "TDK Mediactive",
+		[0x0F6] = "DreamCatcher",
+		[0x0F7] = "JoWood Produtions",
+		[0x0F8] = "SEGA",
+		[0x0F9] = "Wannado Edition",
+		[0x0FA] = "LSP (Light & Shadow Prod.)",
+		[0x0FB] = "ITE Media",
+		[0x0FC] = "Infogrames",
+		[0x0FD] = "Interplay",
+		[0x0FE] = "JVC (US)",
+		[0x0FF] = "Parker Brothers",
+		[0x101] = "SCI (Sales Curve Interactive)/Storm",
+		[0x104] = "THQ Software",
+		[0x105] = "Accolade Inc.",
+		[0x106] = "Triffix Entertainment",
+		[0x108] = "Microprose Software",
+		[0x109] = "Universal Interactive/Sierra/Simon & Schuster",
+		[0x10B] = "Kemco",
+		[0x10C] = "Rage Software",
+		[0x10D] = "Encore",
+		[0x10F] = "Zoo",
+		[0x110] = "Kiddinx",
+		[0x111] = "Simon & Schuster Interactive",
+		[0x112] = "Asmik Ace Entertainment Inc./AIA",
+		[0x113] = "Empire Interactive",
+		[0x116] = "Jester Interactive",
+		[0x118] = "Rockstar Games",
+		[0x119] = "Scholastic",
+		[0x11A] = "Ignition Entertainment",
+		[0x11B] = "Summitsoft",
+		[0x11C] = "Stadlbauer",
+		[0x120] = "Misawa",
+		[0x121] = "Teichiku",
+		[0x122] = "Namco Ltd.",
+		[0x123] = "LOZC",
+		[0x124] = "KOEI",
+		[0x126] = "Tokuma Shoten Intermedia",
+		[0x127] = "Tsukuda Original",
+		[0x128] = "DATAM-Polystar",
+		[0x12B] = "Bullet-Proof Software",
+		[0x12C] = "Vic Tokai Inc.",
+		[0x12E] = "Character Soft",
+		[0x12F] = "I'Max",
+		[0x130] = "Saurus",
+		[0x133] = "General Entertainment",
+		[0x136] = "I'Max",
+		[0x137] = "Success",
+		[0x139] = "SEGA Japan",
+		[0x144] = "Takara",
+		[0x145] = "Chun Soft",
+		[0x146] = "Video System Co., Ltd./McO'River",
+		[0x147] = "BEC",
+		[0x149] = "Varie",
+		[0x14A] = "Yonezawa/S'pal",
+		[0x14B] = "Kaneko",
+		[0x14D] = "Victor Interactive Software/Pack-in-Video",
+		[0x14E] = "Nichibutsu/Nihon Bussan",
+		[0x14F] = "Tecmo",
+		[0x150] = "Imagineer",
+		[0x153] = "Nova",
+		[0x154] = "Den'Z",
+		[0x155] = "Bottom Up",
+		[0x157] = "TGL (Technical Group Laboratory)",
+		[0x159] = "Hasbro Japan",
+		[0x15B] = "Marvelous Entertainment",
+		[0x15D] = "Keynet Inc.",
+		[0x15E] = "Hands-On Entertainment",
+		[0x168] = "Telenet",
+		[0x169] = "Hori",
+		[0x16C] = "Konami",
+		[0x16D] = "K.Amusement Leasing Co.",
+		[0x16E] = "Kawada",
+		[0x16F] = "Takara",
+		[0x171] = "Technos Japan Corp.",
+		[0x172] = "JVC (Europe/Japan)/Victor Musical Industries",
+		[0x174] = "Toei Animation",
+		[0x175] = "Toho",
+		[0x177] = "Namco",
+		[0x178] = "Media Rings Corp.",
+		[0x179] = "J-Wing",
+		[0x17B] = "Pioneer LDC",
+		[0x17C] = "KID",
+		[0x17D] = "Mediafactory",
+		[0x181] = "Infogrames Hudson",
+		[0x18C] = "Acclaim Japan",
+		[0x18D] = "ASCII Co./Nexoft",
+		[0x18E] = "Bandai",
+		[0x190] = "Enix",
+		[0x192] = "HAL Laboratory/Halken",
+		[0x193] = "SNK",
+		[0x195] = "Pony Canyon Hanbai",
+		[0x196] = "Culture Brain",
+		[0x197] = "Sunsoft",
+		[0x198] = "Toshiba EMI",
+		[0x199] = "Sony Imagesoft",
+		[0x19B] = "Sammy",
+		[0x19C] = "Magical",
+		[0x19D] = "Visco",
+		[0x19F] = "Compile",
+		[0x1A1] = "MTO Inc.",
+		[0x1A3] = "Sunrise Interactive",
+		[0x1A5] = "Global A Entertainment",
+		[0x1A6] = "Fuuki",
+		[0x1B0] = "Taito",
+		[0x1B2] = "Kemco",
+		[0x1B3] = "Square",
+		[0x1B4] = "Tokuma Shoten",
+		[0x1B5] = "Data East",
+		[0x1B6] = "Tonkin House",
+		[0x1B8] = "KOEI",
+		[0x1BA] = "Konami/Ultra/Palcom",
+		[0x1BB] = "NTVIC/VAP",
+		[0x1BC] = "Use Co., Ltd.",
+		[0x1BD] = "Meldac",
+		[0x1BE] = "Pony Canyon (Japan)/FCI (US)",
+		[0x1BF] = "Angel/Sotsu Agency/Sunrise",
+		[0x1C0] = "Yumedia/Aroma Co., Ltd.",
+		[0x1C3] = "Boss",
+		[0x1C4] = "Axela/Crea-Tech",
+		[0x1C5] = "Sekaibunka-Sha/Sumire kobo/Marigul Management Inc.",
+		[0x1C6] = "Konami Computer Entertainment Osaka",
+		[0x1C9] = "Enterbrain",
+		[0x1D4] = "Taito/Disco",
+		[0x1D5] = "Sofel",
+		[0x1D6] = "Quest Corp.",
+		[0x1D7] = "Sigma",
+		[0x1D8] = "Ask Kodansha",
+		[0x1DA] = "Naxat",
+		[0x1DB] = "Copya System",
+		[0x1DC] = "Capcom Co., Ltd.",
+		[0x1DD] = "Banpresto",
+		[0x1DE] = "TOMY",
+		[0x1DF] = "Acclaim/LJN Japan",
+		[0x1E1] = "NCS",
+		[0x1E2] = "Human Entertainment",
+		[0x1E3] = "Altron",
+		[0x1E4] = "Jaleco",
+		[0x1E5] = "Gaps Inc.",
+		[0x1EB] = "Elf",
+		[0x1F8] = "Jaleco",
+		[0x1FA] = "Yutaka",
+		[0x1FB] = "Varie",
+		[0x1FC] = "T&ESoft",
+		[0x1FD] = "Epoch Co., Ltd.",
+		[0x1FF] = "Athena",
+		[0x200] = "Asmik",
+		[0x201] = "Natsume",
+		[0x202] = "King Records",
+		[0x203] = "Atlus",
+		[0x204] = "Epic/Sony Records (Japan)",
+		[0x206] = "IGS (Information Global Service)",
+		[0x208] = "Chatnoir",
+		[0x209] = "Right Stuff",
+		[0x20B] = "NTT COMWARE",
+		[0x20D] = "Spike",
+		[0x20E] = "Konami Computer Entertainment Tokyo",
+		[0x20F] = "Alphadream Corp.",
+		[0x211] = "Sting",
+		[0x21C] = "A Wave",
+		[0x21D] = "Motown Software",
+		[0x21E] = "Left Field Entertainment",
+		[0x21F] = "Extreme Entertainment Group",
+		[0x220] = "TecMagik",
+		[0x225] = "Cybersoft",
+		[0x227] = "Psygnosis",
+		[0x22A] = "Davidson/Western Tech.",
+		[0x22B] = "Unlicensed",
+		[0x230] = "The Game Factory Europe",
+		[0x231] = "Hip Games",
+		[0x232] = "Aspyr",
+		[0x235] = "Mastiff",
+		[0x236] = "iQue",
+		[0x237] = "Digital Tainment Pool",
+		[0x238] = "XS Games",
+		[0x239] = "Daiwon",
+		[0x241] = "PCCW Japan",
+		[0x244] = "KiKi Co. Ltd.",
+		[0x245] = "Open Sesame Inc.",
+		[0x246] = "Sims",
+		[0x247] = "Broccoli",
+		[0x248] = "Avex",
+		[0x249] = "D3 Publisher",
+		[0x24B] = "Konami Computer Entertainment Japan",
+		[0x24D] = "Square-Enix",
+		[0x24E] = "KSG",
+		[0x24F] = "Micott & Basara Inc.",
+		[0x251] = "Orbital Media",
+		[0x262] = "The Game Factory USA",
+		[0x265] = "Treasure",
+		[0x266] = "Aruze",
+		[0x267] = "Ertain",
+		[0x268] = "SNK Playmore",
+		[0x299] = "Yojigen"
+	};
+
+	if (Memory->CompanyId <= 0x299 && nintendo_licensees[Memory->CompanyId])
+		return buf + sprintf(buf, "%s", nintendo_licensees[Memory->CompanyId]);
+	else
+		return buf + sprintf(buf, "Unknown company 0x%X", Memory->CompanyId);
+}
+
+static char* HeaderType(char* buf, bool headered)
+{
+	return buf + (headered ? sprintf(buf, "Headered ") : 0);
+}
+
+static char* MapType(char* buf)
+{
+	buf += (Memory->ExtendedFormat != NOPE) ? sprintf(buf, "Ex") : 0;
+	return buf + sprintf(buf, Memory->LoROM ? "LoROM" : "HiROM");
+}
+
+static char* CartType(char* buf)
+{
+	static const char* EnhancementChips[NUMCHIPS] = {
+		[NOCHIP]     = "",
+		[DSP_1]      = "+DSP-1",
+		[DSP_2]      = "+DSP-2",
+		[DSP_3]      = "+DSP-3",
+		[DSP_4]      = "+DSP-4",
+		[GSU]        = "+SuperFX",
+		[ST_010]     = "+ST-010",
+		[ST_011]     = "+ST-011",
+		[ST_018]     = "+ST-018",
+		[SFT]        = "+SuFami Turbo",
+		[XBAND]      = "+XBAND Firmware",
+		[BS]         = "+Satellaview",
+		[BSFW]       = "+Satellaview Firmware",
+		[S_RTC]      = "+S-RTC",
+		[SPC7110]    = "+SPC7110",
+		[SPC7110RTC] = "+SPC7110+RTC",
+		[SA_1]       = "+SA-1",
+		[CX_4]       = "+CX4",
+		[S_DD1]      = "+S-DD1",
+		[OBC_1]      = "+OBC-1"
+	};
+
+	const char* chip = EnhancementChips[Settings.Chip] ? EnhancementChips[Settings.Chip] : "+bad chip";
+	return buf + sprintf(buf, "%s", chip);
+}
+
+static char* CartSize(char* buf)
+{
+	if (Memory->ROMSize < 7 || Memory->ROMSize - 7 > 23)
+		return buf + sprintf(buf, "with corrupted size");
+	else
+		return buf + sprintf(buf, "%dMbit cartridge", 1 << (Memory->ROMSize - 7));
+}
+
+static char* SRAMSize(char* buf)
+{
+	if (Memory->SRAMSize == 0)
+		return buf;
+
+	if (Memory->SRAMSize > 16)
+		return buf + sprintf(buf, ", SRAM Error");
+	else
+		return buf + sprintf(buf, " with %dKB SRAM", (Memory->SRAMMask + 1) / 1024);
+}
+
+static char* ROMSpeed(char* buf)
+{
+	return buf + sprintf(buf, "%s (0x%02x)", (Memory->ROMSpeed & 0x10) ? "FastROM" : "SlowROM", Memory->ROMSpeed);
+}
+
+static char* TVStandard(char* buf)
+{
+	return buf + sprintf(buf, Settings.PAL ? "PAL" : "NTSC");
+}
+
+static char* ROMInfo(char* buf, bool headered)
+{
+	char* at = ROMName(buf);
+	*at++ = ' ';
+	at =  ROMId(at);
+	at += sprintf(at, " by ");
+	at =  CompanyName(at);
+	at += sprintf(at, ", ");
+	at =  HeaderType(at, headered);
+	at =  MapType(at);
+	at =  CartType(at);
+	*at++ = ' ';
+	at =  CartSize(at);
+	at =  SRAMSize(at);
+	at += sprintf(at, ", ");
+	at =  ROMSpeed	(at);
+	at += sprintf(at, ", ");
+	at =  TVStandard(at);
+	sprintf(at, "\n");
+	return buf;
+}
+
+bool match_na(const char* str)
+{
+	return !strncmp(Memory->ROMName, str, strlen(str));
+}
+
+bool match_lo_na(const char* str)
+{
+	return !strncmp((char*) Memory->ROM + 0x7fc0, str, strlen(str));
+}
+
+bool match_hi_na(const char* str)
+{
+	return !strncmp((char*) Memory->ROM + 0xffc0, str, strlen(str));
+}
+
+bool match_id(const char* str)
+{
+	return !strncmp(Memory->ROMId, str, strlen(str));
+}
+
+bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
+{
+	int32_t TotalFileSize = size;
+	bool interleaved = false;
+	bool tales = false;
+	bool headered = false;
+	const uint8_t* src = data;
 	uint8_t* RomHeader = Memory->ROM;
-
+	int32_t hi_score, lo_score;
+	char* nsrt = (char*) src + 0x1e8;
+	Settings.Chip = NOCHIP;
+	Settings.SRAMInitialValue = 0x60;
+	Settings.RAMInitialValue  = 0x55;
+	DeinitSPC7110();
+	Memory->CalculatedSize = 0;
 	Memory->ExtendedFormat = NOPE;
 
-	Settings.SRAMInitialValue       = 0xAA;
-
-	Settings.RAMInitialValue       = 0x55;
-
-	memset(bytes0x2000, 0, 0x2000);
-
-	Memory->CalculatedSize    = 0;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-	Memory->BSXMemoryPack     = 0;
-	Memory->BSXInitialized    = BSX_NO_INITIALIZED; // for ResetBSX()
-	retry_count       = 0;
-
-again:
-	TotalFileSize = FileLoader(Memory->ROM, filename, MAX_ROM_SIZE);
-
-	if (!TotalFileSize)
-		return false; // it ends here
-
-	// fix hacked games here.
-	if ((strncmp("HONKAKUHA IGO GOSEI", (char*) &Memory->ROM[0x7FC0], 19) == 0) && (Memory->ROM[0x7FD5] != 0x31))
+	if (!strncmp("NSRT", nsrt, 4) || (TotalFileSize & 0x1FFF) == 0x200)
 	{
-		Memory->ROM[0x7FD5] = 0x31;
-		Memory->ROM[0x7FD6] = 0x02;
+		TotalFileSize -= 0x200;
+		src += 0x200;
+		headered = true;
 	}
 
-	if ((strncmp("HONKAKUHA IGO GOSEI", (char*) &Memory->ROM[0xFFC0], 19) == 0) && (Memory->ROM[0xFFD5] != 0x31))
-	{
-		Memory->ROM[0xFFD5] = 0x31;
-		Memory->ROM[0xFFD6] = 0x02;
-	}
+	if (TotalFileSize > MAX_ROM_SIZE)
+		return false;
 
-	int hi_score, lo_score;
+	memcpy(Memory->ROM, src, TotalFileSize);
 	hi_score = ScoreHiROM(false, 0);
 	lo_score = ScoreLoROM(false, 0);
-
-	if (strncmp((char*) &Memory->ROM[0], "BANDAI SFC-ADX", 14) && ((hi_score > lo_score && ScoreHiROM(true, 0) > hi_score) || (hi_score <= lo_score && ScoreLoROM(true, 0) > lo_score)))
-	{
-		memmove(Memory->ROM, Memory->ROM + 512, TotalFileSize - 512);
-		TotalFileSize -= 512;
-		// modifying ROM, so we need to rescore
-		hi_score = ScoreHiROM(false, 0);
-		lo_score = ScoreLoROM(false, 0);
-	}
-
-	Memory->CalculatedSize = (TotalFileSize / 0x2000) * 0x2000;
+	Memory->CalculatedSize = TotalFileSize & ~0x1FFF; /* round down to lower 0x2000 */
 	memset(Memory->ROM + Memory->CalculatedSize, 0, MAX_ROM_SIZE - Memory->CalculatedSize);
 
-	if (Memory->CalculatedSize > 0x400000 && !(Memory->ROM[0x7FD5] == 0x32 && ((Memory->ROM[0x7FD6] & 0xF0) == 0x40)) && // exclude S-DD1
-	    !(Memory->ROM[0xFFD5] == 0x3A && ((Memory->ROM[0xFFD6] & 0xF0) == 0xF0)))                                // exclude SPC7110
-		Memory->ExtendedFormat = YEAH; // you might be a Jumbo!
-
-	// If both vectors are invalid, it's type 1 LoROM
-
-	if (Memory->ExtendedFormat == NOPE && ((Memory->ROM[0x7FFC] | (Memory->ROM[0x7FFD] << 8)) < 0x8000) && ((Memory->ROM[0xFFFC] | (Memory->ROM[0xFFFD] << 8)) < 0x8000) && strncmp((char*) &Memory->ROM[0], "BANDAI SFC-ADX", 14))
-		DeinterleaveType1(TotalFileSize, Memory->ROM);
-
-	// CalculatedSize is now set, so rescore
-	hi_score = ScoreHiROM(false, 0);
-	lo_score = ScoreLoROM(false, 0);
+	if (Memory->CalculatedSize > 0x400000 &&
+	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1320 && /* exclude SuperFX */
+	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1420 &&
+	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1520 &&
+	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1A20 &&
+	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x3423 && /* exclude SA-1 */
+	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x3523 &&
+	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x4332 && /* exclude S-DD1 */
+	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x4532 &&
+	   (Memory->ROM[0xffd5] + (Memory->ROM[0xffd6] << 8)) != 0xf93a && /* exclude SPC7110 */
+	   (Memory->ROM[0xffd5] + (Memory->ROM[0xffd6] << 8)) != 0xf53a)
+		Memory->ExtendedFormat = YEAH; /* you might be a Jumbo! */
 
 	if (Memory->ExtendedFormat != NOPE)
 	{
-		int loromscore, hiromscore, swappedlorom, swappedhirom;
+		int32_t loromscore, hiromscore, swappedlorom, swappedhirom;
 		loromscore   = ScoreLoROM(false, 0);
 		hiromscore   = ScoreHiROM(false, 0);
 		swappedlorom = ScoreLoROM(false, 0x400000);
 		swappedhirom = ScoreHiROM(false, 0x400000);
 
-		// set swapped here.
-
+		/* set swapped here. */
 		if (MaxN(swappedlorom, swappedhirom) >= MaxN(loromscore, hiromscore))
 		{
 			Memory->ExtendedFormat = BIGFIRST;
@@ -446,114 +787,58 @@ again:
 		}
 	}
 
-	Interleaved = false;
-
 	if (lo_score >= hi_score)
 	{
 		Memory->LoROM = true;
 
-		// Ignore map type byte if not 0x2x or 0x3x
-		if ((RomHeader[0x7fd5] & 0xf0) == 0x20 || (RomHeader[0x7fd5] & 0xf0) == 0x30)
+		if ((RomHeader[0x7fd5] & 0xf0) == 0x20 || (RomHeader[0x7fd5] & 0xf0) == 0x30) /* ignore map type byte if not 0x2x or 0x3x */
 		{
 			switch (RomHeader[0x7fd5] & 0xf)
 			{
-			case 1:
-				Interleaved = true;
-				break;
-			case 5:
-				Interleaved = true;
-				Tales       = true;
-				break;
+				case 5:
+					tales = true;
+					/* fall through */
+				case 1:
+					interleaved = true;
+					break;
 			}
 		}
 	}
 	else
 	{
+		Memory->LoROM = false;
+
 		if ((RomHeader[0xffd5] & 0xf0) == 0x20 || (RomHeader[0xffd5] & 0xf0) == 0x30)
 		{
 			switch (RomHeader[0xffd5] & 0xf)
 			{
-			case 0:
-			case 3:
-				Interleaved = true;
-				break;
+				case 0:
+				case 3:
+					interleaved = true;
+					break;
 			}
 		}
-
-		Memory->LoROM = false;
 	}
 
-	/* ƒX[ƒtƒ@ƒ~ƒ^[ƒ{ BIOS“Ç‚Ýž‚Ý*/
-	if ((strncmp((char*) &Memory->ROM[0], "BANDAI SFC-ADX", 14) == 0) && !(strncmp((char*) &Memory->ROM[0x10], "SFC-ADX BACKUP", 14) == 0))
+	/* More */
+	if (!strncmp((char*) Memory->ROM, "BANDAI SFC-ADX", 0x0E) || !strncmp((char*) (Memory->ROM + 0x10), "SFC-ADX BACKUP", 0x0E))
 	{
+		snprintf(Memory->ROMName, 0xF, "%s", (char*) (Memory->ROM + 0x10));
+		Settings.Chip = SFT;
+		Memory->LoROM = true;
+		Memory->SRAMSize = 5;
+		memmove(Memory->ROM + 0x100000, Memory->ROM, Memory->CalculatedSize);
 		LoadSFTBIOS();
-		Memory->LoROM = true;
-		Interleaved = false;
-		Tales = false;
 	}
-	else if (strncmp((char*) &Memory->ROM[0x7fc0], "YUYU NO QUIZ DE GO!GO!", 22) == 0 || strncmp((char*) &Memory->ROM[0x7fc0], "SP MOMOTAROU DENTETSU2", 22) == 0 || strncmp((char*) &Memory->ROM[0x7fc0], "SUPER FORMATION SOCCE", 21) == 0)
+	else if (match_lo_na("YUYU NO QUIZ DE GO!GO!") || match_hi_na("BATMAN--REVENGE JOKER"))
 	{
 		Memory->LoROM = true;
-		Interleaved = false;
-	}
-	/* BS Zoo‚Á‚Æ–ƒ ƒƒ€”FŽ¯*/
-	else if ((strncmp((char*) &Memory->ROM[0xffc0], "‚y‚‚‚Á‚Æ–ƒI", 16) == 0) || (strncmp((char*) &Memory->ROM[0xffc0], "Zoo‚Á‚Æ–ƒ!IVT", 15) == 0))
-	{
-		Memory->LoROM = false;
-	}
-	/* ÄBS’T’ã‹äŠy•” ƒƒ€”FŽ¯*/
-	else if (strncmp((char*) &Memory->ROM[0xffc0], "ÄBS’T’ã‹äŠy•”", 14) == 0)
-	{
-		Memory->LoROM = false;
-	}
-	/* BATMAN--REVENGE JOKER (USA) ƒƒ€”FŽ¯*/
-	else if (strncmp((char*) &Memory->ROM[0xffc0], "BATMAN--REVENGE JOKER", 21) == 0)
-	{
-		Memory->LoROM = true;
-		Interleaved  = true;
-	}
-	/* THE DUEL: TEST DRIVE ƒƒ€”FŽ¯*/
-	else if (strncmp((char*) &Memory->ROM[0x7fc0], "THE DUEL: TEST DRIVE", 20) == 0)
-	{
-		Memory->LoROM = true;
-		Interleaved  = false;
-	}
-	/* ƒ|ƒpƒC ‚¢‚¶‚í‚é–‚—ƒV[ƒnƒbƒO‚ÌŠª ƒƒ€”FŽ¯*/
-	else if (strncmp((char*) &Memory->ROM[0x7fc0], "POPEYE IJIWARU MAJO", 19) == 0)
-	{
-		Memory->LoROM = true;
-		Interleaved  = false;
-	}
-	/* ‚o‚‚f‚ŽƒcƒCƒ“ƒr[ ƒTƒ“ƒvƒ‹”Å ƒƒ€”FŽ¯*/
-	else if (strncmp((char*) &Memory->ROM[0x7fc0], "POPN TWINBEE", 12) == 0)
-	{
-		Memory->LoROM = true;
-		Interleaved  = false;
-	}
-	/* Mario Early Years: Fun with Numbers ƒƒ€”FŽ¯*/
-	else if ((strncmp((char*) &Memory->ROM[0x7fc0], "MEY Fun with Numbers", 20) == 0))
-	{
-		for (int i = 0x87fc0; i < 0x87fe0; i++)
-			Memory->ROM[i] = 0;
-	}
-	else if (Memory->CalculatedSize == 0x100000 && strncmp((char*) &Memory->ROM[0xffc0], "WWF SUPER WRESTLEMANIA", 22) == 0)
-	{
-		int cvcount;
-		memmove(&Memory->ROM[0x100000], Memory->ROM, 0x100000);
-
-		for (cvcount = 0; cvcount < 16; cvcount++)
-		{
-			memmove(&Memory->ROM[0x8000 * cvcount], &Memory->ROM[0x10000 * cvcount + 0x100000 + 0x8000], 0x8000);
-			memmove(&Memory->ROM[0x8000 * cvcount + 0x80000], &Memory->ROM[0x10000 * cvcount + 0x100000], 0x8000);
-		}
-
-		Memory->LoROM = true;
-		memset(Memory->ROM + Memory->CalculatedSize, 0, MAX_ROM_SIZE - Memory->CalculatedSize);
+		interleaved = false;
 	}
 
-	if (Interleaved)
+	if (interleaved)
 	{
-		if (Tales)
+		if (tales)
 		{
 			if (Memory->ExtendedFormat == BIGFIRST)
 			{
@@ -573,84 +858,86 @@ again:
 			Memory->LoROM = !Memory->LoROM;
 			DeinterleaveType1(Memory->CalculatedSize, Memory->ROM);
 		}
-
-		hi_score = ScoreHiROM(false, 0);
-		lo_score = ScoreLoROM(false, 0);
-
-		if ((!Memory->LoROM && (lo_score >= hi_score || hi_score < 0)) || (Memory->LoROM && (hi_score > lo_score || lo_score < 0)))
-		{
-			if (retry_count == 0)
-			{
-				retry_count++;
-				goto again;
-			}
-		}
 	}
 
-	if (Memory->ExtendedFormat == SMALLFIRST)
-		Tales = true;
-
-	InitROM(Tales);
+	InitROM();
 	LoadCheatFile(GetFilename(".cht", CHEAT_DIR));
 	InitCheatData();
 	ApplyCheats();
 	Reset();
+	ROMInfo(info_buf, headered);
 	return true;
 }
 
-uint32_t FileLoader(uint8_t* buffer, const char* filename, int32_t maxsize)
+void ParseSNESHeader(uint8_t* RomHeader)
 {
-	// <- ROM size without header
-	// ** Memory->ROMFilename
-
-	int32_t totalSize = 0;
-	char  fname[PATH_MAX + 1];
-	char  drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], name[_MAX_FNAME + 1], exts[_MAX_EXT + 1];
-	char* ext;
-	ext = &exts[0];
-	_splitpath(filename, drive, dir, name, exts);
-	_makepath(fname, drive, dir, name, exts);
-	FILE* fp = fopen(fname, "rb");
-
-	if (!fp)
-		return (0);
-
-	strcpy(Memory->ROMFilename, fname);
-	int    len  = 0;
-	uint32_t size = 0;
-	uint8_t* ptr  = buffer;
-
-	do
+	if ((Settings.Chip & BS) == BS)
 	{
-		size = fread(ptr, 1, maxsize + 0x200 - (ptr - buffer), fp);
-		fclose(fp);
+		uint32_t size_count;
+		snprintf(Memory->ROMName, 0x12, "%s", (char*) (RomHeader + 0x10));
+		Memory->ROMSpeed = RomHeader[0x28];
+		Memory->ROMType = 0xe5;
+		Memory->ROMSize = 1;
+		Memory->SRAMSize = 0x05;
+		Memory->ROMRegion = 0;
 
-		size = HeaderRemove(size, ptr);
-		totalSize += size;
-		ptr += size;
+		for (size_count = 0x800; size_count < Memory->CalculatedSize; size_count <<= 1, ++Memory->ROMSize);
+	}
+	else
+	{
+		if (Settings.Chip != SFT)
+			snprintf(Memory->ROMName, ROM_NAME_LEN, "%s", (char*) (RomHeader + 0x10));
 
-		// check for multi file roms
-		if (ptr - buffer < maxsize + 0x200 && (isdigit(ext[0]) && ext[1] == 0 && ext[0] < '9'))
-		{
-			ext[0]++;
-			_makepath(fname, drive, dir, name, exts);
-		}
-		else if (ptr - buffer < maxsize + 0x200 && (((len = strlen(name)) == 7 || len == 8) && strncasecmp(name, "sf", 2) == 0 && isdigit(name[2]) && isdigit(name[3]) && isdigit(name[4]) && isdigit(name[5]) && isalpha(name[len - 1])))
-		{
-			name[len - 1]++;
-			_makepath(fname, drive, dir, name, exts);
-		}
-		else
-			break;
-	} while ((fp = fopen(fname, "rb")) != NULL);
+		Memory->ROMSpeed = RomHeader[0x25];
+		Memory->ROMType = RomHeader[0x26];
+		Memory->ROMSize = RomHeader[0x27];
+		Memory->SRAMSize = RomHeader[0x28];
+		Memory->ROMRegion = RomHeader[0x29];
+	}
 
-	return ((uint32_t) totalSize);
+	memcpy(Memory->ROMId, RomHeader + 0x02, ROM_ID_LEN - 1); /* memmove converted: Different mallocs [Neb] */
+
+	if (RomHeader[0x2A] != 0x33)
+	{
+		Memory->CompanyId = ((RomHeader[0x2A] >> 4) & 0x0F) * 36 + (RomHeader[0x2A] & 0x0F);
+	}
+	else if (isalnum(RomHeader[0x00]) && isalnum(RomHeader[0x01]))
+	{
+		int32_t l, r, l2, r2;
+		l = toupper(RomHeader[0x00]);
+		r = toupper(RomHeader[0x01]);
+		l2 = (l > '9') ? l - '7' : l - '0';
+		r2 = (r > '9') ? r - '7' : r - '0';
+		Memory->CompanyId = l2 * 36 + r2;
+	}
 }
 
-void InitROM(bool8 Interleaved)
+static size_t FileLoader(uint8_t* buffer, const char* filename, size_t maxsize)
+{
+	size_t size;
+	FILE* fp = fopen(filename, "rb");
+
+	if (!fp)
+		return 0;
+
+	size = fread(buffer, 1, maxsize, fp);
+	fclose(fp);
+	return size;
+}
+
+bool LoadROM(const char* filename)
+{
+	char info_buf[256];
+	size_t size = FileLoader(Memory->ROM, filename, MAX_ROM_SIZE);
+	bool status = LoadROMX(Memory->ROM, size, info_buf);
+	fputs(info_buf, stdout);
+	return status;
+}
+
+void InitROM(void)
 {
 	uint8_t* RomHeader = Memory->ROM + 0x7FB0;
-	SuperFX.nRomBanks = Memory->CalculatedSize >> 15;
+	SuperFX.nRomBanks  = Memory->CalculatedSize >> 15;
 
 	if (Memory->ExtendedFormat == BIGFIRST)
 		RomHeader += 0x400000;
@@ -658,19 +945,14 @@ void InitROM(bool8 Interleaved)
 	if (!Memory->LoROM)
 		RomHeader += 0x8000;
 
-	memset(Memory->BlockIsRAM, 0, MEMMAP_NUM_BLOCKS);
-	memset(Memory->BlockIsROM, 0, MEMMAP_NUM_BLOCKS);
-	memset(Memory->ROMId, 0, 5);
-	memset(Memory->CompanyId, 0, 3);
-	InitBSX(); // Set BS header before parsing
+	Memory->ROMId[ROM_ID_LEN - 1] = '\0';
+	Memory->CompanyId = 0;
+	InitBSX(); /* Set BS-X header before parsing */
 	ParseSNESHeader(RomHeader);
-	Settings.Chip = NOCHIP;
 
-	//// Detect and initialize chips
-	//// detection codes are compatible with NSRT
+	/* Detect and initialize chips - detection codes are compatible with NSRT */
 
-	// DSP1/2/3/4
-	if (Memory->ROMType == 0x03)
+	if (Memory->ROMType == 0x03) /* DSP1/2/3/4 */
 	{
 		if (Memory->ROMSpeed == 0x30)
 			Settings.Chip = DSP_4;
@@ -733,186 +1015,129 @@ void InitROM(bool8 Interleaved)
 			break;
 	}
 
-	Map_Initialize();
-
-	if (!Memory->LoROM)
+	switch (((Memory->ROMType & 0xff) << 8) + (Memory->ROMSpeed & 0xff))
 	{
-		// Enable S-RTC (Real Time Clock) emulation for Dai Kaijyu Monogatari 2
-		if (((Memory->ROMType & 0xf0) >> 4) == 5)
-		{
+		case 0x5535:
 			Settings.Chip = S_RTC;
 			InitSRTC();
-		}
-
-		if (((Memory->ROMSpeed & 0x0F) == 0x0A) && ((Memory->ROMType & 0xF0) == 0xF0))
-		{
-			if ((Memory->ROMType & 0x0F) == 0x09)
-				Settings.Chip = SPC7110RTC;
-			else
-				Settings.Chip = SPC7110;
-
+			break;
+		case 0xF93A:
+			Settings.Chip = SPC7110RTC;
 			InitSPC7110();
-		}
-		else if (strncmp(Memory->ROMName, "XBAND JAPANESE MODEM", 20) == 0 || strncmp(Memory->ROMName, "XBAND VIDEOGAME MODEM", 21) == 0)
-		{
-			Settings.Chip = XBAND;
-		}
-
-		if ((Settings.Chip & BS) == BS)
-			BSLoROMMap();
-		else if ((Settings.Chip & SPC7110) == SPC7110)
-			SPC7110HiROMMap();
-		else if ((Memory->ROMSpeed & ~0x10) == 0x25)
-			TalesROMMap(Interleaved);
-		else if (Settings.Chip == XBAND)
-			XBANDHiROMMap();
-		else
-			HiROMMap();
-	}
-	else
-	{
-		if (Memory->ROMType == 0x25)
+			break;
+		case 0xF53A:
+			Settings.Chip = SPC7110;
+			InitSPC7110();
+			break;
+		case 0x2530:
 			Settings.Chip = OBC_1;
-
-		if ((Memory->ROMType & 0xf0) == 0x10)
-		{
+			break;
+		case 0x3423:
+		case 0x3523:
+			Settings.Chip = SA_1;
+			break;
+		case 0x1320:
+		case 0x1420:
+		case 0x1520:
+		case 0x1A20:
+		case 0x1330:
+		case 0x1430:
+		case 0x1530:
+		case 0x1A30:
 			Settings.Chip = GSU;
-			memset((uint8_t*) &FXRegs, 0, sizeof(FXRegs_s));
-		}
 
-		// OBC1 hack ROM
-		if (strncmp(Memory->ROMName, "METAL COMBAT", 12) == 0 && Memory->ROMType == 0x13 && Memory->ROMSpeed == 0x42)
-		{
-			Settings.Chip = OBC_1;
-			Memory->ROMSpeed = 0x30;
-		}
+			if (Memory->ROM[0x7FDA] == 0x33)
+				Memory->SRAMSize = Memory->ROM[0x7FBD];
+			else
+				Memory->SRAMSize = 5;
 
-		if ((Memory->ROMType & 0xf0) == 0x40)
+			break;
+		case 0x4332:
+		case 0x4532:
 			Settings.Chip = S_DD1;
-
-		if (((Memory->ROMType & 0xF0) == 0xF0) & ((Memory->ROMSpeed & 0x0F) != 5))
-		{
+			break;
+		case 0xF530:
+			Settings.Chip = ST_018;
+			SetSETA = &NullSet;
+			GetSETA = &NullGet;
 			Memory->SRAMSize = 2;
 			Settings.SRAMInitialValue = 0x00;
-
-			if ((Memory->ROMType & 0x0F) == 6)
+			break;
+		case 0xF630:
+			if (Memory->ROM[0x7FD7] == 0x09)
 			{
-				if (Memory->ROM[0x7FD7] == 0x09)
-				{
-					Settings.Chip = ST_011;
-					SetSETA       = &NullSet;
-					GetSETA       = &NullGet;
-				}
-				else
-				{
-					Settings.Chip = ST_010;
-					SetSETA       = &SetST010;
-					GetSETA       = &GetST010;
-				}
+				Settings.Chip = ST_011;
+				SetSETA = &NullSet;
+				GetSETA = &NullGet;
 			}
 			else
 			{
-				Settings.Chip = ST_018;
-				SetSETA       = &NullSet;
-				GetSETA       = &NullGet;
+				Settings.Chip = ST_010;
+				SetSETA = &SetST010;
+				GetSETA = &GetST010;
 			}
-		}
 
-		if ((Memory->ROMType & 0xf0) == 0xf0 && (strncmp(Memory->ROMName, "MEGAMAN X", 9) == 0 || strncmp(Memory->ROMName, "ROCKMAN X", 9) == 0))
+			Memory->SRAMSize = 2;
+			Settings.SRAMInitialValue = 0x00;
+			break;
+		case 0xF320:
 			Settings.Chip = CX_4;
-
-		if (Settings.Chip == ST_010 || Settings.Chip == ST_011)
-			SetaDSPMap();
-		else if ((Settings.Chip & GSU) == GSU)
-			SuperFXROMMap();
-		else if ((Memory->ROMSpeed & ~0x10) == 0x23 && (Memory->ROMType & 0xf) > 3 && (Memory->ROMType & 0xf0) == 0x30)
-		{
-			Settings.Chip = SA_1;
-			SA1ROMMap();
-		}
-		else if ((Memory->ROMSpeed & ~0x10) == 0x25)
-			TalesROMMap(Interleaved);
-		else if (Memory->ExtendedFormat != NOPE)
-			JumboLoROMMap(Interleaved);
-		else if (strncmp((char*) &Memory->ROM[0x7fc0], "SOUND NOVEL-TCOOL", 17) == 0 || strncmp((char*) &Memory->ROM[0x7fc0], "DERBY STALLION 96", 17) == 0)
-		{
-			LoROM24MBSMap();
-			Settings.Chip = NOCHIP;
-		}
-
-		else if (strncmp((char*) &Memory->ROM[0x7fc0], "THOROUGHBRED BREEDER3", 21) == 0 || strncmp((char*) &Memory->ROM[0x7fc0], "RPG-TCOOL 2", 11) == 0)
-		{
-			SRAM512KLoROMMap();
-			Settings.Chip = NOCHIP;
-		}
-		else if (strncmp((char*) &Memory->ROM[0x7fc0], "DEZAEMON  ", 10) == 0)
-		{
-			Settings.Chip = NOCHIP;
-			SRAM1024KLoROMMap();
-		}
-		else if (strncmp((char*) &Memory->ROM[0x7fc0], "ADD-ON BASE CASSETE", 19) == 0)
-		{
-			strncpy(Memory->ROMName, (char*) &Memory->ROM[0x100010], ROM_NAME_LEN - 1);
-			Settings.Chip = SFT;
-			Memory->SRAMSize = 5;
-			Map_SufamiTurboPseudoLoROMMap();
-		}
-		else if ((strncmp((char*) &Memory->ROM[0x7fc0], "ROCKMAN X  ", 11) == 0) || (strncmp((char*) &Memory->ROM[0x7fc0], "MEGAMAN X  ", 11) == 0) || (strncmp((char*) &Memory->ROM[0x7fc0], "demon's blazon", 14) == 0) || (strncmp((char*) &Memory->ROM[0x7fc0], "demon's crest", 13) == 0))
-		{
-			Settings.Chip = NOCHIP;
-			CapcomProtect_LoROMMap();
-		}
-		else if ((Memory->ROMSpeed & ~0x10) == 0x22 && strncmp(Memory->ROMName, "Super Street Fighter", 20) != 0)
-		{
-			AlphaROMMap();
-		}
-		else if (strncmp((char*) &Memory->ROM[0x7fc0], "HITOMI3", 7) == 0)
-		{
-			LoROMMap();
-			Memory->SRAMSize = 3;
-		}
-		else if ((Settings.Chip & BS) == BS)
-		{
-			BSLoROMMap();
-		}
-		else
-		{
-			LoROMMap();
-		}
+			break;
 	}
+
+	Map_Initialize();
 
 	if ((Settings.Chip & BS) == BS)
-		Memory->ROMRegion = 0;
-
-	// Korea refers to South Korea, which uses NTSC
-	switch (Memory->ROMRegion)
 	{
-		case 13:
-		case 1:
-		case 0:
-			Settings.PAL = false;
-			break;
-		default:
-			Settings.PAL = true;
-			break;
+		Settings.SRAMInitialValue = 0x00;
 	}
-
-	if (Settings.PAL)
+	else if (Memory->LoROM)
 	{
-		Settings.FrameTime = Settings.FrameTimePAL;
-		Memory->ROMFramesPerSecond = 50;
+		if (Settings.Chip == ST_010 || Settings.Chip == ST_011)
+			Map_SetaDSPLoROMMap();
+		else if (Settings.Chip == GSU)
+			Map_SuperFXLoROMMap();
+		else if (Settings.Chip == SA_1)
+			Map_SA1LoROMMap();
+		else if (Settings.Chip == S_DD1)
+			Map_SDD1LoROMMap();
+		else if (Memory->ExtendedFormat != NOPE)
+			Map_JumboLoROMMap();
+		else if (strncmp(Memory->ROMName, "WANDERERS FROM YS", 17) == 0)
+			Map_NoMAD1LoROMMap();
+		else if (strncmp(Memory->ROMName, "SOUND NOVEL-TCOOL", 17) == 0 ||
+		         strncmp(Memory->ROMName, "DERBY STALLION 96", 17) == 0)
+			Map_ROM24MBSLoROMMap();
+		else if (strncmp(Memory->ROMName, "THOROUGHBRED BREEDER3", 21) == 0 ||
+		         strncmp(Memory->ROMName, "RPG-TCOOL 2", 11) == 0)
+			Map_SRAM512KLoROMMap();
+		else if (Settings.Chip == SFT)
+			Map_SufamiTurboPseudoLoROMMap();
+		else
+			Map_LoROMMap();
 	}
 	else
 	{
-		Settings.FrameTime = Settings.FrameTimeNTSC;
-		Memory->ROMFramesPerSecond = 60;
+		if (match_na("XBAND JAPANESE MODEM") || match_na("XBAND VIDEOGAME MODEM"))
+			Settings.Chip = XBAND;
+
+		if ((Settings.Chip & SPC7110) == SPC7110)
+			Map_SPC7110HiROMMap();
+		else if (Memory->ExtendedFormat != NOPE)
+			Map_ExtendedHiROMMap();
+		else
+			Map_HiROMMap();
 	}
 
+	Settings.PAL = (Settings.Chip & BS) != BS && (((Memory->ROMRegion >= 2) && (Memory->ROMRegion <= 12)) || Memory->ROMRegion == 18);
 	Memory->ROMName[ROM_NAME_LEN - 1] = 0;
 
 	if (strlen(Memory->ROMName))
 	{
-		char* p = Memory->ROMName + strlen(Memory->ROMName) - 1;
+		char* p = Memory->ROMName + strlen(Memory->ROMName);
+
+		if (p > Memory->ROMName + 21 && Memory->ROMName[20] == ' ')
+			p = Memory->ROMName + 21;
 
 		while (p > Memory->ROMName && p[-1] == ' ')
 			p--;
@@ -922,8 +1147,7 @@ void InitROM(bool8 Interleaved)
 
 	Memory->SRAMMask = Memory->SRAMSize ? ((1 << (Memory->SRAMSize + 3)) * 128) - 1 : 0;
 
-	//// Initialize emulation
-
+	/* Initialize emulation */
 	Timings.HMax         = SNES_CYCLES_PER_SCANLINE;
 	Timings.HBlankStart  = SNES_HBLANK_START_HC;
 	Timings.HDMAStart    = SNES_HDMA_START_HC;
@@ -946,17 +1170,10 @@ void InitROM(bool8 Interleaved)
 	Timings.IRQPendCount = 0;
 	Settings.BlockInvalidVRAMAccess = true;
 	SetHCycles();
-	ResetSpeedMap();
-
-	// SA-1 Speedup settings
-	SA1.WaitAddress      = 0xffffffff;
-	SA1Extra.WaitByteAddress1 = NULL;
-	SA1Extra.WaitByteAddress2 = NULL;
+	MakeSafe(Memory->ROMName);
+	MakeSafe(Memory->ROMId);
 	CPUSetMainLoop();
 	ApplyROMFixes();
-	sprintf(Memory->ROMName,   "%s", Safe(Memory->ROMName));
-	sprintf(Memory->ROMId,     "%s", Safe(Memory->ROMId));
-	sprintf(Memory->CompanyId, "%s", Safe(Memory->CompanyId));
 }
 
 uint32_t map_mirror(uint32_t size, uint32_t pos)
@@ -1047,42 +1264,30 @@ void map_hirom_offset(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_
 	}
 }
 
-void map_space(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_e, uint8_t* data)
+void map_index(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_e, intptr_t index, int32_t type)
 {
 	uint32_t c, i, p;
+	bool isROM = (type != MAP_TYPE_I_O && type != MAP_TYPE_RAM);
+	bool isRAM = (type != MAP_TYPE_I_O && type != MAP_TYPE_ROM);
 
 	for (c = bank_s; c <= bank_e; c++)
 	{
 		for (i = addr_s; i <= addr_e; i += 0x1000)
 		{
 			p = (c << 4) | (i >> 12);
-			Memory->Map[p] = data;
-			Memory->BlockIsROM[p] = false;
-			Memory->BlockIsRAM[p] = true;
-		}
-	}
-}
-
-void map_index(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_e, int index, int type)
-{
-	uint32_t c, i, p;
-	bool8  isROM, isRAM;
-	isROM = (type != MAP_TYPE_I_O && type != MAP_TYPE_RAM);
-	isRAM = (type != MAP_TYPE_I_O && type != MAP_TYPE_ROM);
-
-	for (c = bank_s; c <= bank_e; c++)
-	{
-		for (i = addr_s; i <= addr_e; i += 0x1000)
-		{
-			p = (c << 4) | (i >> 12);
-			Memory->Map[p] = (uint8_t*) (intptr_t) index;
+			Memory->Map[p] = (uint8_t*) index;
 			Memory->BlockIsROM[p] = isROM;
 			Memory->BlockIsRAM[p] = isRAM;
 		}
 	}
 }
 
-void map_System()
+void map_space(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_e, uint8_t* data)
+{
+	map_index(bank_s, bank_e, addr_s, addr_e, (intptr_t) data, MAP_TYPE_RAM);
+}
+
+void map_System(void)
 {
 	/* will be overwritten */
 	map_space(0x00, 0x3f, 0x0000, 0x1fff, Memory->RAM);
@@ -1093,20 +1298,35 @@ void map_System()
 	map_index(0x80, 0xbf, 0x4000, 0x5fff, MAP_CPU, MAP_TYPE_I_O);
 }
 
-void map_WRAM()
+void map_WRAM(void)
 {
 	/* will overwrite others */
 	map_space(0x7e, 0x7e, 0x0000, 0xffff, Memory->RAM);
 	map_space(0x7f, 0x7f, 0x0000, 0xffff, Memory->RAM + 0x10000);
 }
 
-void map_LoROMSRAM()
+void map_LoROMSRAM(void)
 {
-	map_index(0x70, 0x7f, 0x0000, 0x7fff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
-	map_index(0xf0, 0xff, 0x0000, 0x7fff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
+	uint32_t hi;
+
+	if (Memory->ROMSize > 11 || Memory->SRAMSize > 5)
+		hi = 0x7fff;
+	else
+		hi = 0xffff;
+
+	map_index(0x70, 0x7d, 0x0000, hi, MAP_LOROM_SRAM, MAP_TYPE_RAM);
+
+	if (Memory->SRAMSize > 0)
+		map_index(0xf0, 0xff, 0x0000, hi, MAP_LOROM_SRAM, MAP_TYPE_RAM);
 }
 
-void map_DSP()
+void map_HiROMSRAM(void)
+{
+	map_index(0x20, 0x3f, 0x6000, 0x7fff, MAP_HIROM_SRAM, MAP_TYPE_RAM);
+	map_index(0xa0, 0xbf, 0x6000, 0x7fff, MAP_HIROM_SRAM, MAP_TYPE_RAM);
+}
+
+void map_DSP(void)
 {
 	switch (DSP0.maptype)
 	{
@@ -1139,55 +1359,67 @@ void map_DSP()
 	}
 }
 
-void map_CX4()
+void map_CX4(void)
 {
 	map_index(0x00, 0x3f, 0x6000, 0x7fff, MAP_CX4, MAP_TYPE_I_O);
 	map_index(0x80, 0xbf, 0x6000, 0x7fff, MAP_CX4, MAP_TYPE_I_O);
 }
 
-void map_OBC1()
+void map_OBC1(void)
 {
 	map_index(0x00, 0x3f, 0x6000, 0x7fff, MAP_OBC_RAM, MAP_TYPE_I_O);
 	map_index(0x80, 0xbf, 0x6000, 0x7fff, MAP_OBC_RAM, MAP_TYPE_I_O);
 }
 
-void map_SetaRISC()
-{
-	map_index(0x00, 0x3f, 0x3000, 0x3fff, MAP_SETA_RISC, MAP_TYPE_I_O);
-	map_index(0x80, 0xbf, 0x3000, 0x3fff, MAP_SETA_RISC, MAP_TYPE_I_O);
-}
-
-void map_SetaDSP()
+void map_SetaDSP(void)
 {
 	/* where does the SETA chip access, anyway? please confirm these? */
 	map_index(0x68, 0x6f, 0x0000, 0x7fff, MAP_SETA_DSP, MAP_TYPE_RAM);
 	map_index(0x60, 0x67, 0x0000, 0x3fff, MAP_SETA_DSP, MAP_TYPE_I_O);
 }
 
-void map_WriteProtectROM()
+void map_LoROMExtra(void)
+{
+	map_space(0x00, 0x3f, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
+	map_space(0x80, 0xbf, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
+}
+
+void map_XBAND(void)
 {
 	int32_t c;
 
-	/* memmove converted: Different mallocs [Neb] */
-	memcpy(Memory->WriteMap, Memory->Map, sizeof(Memory->Map));
+	for (c = 0; c < 0x200; c++)
+	{
+		Memory->Map[c + 0xe00] = (uint8_t*) MAP_XBAND;
+		Memory->BlockIsRAM[c + 0xe00] = true;
+		Memory->BlockIsROM[c + 0xe00] = false;
+	}
+}
+
+void map_WriteProtectROM(void)
+{
+	int32_t c;
+	memcpy(Memory->WriteMap, Memory->Map, sizeof(Memory->Map)); /* memmove converted: Different mallocs [Neb] */
 
 	for (c = 0; c < 0x1000; c++)
 		if (Memory->BlockIsROM[c])
 			Memory->WriteMap[c] = (uint8_t*) MAP_NONE;
 }
 
-void Map_Initialize()
+void Map_Initialize(void)
 {
-	for (int c = 0; c < 0x1000; c++)
+	int32_t c;
+
+	for (c = 0; c < 0x1000; c++)
 	{
-		Memory->Map[c]        = (uint8_t*) MAP_NONE;
-		Memory->WriteMap[c]   = (uint8_t*) MAP_NONE;
+		Memory->Map[c]      = (uint8_t*) MAP_NONE;
+		Memory->WriteMap[c] = (uint8_t*) MAP_NONE;
 		Memory->BlockIsROM[c] = false;
 		Memory->BlockIsRAM[c] = false;
 	}
 }
 
-void Map_LoROMMap()
+void Map_LoROMMap(void)
 {
 	map_System();
 	map_lorom(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize);
@@ -1201,1400 +1433,245 @@ void Map_LoROMMap()
 		map_CX4();
 	else if (Settings.Chip == OBC_1)
 		map_OBC1();
-	else if (Settings.Chip == ST_018)
-		map_SetaRISC();
+	else
+		map_LoROMExtra();
 
 	map_LoROMSRAM();
 	map_WRAM();
 	map_WriteProtectROM();
 }
 
-bool8 LoadSRTC()
+void Map_NoMAD1LoROMMap(void)
 {
-	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "rb");
-
-	if (!fp)
-		return (false);
-
-	(void) fread(RTCData.reg, 1, 20, fp);
-	fclose(fp);
-	return (true);
+	map_System();
+	map_lorom(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0x40, 0x7f, 0x0000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize);
+	map_index(0x70, 0x7f, 0x0000, 0xffff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
+	map_index(0xf0, 0xff, 0x0000, 0xffff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
+	map_WRAM();
+	map_WriteProtectROM();
 }
 
-bool8 SaveSRTC()
+void Map_JumboLoROMMap(void)
 {
-	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "wb");
-
-	if (!fp)
-		return (false);
-
-	(void) fwrite(RTCData.reg, 1, 20, fp);
-	fclose(fp);
-	return (true);
+	/* XXX: Which game uses this? */
+	map_System();
+	map_lorom_offset(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize - 0x400000, 0x400000);
+	map_lorom_offset(0x40, 0x7f, 0x0000, 0xffff, Memory->CalculatedSize - 0x600000, 0x600000);
+	map_lorom_offset(0x80, 0xbf, 0x8000, 0xffff, 0x400000,                          0);
+	map_lorom_offset(0xc0, 0xff, 0x0000, 0xffff, 0x400000,                          0x200000);
+	map_LoROMSRAM();
+	map_WRAM();
+	map_WriteProtectROM();
 }
 
-// BS-X SRAM data
-static const uint8_t bsxsramdata1[] = { 0x53, 0x47, 0x5C, 0x6C, 0xA3, 0x93, 0x82, 0xB3, 0x82, 0xF1, 0x82, 0xDC, 0x82, 0xA2, 0x82, 0xED, 0x82, 0xB5, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x13 };
-static const uint8_t bsxsramdata2[] = { 0xD9, 0x98, 0x94, 0x31, 0xA4, 0x94, 0x00, 0x00, 0x00, 0x00, 0x6B, 0x08, 0x00, 0x00, 0x6B, 0x08, 0x00, 0x00, 0x6B, 0x08, 0x00, 0x00, 0x6B, 0x08, 0x00, 0x00, 0x6B, 0x08, 0x00, 0x00, 0x6B, 0x08 };
-
-bool8 LoadSRAM(const char* filename)
+void Map_ROM24MBSLoROMMap(void)
 {
-	int size = Memory->SRAMSize ? (1 << (Memory->SRAMSize + 3)) * 128 : 0;
-
-	if ((Settings.Chip & BS) == BS)
-	{
-		memset(Memory->SRAM, 0x00, 0x20000);
-
-		// BS-X SRAM data transfer
-		if (Memory->BSXMemoryPack > 0)
-		{
-			// memset(SRAM, 0, 0x6000);
-			memmove(Memory->SRAM, bsxsramdata1, 32);
-			memmove(Memory->SRAM + 0x3000, bsxsramdata1, 32);
-			memmove(Memory->SRAM + 0x96a, bsxsramdata2, 32);
-			memmove(Memory->SRAM + 0x396a, bsxsramdata2, 32);
-			memmove(Memory->SRAM + 0x98c, Memory->BIOSROM + 0x45d0, 0x314);
-			memmove(Memory->SRAM + 0x398c, Memory->BIOSROM + 0x45d0, 0x314);
-			memmove(Memory->SRAM + 0xca0, Memory->BIOSROM + 0xc5e9, 0x202);
-			memmove(Memory->SRAM + 0x3ca0, Memory->BIOSROM + 0xc5e9, 0x202);
-		}
-	}
-	else
-		memset(Memory->SRAM, Settings.SRAMInitialValue, 0x20000);
-
-	if (size > 0x20000)
-		size = 0x20000;
-
-	if (size)
-	{
-		FILE* file;
-
-		if ((file = fopen(filename, "rb")))
-		{
-			int len = fread((char*) Memory->SRAM, 1, 0x20000, file);
-			fclose(file);
-
-			if (len - size == 512) // S-RAM file has a header - remove it
-				memmove(Memory->SRAM, Memory->SRAM + 512, size);
-
-			if ((Settings.Chip & S_RTC) == S_RTC)
-				LoadSRTC();
-
-			return (true);
-		}
-
-		return (false);
-	}
-
-	return (true);
+	/* PCB: BSC-1A5M-01, BSC-1A7M-10 */
+	map_System();
+	map_lorom_offset(0x00, 0x1f, 0x8000, 0xffff, 0x100000, 0);
+	map_lorom_offset(0x20, 0x3f, 0x8000, 0xffff, 0x100000, 0x100000);
+	map_lorom_offset(0x80, 0x9f, 0x8000, 0xffff, 0x100000, 0x200000);
+	map_lorom_offset(0xa0, 0xbf, 0x8000, 0xffff, 0x100000, 0x100000);
+	map_LoROMSRAM();
+	map_WRAM();
+	map_WriteProtectROM();
 }
 
-bool8 SaveSRAM(const char* filename)
+void Map_SRAM512KLoROMMap(void)
 {
-	if ((Settings.Chip & GSU) == GSU && Memory->ROMType < 0x15)
-		return true;
-
-	if (Settings.Chip == SA_1 && Memory->ROMType == 0x34)
-		return true;
-
-	int size = Memory->SRAMSize ? (1 << (Memory->SRAMSize + 3)) * 128 : 0;
-
-	if (size > 0x20000)
-		size = 0x20000;
-
-	if (!size || !*Memory->ROMFilename)
-		return false;
-
-	FILE* file = fopen(filename, "wb");
-
-	if (!file)
-		return false;
-
-	fwrite((char*) Memory->SRAM, size, 1, file);
-	fclose(file);
-	chown(filename, getuid(), getgid());
-
-	if ((Settings.Chip & S_RTC) == S_RTC)
-		SaveSRTC();
-
-	return true;
+	map_System();
+	map_lorom(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0x40, 0x7f, 0x0000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize);
+	map_space(0x70, 0x70, 0x0000, 0xffff, Memory->SRAM);
+	map_space(0x71, 0x71, 0x0000, 0xffff, Memory->SRAM + 0x8000);
+	map_space(0x72, 0x72, 0x0000, 0xffff, Memory->SRAM + 0x10000);
+	map_space(0x73, 0x73, 0x0000, 0xffff, Memory->SRAM + 0x18000);
+	map_WRAM();
+	map_WriteProtectROM();
 }
 
-void FixROMSpeed()
+void Map_SufamiTurboPseudoLoROMMap(void)
 {
-	int c;
-
-	if (CPUExtra.FastROMSpeed == 0)
-		CPUExtra.FastROMSpeed = Timings.SlowOneCycle;
-
-	for (c = 0x800; c < 0x1000; c++)
-		if (c & 0x8 || c & 0x400)
-			Memory->MemorySpeed[c] = (uint8_t) CPUExtra.FastROMSpeed;
-}
-
-void ResetSpeedMap()
-{
-	int i;
-	memset(Memory->MemorySpeed, Timings.SlowOneCycle, 0x1000);
-
-	for (i = 0; i < 0x400; i += 0x10)
-	{
-		Memory->MemorySpeed[i + 2] = Memory->MemorySpeed[0x800 + i + 2] = Timings.OneCycle;
-		Memory->MemorySpeed[i + 3] = Memory->MemorySpeed[0x800 + i + 3] = Timings.OneCycle;
-		Memory->MemorySpeed[i + 4] = Memory->MemorySpeed[0x800 + i + 4] = Timings.OneCycle;
-		Memory->MemorySpeed[i + 5] = Memory->MemorySpeed[0x800 + i + 5] = Timings.OneCycle;
-	}
-
-	FixROMSpeed();
-}
-
-void WriteProtectROM()
-{
-	memmove((void*) Memory->WriteMap, (void*) Memory->Map, sizeof(Memory->Map));
-
-	for (int c = 0; c < 0x1000; c++)
-		if (Memory->BlockIsROM[c])
-			Memory->WriteMap[c] = (uint8_t*) MAP_NONE;
-}
-
-void MapRAM()
-{
-	int c, i;
-
-	if (Memory->LoROM && Settings.Chip != S_DD1)
-	{
-		// Banks 70->7d and f0->fe 0x0000-0x7FFF, S-RAM
-		for (c = 0; c < 0x0f; c++)
-		{
-			for (i = 0; i < 8; i++)
-			{
-				Memory->Map[(c << 4) + 0xF00 + i] = Memory->Map[(c << 4) + 0x700 + i] = (uint8_t*) MAP_LOROM_SRAM;
-				Memory->BlockIsRAM[(c << 4) + 0xF00 + i] = Memory->BlockIsRAM[(c << 4) + 0x700 + i] = true;
-				Memory->BlockIsROM[(c << 4) + 0xF00 + i] = Memory->BlockIsROM[(c << 4) + 0x700 + i] = false;
-			}
-		}
-
-		if (CalculateROM(Memory->CalculatedSize) <= 0x200000)
-		{
-			// Banks 70->7d 0x8000-0xffff S-RAM
-			for (c = 0; c < 0x0e; c++)
-			{
-				for (i = 8; i < 16; i++)
-				{
-					Memory->Map[(c << 4) + 0x700 + i] = (uint8_t*) MAP_LOROM_SRAM;
-					Memory->BlockIsRAM[(c << 4) + 0x700 + i] = true;
-					Memory->BlockIsROM[(c << 4) + 0x700 + i] = false;
-				}
-			}
-		}
-	}
-	else if (Memory->LoROM && Settings.Chip == S_DD1)
-	{
-		// Banks 70->7d 0x0000-0x7FFF, S-RAM
-		for (c = 0; c < 0x0f; c++)
-		{
-			for (i = 0; i < 8; i++)
-			{
-				Memory->Map[(c << 4) + 0x700 + i] = (uint8_t*) MAP_LOROM_SRAM;
-				Memory->BlockIsRAM[(c << 4) + 0x700 + i] = true;
-				Memory->BlockIsROM[(c << 4) + 0x700 + i] = false;
-			}
-		}
-	}
-
-	// Banks 7e->7f, RAM
-	for (c = 0; c < 16; c++)
-	{
-		Memory->Map[c + 0x7e0]        = Memory->RAM;
-		Memory->Map[c + 0x7f0]        = Memory->RAM + 0x10000;
-		Memory->BlockIsRAM[c + 0x7e0] = true;
-		Memory->BlockIsRAM[c + 0x7f0] = true;
-		Memory->BlockIsROM[c + 0x7e0] = false;
-		Memory->BlockIsROM[c + 0x7f0] = false;
-	}
-
-	WriteProtectROM();
-}
-
-void MapExtraRAM()
-{
-	int c;
-
-	// Banks 7e->7f, RAM
-	for (c = 0; c < 16; c++)
-	{
-		Memory->Map[c + 0x7e0]        = Memory->RAM;
-		Memory->Map[c + 0x7f0]        = Memory->RAM + 0x10000;
-		Memory->BlockIsRAM[c + 0x7e0] = true;
-		Memory->BlockIsRAM[c + 0x7f0] = true;
-		Memory->BlockIsROM[c + 0x7e0] = false;
-		Memory->BlockIsROM[c + 0x7f0] = false;
-	}
-
-	// Banks 70->73, S-RAM
-	for (c = 0; c < 16; c++)
-	{
-		Memory->Map[c + 0x700] = Memory->SRAM;
-		Memory->Map[c + 0x710] = Memory->SRAM + 0x8000;
-		Memory->Map[c + 0x720] = Memory->SRAM + 0x10000;
-		Memory->Map[c + 0x730] = Memory->SRAM + 0x18000;
-		Memory->BlockIsRAM[c + 0x700] = true;
-		Memory->BlockIsROM[c + 0x700] = false;
-		Memory->BlockIsRAM[c + 0x710] = true;
-		Memory->BlockIsROM[c + 0x710] = false;
-		Memory->BlockIsRAM[c + 0x720] = true;
-		Memory->BlockIsROM[c + 0x720] = false;
-		Memory->BlockIsRAM[c + 0x730] = true;
-		Memory->BlockIsROM[c + 0x730] = false;
-	}
-}
-
-void LoROMMap()
-{
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-
-		if (Settings.Chip == ST_018)
-			Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_SETA_RISC;
-		else
-			Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-
-		if (Settings.Chip == CX_4)
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_CX4;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_CX4;
-		}
-		else if (Settings.Chip == OBC_1)
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_OBC_RAM;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_OBC_RAM;
-		}
-		else
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) bytes0x2000 - 0x6000;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) bytes0x2000 - 0x6000;
-		}
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 8; i++)
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM];
-
-		for (i = c + 8; i < c + 16; i++)
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[((c << 11) + 0x200000) % Memory->CalculatedSizeROM] - 0x8000;
-
-		for (i = c; i < c + 16; i++)
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-	}
-
-	if ((Settings.Chip & DSP) == DSP)
-		map_DSP();
-
-	MapRAM();
-	WriteProtectROM();
-}
-
-void SetaDSPMap()
-{
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) bytes0x2000 - 0x6000;
-		Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) bytes0x2000 - 0x6000;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c + 8; i < c + 16; i++)
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[((c << 11) + 0x200000) % Memory->CalculatedSizeROM] - 0x8000;
-
-		// only upper half is ROM
-		for (i = c + 8; i < c + 16; i++)
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-	}
-
-	memset(Memory->SRAM, 0, 0x1000);
-
-	for (c = 0x600; c < 0x680; c += 0x10)
-	{
-		for (i = 0; i < 0x08; i++)
-		{
-			// where does the SETA chip access, anyway?
-			// please confirm this?
-			Memory->Map[c + 0x80 + i]        = (uint8_t*) MAP_SETA_DSP;
-			Memory->BlockIsROM[c + 0x80 + i] = false;
-			Memory->BlockIsRAM[c + 0x80 + i] = true;
-		}
-
-		for (i = 0; i < 0x04; i++)
-		{
-			// and this!
-			Memory->Map[c + i]        = (uint8_t*) MAP_SETA_DSP;
-			Memory->BlockIsROM[c + i] = false;
-		}
-	}
-
-	MapRAM();
-	WriteProtectROM();
-}
-
-void BSLoROMMap()
-{
-	int c, i;
-	uint16_t srammask;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	switch (Memory->SRAMSize)
-	{
-		case 3:
-			srammask = 0x10;
-			break;
-		case 4:
-			srammask = 0x30;
-			break;
-		case 5:
-			srammask = 0x70;
-			break;
-		case 6:
-			srammask = 0xf0;
-			break;
-		case 7:
-			srammask = 0x1f0;
-			break;
-		default:
-			srammask = 0;
-			break;
-	}
-
-	// Banks 00->3f and 80->bf 0000-7FFF
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_NONE;
-		Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_NONE;
-	}
-
-	// Banks 00->1f and 80->9f 8000-FFFF  BS-X BIOS
-	for (c = 0; c < 0x200; c += 16)
-	{
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->BIOSROM[(c << 11) % 0x100000] - 0x8000;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 20->3f and A0->bf
-	for (c = 0x200; c < 0x400; c += 16)
-	{
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 12) % 0x100000];
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 01->0E:5000-5FFF is BS-X MMC
-	for (c = 0x010; c < 0x0F0; c += 16)
-		Memory->Map[c + 5] = (uint8_t*) MAP_BSX;
-
-	// Banks 10->17:5000-5FFF is BS-X SRAM
-	for (c = 0x100; c < 0x180; c += 16)
-	{
-		Memory->Map[c + 5] = (uint8_t*) Memory->SRAM + ((c & srammask) << 8) - 0x5000;
-		Memory->BlockIsRAM[c + 5] = true;
-	}
-
-	// Banks 20->3f:6000-7FFF mirrors 70-77:6000-7FFF BSRAM
-	for (c = 0x200; c < 0x400; c += 16)
-	{
-		Memory->Map[c + 6] = &Memory->BSRAM[(c & 0x70) << 12];
-		Memory->Map[c + 7] = &Memory->BSRAM[(c & 0x70) << 12];
-		Memory->BlockIsRAM[c + 6] = true;
-		Memory->BlockIsRAM[c + 7] = true;
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 16; i++)
-		{
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[(c << 12) % 0x100000];
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-		}
-	}
-
-	// BS-X BSRAM
-	//  Banks 70->77:0000-FFFF
-	for (c = 0; c < 0x80; c++)
-	{
-		Memory->Map[c + 0x700] = &Memory->BSRAM[(c & 0x70) << 12];
-		Memory->BlockIsRAM[c + 0x700] = true;
-		Memory->BlockIsROM[c + 0x700] = false;
-	}
-
-	// Banks 7e->7f, RAM
-	for (c = 0; c < 16; c++)
-	{
-		Memory->Map[c + 0x7e0] = Memory->RAM;
-		Memory->Map[c + 0x7f0] = Memory->RAM + 0x10000;
-		Memory->BlockIsRAM[c + 0x7e0] = true;
-		Memory->BlockIsRAM[c + 0x7f0] = true;
-		Memory->BlockIsROM[c + 0x7e0] = false;
-		Memory->BlockIsROM[c + 0x7f0] = false;
-	}
-
-	WriteProtectROM();
-}
-
-void HiROMMap()
-{
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_NONE;
-		Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_NONE;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 12) % Memory->CalculatedSizeROM];
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 30->3f and b0->bf, address ranges 6000->7fff is S-RAM.
-	for (c = 0; c < 16; c++)
-	{
-		Memory->Map[0x306 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0x307 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0xb06 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0xb07 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->BlockIsRAM[0x306 + (c << 4)] = true;
-		Memory->BlockIsRAM[0x307 + (c << 4)] = true;
-		Memory->BlockIsRAM[0xb06 + (c << 4)] = true;
-		Memory->BlockIsRAM[0xb07 + (c << 4)] = true;
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 16; i++)
-		{
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[(c << 12) % Memory->CalculatedSizeROM];
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-		}
-	}
-
-	if ((Settings.Chip & DSP) == DSP)
-		map_DSP();
-
-	MapRAM();
-	WriteProtectROM();
-}
-
-void TalesROMMap(bool8 Interleaved)
-{
-	int c, i;
-	uint32_t OFFSET0 = 0x400000;
-	uint32_t OFFSET1 = 0x400000;
-	uint32_t OFFSET2 = 0x000000;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	if (Interleaved)
-	{
-		OFFSET0 = 0x000000;
-		OFFSET1 = 0x000000;
-		OFFSET2 = Memory->CalculatedSize - 0x400000; // changed to work with interleaved DKJM2.
-	}
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-
-		// makes more sense to map the range here.
-		// ToP seems to use sram to skip intro???
-		if (c >= 0x300)
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_HIROM_SRAM;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_HIROM_SRAM;
-			Memory->BlockIsRAM[6 + c] = Memory->BlockIsRAM[7 + c] = Memory->BlockIsRAM[0x806 + c] = Memory->BlockIsRAM[0x807 + c] = true;
-		}
-		else
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_NONE;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_NONE;
-		}
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i]         = &Memory->ROM[((c << 12) % (Memory->CalculatedSize - 0x400000)) + OFFSET0];
-			Memory->Map[i + 0x800] = &Memory->ROM[((c << 12) % 0x400000) + OFFSET2];
-			Memory->BlockIsROM[i]         = true;
-			Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 8; i++)
-		{
-			Memory->Map[i + 0x400] = &Memory->ROM[((c << 12) % (Memory->CalculatedSize - 0x400000)) + OFFSET1];
-			Memory->Map[i + 0x408] = &Memory->ROM[((c << 12) % (Memory->CalculatedSize - 0x400000)) + OFFSET1];
-			Memory->Map[i + 0xc00] = &Memory->ROM[((c << 12) % 0x400000) + OFFSET2];
-			Memory->Map[i + 0xc08] = &Memory->ROM[((c << 12) % 0x400000) + OFFSET2];
-			Memory->BlockIsROM[i + 0x400] = true;
-			Memory->BlockIsROM[i + 0x408] = true;
-			Memory->BlockIsROM[i + 0xc00] = true;
-			Memory->BlockIsROM[i + 0xc08] = true;
-		}
-	}
-
-	MapRAM();
-	WriteProtectROM();
-}
-
-void AlphaROMMap()
-{
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_NONE;
-		Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_NONE;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i] = true;
-		}
-	}
-
-	// Banks 40->7f and c0->ff
-
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 16; i++)
-		{
-			Memory->Map[i + 0x400] = &Memory->ROM[(c << 12) % Memory->CalculatedSizeROM];
-			Memory->Map[i + 0xc00] = &Memory->ROM[(c << 12) % Memory->CalculatedSizeROM];
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-		}
-	}
-
-	MapRAM();
-	WriteProtectROM();
-}
-
-void DetectSuperFxRamSize()
-{
-	if (Memory->ROM[0x7FDA] == 0x33)
-	{
-		Memory->SRAMSize = Memory->ROM[0x7FBD];
-	}
-	else
-	{
-		if (strncmp(Memory->ROMName, "STAR FOX 2", 10) == 0)
-		{
-			Memory->SRAMSize = 6;
-		}
-		else
-			Memory->SRAMSize = 5;
-	}
-}
-
-void SuperFXROMMap()
-{
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-	DetectSuperFxRamSize();
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[0x6 + c] = Memory->Map[0x806 + c] = (uint8_t*) Memory->SRAM - 0x6000;
-		Memory->Map[0x7 + c] = Memory->Map[0x807 + c] = (uint8_t*) Memory->SRAM - 0x6000;
-		Memory->BlockIsRAM[0x6 + c] = Memory->BlockIsRAM[0x7 + c] = Memory->BlockIsRAM[0x806 + c] = Memory->BlockIsRAM[0x807 + c] = true;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 16; i++)
-		{
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[(c << 12) % Memory->CalculatedSizeROM];
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-		}
-	}
-
-	// Banks 7e->7f, RAM
-	for (c = 0; c < 16; c++)
-	{
-		Memory->Map[c + 0x7e0]        = Memory->RAM;
-		Memory->Map[c + 0x7f0]        = Memory->RAM + 0x10000;
-		Memory->BlockIsRAM[c + 0x7e0] = true;
-		Memory->BlockIsRAM[c + 0x7f0] = true;
-		Memory->BlockIsROM[c + 0x7e0] = false;
-		Memory->BlockIsROM[c + 0x7f0] = false;
-	}
-
-	// Banks 70->71, S-RAM
-	for (c = 0; c < 32; c++)
-	{
-		Memory->Map[c + 0x700]        = Memory->SRAM + (((c >> 4) & 1) << 16);
-		Memory->BlockIsRAM[c + 0x700] = true;
-		Memory->BlockIsROM[c + 0x700] = false;
-	}
-
-	// Replicate the first 2Mb of the ROM at ROM + 2MB such that each 32K
-	// block is repeated twice in each 64K block.
-	for (c = 0; c < 64; c++)
-	{
-		memmove(&Memory->ROM[0x200000 + c * 0x10000], &Memory->ROM[c * 0x8000], 0x8000);
-		memmove(&Memory->ROM[0x208000 + c * 0x10000], &Memory->ROM[c * 0x8000], 0x8000);
-	}
-
-	WriteProtectROM();
-}
-
-void SA1ROMMap()
-{
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) &Memory->FillRAM[0x3000] - 0x3000;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_BWRAM;
-		Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_BWRAM;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 40->7f
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 16; i++)
-			Memory->Map[i + 0x400] = (uint8_t*) &Memory->SRAM[(c << 12) & 0x1ffff];
-
-		for (i = c; i < c + 16; i++)
-			Memory->BlockIsROM[i + 0x400] = false;
-	}
-
-	// c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 16; i++)
-		{
-			Memory->Map[i + 0xc00] = &Memory->ROM[(c << 12) % Memory->CalculatedSizeROM];
-			Memory->BlockIsROM[i + 0xc00] = true;
-		}
-	}
-
-	for (c = 0; c < 16; c++)
-	{
-		Memory->Map[c + 0x7e0]        = Memory->RAM;
-		Memory->Map[c + 0x7f0]        = Memory->RAM + 0x10000;
-		Memory->BlockIsRAM[c + 0x7e0] = true;
-		Memory->BlockIsRAM[c + 0x7f0] = true;
-		Memory->BlockIsROM[c + 0x7e0] = false;
-		Memory->BlockIsROM[c + 0x7f0] = false;
-	}
-
-	WriteProtectROM();
-
-	// Now copy the map and correct it for the SA1 CPU.
-	memmove((void*) SA1Extra.WriteMap, (void*) Memory->WriteMap, sizeof(Memory->WriteMap));
-	memmove((void*) SA1Extra.Map, (void*) Memory->Map, sizeof(Memory->Map));
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		SA1Extra.Map[c] = SA1Extra.Map[c + 0x800] = &Memory->FillRAM[0x3000];
-		SA1Extra.Map[c + 1] = SA1Extra.Map[c + 0x801] = (uint8_t*) MAP_NONE;
-		SA1Extra.WriteMap[c] = SA1Extra.WriteMap[c + 0x800] = &Memory->FillRAM[0x3000];
-		SA1Extra.WriteMap[c + 1] = SA1Extra.WriteMap[c + 0x801] = (uint8_t*) MAP_NONE;
-	}
-
-	// Banks 60->6f
-	for (c = 0; c < 0x100; c++)
-		SA1Extra.Map[c + 0x600] = SA1Extra.WriteMap[c + 0x600] = (uint8_t*) MAP_BWRAM_BITMAP;
-
-	Memory->BWRAM = Memory->SRAM;
-}
-
-void LoROM24MBSMap()
-{
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_NONE;
-		Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_NONE;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x200; c += 16)
-	{
-		Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 0x806] = (uint8_t*) MAP_NONE;
-		Memory->Map[c + 0x807] = (uint8_t*) MAP_NONE;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i + 0x800] = &Memory->ROM[((c << 11) + 0x200000) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 8; i++)
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[((c << 11) + 0x200000) % Memory->CalculatedSizeROM];
-
-		for (i = c + 8; i < c + 16; i++)
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[((c << 11) + 0x200000) % Memory->CalculatedSizeROM] - 0x8000;
-
-		for (i = c; i < c + 16; i++)
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-	}
-
-	MapExtraRAM();
-	WriteProtectROM();
-}
-
-void Map_SufamiTurboPseudoLoROMMap()
-{
-	// for combined images
+	/* for combined images */
 	map_System();
 	map_lorom_offset(0x00, 0x1f, 0x8000, 0xffff, 0x40000, 0);
-	map_lorom_offset(0x20, 0x3f, 0x8000, 0xffff, 0x80000, 0x100000);
-	map_lorom_offset(0x40, 0x5f, 0x8000, 0xffff, 0x80000, 0x200000);
+	map_lorom_offset(0x20, 0x3f, 0x8000, 0xffff, 0x100000, 0x100000);
+	map_lorom_offset(0x40, 0x5f, 0x8000, 0xffff, 0x100000, 0x200000);
 	map_lorom_offset(0x80, 0x9f, 0x8000, 0xffff, 0x40000, 0);
-	map_lorom_offset(0xa0, 0xbf, 0x8000, 0xffff, 0x80000, 0x100000);
-	map_lorom_offset(0xc0, 0xdf, 0x8000, 0xffff, 0x80000, 0x200000);
-
-	// I don't care :P
+	map_lorom_offset(0xa0, 0xbf, 0x8000, 0xffff, 0x100000, 0x100000);
+	map_lorom_offset(0xc0, 0xdf, 0x8000, 0xffff, 0x100000, 0x200000);
 	map_space(0x60, 0x63, 0x8000, 0xffff, Memory->SRAM - 0x8000);
 	map_space(0xe0, 0xe3, 0x8000, 0xffff, Memory->SRAM - 0x8000);
 	map_space(0x70, 0x73, 0x8000, 0xffff, Memory->SRAM + 0x4000 - 0x8000);
 	map_space(0xf0, 0xf3, 0x8000, 0xffff, Memory->SRAM + 0x4000 - 0x8000);
+	map_WRAM();
+	map_WriteProtectROM();
+}
 
-	// Banks 00->3f and 80->bf  6000-7FFF "memory cassette" flashROM area ??
-	for (int c = 0; c < 0x400; c += 16)
+void Map_SuperFXLoROMMap(void)
+{
+	int32_t c;
+	map_System();
+
+	/* Replicate the first 2Mb of the ROM at ROM + 8MB such that each 32K
+	 * block is repeated twice in each 64K block. */
+	for (c = 0; c < 64; c++)
 	{
-		Memory->Map[c + 6] = &Memory->ROM[(c << 9) + 0x100000 - 0x6000];
-		Memory->Map[c + 7] = &Memory->ROM[(c << 9) + 0x100000 - 0x6000];
-		Memory->Map[c + 0x806] = &Memory->ROM[(c << 9) + 0x200000 - 0x6000];
-		Memory->Map[c + 0x807] = &Memory->ROM[(c << 9) + 0x200000 - 0x6000];
+		memmove(Memory->ROM + 0x800000 + c * 0x10000, Memory->ROM + c * 0x8000, 0x8000);
+		memmove(Memory->ROM + 0x808000 + c * 0x10000, Memory->ROM + c * 0x8000, 0x8000);
+	}
+
+	/* Check GSU revision (not 100% accurate but it works) */
+	if (Memory->CalculatedSize > 0x200000) /* GSU2 */
+	{
+		map_lorom(0x00, 0x3f, 0x8000, 0xffff, 0x200000);
+		map_lorom(0x80, 0xbf, 0x8000, 0xffff, 0x200000);
+		map_hirom_offset(0x40, 0x5f, 0x0000, 0xffff, 0x200000,               0);
+		map_hirom_offset(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize, 0);
+		map_LoROMExtra();
+		map_space(0x70, 0x70, 0x0000, 0xffff, Memory->SRAM);
+		map_space(0x71, 0x71, 0x0000, 0xffff, Memory->SRAM + 0x10000);
+	}
+	else /* GSU1 */
+	{
+		map_lorom(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize);
+		map_lorom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
+		map_hirom_offset(0x40, 0x5f, 0x0000, 0xffff, Memory->CalculatedSize, 0);
+		map_hirom_offset(0xc0, 0xdf, 0x0000, 0xffff, Memory->CalculatedSize, 0);
+		map_LoROMExtra();
+		map_space(0x70, 0x70, 0x0000, 0xffff, Memory->SRAM);
+		map_space(0x71, 0x71, 0x0000, 0xffff, Memory->SRAM + 0x10000);
+		map_space(0xf0, 0xf0, 0x0000, 0xffff, Memory->SRAM);
+		map_space(0xf1, 0xf1, 0x0000, 0xffff, Memory->SRAM + 0x10000);
 	}
 
 	map_WRAM();
 	map_WriteProtectROM();
 }
 
-void SRAM512KLoROMMap()
+void Map_SetaDSPLoROMMap(void)
 {
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_NONE;
-		Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_NONE;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 8; i++)
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[((c << 11) + 0x200000) % Memory->CalculatedSizeROM];
-
-		for (i = c + 8; i < c + 16; i++)
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[((c << 11) + 0x200000) % Memory->CalculatedSizeROM] - 0x8000;
-
-		for (i = c; i < c + 16; i++)
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-	}
-
-	MapExtraRAM();
-	WriteProtectROM();
+	map_System();
+	map_lorom(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0x40, 0x7f, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0xc0, 0xff, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_SetaDSP();
+	map_LoROMSRAM();
+	map_WRAM();
+	map_WriteProtectROM();
 }
 
-void SRAM1024KLoROMMap()
+void Map_SDD1LoROMMap(void)
 {
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->Map[c + 0x400] = Memory->Map[c + 0xc00] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->Map[c + 0x401] = Memory->Map[c + 0xc01] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = Memory->BlockIsRAM[c + 0x400] = Memory->BlockIsRAM[c + 0xc00] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = Memory->BlockIsRAM[c + 0x401] = Memory->BlockIsRAM[c + 0xc01] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = Memory->Map[c + 0x402] = Memory->Map[c + 0xc02] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = Memory->Map[c + 0x403] = Memory->Map[c + 0xc03] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = Memory->Map[c + 0x404] = Memory->Map[c + 0xc04] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = Memory->Map[c + 0x405] = Memory->Map[c + 0xc05] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] = Memory->Map[c + 0x806] = Memory->Map[c + 0x406] = Memory->Map[c + 0xc06] = (uint8_t*) MAP_NONE;
-		Memory->Map[c + 7] = Memory->Map[c + 0x807] = Memory->Map[c + 0x407] = Memory->Map[c + 0xc07] = (uint8_t*) MAP_NONE;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-		}
-	}
-
-	MapExtraRAM();
-	WriteProtectROM();
+	map_System();
+	map_lorom(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_hirom_offset(0x60, 0x7f, 0x0000, 0xffff, Memory->CalculatedSize, 0);
+	map_hirom_offset(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize, 0); /* will be overwritten dynamically */
+	map_index(0x70, 0x7f, 0x0000, 0x7fff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
+	map_index(0xa0, 0xbf, 0x6000, 0x7fff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
+	map_WRAM();
+	map_WriteProtectROM();
 }
 
-void CapcomProtect_LoROMMap()
+void Map_SA1LoROMMap(void)
 {
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
+	int32_t c;
+	map_System();
+	map_lorom(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_lorom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_hirom_offset(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize, 0);
+	map_space(0x00, 0x3f, 0x3000, 0x37ff, Memory->FillRAM);
+	map_space(0x80, 0xbf, 0x3000, 0x37ff, Memory->FillRAM);
+	map_index(0x00, 0x3f, 0x6000, 0x7fff, MAP_BWRAM, MAP_TYPE_I_O);
+	map_index(0x80, 0xbf, 0x6000, 0x7fff, MAP_BWRAM, MAP_TYPE_I_O);
 
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
+	for (c = 0x40; c < 0x4f; c++)
+		map_space(c, c, 0x0000, 0xffff, Memory->SRAM + (c & 3) * 0x10000);
+
+	map_WRAM();
+	map_WriteProtectROM();
+
+	/* Now copy the map and correct it for the SA1 CPU. */
+	memcpy(SA1Extra.Map,      Memory->Map,      sizeof(Memory->Map));      /* memmove converted: Different mallocs [Neb] */
+	memcpy(SA1Extra.WriteMap, Memory->WriteMap, sizeof(Memory->WriteMap)); /* memmove converted: Different mallocs [Neb] */
+
+	for (c = 0x000; c < 0x400; c += 0x10) /* SA-1 Banks 00->3f and 80->bf */
 	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->Map[c + 0x400] = Memory->Map[c + 0xc00] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->Map[c + 0x401] = Memory->Map[c + 0xc01] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = Memory->BlockIsRAM[c + 0x400] = Memory->BlockIsRAM[c + 0xc00] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = Memory->BlockIsRAM[c + 0x401] = Memory->BlockIsRAM[c + 0xc01] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = Memory->Map[c + 0x402] = Memory->Map[c + 0xc02] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = Memory->Map[c + 0x403] = Memory->Map[c + 0xc03] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = Memory->Map[c + 0x404] = Memory->Map[c + 0xc04] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = Memory->Map[c + 0x405] = Memory->Map[c + 0xc05] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] = Memory->Map[c + 0x806] = Memory->Map[c + 0x406] = Memory->Map[c + 0xc06] = (uint8_t*) MAP_NONE;
-		Memory->Map[c + 7] = Memory->Map[c + 0x807] = Memory->Map[c + 0x407] = Memory->Map[c + 0xc07] = (uint8_t*) MAP_NONE;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[(c << 11) % Memory->CalculatedSizeROM] - 0x8000;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-		}
+		SA1Extra.Map[c]          = SA1Extra.Map[c + 0x800]      = Memory->FillRAM + 0x3000;
+		SA1Extra.Map[c + 1]      = SA1Extra.Map[c + 0x801]      = (uint8_t*) MAP_NONE;
+		SA1Extra.WriteMap[c]     = SA1Extra.WriteMap[c + 0x800] = Memory->FillRAM + 0x3000;
+		SA1Extra.WriteMap[c + 1] = SA1Extra.WriteMap[c + 0x801] = (uint8_t*) MAP_NONE;
 	}
 
-	MapRAM();
-	WriteProtectROM();
+	for (c = 0x400; c < 0x500; c++) /* SA-1 Banks 40->4f */
+		SA1Extra.Map[c] = SA1Extra.WriteMap[c] = (uint8_t*) MAP_HIROM_SRAM;
+
+	for (c = 0x600; c < 0x700; c++) /* SA-1 Banks 60->6f */
+		SA1Extra.Map[c] = SA1Extra.WriteMap[c] = (uint8_t*) MAP_BWRAM_BITMAP;
+
+	for (c = 0x7e0; c < 0x800; c++) /* WRAM is inaccessible */
+		SA1Extra.Map[c] = SA1Extra.WriteMap[c] = (uint8_t*) MAP_NONE;
+
+	Memory->BWRAM = Memory->SRAM;
 }
 
-void JumboLoROMMap(bool8 Interleaved)
+void Map_HiROMMap(void)
 {
-	int c, i;
-	uint32_t OFFSET0 = 0x400000;
-	uint32_t OFFSET1 = 0x000000;
-
-	if (Interleaved)
-	{
-		OFFSET0 = 0x000000;
-		OFFSET1 = Memory->CalculatedSize - 0x400000; // changed to work with interleaved DKJM2.
-	}
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-
-		if ((Settings.Chip & DSP) == DSP)
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_DSP;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_DSP;
-		}
-		else if (Settings.Chip == CX_4)
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_CX4;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_CX4;
-		}
-		else
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) bytes0x2000 - 0x6000;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) bytes0x2000 - 0x6000;
-		}
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i]         = &Memory->ROM[((c << 11) % (Memory->CalculatedSize - 0x400000)) + OFFSET0] - 0x8000;
-			Memory->Map[i + 0x800] = &Memory->ROM[((c << 11) % (0x400000)) + OFFSET1] - 0x8000;
-			Memory->BlockIsROM[i + 0x800] = Memory->BlockIsROM[i] = true;
-		}
-	}
+	map_System();
+	map_hirom(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_hirom(0x40, 0x7f, 0x0000, 0xffff, Memory->CalculatedSize);
+	map_hirom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_hirom(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize);
 
 	if ((Settings.Chip & DSP) == DSP)
-	{
-		// Banks 30->3f and b0->bf
-		for (c = 0x300; c < 0x400; c += 16)
-		{
-			for (i = c + 8; i < c + 16; i++)
-			{
-				Memory->Map[i + 0x800] = (uint8_t*) MAP_DSP;
-				Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = false;
-			}
-		}
-	}
+		map_DSP();
+	else if ((Settings.Chip & XBAND) == XBAND)
+		map_XBAND();
 
-	// Banks 40->7f and c0->ff
-	for (c = 0x400; c < 0x800; c += 16)
-	{
-		// updated mappings to correct A15 mirroring
-		for (i = c; i < c + 8; i++)
-		{
-			Memory->Map[i] = &Memory->ROM[((c << 11) % (Memory->CalculatedSize - 0x400000)) + OFFSET0];
-			Memory->Map[i + 0x800] = &Memory->ROM[((c << 11) % 0x400000) + OFFSET1];
-		}
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = &Memory->ROM[((c << 11) % (Memory->CalculatedSize - 0x400000)) + OFFSET0] - 0x8000;
-			Memory->Map[i + 0x800] = &Memory->ROM[((c << 11) % 0x400000) + OFFSET1] - 0x8000;
-		}
-
-		for (i = c; i < c + 16; i++)
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-	}
-
-	MapRAM();
-	WriteProtectROM();
+	map_HiROMSRAM();
+	map_WRAM();
+	map_WriteProtectROM();
 }
 
-void SPC7110HiROMMap()
+void Map_ExtendedHiROMMap(void)
 {
-	int c, i;
-
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 6] /*= Map [c + 0x806]*/ = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[c + 7] /*= Map [c + 0x807]*/ = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[c + 0x806] = Memory->Map[c + 0x807] = (uint8_t*) MAP_NONE;
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 12) % Memory->CalculatedSize];
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 30->3f and b0->bf, address ranges 6000->7fff is S-RAM.
-	for (c = 0; c < 16; c++)
-	{
-		Memory->Map[0x306 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0x307 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0xb06 + (c << 4)] = (uint8_t*) MAP_NONE;
-		Memory->Map[0xb07 + (c << 4)] = (uint8_t*) MAP_NONE;
-		Memory->BlockIsRAM[0x306 + (c << 4)] = true;
-		Memory->BlockIsRAM[0x307 + (c << 4)] = true;
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 16; i++)
-		{
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[(c << 12) % Memory->CalculatedSize];
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-		}
-	}
-
-	for (c = 0; c < 0x10; c++)
-	{
-		Memory->Map[0x500 + c] = (uint8_t*) MAP_SPC7110_DRAM;
-		Memory->BlockIsROM[0x500 + c] = true;
-	}
-
-	for (c = 0; c < 0x100; c++)
-	{
-		Memory->Map[0xD00 + c] = (uint8_t*) MAP_SPC7110_ROM;
-		Memory->Map[0xE00 + c] = (uint8_t*) MAP_SPC7110_ROM;
-		Memory->Map[0xF00 + c] = (uint8_t*) MAP_SPC7110_ROM;
-		Memory->BlockIsROM[0xD00 + c] = Memory->BlockIsROM[0xE00 + c] = Memory->BlockIsROM[0xF00 + c] = true;
-	}
-
-	MapRAM();
-	WriteProtectROM();
-}
-void SPC7110Sram(uint8_t newstate)
-{
-	if (newstate & 0x80)
-	{
-		Memory->Map[6]     = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[7]     = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0x306] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0x307] = (uint8_t*) MAP_HIROM_SRAM;
-	}
-	else
-	{
-		Memory->Map[6]     = (uint8_t*) MAP_RONLY_SRAM;
-		Memory->Map[7]     = (uint8_t*) MAP_RONLY_SRAM;
-		Memory->Map[0x306] = (uint8_t*) MAP_RONLY_SRAM;
-		Memory->Map[0x307] = (uint8_t*) MAP_RONLY_SRAM;
-	}
+	map_System();
+	map_hirom_offset(0x00, 0x3f, 0x8000, 0xffff, Memory->CalculatedSize - 0x400000, 0x400000);
+	map_hirom_offset(0x40, 0x7f, 0x0000, 0xffff, Memory->CalculatedSize - 0x400000, 0x400000);
+	map_hirom_offset(0x80, 0xbf, 0x8000, 0xffff, 0x400000,                          0);
+	map_hirom_offset(0xc0, 0xff, 0x0000, 0xffff, 0x400000,                          0);
+	map_HiROMSRAM();
+	map_WRAM();
+	map_WriteProtectROM();
 }
 
-void XBANDHiROMMap()
+void Map_SPC7110HiROMMap(void)
 {
-	int c, i;
-	Memory->CalculatedSizeROM = CalculateROM(Memory->CalculatedSize);
+	map_System();
+	map_index(0x00, 0x00, 0x6000, 0x7fff, MAP_HIROM_SRAM, MAP_TYPE_RAM);
+	map_hirom(0x00, 0x0f, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_index(0x30, 0x30, 0x6000, 0x7fff, MAP_HIROM_SRAM, MAP_TYPE_RAM);
 
-	// Banks 00->3f and 80->bf
-	for (c = 0; c < 0x400; c += 16)
-	{
-		Memory->Map[c] = Memory->Map[c + 0x800] = Memory->RAM;
-		Memory->BlockIsRAM[c] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
-		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
-		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
-		Memory->Map[c + 5] = Memory->Map[c + 0x805] = (uint8_t*) MAP_CPU;
+	if (Memory->ROMSize >= 13)
+		map_hirom_offset(0x40, 0x4f, 0x0000, 0xffff, Memory->CalculatedSize, 0x600000);
 
-		if ((Settings.Chip & DSP) == DSP)
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_DSP;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_DSP;
-		}
-		else
-		{
-			Memory->Map[c + 6] = Memory->Map[c + 0x806] = (uint8_t*) MAP_NONE;
-			Memory->Map[c + 7] = Memory->Map[c + 0x807] = (uint8_t*) MAP_NONE;
-		}
-
-		for (i = c + 8; i < c + 16; i++)
-		{
-			Memory->Map[i] = Memory->Map[i + 0x800] = &Memory->ROM[(c << 12) % Memory->CalculatedSizeROM];
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = true;
-		}
-	}
-
-	// Banks 30->3f and b0->bf, address ranges 6000->7fff is S-RAM.
-	for (c = 0; c < 16; c++)
-	{
-		Memory->Map[0x306 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0x307 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0xb06 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->Map[0xb07 + (c << 4)] = (uint8_t*) MAP_HIROM_SRAM;
-		Memory->BlockIsRAM[0x306 + (c << 4)] = true;
-		Memory->BlockIsRAM[0x307 + (c << 4)] = true;
-		Memory->BlockIsRAM[0xb06 + (c << 4)] = true;
-		Memory->BlockIsRAM[0xb07 + (c << 4)] = true;
-	}
-
-	// Banks 40->7f and c0->ff
-	for (c = 0; c < 0x400; c += 16)
-	{
-		for (i = c; i < c + 16; i++)
-		{
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = &Memory->ROM[(c << 12) % Memory->CalculatedSizeROM];
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xc00] = true;
-		}
-	}
-
-	// XBAND
-	for (c = 0; c < 0x200; c++)
-	{
-		Memory->Map[c + 0xe00] = (uint8_t*) MAP_XBAND;
-		Memory->BlockIsRAM[c + 0xe00] = true;
-		Memory->BlockIsROM[c + 0xe00] = false;
-	}
-
-	MapRAM();
-	WriteProtectROM();
+	map_index(0x50, 0x50, 0x0000, 0xffff, MAP_SPC7110_DRAM, MAP_TYPE_ROM);
+	map_hirom(0x80, 0x8f, 0x8000, 0xffff, Memory->CalculatedSize);
+	map_hirom_offset(0xc0, 0xcf, 0x0000, 0xffff, Memory->CalculatedSize, 0);
+	map_index(0xd0, 0xff, 0x0000, 0xffff, MAP_SPC7110_ROM,  MAP_TYPE_ROM);
+	map_WRAM();
+	map_WriteProtectROM();
 }
 
-const char* TVStandard()
+void ApplyROMFixes(void)
 {
-	return Settings.PAL ? "PAL" : "NTSC";
-}
-
-const char* Speed()
-{
-	return Memory->ROMSpeed & 0x10 ? "120ns" : "200ns";
-}
-
-const char* MapType()
-{
-	return Memory->LoROM ? "LoROM" : "HiROM";
-}
-
-const char* StaticRAMSize()
-{
-	static char tmp[20];
-
-	if (Memory->SRAMSize > 16)
-		return ("Corrupt");
-
-	sprintf(tmp, "%dKB", (Memory->SRAMMask + 1) / 1024);
-	return (tmp);
-}
-
-const char* Size()
-{
-	static char tmp[20];
-
-	if (Memory->ROMSize < 7 || Memory->ROMSize - 7 > 23)
-		return ("Corrupt");
-
-	sprintf(tmp, "%dMbits", 1 << (Memory->ROMSize - 7));
-	return (tmp);
-}
-
-const char* KartContents()
-{
-	static char        tmp[30];
-	static const char* CoPro[16]   = { "DSP", "SuperFX", "OBC1", "SA-1", "S-DD1", "S-RTC", "CoPro#6", "CoPro#7", "CoPro#8", "CoPro#9", "CoPro#10", "CoPro#11", "CoPro#12", "CoPro#13", "CoPro#14", "CoPro-Custom" };
-	static const char* Contents[3] = { "ROM", "ROM+RAM", "ROM+RAM+BAT" };
-	static const char* DSPSel[4]   = { "DSP1", "DSP2", "DSP3", "DSP4" };
-	char* at = tmp;
-
-	if (Memory->ROMType == 0 && (Settings.Chip & BS) != BS)
-		return "ROM only";
-
-	sprintf(tmp, "%s", Contents[(Memory->ROMType & 0xf) % 3]);
-
-	if ((Settings.Chip & BS) == BS)
-		at += sprintf(at, "+%s", "BSX");
-	else if (Settings.Chip == SPC7110RTC)
-		at += sprintf(at, "+%s", "SPC7110+RTC");
-	else if (Settings.Chip == SPC7110)
-		at += sprintf(at, "+%s", "SPC7110");
-	else if (Settings.Chip == CX_4)
-		at += sprintf(at, "+%s", "CX4");
-	else if (Settings.Chip == ST_010 || Settings.Chip == ST_011 || Settings.Chip == ST_018)
-	{
-		switch (Settings.Chip)
-		{
-		case ST_010:
-			at += sprintf(at, "+%s", "ST-010");
-			break;
-		case ST_011:
-			at += sprintf(at, "+%s", "ST-011");
-			break;
-		case ST_018:
-			at += sprintf(at, "+%s", "ST-018");
-			break;
-		}
-	}
-	else if ((Memory->ROMType & 0xf) >= 3)
-	{
-		if (Memory->ROMType & 0xf0)
-			at += sprintf(at, "+%s", CoPro[(Memory->ROMType & 0xf0) >> 4]);
-		else
-			at += sprintf(at, "+%s", DSPSel[Settings.Chip & ~DSP]);
-	}
-
-	return tmp;
-}
-
-const char* MapMode()
-{
-	static char tmp[4];
-	sprintf(tmp, "%02x", Memory->ROMSpeed & ~0x10);
-	return (tmp);
-}
-
-const char* ROMID()
-{
-	return Memory->ROMId;
-}
-
-bool8 match_na(const char* str)
-{
-	return strncmp(Memory->ROMName, str, strlen(str)) == 0;
-}
-
-bool8 match_id(const char* str)
-{
-	return strncmp(Memory->ROMId, str, strlen(str)) == 0;
-}
-
-void ApplyROMFixes()
-{
-	/*
-	HACKS NSRT can fix that we hadn't detected before.
-[14:25:13] <@Nach>     case 0x0c572ef0: //So called Hook (US)(2648)
-[14:25:13] <@Nach>     case 0x6810aa95: //Bazooka Blitzkreig swapped sizes hack -handled
-[14:25:17] <@Nach>     case 0x61E29C06: //The Tick region hack
-[14:25:19] <@Nach>     case 0x1EF90F74: //Jikkyou Keiba Simulation Stable Star PAL hack
-[14:25:23] <@Nach>     case 0x4ab225b5: //So called Krusty's Super Fun House (E)
-[14:25:25] <@Nach>     case 0x77fd806a: //Donkey Kong Country 2 (E) v1.1 bad dump -handled
-[14:25:27] <@Nach>     case 0x340f23e5: //Donkey Kong Country 3 (U) copier hack - handled
-	*/
-
-	// not MAD-1 compliant
-	if (strcmp(Memory->ROMName, "WANDERERS FROM YS") == 0)
-	{
-		for (int c = 0; c < 0xE0; c++)
-		{
-			Memory->Map[c + 0x700] = (uint8_t*) MAP_LOROM_SRAM;
-			Memory->BlockIsROM[c + 0x700] = false;
-			Memory->BlockIsRAM[c + 0x700] = true;
-		}
-
-		WriteProtectROM();
-	}
-
-	if (strncmp(Memory->ROMName, "WAR 2410", 8) == 0)
-	{
-		Memory->Map[0x005] = (uint8_t*) Memory->RAM;
-		Memory->BlockIsRAM[0x005] = true;
-		Memory->BlockIsROM[0x005] = false;
-	}
-
 	// The HC counter (CPUExtra.Cycles for snes9x) passes over the WRAM refresh point (HC~536)
 	// while preparing to jump to the IRQ vector address.
 	// That is to say, the WRAM refresh point is passed over in CPUOpcodeIRQ().
@@ -2627,7 +1704,8 @@ void ApplyROMFixes()
 
 	// Opcode-based emulators cannot escape from "reading $4211/BPL" infinite loop...
 	// The true IRQ can be triggered inside an opcode.
-	if (match_na("TRAVERSE")) // Traverse - Starlight & Prairie
+	if (match_na("TRAVERSE") ||   // Traverse - Starlight & Prairie
+	    match_na("BATTLE BLAZE")) // Battle Blaze
 		Timings.IRQPendCount = 1;
 
 	// An infinite loop reads $4212 and waits V-blank end, whereas VIRQ is set V=0.
@@ -2644,342 +1722,273 @@ void ApplyROMFixes()
 
 	APUSeparateEcho(match_na("SUPER MARIOWORLD"));
 
-	// OAM hacks because we don't fully understand the
-	// behavior of the SNES.
 	if (Settings.Chip == SA_1)
-	{
-		// Itoi Shigesato no Bass Tsuri No.1 (J)
-		if (match_id("ZBPJ"))
-		{
-			SA1.WaitAddress      = 0x0093f1;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x304a;
-		}
+		SA1ShutdownAddressHacks();
 
-		// Daisenryaku Expert WWII (J)
-		if (match_id("AEVJ"))
-		{
-			SA1.WaitAddress      = 0x0ed18d;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
-		}
+	/* Other */
 
-		// Derby Jockey 2 (J)
-		if (match_id("A2DJ"))
-		{
-			SA1.WaitAddress = 0x008b62;
-		}
-
-		// Dragon Ball Z - Hyper Dimension (J)
-		if (match_id("AZIJ"))
-		{
-			SA1.WaitAddress      = 0x008083;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3020;
-		}
-
-		// SD Gundam G NEXT (J)
-		if (match_id("ZX3J"))
-		{
-			SA1.WaitAddress      = 0x0087f2;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x30c4;
-		}
-
-		// Shougi no Hanamichi (J)
-		if (match_id("AARJ"))
-		{
-			SA1.WaitAddress      = 0xc1f85a;
-			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0c64;
-			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0c66;
-		}
-
-		// Asahi Shinbun Rensai Katou Hifumi Kudan Shougi Shingiryu (J)
-		if (match_id("A23J"))
-		{
-			SA1.WaitAddress      = 0xc25037;
-			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0c06;
-			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0c08;
-		}
-
-		// Taikyoku Igo - Idaten (J)
-		if (match_id("AIIJ"))
-		{
-			SA1.WaitAddress      = 0xc100be;
-			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x1002;
-			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x1004;
-		}
-
-		// Takemiya Masaki Kudan no Igo Taishou (J)
-		if (match_id("AITJ"))
-			SA1.WaitAddress = 0x0080b7;
-
-		// J. League '96 Dream Stadium (J)
-		if (match_id("AJ6J"))
-			SA1.WaitAddress = 0xc0f74a;
-
-		// Jumpin' Derby (J)
-		if (match_id("AJUJ"))
-			SA1.WaitAddress = 0x00d926;
-
-		// Kakinoki Shougi (J)
-		if (match_id("AKAJ"))
-			SA1.WaitAddress = 0x00f070;
-
-		// Hoshi no Kirby 3 (J), Kirby's Dream Land 3 (U)
-		if (match_id("AFJJ") || match_id("AFJE"))
-		{
-			SA1.WaitAddress      = 0x0082d4;
-			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x72a4;
-		}
-
-		// Hoshi no Kirby - Super Deluxe (J)
-		if (match_id("AKFJ"))
-		{
-			SA1.WaitAddress      = 0x008c93;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x300a;
-			SA1Extra.WaitByteAddress2 = Memory->FillRAM + 0x300e;
-		}
-
-		// Kirby Super Star (U)
-		if (match_id("AKFE"))
-		{
-			SA1.WaitAddress      = 0x008cb8;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x300a;
-			SA1Extra.WaitByteAddress2 = Memory->FillRAM + 0x300e;
-		}
-
-		// Super Mario RPG (J), (U)
-		if (match_id("ARWJ") || match_id("ARWE"))
-		{
-			SA1.WaitAddress      = 0xc0816f;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
-		}
-
-		// Marvelous (J)
-		if (match_id("AVRJ"))
-		{
-			SA1.WaitAddress      = 0x0085f2;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3024;
-		}
-
-		// Harukanaru Augusta 3 - Masters New (J)
-		if (match_id("AO3J"))
-		{
-			SA1.WaitAddress      = 0x00dddb;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
-		}
-
-		// Jikkyou Oshaberi Parodius (J)
-		if (match_id("AJOJ"))
-			SA1.WaitAddress = 0x8084e5;
-
-		// Super Bomberman - Panic Bomber W (J)
-		if (match_id("APBJ"))
-			SA1.WaitAddress = 0x00857a;
-
-		// Pebble Beach no Hatou New - Tournament Edition (J)
-		if (match_id("AONJ"))
-		{
-			SA1.WaitAddress      = 0x00df33;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
-		}
-
-		// PGA European Tour (U)
-		if (match_id("AEPE"))
-		{
-			SA1.WaitAddress      = 0x003700;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3102;
-		}
-
-		// PGA Tour 96 (U)
-		if (match_id("A3GE"))
-		{
-			SA1.WaitAddress      = 0x003700;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3102;
-		}
-
-		// Power Rangers Zeo - Battle Racers (U)
-		if (match_id("A4RE"))
-		{
-			SA1.WaitAddress      = 0x009899;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
-		}
-
-		// SD F-1 Grand Prix (J)
-		if (match_id("AGFJ"))
-			SA1.WaitAddress = 0x0181bc;
-
-		// Saikousoku Shikou Shougi Mahjong (J)
-		if (match_id("ASYJ"))
-		{
-			SA1.WaitAddress      = 0x00f2cc;
-			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x7ffe;
-			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x7ffc;
-		}
-
-		// Shougi Saikyou II (J)
-		if (match_id("AX2J"))
-			SA1.WaitAddress = 0x00d675;
-
-		// Mini Yonku Shining Scorpion - Let's & Go!! (J)
-		if (match_id("A4WJ"))
-			SA1.WaitAddress = 0xc048be;
-
-		// Shin Shougi Club (J)
-		if (match_id("AHJJ"))
-		{
-			SA1.WaitAddress      = 0xc1002a;
-			SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0806;
-			SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0808;
-		}
-
-		// sanmaiwashi added
-		/* ¼®³·Þ»²·®³ */
-		if (match_id("AMSJ"))
-			SA1.WaitAddress = 0x00CD6A;
-
-		// sanmaiwashi added
-		/* ÊÌÞÒ²¼ÞÝÉµÓ¼Û¼®³·Þ */
-		if (match_id("IL"))
-			SA1.WaitAddress = 0x008549;
-
-		// sanmaiwashi added
-		/* MASOUKISHIN */
-		if (match_id("ALXJ"))
-		{
-			SA1.WaitAddress      = 0x00EC9C;
-			SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3072;
-		}
-
-		// sanmaiwashi added
-		/* SUPER SHOGI3 */
-		if (match_id("A3IJ"))
-			SA1.WaitAddress = 0x00F669;
-
-		// rest games:
-		// Habu Meijin no Omoshiro Shougi (J)
-		// Hayashi Kaihou Kudan no Igo Taidou (J)
-		// Shougi Saikyou (J)
-		// Super Robot Wars Gaiden (J)
-		// Super Shougi 3 - Kitaihei (J)
-	}
-
-	// Other
-
-	// sram value fixes
-	if (strcmp(Memory->ROMName, "SUPER DRIFT OUT") == 0 || strcmp(Memory->ROMName, "SATAN IS OUR FATHER!") == 0 || strcmp(Memory->ROMName, "goemon 4") == 0)
+	/* SRAM value fixes */
+	if (match_na("SUPER DRIFT OUT")       || /* Super Drift Out */
+	    match_na("SATAN IS OUR FATHER!")  ||
+	    match_na("S.F.S.95 della SerieA") ||
+	    match_id("AACJ")                  || /* Nichibutsu Arcade Classics */
+	    match_na("goemon 4"))                /* Ganbare Goemon Kirakira Douchuu */
 		Settings.SRAMInitialValue = 0x00;
 }
 
-static bool8 SufamiTurboBIOSSig(uint8_t* file, int32_t size)
+bool LoadSRTC(void)
 {
-	if (!strncmp((const char*) file, "BANDAI SFC-ADX", 14) && !strncmp((const char*) (file + 0x10), "SFC-ADX BACKUP", 14))
-		return size == 0x40000;
+	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "rb");
 
-	return false;
+	if (!fp)
+		return false;
+
+	(void) fread(RTCData.reg, 1, 20, fp);
+	fclose(fp);
+	return true;
 }
 
-static bool8 BSXBIOSSig(uint8_t* file, int32_t size)
+bool SaveSRTC(void)
 {
-	if (!strncmp((const char*) (file + 0x7fc0), "Satellaview BS-X     ", 21))
-		return size == 0x100000;
+	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "wb");
 
-	return false;
+	if (!fp)
+		return false;
+
+	(void) fwrite(RTCData.reg, 1, 20, fp);
+	fclose(fp);
+	return true;
 }
 
-void LoadSFTBIOS()
+bool LoadSRAM(const char* filename)
 {
-	FILE* fbios = fopen(NULL /* FIXME: load actual SFT BIOS */, "rb");
+	FILE* file;
+	int32_t len, size = Memory->SRAMSize ? BIT_AT(Memory->SRAMSize + 3) * 128 : 0;
+	memset(Memory->SRAM, Settings.SRAMInitialValue, 0x80000);
 
-	if (!fbios)
-		return;
+	if (Memory->LoROM && size > 0x70000)
+		size = 0x70000;
+	else if (!Memory->LoROM && size > 0x40000)
+		size = 0x40000;
 
-	size_t len = fread(Memory->BIOSROM, 1, 0x40200, fbios);
-	fclose(fbios);
-	int fbios_ofs = 0;
+	if (!size)
+		return true;
 
-	if (len == 0x40200)
-		fbios_ofs = 0x200;
+	file = fopen(filename, "rb");
 
-	if (!SufamiTurboBIOSSig(&Memory->BIOSROM[fbios_ofs], 0x40000))
-		return;
+	if (!file)
+		return false;
 
-	memmove(&Memory->ROM[0x100000], &Memory->ROM[0], 0x200000);
-	memmove(&Memory->ROM[0], &Memory->BIOSROM[fbios_ofs], 0x100000);
+	len = fread((char*) Memory->SRAM, 1, size, file);
+	fclose(file);
 
-	if (fbios_ofs)
-		memmove(&Memory->BIOSROM[0], &Memory->BIOSROM[fbios_ofs], 0x100000);
+	if (len - size == 512) /* S-RAM file has a header - remove it */
+		memmove(Memory->SRAM, Memory->SRAM + 512, size);
 
-	Memory->CalculatedSize = 0x300000;
+	if ((Settings.Chip & S_RTC) == S_RTC)
+		LoadSRTC();
+
+	return true;
 }
 
-void LoadBSXBIOS()
+bool SaveSRAM(const char* filename)
 {
-	if ((Memory->CalculatedSize == 0x100000 && !memcmp(&Memory->ROM[0x7fc0], "Satellaview BS-X     ", 21)) || !memcmp(&Memory->ROM[0x7fc0], "SOUND NOVEL-TCOOL", 17) || !memcmp(&Memory->ROM[0x7fc0], "DERBY STALLION 96", 17) || !memcmp(&Memory->ROM[0x7fc0], "SFC SDGUNDAMGNEXT", 17))
-		return;
+	FILE* file;
+	int32_t size;
 
-	Memory->BSXMemoryPack = Memory->CalculatedSize;
-	FILE* fbios = fopen(NULL /* FIXME: load actual BS-X BIOS */, "rb");
+	if (Settings.Chip == GSU && Memory->ROMType < 0x15)
+		return true;
 
-	if (!fbios)
-		return;
+	if (Settings.Chip == SA_1 && Memory->ROMType == 0x34)
+		return true;
 
-	size_t len = fread(Memory->BIOSROM, 1, 0x100200, fbios);
-	fclose(fbios);
-	int fbios_ofs = 0;
+	size = Memory->SRAMSize ? BIT_AT(Memory->SRAMSize + 3) * 128 : 0;
 
-	if (len == 0x100200)
-		fbios_ofs = 0x200;
+	if (Memory->LoROM && size > 0x70000)
+		size = 0x70000;
+	else if (!Memory->LoROM && size > 0x40000)
+		size = 0x40000;
 
-	if (BSXBIOSSig(&Memory->BIOSROM[fbios_ofs], 0x100000))
-		if (fbios_ofs)
-			memmove(&Memory->BIOSROM[0], &Memory->BIOSROM[fbios_ofs], 0x100000);
+	if (!size)
+		return false;
+
+	file = fopen(filename, "wb");
+
+	if (!file)
+		return false;
+
+	(void) fwrite((char*) Memory->SRAM, size, 1, file);
+	fclose(file);
+	chown(filename, getuid(), getgid());
+
+	if ((Settings.Chip & S_RTC) == S_RTC)
+		SaveSRTC();
+
+	return true;
 }
 
-void ParseSNESHeader(uint8_t* RomHeader)
+void SA1ShutdownAddressHacks(void)
 {
-	Memory->SRAMSize = ((Settings.Chip & BS) == BS) ? 0x05 : RomHeader[0x28];
+	/* SA-1 Speedup settings */
+	SA1.WaitAddress = 0xffffffff;
+	SA1Extra.WaitByteAddress1 = NULL;
+	SA1Extra.WaitByteAddress2 = NULL;
 
-	if ((Settings.Chip & BS) == BS)
+	if (match_id("ZBPJ")) /* Itoi Shigesato no Bass Tsuri No.1 (J) */
 	{
-		strncpy(Memory->ROMName, (char*) &RomHeader[0x10], 17);
-		memset(Memory->ROMName + 17, 0, ROM_NAME_LEN - 1 - 17);
+		SA1.WaitAddress = 0x0093f1;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x304a;
 	}
-	else
-		strncpy(Memory->ROMName, (char*) &RomHeader[0x10], ROM_NAME_LEN - 1);
-
-	Memory->ROMSpeed = ((Settings.Chip & BS) == BS) ? RomHeader[0x28] : RomHeader[0x25];
-	Memory->ROMType  = ((Settings.Chip & BS) == BS) ? 0xe5 : RomHeader[0x26];
-
-	if ((Settings.Chip & BS) == BS)
+	else if (match_id("AEVJ")) /* Daisenryaku Expert WWII (J) */
 	{
-		Memory->ROMSize = 1;
-
-		for (uint32_t size_count = 0x800; size_count < Memory->CalculatedSize; size_count <<= 1, Memory->ROMSize++)
-			;
+		SA1.WaitAddress = 0x0ed18d;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
 	}
-	else
-		Memory->ROMSize = RomHeader[0x27];
-
-	Memory->ROMRegion = ((Settings.Chip & BS) == BS) ? 0 : RomHeader[0x29];
-	memmove(Memory->ROMId, &RomHeader[0x2], 4);
-
-	if (RomHeader[0x2A] == 0x33)
-		memmove(Memory->CompanyId, &RomHeader[0], 2);
-	else
-		sprintf(Memory->CompanyId, "%02X", RomHeader[0x2A]);
+	else if (match_id("A2DJ")) /* Derby Jockey 2 (J) */
+	{
+		SA1.WaitAddress = 0x008b62;
+	}
+	else if (match_id("AZIJ")) /* Dragon Ball Z - Hyper Dimension (J) */
+	{
+		SA1.WaitAddress = 0x008083;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3020;
+	}
+	else if (match_id("ZX3J")) /* SD Gundam G NEXT (J) */
+	{
+		SA1.WaitAddress = 0x0087f2;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x30c4;
+	}
+	else if (match_id("AARJ")) /* Shougi no Hanamichi (J) */
+	{
+		SA1.WaitAddress = 0xc1f85a;
+		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0c64;
+		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0c66;
+	}
+	else if (match_id("A23J")) /* Asahi Shinbun Rensai Katou Hifumi Kudan Shougi Shingiryu (J) */
+	{
+		SA1.WaitAddress = 0xc25037;
+		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0c06;
+		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0c08;
+	}
+	else if (match_id("AIIJ")) /* Taikyoku Igo - Idaten (J) */
+	{
+		SA1.WaitAddress = 0xc100be;
+		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x1002;
+		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x1004;
+	}
+	else if (match_id("AITJ")) /* Takemiya Masaki Kudan no Igo Taishou (J) */
+	{
+		SA1.WaitAddress = 0x0080b7;
+	}
+	else if (match_id("AJ6J")) /* J. League '96 Dream Stadium (J) */
+	{
+		SA1.WaitAddress = 0xc0f74a;
+	}
+	else if (match_id("AJUJ")) /* Jumpin' Derby (J) */
+	{
+		SA1.WaitAddress = 0x00d926;
+	}
+	else if (match_id("AKAJ")) /* Kakinoki Shougi (J) */
+	{
+		SA1.WaitAddress = 0x00f070;
+	}
+	else if (match_id("AFJJ") || /* Hoshi no Kirby 3 (J) */
+	         match_id("AFJE"))   /* Kirby's Dream Land 3 (U) */
+	{
+		SA1.WaitAddress = 0x0082d4;
+		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x72a4;
+	}
+	else if (match_id("AKFJ")) /* Hoshi no Kirby - Super Deluxe (J) */
+	{
+		SA1.WaitAddress = 0x008c93;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x300a;
+		SA1Extra.WaitByteAddress2 = Memory->FillRAM + 0x300e;
+	}
+	else if (match_id("AKFE")) /* Kirby Super Star (U) */
+	{
+		SA1.WaitAddress = 0x008cb8;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x300a;
+		SA1Extra.WaitByteAddress2 = Memory->FillRAM + 0x300e;
+	}
+	else if (match_id("ARWJ") || /* Super Mario RPG (J) */
+	         match_id("ARWE"))   /* Super Mario RPG (U) */
+	{
+		SA1.WaitAddress = 0xc0816f;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
+	}
+	else if (match_id("AVRJ")) /* Marvelous (J) */
+	{
+		SA1.WaitAddress = 0x0085f2;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3024;
+	}
+	else if (match_id("AO3J")) /* Harukanaru Augusta 3 - Masters New (J) */
+	{
+		SA1.WaitAddress = 0x00dddb;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
+	}
+	else if (match_id("AJOJ")) /* Jikkyou Oshaberi Parodius (J) */
+	{
+		SA1.WaitAddress = 0x8084e5;
+	}
+	else if (match_id("APBJ")) /* Super Bomberman - Panic Bomber W (J) */
+	{
+		SA1.WaitAddress = 0x00857a;
+	}
+	else if (match_id("AONJ")) /* Pebble Beach no Hatou New - Tournament Edition (J) */
+	{
+		SA1.WaitAddress = 0x00df33;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
+	}
+	else if (match_id("AEPE") || /* PGA European Tour (U) */
+	         match_id("A3GE"))   /* PGA Tour 96 (U) */
+	{
+		SA1.WaitAddress = 0x003700;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3102;
+	}
+	else if (match_id("A4RE")) /* Power Rangers Zeo - Battle Racers (U) */
+	{
+		SA1.WaitAddress = 0x009899;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
+	}
+	else if (match_id("AGFJ")) /* SD F-1 Grand Prix (J) */
+	{
+		SA1.WaitAddress = 0x0181bc;
+	}
+	else if (match_id("ASYJ")) /* Saikousoku Shikou Shougi Mahjong (J) */
+	{
+		SA1.WaitAddress = 0x00f2cc;
+		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x7ffe;
+		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x7ffc;
+	}
+	else if (match_id("AX2J")) /* Shougi Saikyou II (J) */
+	{
+		SA1.WaitAddress = 0x00d675;
+	}
+	else if (match_id("A4WJ")) /* Mini Yonku Shining Scorpion - Let's & Go!! (J) */
+	{
+		SA1.WaitAddress = 0xc048be;
+	}
+	else if (match_id("AHJJ")) /* Shin Shougi Club (J) */
+	{
+		SA1.WaitAddress = 0xc1002a;
+		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0806;
+		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0808;
+	}
+	else if (match_id("AMSJ")) /* ï½¼ï½®ï½³ï½·ï¾žï½»ï½²ï½·ï½®ï½³ */
+	{
+		SA1.WaitAddress = 0x00cd6a;
+	}
+	else if (match_id("IL")) /* ï¾Šï¾Œï¾žï¾’ï½²ï½¼ï¾žï¾ï¾‰ï½µï¾“ï½¼ï¾›ï½¼ï½®ï½³ï½·ï¾ž */
+	{
+		SA1.WaitAddress = 0x008549;
+	}
+	else if (match_id("ALXJ")) /* MASOUKISHIN */
+	{
+		SA1.WaitAddress = 0x00ec9c;
+		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3072;
+	}
+	else if (match_id("A3IJ")) /* SUPER SHOGI3 */
+	{
+		SA1.WaitAddress = 0x00f669;
+	}
 }
-
-uint32_t CalculateROM(uint32_t data_size)
-{
-	if (data_size == 0)
-		return 0;
-
-	uint32_t s;
-
-	for (s = 1; s < data_size; s <<= 1)
-		;
-
-	return s;
-}
-
-#undef inline
-#define inline
-#include "getset.h"

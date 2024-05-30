@@ -9,7 +9,7 @@
 
 #define BIOS_SIZE  0x100000
 #define FLASH_SIZE 0x100000
-#define BSRAM_SIZE 0x80000
+#define PSRAM_SIZE 0x80000
 
 #define BSXPPUBASE 0x2180
 
@@ -56,7 +56,7 @@ static void  BSX_Map_HiROM();
 static void  BSX_Map_MMC();
 static void  BSX_Map_FlashIO();
 static void  BSX_Map_SRAM();
-static void  BSX_Map_BSRAM();
+static void  BSX_Map_PSRAM();
 static void  BSX_Map_BIOS();
 static void  BSX_Map_RAM();
 static void  BSX_Map_Dirty();
@@ -205,7 +205,7 @@ static void map_psram_mirror_sub(uint32_t bank)
 		{
 			for (i = c; i < c + 16; i++)
 			{
-				Memory->Map[i + bank]        = &Memory->BSRAM[(c << 12) % BSRAM_SIZE];
+				Memory->Map[i + bank]        = &Memory->PSRAM[(c << 12) % PSRAM_SIZE];
 				Memory->BlockIsRAM[i + bank] = true;
 				Memory->BlockIsROM[i + bank] = false;
 			}
@@ -216,10 +216,10 @@ static void map_psram_mirror_sub(uint32_t bank)
 		for (c = 0; c < 0x100; c += 16)
 		{
 			for (i = c; i < c + 8; i++)
-				Memory->Map[i + bank] = &Memory->BSRAM[(c << 11) % BSRAM_SIZE];
+				Memory->Map[i + bank] = &Memory->PSRAM[(c << 11) % PSRAM_SIZE];
 
 			for (i = c + 8; i < c + 16; i++)
-				Memory->Map[i + bank] = &Memory->BSRAM[(c << 11) % BSRAM_SIZE] - 0x8000;
+				Memory->Map[i + bank] = &Memory->PSRAM[(c << 11) % PSRAM_SIZE] - 0x8000;
 
 			for (i = c; i < c + 16; i++)
 			{
@@ -230,7 +230,7 @@ static void map_psram_mirror_sub(uint32_t bank)
 	}
 }
 
-static void BSX_Map_BSRAM()
+static void BSX_Map_PSRAM()
 {
 	int c;
 
@@ -238,7 +238,7 @@ static void BSX_Map_BSRAM()
 	// FIXME: could be toggled by $03
 	for (c = 0; c < 0x80; c++)
 	{
-		Memory->Map[c + 0x700]        = &Memory->BSRAM[((c & 0x70) << 12) % BSRAM_SIZE];
+		Memory->Map[c + 0x700]        = &Memory->PSRAM[((c & 0x70) << 12) % PSRAM_SIZE];
 		Memory->BlockIsRAM[c + 0x700] = true;
 		Memory->BlockIsROM[c + 0x700] = false;
 	}
@@ -246,8 +246,8 @@ static void BSX_Map_BSRAM()
 	// Banks 20->3F:6000-7FFF mirrors 70->77:6000-7FFF
 	for (c = 0x200; c < 0x400; c += 16)
 	{
-		Memory->Map[c + 6]        = &Memory->BSRAM[((c & 0x70) << 12) % BSRAM_SIZE];
-		Memory->Map[c + 7]        = &Memory->BSRAM[((c & 0x70) << 12) % BSRAM_SIZE];
+		Memory->Map[c + 6]        = &Memory->PSRAM[((c & 0x70) << 12) % PSRAM_SIZE];
+		Memory->Map[c + 7]        = &Memory->PSRAM[((c & 0x70) << 12) % PSRAM_SIZE];
 		Memory->BlockIsRAM[c + 6] = true;
 		Memory->BlockIsRAM[c + 7] = true;
 		Memory->BlockIsROM[c + 6] = false;
@@ -372,8 +372,8 @@ static void BSX_Map()
 
 	if (BSX.MMC[0x01])
 	{
-		MapROM    = Memory->BSRAM;
-		FlashSize = BSRAM_SIZE;
+		MapROM    = Memory->PSRAM;
+		FlashSize = PSRAM_SIZE;
 	}
 	else
 	{
@@ -388,7 +388,7 @@ static void BSX_Map()
 	else
 		BSX_Map_LoROM();
 
-	BSX_Map_BSRAM();
+	BSX_Map_PSRAM();
 	BSX_Map_SRAM();
 	BSX_Map_RAM();
 
@@ -868,7 +868,7 @@ void InitBSX()
 			uint8_t* header = r1 ? Memory->ROM + 0x7FC0 : Memory->ROM + 0xFFC0;
 
 			FlashMode = (header[0x18] & 0xEF) == 0x20 ? false : true;
-			FlashSize = (header[0x19] & 0x20) ? BSRAM_SIZE : FLASH_SIZE;
+			FlashSize = (header[0x19] & 0x20) ? PSRAM_SIZE : FLASH_SIZE;
 
 			// fix memory pack position bits
 			int mps = 0;
@@ -878,7 +878,7 @@ void InitBSX()
 
 			Settings.RAMInitialValue = 0x00;
 
-			Memory->BSXMemoryPack = Memory->CalculatedSize;
+			BSX.BSXMemoryPack = Memory->CalculatedSize;
 
 			if (!BSX_LoadBIOS())
 				memset(Memory->BIOSROM, 0, BIOS_SIZE);
@@ -910,7 +910,7 @@ void ResetBSX(bool full)
 	if (Settings.Chip == BSFW)
 		memset(Memory->ROM, 0, FLASH_SIZE);
 
-	if (Memory->BSXMemoryPack == 0)
+	if (BSX.BSXMemoryPack == 0)
 	{
 		FlashMode = false;
 		FlashSize = FLASH_SIZE;
@@ -922,9 +922,9 @@ void ResetBSX(bool full)
 		uint8_t* header = Memory->LoROM ? Memory->ROM + 0x7FC0 : Memory->ROM + 0xFFC0;
 
 		FlashMode = (header[0x18] & 0xEF) == 0x20 ? false : true;
-		FlashSize = (header[0x19] & 0x20) ? BSRAM_SIZE : FLASH_SIZE;
+		FlashSize = (header[0x19] & 0x20) ? PSRAM_SIZE : FLASH_SIZE;
 
-		BSX.bootup = (full && Memory->BSXInitialized == BSX_YES_INITIALIZED);
+		BSX.bootup = (full && BSX.BSXInitialized == BSX_YES_INITIALIZED);
 
 		if (memcmp(&Memory->BIOSROM[0x7FC0], "Satellaview BS-X     ", 21))
 			BSX.bootup = false;
@@ -937,7 +937,7 @@ void ResetBSX(bool full)
 	}
 
 	if (full)
-		memset(Memory->BSRAM, Settings.RAMInitialValue, 0x80000);
+		memset(Memory->PSRAM, Settings.RAMInitialValue, 0x80000);
 
 	memset(BSX.PPU, 0, sizeof(BSX.PPU));
 	memset(BSX.MMC, 0, sizeof(BSX.MMC));
@@ -963,9 +963,9 @@ void ResetBSX(bool full)
 		BSX.MMC[0x02] = FlashMode ? 0x80 : 0;
 
 		// per bios: run from psram or flash card
-		if (FlashSize == BSRAM_SIZE)
+		if (FlashSize == PSRAM_SIZE)
 		{
-			memcpy(Memory->BSRAM, FlashROM, BSRAM_SIZE);
+			memcpy(Memory->PSRAM, FlashROM, PSRAM_SIZE);
 
 			BSX.MMC[0x01] = 0x80;
 			BSX.MMC[0x03] = 0x80;
@@ -989,7 +989,7 @@ void ResetBSX(bool full)
 	CPU.Registers.PCw = CPUGetWord(0xFFFC, WRAP_NONE);
 	CPUSetPCBase(CPU.Registers.PCw);
 
-	Memory->BSXInitialized = BSX_YES_INITIALIZED;
+	BSX.BSXInitialized = BSX_YES_INITIALIZED;
 }
 
 void BSXPostLoadState()

@@ -29,9 +29,7 @@ void CPUReset(void)
 	CPUExtra.PrevCycles = -1;
 	CPUExtra.WhichEvent = HC_RENDER_EVENT;
 	CPUExtra.NextEvent = SNES_RENDER_START_HC;
-	CPUExtra.MemSpeed = SLOW_ONE_CYCLE;
-	CPUExtra.MemSpeedX2 = SLOW_ONE_CYCLE * 2;
-	CPUExtra.FastROMSpeed = SLOW_ONE_CYCLE;
+	CPUExtra.FastROMSpeed = Timings.SlowOneCycle;
 	CPU.Opcodes = CPUOpcodesE1;
 	CPU.OpLengths = OpLengthsM1X1;
 	CPU.Executing = true;

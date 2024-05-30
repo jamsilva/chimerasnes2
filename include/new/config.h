@@ -90,7 +90,6 @@ typedef struct
 	uint8_t      RAMInitialValue;
 	uint32_t     FrameTimePAL;
 	uint32_t     FrameTimeNTSC;
-	uint32_t     FrameTime;
 	int32_t      ControllerOption; /* uosnes */
 } SSettings;
 
