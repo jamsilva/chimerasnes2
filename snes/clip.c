@@ -1,249 +1,682 @@
+#include "utils/base.h"
+
 #include "chisnes.h"
 #include "memmap.h"
 #include "ppu.h"
 
-static uint8_t region_map[6][6] =
+typedef struct
 {
-	{ 0, 0x01, 0x03, 0x07, 0x0f, 0x1f },
-	{ 0, 0,    0x02, 0x06, 0x0e, 0x1e },
-	{ 0, 0,    0,    0x04, 0x0c, 0x1c },
-	{ 0, 0,    0,    0,    0x08, 0x18 },
-	{ 0, 0,    0,    0,    0,    0x10 }
-};
+	uint32_t Left;
+	uint32_t Right;
+} Band;
 
-static inline uint8_t CalcWindowMask(int, uint8_t, uint8_t);
-static inline void    StoreWindowRegions(uint8_t, ClipData*, int, int16_t*, uint8_t*, bool8, bool8 s);
+#define BAND_EMPTY(B) \
+	(B.Left >= B.Right)
 
-static inline uint8_t CalcWindowMask(int i, uint8_t W1, uint8_t W2)
-{
-	if (!(PPU.ClipWindow1Enable & BIT_AT(i)))
-	{
-		if (!(PPU.ClipWindow2Enable & BIT_AT(i)))
-			return 0;
+#define BANDS_INTERSECT(A, B) \
+	((A.Left >= B.Left && A.Left < B.Right) || (B.Left >= A.Left && B.Left < A.Right))
 
-		if (!(PPU.ClipWindow2Inside & BIT_AT(i)))
-			return ~W2;
-
-		return W2;
-	}
-	else
-	{
-		if (!(PPU.ClipWindow2Enable & BIT_AT(i)))
-		{
-			if (!(PPU.ClipWindow1Inside & BIT_AT(i)))
-				return ~W1;
-
-			return W1;
-		}
-		else
-		{
-			if (!(PPU.ClipWindow1Inside & BIT_AT(i)))
-				W1 = ~W1;
-
-			if (!(PPU.ClipWindow2Inside & BIT_AT(i)))
-				W2 = ~W2;
-
-			switch (PPU.ClipWindowOverlapLogic[i])
-			{
-				case 0: // OR
-					return W1 | W2;
-				case 1: // AND
-					return W1 & W2;
-				case 2: // XOR
-					return W1 ^ W2;
-				case 3: // XNOR
-					return ~(W1 ^ W2);
-			}
-		}
+#define OR_BANDS(R, A, B)                     \
+	{                                         \
+		R.Left  = MinN(A.Left, B.Left);   \
+		R.Right = MaxN(A.Right, B.Right); \
 	}
 
-	return 0;
+#define AND_BANDS(R, A, B)                    \
+	{                                         \
+		R.Left  = MaxN(A.Left, B.Left);   \
+		R.Right = MinN(A.Right, B.Right); \
+	}
+
+static int32_t IntCompare(const void* d1, const void* d2)
+{
+	return *(uint32_t*) d1 - *(uint32_t*) d2;
 }
 
-static inline void StoreWindowRegions(uint8_t Mask, ClipData* Clip, int n_regions, int16_t* windows, uint8_t* drawing_modes, bool8 sub, bool8 StoreMode0)
+static int32_t BandCompare(const void* d1, const void* d2)
 {
-	int ct = 0;
-
-	for (int j = 0; j < n_regions; j++)
-	{
-		int DrawMode = drawing_modes[j];
-
-		if (sub)
-			DrawMode |= 1;
-
-		if (Mask & BIT_AT(j))
-			DrawMode = 0;
-
-		if (!StoreMode0 && !DrawMode)
-			continue;
-
-		if (ct > 0 && Clip->Right[ct - 1] == windows[j] && Clip->DrawMode[ct - 1] == DrawMode)
-			Clip->Right[ct - 1] = windows[j + 1]; // This region borders with and has the same drawing mode as the previous region: merge them.
-		else
-		{
-			// Add a new region to the BG
-			Clip->Left[ct]     = windows[j];
-			Clip->Right[ct]    = windows[j + 1];
-			Clip->DrawMode[ct] = DrawMode;
-			ct++;
-		}
-	}
-
-	Clip->Count = ct;
+	return ((Band*) d1)->Left - ((Band*) d2)->Left;
 }
 
 void ComputeClipWindows()
 {
-	int16_t windows[6]       = { 0, 256, 256, 256, 256, 256 };
-	uint8_t drawing_modes[5] = { 0, 0, 0, 0, 0 };
-	int   n_regions        = 1;
-	int   i, j;
+	ClipData* pClip = &GFX.Clip[0];
+	int32_t   c, w, i;
 
-	// Calculate window regions. We have at most 5 regions, because we have 6 control points
-	// (screen edges, window 1 left & right, and window 2 left & right).
-
-	if (PPU.Window1Left <= PPU.Window1Right)
+	for (c = 0; c < 2; c++, pClip++) /* Loop around the main screen then the sub-screen. */
 	{
-		if (PPU.Window1Left > 0)
+		/* Loop around the colour window then a clip window for each of the
+		 * background layers. */
+		for (w = 5; w >= 0; w--)
 		{
-			windows[2] = 256;
-			windows[1] = PPU.Window1Left;
-			n_regions  = 2;
-		}
+			pClip->Count[w] = 0;
 
-		if (PPU.Window1Right < 255)
-		{
-			windows[n_regions + 1] = 256;
-			windows[n_regions]     = PPU.Window1Right + 1;
-			n_regions++;
-		}
-	}
-
-	if (PPU.Window2Left <= PPU.Window2Right)
-	{
-		for (i = 0; i <= n_regions; i++)
-		{
-			if (PPU.Window2Left == windows[i])
-				break;
-
-			if (PPU.Window2Left < windows[i])
+			if (w == 5) /* The colour window... */
 			{
-				for (j = n_regions; j >= i; j--)
-					windows[j + 1] = windows[j];
+				if (c == 0) /* ... on the main screen */
+				{
+					if ((Memory->FillRAM[0x2130] & 0xc0) == 0xc0)
+					{
+						/* The whole of the main screen is switched off, completely clip everything. */
+						for (i = 0; i < 6; i++)
+						{
+							GFX.Clip[c].Count[i]    = 1;
+							GFX.Clip[c].Left[0][i]  = 1;
+							GFX.Clip[c].Right[0][i] = 0;
+						}
 
-				windows[i] = PPU.Window2Left;
-				n_regions++;
-				break;
+						continue;
+					}
+					else if ((Memory->FillRAM[0x2130] & 0xc0) == 0x00)
+						continue;
+				}
+				else if ((Memory->FillRAM[0x2130] & 0x30) == 0x30) /* .. colour window on the sub-screen. */
+				{
+					/* The sub-screen is switched off, completely clip everything. */
+					int32_t i;
+
+					for (i = 0; i < 6; i++)
+					{
+						GFX.Clip[1].Count[i]    = 1;
+						GFX.Clip[1].Left[0][i]  = 1;
+						GFX.Clip[1].Right[0][i] = 0;
+					}
+
+					return;
+				}
+				else if ((Memory->FillRAM[0x2130] & 0x30) == 0x00)
+					continue;
 			}
-		}
 
-		for (; i <= n_regions; i++)
-		{
-			if (PPU.Window2Right + 1 == windows[i])
-				break;
-
-			if (PPU.Window2Right + 1 < windows[i])
+			if (w == 5 || pClip->Count[5] || (Memory->FillRAM[0x212c + c] & Memory->FillRAM[0x212e + c] & (1 << w)))
 			{
-				for (j = n_regions; j >= i; j--)
-					windows[j + 1] = windows[j];
+				Band     Win1[3];
+				Band     Win2[3];
+				uint32_t Window1Enabled = 0;
+				uint32_t Window2Enabled = 0;
+				bool     invert         = (w == 5 && ((c == 1 && (Memory->FillRAM[0x2130] & 0x30) == 0x10) || (c == 0 && (Memory->FillRAM[0x2130] & 0xc0) == 0x40)));
 
-				windows[i] = PPU.Window2Right + 1;
-				n_regions++;
-				break;
+				if (w == 5 || (Memory->FillRAM[0x212c + c] & Memory->FillRAM[0x212e + c] & (1 << w)))
+				{
+					if (PPU.ClipWindow1Enable & BIT_AT(w))
+					{
+						if (!(PPU.ClipWindow1Inside & BIT_AT(w)))
+						{
+							Win1[Window1Enabled].Left    = PPU.Window1Left;
+							Win1[Window1Enabled++].Right = PPU.Window1Right + 1;
+						}
+						else if (PPU.Window1Left <= PPU.Window1Right)
+						{
+							if (PPU.Window1Left > 0)
+							{
+								Win1[Window1Enabled].Left    = 0;
+								Win1[Window1Enabled++].Right = PPU.Window1Left;
+							}
+
+							if (PPU.Window1Right < 255)
+							{
+								Win1[Window1Enabled].Left    = PPU.Window1Right + 1;
+								Win1[Window1Enabled++].Right = 256;
+							}
+
+							if (Window1Enabled == 0)
+							{
+								Win1[Window1Enabled].Left    = 1;
+								Win1[Window1Enabled++].Right = 0;
+							}
+						}
+						else
+						{
+							/* 'outside' a window with no range -
+							 * appears to be the whole screen. */
+							Win1[Window1Enabled].Left    = 0;
+							Win1[Window1Enabled++].Right = 256;
+						}
+					}
+
+					if (PPU.ClipWindow2Enable & BIT_AT(w))
+					{
+						if (!(PPU.ClipWindow2Inside & BIT_AT(w)))
+						{
+							Win2[Window2Enabled].Left    = PPU.Window2Left;
+							Win2[Window2Enabled++].Right = PPU.Window2Right + 1;
+						}
+						else
+						{
+							if (PPU.Window2Left <= PPU.Window2Right)
+							{
+								if (PPU.Window2Left > 0)
+								{
+									Win2[Window2Enabled].Left    = 0;
+									Win2[Window2Enabled++].Right = PPU.Window2Left;
+								}
+								if (PPU.Window2Right < 255)
+								{
+									Win2[Window2Enabled].Left    = PPU.Window2Right + 1;
+									Win2[Window2Enabled++].Right = 256;
+								}
+								if (Window2Enabled == 0)
+								{
+									Win2[Window2Enabled].Left    = 1;
+									Win2[Window2Enabled++].Right = 0;
+								}
+							}
+							else
+							{
+								Win2[Window2Enabled].Left    = 0;
+								Win2[Window2Enabled++].Right = 256;
+							}
+						}
+					}
+				}
+				if (Window1Enabled && Window2Enabled)
+				{
+					/* Overlap logic
+   					 *
+     				 * Each window will be in one of three states:
+     				 * 1. <no range> (Left > Right. One band)
+     				 * 2. |    ----------------             | (Left >= 0, Right <= 255, Left <= Right. One band)
+     				 * 3. |------------           ----------| (Left1 == 0, Right1 < Left2; Left2 > Right1, Right2 == 255. Two bands) */
+					Band    Bands[6];
+					int32_t B = 0;
+					switch (PPU.ClipWindowOverlapLogic[w] ^ 1)
+					{
+						case CLIP_OR:
+							if (Window1Enabled == 1)
+							{
+								if (BAND_EMPTY(Win1[0]))
+								{
+									B = Window2Enabled;
+									/* memmove converted: Different stack allocations [Neb] */
+									memcpy(Bands, Win2, sizeof(Win2[0]) * Window2Enabled);
+								}
+								else
+								{
+									if (Window2Enabled == 1)
+									{
+										if (BAND_EMPTY(Win2[0]))
+											Bands[B++] = Win1[0];
+										else if (BANDS_INTERSECT(Win1[0], Win2[0]))
+										{
+											OR_BANDS(Bands[0], Win1[0], Win2[0])
+											B = 1;
+										}
+										else
+										{
+											Bands[B++] = Win1[0];
+											Bands[B++] = Win2[0];
+										}
+									}
+									else if (BANDS_INTERSECT(Win1[0], Win2[0]))
+									{
+										OR_BANDS(Bands[0], Win1[0], Win2[0])
+
+										if (BANDS_INTERSECT(Win1[0], Win2[1]))
+											OR_BANDS(Bands[1], Win1[0], Win2[1])
+										else
+											Bands[1] = Win2[1];
+
+										B = 1;
+
+										if (BANDS_INTERSECT(Bands[0], Bands[1]))
+											OR_BANDS(Bands[0], Bands[0], Bands[1])
+										else
+											B = 2;
+									}
+									else if (BANDS_INTERSECT(Win1[0], Win2[1]))
+									{
+										Bands[B++] = Win2[0];
+										OR_BANDS(Bands[B], Win1[0], Win2[1]);
+										B++;
+									}
+									else
+									{
+										Bands[0] = Win2[0];
+										Bands[1] = Win1[0];
+										Bands[2] = Win2[1];
+										B        = 3;
+									}
+								}
+							}
+							else if (Window2Enabled == 1)
+							{
+								if (BAND_EMPTY(Win2[0]))
+								{
+									/* Window 2 defines an empty range - just
+									 * use window 1 as the clipping (which
+									 * could also be empty). */
+									B = Window1Enabled;
+									/* memmove converted: Different stack allocations [Neb] */
+									memcpy(Bands, Win1, sizeof(Win1[0]) * Window1Enabled);
+								}
+								else
+								{
+									/* Window 1 has two bands and Window 2 has one.
+									 * Neither is an empty region. */
+									if (BANDS_INTERSECT(Win2[0], Win1[0]))
+									{
+										OR_BANDS(Bands[0], Win2[0], Win1[0])
+
+										if (BANDS_INTERSECT(Win2[0], Win1[1]))
+											OR_BANDS(Bands[1], Win2[0], Win1[1])
+										else
+											Bands[1] = Win1[1];
+
+										B = 1;
+
+										if (BANDS_INTERSECT(Bands[0], Bands[1]))
+											OR_BANDS(Bands[0], Bands[0], Bands[1])
+										else
+											B = 2;
+									}
+									else if (BANDS_INTERSECT(Win2[0], Win1[1]))
+									{
+										Bands[B++] = Win1[0];
+										OR_BANDS(Bands[B], Win2[0], Win1[1]);
+										B++;
+									}
+									else
+									{
+										Bands[0] = Win1[0];
+										Bands[1] = Win2[0];
+										Bands[2] = Win1[1];
+										B        = 3;
+									}
+								}
+							}
+							else
+							{
+								/* Both windows have two bands */
+								OR_BANDS(Bands[0], Win1[0], Win2[0]);
+								OR_BANDS(Bands[1], Win1[1], Win2[1]);
+								B = 1;
+
+								if (BANDS_INTERSECT(Bands[0], Bands[1]))
+									OR_BANDS(Bands[0], Bands[0], Bands[1])
+								else
+									B = 2;
+							}
+
+							break;
+						case CLIP_AND:
+							if (Window1Enabled == 1)
+							{
+								/* Window 1 has one band */
+								if (BAND_EMPTY(Win1[0]))
+								{
+									Bands[B++] = Win1[0];
+									break;
+								}
+
+								if (Window2Enabled == 1)
+								{
+									if (BAND_EMPTY(Win2[0]))
+									{
+										Bands[B++] = Win2[0];
+										break;
+									}
+
+									AND_BANDS(Bands[0], Win1[0], Win2[0]);
+									B = 1;
+									break;
+								}
+
+								AND_BANDS(Bands[0], Win1[0], Win2[0]);
+								AND_BANDS(Bands[1], Win1[0], Win2[1]);
+								B = 2;
+								break;
+							}
+							else if (Window2Enabled == 1)
+							{
+								if (BAND_EMPTY(Win2[0]))
+								{
+									Bands[B++] = Win2[0];
+									break;
+								}
+
+								/* Window 1 has two bands. */
+								AND_BANDS(Bands[0], Win1[0], Win2[0]);
+								AND_BANDS(Bands[1], Win1[1], Win2[0]);
+								B = 2;
+								break;
+							}
+
+							/* Both windows have two bands. */
+							AND_BANDS(Bands[0], Win1[0], Win2[0]);
+							AND_BANDS(Bands[1], Win1[1], Win2[1]);
+							B = 2;
+
+							if (BANDS_INTERSECT(Win1[0], Win2[1]))
+							{
+								AND_BANDS(Bands[2], Win1[0], Win2[1]);
+								B = 3;
+							}
+							else if (BANDS_INTERSECT(Win1[1], Win2[0]))
+							{
+								AND_BANDS(Bands[2], Win1[1], Win2[0]);
+								B = 3;
+							}
+
+							break;
+						case CLIP_XNOR:
+							invert = !invert;
+							/* fall through */
+						case CLIP_XOR:
+							if (Window1Enabled == 1 && BAND_EMPTY(Win1[0]))
+							{
+								B = Window2Enabled;
+								/* memmove converted: Different stack allocations [Neb] */
+								memcpy(Bands, Win2, sizeof(Win2[0]) * Window2Enabled);
+							}
+							else if (Window2Enabled == 1 && BAND_EMPTY(Win2[0]))
+							{
+								B = Window1Enabled;
+								/* memmove converted: Different stack allocations [Neb] */
+								memcpy(Bands, Win1, sizeof(Win1[0]) * Window1Enabled);
+							}
+							else
+							{
+								uint32_t p = 0;
+								uint32_t points[10];
+								uint32_t i;
+
+								invert = !invert;
+								points[p++] = 0; /* Build an array of points (window edges) */
+
+								for (i = 0; i < Window1Enabled; i++)
+								{
+									points[p++] = Win1[i].Left;
+									points[p++] = Win1[i].Right;
+								}
+
+								for (i = 0; i < Window2Enabled; i++)
+								{
+									points[p++] = Win2[i].Left;
+									points[p++] = Win2[i].Right;
+								}
+
+								points[p++] = 256;
+								qsort((void*) points, p, sizeof(points[0]), IntCompare); /* Sort them */
+
+								for (i = 0; i < p; i += 2)
+								{
+									if (points[i] == points[i + 1])
+										continue;
+
+									Bands[B].Left = points[i];
+
+									while (i + 2 < p && points[i + 1] == points[i + 2])
+										i += 2;
+
+									Bands[B++].Right = points[i + 1];
+								}
+							}
+
+							break;
+					}
+
+					if (invert)
+					{
+						int32_t b;
+						int32_t j = 0;
+						int32_t empty_band_count = 0;
+
+						for (b = 0; b < B; b++) /* First remove all empty bands from the list. */
+						{
+							if (!BAND_EMPTY(Bands[b]))
+							{
+								if (b != j)
+									Bands[j] = Bands[b];
+
+								j++;
+							}
+							else
+								empty_band_count++;
+						}
+
+						if (j > 0)
+						{
+							if (j == 1)
+							{
+								j = 0;
+
+								/* Easy case to deal with, so special case it. */
+								if (Bands[0].Left > 0)
+								{
+									pClip->Left[j][w]    = 0;
+									pClip->Right[j++][w] = Bands[0].Left + 1;
+								}
+
+								if (Bands[0].Right < 256)
+								{
+									pClip->Left[j][w]    = Bands[0].Right;
+									pClip->Right[j++][w] = 256;
+								}
+
+								if (j == 0)
+								{
+									pClip->Left[j][w]    = 1;
+									pClip->Right[j++][w] = 0;
+								}
+							}
+							else
+							{
+								/* Now sort the bands into order */
+								B = j;
+								qsort((void*) Bands, B, sizeof(Bands[0]), BandCompare);
+
+								/* Now invert the area the bands cover */
+								j = 0;
+
+								for (b = 0; b < B; b++)
+								{
+									if (b == 0 && Bands[b].Left > 0)
+									{
+										pClip->Left[j][w]    = 0;
+										pClip->Right[j++][w] = Bands[b].Left + 1;
+									}
+									else if (b == B - 1 && Bands[b].Right < 256)
+									{
+										pClip->Left[j][w]    = Bands[b].Right;
+										pClip->Right[j++][w] = 256;
+									}
+
+									if (b < B - 1)
+									{
+										pClip->Left[j][w]    = Bands[b].Right;
+										pClip->Right[j++][w] = Bands[b + 1].Left + 1;
+									}
+								}
+							}
+						}
+						else
+						{
+							/* Inverting a window that consisted of only
+							 * empty bands is the whole width of the screen.
+							 * Needed for Mario Kart's rear-view mirror display. */
+							if (empty_band_count)
+							{
+								pClip->Left[j][w]  = 0;
+								pClip->Right[j][w] = 256;
+								j++;
+							}
+						}
+
+						pClip->Count[w] = j;
+					}
+					else
+					{
+						int32_t j;
+
+						for (j = 0; j < B; j++)
+						{
+							pClip->Left[j][w]  = Bands[j].Left;
+							pClip->Right[j][w] = Bands[j].Right;
+						}
+
+						pClip->Count[w] = B;
+					}
+				}
+				else
+				{
+					/* Only one window enabled so no need to perform complex overlap logic... */
+					if (Window1Enabled)
+					{
+						if (invert)
+						{
+							int32_t j = 0;
+
+							if (Window1Enabled == 1)
+							{
+								if (Win1[0].Left <= Win1[0].Right)
+								{
+									if (Win1[0].Left > 0)
+									{
+										pClip->Left[j][w]    = 0;
+										pClip->Right[j++][w] = Win1[0].Left;
+									}
+
+									if (Win1[0].Right < 256)
+									{
+										pClip->Left[j][w]    = Win1[0].Right;
+										pClip->Right[j++][w] = 256;
+									}
+
+									if (j == 0)
+									{
+										pClip->Left[j][w]    = 1;
+										pClip->Right[j++][w] = 0;
+									}
+								}
+								else
+								{
+									pClip->Left[j][w]    = 0;
+									pClip->Right[j++][w] = 256;
+								}
+							}
+							else
+							{
+								pClip->Left[j][w]    = Win1[0].Right;
+								pClip->Right[j++][w] = Win1[1].Left;
+							}
+
+							pClip->Count[w] = j;
+						}
+						else
+						{
+							uint32_t j;
+
+							for (j = 0; j < Window1Enabled; j++)
+							{
+								pClip->Left[j][w]  = Win1[j].Left;
+								pClip->Right[j][w] = Win1[j].Right;
+							}
+
+							pClip->Count[w] = Window1Enabled;
+						}
+					}
+					else if (Window2Enabled)
+					{
+						if (invert)
+						{
+							int32_t j = 0;
+
+							if (Window2Enabled == 1)
+							{
+								if (Win2[0].Left <= Win2[0].Right)
+								{
+									if (Win2[0].Left > 0)
+									{
+										pClip->Left[j][w]    = 0;
+										pClip->Right[j++][w] = Win2[0].Left;
+									}
+
+									if (Win2[0].Right < 256)
+									{
+										pClip->Left[j][w]    = Win2[0].Right;
+										pClip->Right[j++][w] = 256;
+									}
+
+									if (j == 0)
+									{
+										pClip->Left[j][w]    = 1;
+										pClip->Right[j++][w] = 0;
+									}
+								}
+								else
+								{
+									pClip->Left[j][w]    = 0;
+									pClip->Right[j++][w] = 256;
+								}
+							}
+							else
+							{
+								pClip->Left[j][w]    = Win2[0].Right;
+								pClip->Right[j++][w] = Win2[1].Left + 1;
+							}
+
+							pClip->Count[w] = j;
+						}
+						else
+						{
+							uint32_t j;
+
+							for (j = 0; j < Window2Enabled; j++)
+							{
+								pClip->Left[j][w]  = Win2[j].Left;
+								pClip->Right[j][w] = Win2[j].Right;
+							}
+
+							pClip->Count[w] = Window2Enabled;
+						}
+					}
+				}
+
+				if (w != 5 && pClip->Count[5])
+				{
+					/* Colour window enabled. Set the
+					 * clip windows for all remaining backgrounds to be
+					 * the same as the colour window. */
+					if (pClip->Count[w] == 0)
+					{
+						uint32_t i;
+						pClip->Count[w] = pClip->Count[5];
+
+						for (i = 0; i < pClip->Count[w]; i++)
+						{
+							pClip->Left[i][w]  = pClip->Left[i][5];
+							pClip->Right[i][w] = pClip->Right[i][5];
+						}
+					}
+					else
+					{
+						/* Intersect the colour window with the bg's own clip window. */
+						uint32_t i, j;
+
+						for (i = 0; i < pClip->Count[w]; i++)
+						{
+							for (j = 0; j < pClip->Count[5]; j++)
+							{
+								if ((pClip->Left[i][w] >= pClip->Left[j][5] &&
+									 pClip->Left[i][w] <  pClip->Right[j][5]) ||
+									(pClip->Left[j][5] >= pClip->Left[i][w] &&
+									 pClip->Left[j][5] <  pClip->Right[i][w]))
+								{
+									/* Found an intersection! */
+									pClip->Left[i][w]  = MaxN(pClip->Left[i][w], pClip->Left[j][5]);
+									pClip->Right[i][w] = MinN(pClip->Right[i][w], pClip->Right[j][5]);
+									goto Clip_ok;
+								}
+							}
+
+							/* no intersection, nullify it */
+							pClip->Left[i][w]  = 1;
+							pClip->Right[i][w] = 0;
+						Clip_ok:;
+						}
+					}
+				}
 			}
-		}
-	}
-
-	// Get a bitmap of which regions correspond to each window.
-
-	uint8_t W1, W2;
-
-	if (PPU.Window1Left <= PPU.Window1Right)
-	{
-		for (i = 0; windows[i] != PPU.Window1Left; i++);
-
-		for (j = i; windows[j] != PPU.Window1Right + 1; j++);
-
-		W1 = region_map[i][j];
-	}
-	else
-		W1 = 0;
-
-	if (PPU.Window2Left <= PPU.Window2Right)
-	{
-		for (i = 0; windows[i] != PPU.Window2Left; i++);
-
-		for (j = i; windows[j] != PPU.Window2Right + 1; j++);
-
-		W2 = region_map[i][j];
-	}
-	else
-		W2 = 0;
-
-	// Color Window affects the drawing mode for each region.
-	// Modes are: 3=Draw as normal, 2=clip color (math only), 1=no math (draw only), 0=nothing.
-
-	uint8_t CW_color = 0, CW_math = 0;
-	uint8_t CW = CalcWindowMask(5, W1, W2);
-
-	switch (Memory->FillRAM[0x2130] & 0xc0)
-	{
-		case 0x00:
-			CW_color = 0;
-			break;
-		case 0x40:
-			CW_color = ~CW;
-			break;
-		case 0x80:
-			CW_color = CW;
-			break;
-		case 0xc0:
-			CW_color = 0xff;
-			break;
-	}
-
-	switch (Memory->FillRAM[0x2130] & 0x30)
-	{
-		case 0x00:
-			CW_math = 0;
-			break;
-		case 0x10:
-			CW_math = ~CW;
-			break;
-		case 0x20:
-			CW_math = CW;
-			break;
-		case 0x30:
-			CW_math = 0xff;
-			break;
-	}
-
-	for (i = 0; i < n_regions; i++)
-	{
-		if (!(CW_color & BIT_AT(i)))
-			drawing_modes[i] |= 1;
-
-		if (!(CW_math & BIT_AT(i)))
-			drawing_modes[i] |= 2;
-	}
-
-	// Store backdrop clip window (draw everywhere color window allows)
-
-	StoreWindowRegions(0, &IPPU.Clip[0][5], n_regions, windows, drawing_modes, false, true);
-	StoreWindowRegions(0, &IPPU.Clip[1][5], n_regions, windows, drawing_modes, true, true);
-
-	// Store per-BG and OBJ clip windows
-
-	for (j = 0; j < 5; j++)
-	{
-		uint8_t W = CalcWindowMask(j, W1, W2);
-
-		for (int sub = 0; sub < 2; sub++)
-		{
-			if (Memory->FillRAM[sub + 0x212e] & BIT_AT(j))
-				StoreWindowRegions(W, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub, false);
-			else
-				StoreWindowRegions(0, &IPPU.Clip[sub][j], n_regions, windows, drawing_modes, sub, false);
 		}
 	}
 }

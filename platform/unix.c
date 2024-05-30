@@ -444,7 +444,6 @@ int main(int argc, char** argv)
 	if (!InitMemory() || !InitAPU())
 		OutOfMemory();
 
-	SetRenderPixelFormat(RGB565);
 	InitDisplay(argc, argv);
 
 	if (!GraphicsInit())

@@ -15,13 +15,9 @@ enum
 
 enum
 {
-	TILE_2BIT      = 0,
-	TILE_4BIT      = 1,
-	TILE_8BIT      = 2,
-	TILE_2BIT_EVEN = 3,
-	TILE_2BIT_ODD  = 4,
-	TILE_4BIT_EVEN = 5,
-	TILE_4BIT_ODD  = 6
+	TILE_2BIT = 0,
+	TILE_4BIT = 1,
+	TILE_8BIT = 2
 };
 
 enum
@@ -41,30 +37,30 @@ enum
 
 typedef struct
 {
-	BIT(     ColorsChanged);
-	BIT(     OBJChanged);
-	BIT(     DirectColourMapsNeedRebuild);
-	BIT(     Interlace);
-	BIT(     InterlaceOBJ); /* new */
-	BIT(     PseudoHiRes);  /* new */
-	BIT(     DoubleWidthPixels);
-	BIT(     DoubleHeightPixels);
-	BIT(     RenderThisFrame);
-	BIT(     FirstVRAMRead);
-	uint8_t  MaxBrightness;
-	uint16_t ScreenColors[256];
-	int32_t  CurrentLine;
-	int32_t  PreviousLine;
-	int32_t  RenderedScreenWidth;
-	int32_t  RenderedScreenHeight;
-	uint32_t SkippedFrames;
-	uint32_t Red[256];
-	uint32_t Green[256];
-	uint32_t Blue[256];
-	ClipData Clip[2][6];
-	uint8_t* XB;
-	uint8_t* TileCache[7];
-	uint8_t* TileCached[7];
+	BIT(      ColorsChanged);
+	BIT(      DirectColourMapsNeedRebuild);
+	BIT(      DoubleWidthPixels);
+	BIT(      DoubleHeightPixels);
+	BIT(      FirstVRAMRead);
+	BIT(      HalfWidthPixels);
+	BIT(      Interlace);
+	BIT(      OBJChanged);
+	BIT(      RenderThisFrame);
+	uint8_t   HDMA;
+	uint8_t   MaxBrightness;
+	uint16_t  ScreenColors[256];
+	int32_t   CurrentLine;
+	int32_t   PreviousLine;
+	int32_t   RenderedScreenWidth;
+	int32_t   RenderedScreenHeight;
+	uint32_t  SkippedFrames;
+	uint32_t  Red[256];
+	uint32_t  Green[256];
+	uint32_t  Blue[256];
+	ClipData  Clip[2];
+	uint8_t*  XB;
+	uint8_t*  TileCache[3];
+	uint8_t*  TileCached[3];
 } InternalPPU;
 
 typedef struct
@@ -81,15 +77,15 @@ typedef struct
 
 typedef struct
 {
-	BIT(         ForcedBlanking);
-	BIT(         Need16x8Multiply);
 	BIT(         CGFLIP);
 	BIT(         CGFLIPRead);
-	BIT(         HTimerEnabled);
-	BIT(         VTimerEnabled);
+	BIT(         ForcedBlanking);
 	BIT(         Mode7HFlip);
 	BIT(         Mode7VFlip);
+	BIT(         Need16x8Multiply);
 	BIT(         RecomputeClipWindows);
+	BIT(         HTimerEnabled);
+	BIT(         VTimerEnabled);
 	BIT(         BG3Priority);
 	BITS(3,      BGMode); /* At most 7. */
 	BIT_ARRAY(8, BGMosaic);
@@ -97,57 +93,51 @@ typedef struct
 	BIT_ARRAY(8, ClipWindow2Enable);
 	BIT_ARRAY(8, ClipWindow1Inside);
 	BIT_ARRAY(8, ClipWindow2Inside);
+	uint8_t      Brightness;
+	uint8_t      BGnxOFSbyte;
 	uint8_t      CGADD;
-	uint8_t      OBJSizeSelect;
-	uint8_t      OAMFlip;
-	uint8_t      OAMPriorityRotation;
 	uint8_t      FirstSprite;
-	uint8_t      LastSprite;
-	uint8_t      RangeTimeOver;
+	uint8_t      FixedColourRed;
+	uint8_t      FixedColourGreen;
+	uint8_t      FixedColourBlue;
+	uint8_t      HDMA;
+	uint8_t      HDMAEnded;
 	uint8_t      HBeamFlip;
 	uint8_t      VBeamFlip;
-	uint8_t      HVBeamCounterLatched;
+	uint8_t      M7byte;
 	uint8_t      Mode7Repeat;
 	uint8_t      Mosaic;
-	uint8_t      MosaicStart;
+	uint8_t      OAMFlip;
+	uint8_t      OAMPriorityRotation;
+	uint8_t      OBJSizeSelect;
+	uint8_t      OpenBus1;
+	uint8_t      OpenBus2;
+	uint8_t      RangeTimeOver;
 	uint8_t      Window1Left;
 	uint8_t      Window1Right;
 	uint8_t      Window2Left;
 	uint8_t      Window2Right;
-	uint8_t      FixedColourRed;
-	uint8_t      FixedColourGreen;
-	uint8_t      FixedColourBlue;
-	uint8_t      Brightness;
-	uint8_t      BGnxOFSbyte;
-	uint8_t      M7byte;
-	uint8_t      HDMA;
-	uint8_t      HDMAEnded;
-	uint8_t      OpenBus1;
-	uint8_t      OpenBus2;
 	uint8_t      ClipWindowOverlapLogic[6];
 	uint8_t      OAMData[512 + 32];
+	int16_t      CentreX;
+	int16_t      CentreY;
+	int16_t      HTimerPosition;
 	int16_t      MatrixA;
 	int16_t      MatrixB;
 	int16_t      MatrixC;
 	int16_t      MatrixD;
-	int16_t      CentreX;
-	int16_t      CentreY;
-	int16_t      M7HOFS;
-	int16_t      M7VOFS;
-	int16_t      HTimerPosition;
 	int16_t      VTimerPosition;
-	uint16_t     OBJNameBase;
-	uint16_t     OBJNameSelect;
-	uint16_t     OAMAddr;
-	uint16_t     SavedOAMAddr;
-	uint16_t     OAMTileAddress;
-	uint16_t     OAMWriteRegister; // new
-	uint16_t     IRQHBeamPos;
-	uint16_t     IRQVBeamPos;
+	uint16_t     GunHLatch;
+	uint16_t     GunVLatch;
 	uint16_t     HBeamPosLatched;
 	uint16_t     VBeamPosLatched;
-	uint16_t     GunHLatch; // new
-	uint16_t     GunVLatch; // new
+	uint16_t     IRQHBeamPos;
+	uint16_t     IRQVBeamPos;
+	uint16_t     OAMAddr;
+	uint16_t     OBJNameBase;
+	uint16_t     OBJNameSelect;
+	uint16_t     OAMWriteRegister;
+	uint16_t     SavedOAMAddr;
 	uint16_t     ScreenHeight;
 	uint16_t     CGDATA[256];
 	uint32_t     WRAM;
@@ -158,16 +148,16 @@ typedef struct
 		BIT(     High);
 		uint8_t  Increment;
 		uint16_t Address;
-		uint16_t Mask1;
 		uint16_t FullGraphicCount;
+		uint16_t Mask1;
 		uint16_t Shift;
 	} VMA;
 
 	struct
 	{
 		BIT(     BGSize);
-		BITS(3,  SCSize);   /* At most 7. */
-		BITS(3,  NameBase); /* At most 7. */
+		BITS(3,  SCSize);      /* At most 7. */
+		BITS(3,  NameBaseS12); /* At most 7. */
 		uint16_t SCBase;
 		uint16_t HOffset;
 		uint16_t VOffset;
@@ -204,7 +194,7 @@ static inline void FlushRedraw()
 static inline void ClearRedraw()
 {
 	if (IPPU.PreviousLine != CPUExtra.VCounter && CPUExtra.VCounter > SNES_HEIGHT && CPUExtra.VCounter <= SNES_HEIGHT_EXTENDED)
-		UpdateClearScreen();
+		IPPU.PreviousLine = IPPU.CurrentLine = (int) CPUExtra.VCounter;
 }
 
 static inline void Register2104(uint8_t Byte)
@@ -312,14 +302,15 @@ static inline void Register2104(uint8_t Byte)
 		uint8_t lowbyte  = (uint8_t) (PPU.OAMWriteRegister);
 		uint8_t highbyte = Byte;
 		PPU.OAMWriteRegister |= Byte << 8;
-
 		int addr = (PPU.OAMAddr << 1);
+
 		if (lowbyte != PPU.OAMData[addr] || highbyte != PPU.OAMData[addr + 1])
 		{
 			FlushRedraw();
 			PPU.OAMData[addr]     = lowbyte;
 			PPU.OAMData[addr + 1] = highbyte;
 			IPPU.OBJChanged       = true;
+
 			if (addr & 2)
 			{
 				// Tile
@@ -373,19 +364,9 @@ static inline void Register2118(uint8_t Byte)
 	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
 	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][address >> 4]                                = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_2BIT_ODD][address >> 4]                                 = false;
-	IPPU.TileCached[TILE_2BIT_ODD][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)]  = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][address >> 5]                                = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_4BIT_ODD][address >> 5]                                 = false;
-	IPPU.TileCached[TILE_4BIT_ODD][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)]  = false;
 
 	if (!PPU.VMA.High)
-	{
 		PPU.VMA.Address += PPU.VMA.Increment;
-	}
 }
 
 static inline void Register2119(uint8_t Byte)
@@ -411,14 +392,6 @@ static inline void Register2119(uint8_t Byte)
 	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
 	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][address >> 4]                                = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_2BIT_ODD][address >> 4]                                 = false;
-	IPPU.TileCached[TILE_2BIT_ODD][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)]  = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][address >> 5]                                = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_4BIT_ODD][address >> 5]                                 = false;
-	IPPU.TileCached[TILE_4BIT_ODD][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)]  = false;
 
 	if (PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -435,14 +408,6 @@ static inline void Register2118Tile(uint8_t Byte)
 	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
 	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][address >> 4]                                = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_2BIT_ODD][address >> 4]                                 = false;
-	IPPU.TileCached[TILE_2BIT_ODD][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)]  = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][address >> 5]                                = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_4BIT_ODD][address >> 5]                                 = false;
-	IPPU.TileCached[TILE_4BIT_ODD][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)]  = false;
 
 	if (!PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -459,14 +424,6 @@ static inline void Register2119Tile(uint8_t Byte)
 	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
 	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][address >> 4]                                = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_2BIT_ODD][address >> 4]                                 = false;
-	IPPU.TileCached[TILE_2BIT_ODD][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)]  = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][address >> 5]                                = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_4BIT_ODD][address >> 5]                                 = false;
-	IPPU.TileCached[TILE_4BIT_ODD][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)]  = false;
 
 	if (PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -484,14 +441,6 @@ static inline void Register2118Linear(uint8_t Byte)
 	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
 	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][address >> 4]                                = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_2BIT_ODD][address >> 4]                                 = false;
-	IPPU.TileCached[TILE_2BIT_ODD][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)]  = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][address >> 5]                                = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_4BIT_ODD][address >> 5]                                 = false;
-	IPPU.TileCached[TILE_4BIT_ODD][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)]  = false;
 
 	if (!PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -509,14 +458,6 @@ static inline void Register2119Linear(uint8_t Byte)
 	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
 	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][address >> 4]                                = false;
-	IPPU.TileCached[TILE_2BIT_EVEN][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_2BIT_ODD][address >> 4]                                 = false;
-	IPPU.TileCached[TILE_2BIT_ODD][((address >> 4) - 1) & (MAX_2BIT_TILES - 1)]  = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][address >> 5]                                = false;
-	IPPU.TileCached[TILE_4BIT_EVEN][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)] = false;
-	IPPU.TileCached[TILE_4BIT_ODD][address >> 5]                                 = false;
-	IPPU.TileCached[TILE_4BIT_ODD][((address >> 5) - 1) & (MAX_4BIT_TILES - 1)]  = false;
 
 	if (PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;

@@ -39,8 +39,8 @@ void Convert16To24Packed(int width, int height);
 void SetupImage();
 int  ErrorHandler(Display*, XErrorEvent*);
 
-uint8_t* ScreenBuf1   = NULL;
-uint8_t* ScreenBuffer = NULL;
+const uint32_t safety = 32;
+uint8_t* ScreenBufs[] = {NULL, NULL, NULL, NULL};
 
 uint8_t Palette[0x10000];
 
@@ -65,10 +65,13 @@ void  DeinitDisplay()
 	XSync(GUI.display, False);
 	XCloseDisplay(GUI.display);
 
-	if (ScreenBuf1)
+	for (int i = 0; i < 4; i++)
 	{
-		delete[] ScreenBuf1;
-		ScreenBuf1 = NULL;
+		if (!ScreenBufs[i])
+			continue;
+
+		free(ScreenBufs[i]);
+		ScreenBufs[i] = NULL;
 	}
 }
 
@@ -76,18 +79,25 @@ void InitDisplay(int, char**)
 {
 	GUI.FlipCounter   = 0;
 	GUI.NumFlipFrames = 1;
+	ScreenBufs[0] = (uint8_t*) malloc(safety +  EXT_PITCH       * EXT_HEIGHT);
+	ScreenBufs[1] = (uint8_t*) malloc(safety +  EXT_PITCH       * EXT_HEIGHT);
+	ScreenBufs[2] = (uint8_t*) malloc(safety + (EXT_PITCH >> 1) * EXT_HEIGHT);
+	ScreenBufs[3] = (uint8_t*) malloc(safety + (EXT_PITCH >> 1) * EXT_HEIGHT);
 
-	ScreenBuf1 = new uint8_t[EXT_PITCH * EXT_HEIGHT];
-
-	if (!ScreenBuf1)
+	for (int i = 0; i < 4; i++)
 	{
-		fprintf(stderr, "Failed to allocate ScreenBuffer.\n");
+		if (ScreenBufs[i])
+			continue;
+
+		fprintf(stderr, "Failed to allocate at least 1 ScreenBuf.\n");
 		_exit(1);
 	}
 
-	ScreenBuffer = ScreenBuf1 + EXT_OFFSET;
-	GFX.Screen   = (uint16_t*) ScreenBuffer;
-	GFX.Pitch    = EXT_PITCH;
+	GFX.Screen     = ScreenBufs[0] + safety;
+	GFX.SubScreen  = ScreenBufs[1] + safety;
+	GFX.ZBuffer    = ScreenBufs[2] + safety;
+	GFX.SubZBuffer = ScreenBufs[3] + safety;
+	GFX.Pitch      = EXT_PITCH;
 
 	if (!(GUI.display = XOpenDisplay(NULL)))
 	{
@@ -134,36 +144,6 @@ supporting PseudoColor, TrueColor or GrayScale.\n");
 		GUI.blue_size  = matches[0].blue_mask >> GUI.BlueShift;
 		if (GUI.ScreenDepth == 16 && GUI.green_size == 63)
 			GUI.GreenShift++;
-
-		switch (GUI.ScreenDepth)
-		{
-		default:
-		case 24:
-		case 8:
-			SetRenderPixelFormat(RGB565);
-			break;
-		case 16:
-			if (GUI.red_size != GUI.green_size || GUI.blue_size != GUI.green_size)
-			{
-				// 565 format
-				if (GUI.GreenShift > GUI.BlueShift && GUI.GreenShift > GUI.RedShift)
-					SetRenderPixelFormat(GBR565);
-				else if (GUI.RedShift > GUI.BlueShift)
-					SetRenderPixelFormat(RGB565);
-				else
-					SetRenderPixelFormat(BGR565);
-				break;
-			}
-			/* FALL ... */
-		case 15:
-			if (GUI.GreenShift > GUI.BlueShift && GUI.GreenShift > GUI.RedShift)
-				SetRenderPixelFormat(GBR555);
-			else if (GUI.RedShift > GUI.BlueShift)
-				SetRenderPixelFormat(RGB555);
-			else
-				SetRenderPixelFormat(BGR555);
-			break;
-		}
 	}
 	XFree((char*) matches);
 
@@ -374,7 +354,6 @@ void SetupImage()
 	GUI.image->data       = (char*) malloc(image_height * GUI.image->bytes_per_line);
 	GUI.image->byte_order = LSBFirst;
 
-	memset(ScreenBuf1, 0, EXT_PITCH * EXT_HEIGHT);
 	if ((uint8_t*) GUI.image->data != (uint8_t*) GFX.Screen)
 		memset(GUI.image->data, 0, GUI.image->bytes_per_line * GUI.image->height);
 
@@ -866,7 +845,7 @@ void PutImage(int snes_width, int snes_height)
 	int width   = snes_width;
 	int height  = snes_height;
 	int cheight = (height > SNES_HEIGHT_EXTENDED) ? SNES_HEIGHT_EXTENDED * 2 : SNES_HEIGHT_EXTENDED;
-	GUI.output_screen = (uint8_t*) GFX.Screen;
+	GUI.output_screen = GFX.Screen;
 	GUI.output_pitch  = GFX.Pitch;
 	width             = snes_width;
 	height            = snes_height;

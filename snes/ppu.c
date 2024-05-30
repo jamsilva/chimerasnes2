@@ -22,7 +22,6 @@ void LatchCounters(bool8 force)
 {
 	if (force || (Memory->FillRAM[0x4213] & 0x80))
 	{
-		PPU.HVBeamCounterLatched = 1;
 		PPU.VBeamPosLatched = (uint16_t) CPUExtra.VCounter;
 
 		// From byuu:
@@ -55,7 +54,6 @@ void TryGunLatch(bool8 force)
 	{
 		if (force || (Memory->FillRAM[0x4213] & 0x80))
 		{
-			PPU.HVBeamCounterLatched = 1;
 			PPU.VBeamPosLatched = (uint16_t) PPU.GunVLatch;
 			PPU.HBeamPosLatched = (uint16_t) PPU.GunHLatch;
 			Memory->FillRAM[0x213f] |= 0x40;
@@ -287,10 +285,10 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				break;
 
 			FlushRedraw();
-			PPU.OBJNameBase = (Byte & 3) << 14;
+			PPU.OBJNameBase   = (Byte & 3) << 14;
 			PPU.OBJNameSelect = ((Byte >> 3) & 3) << 13;
 			PPU.OBJSizeSelect = (Byte >> 5) & 7;
-			IPPU.OBJChanged = true;
+			IPPU.OBJChanged   = true;
 			break;
 		case 0x2102: /* Sprite write address (low) */
 			PPU.OAMAddr = ((Memory->FillRAM[0x2103] & 1) << 8) | Byte;
@@ -341,7 +339,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			PPU.BG[2].BGSize = !!((Byte >> 6) & 1);
 			PPU.BG[3].BGSize = !!((Byte >> 7) & 1);
 			PPU.BGMode = Byte & 7;
-			PPU.BG3Priority = !!((Byte & 0x0f) == 0x09); /* BJ: BG3Priority only takes effect if BGMode == 1 and the bit is set */
+			PPU.BG3Priority = ((Byte & 0x0f) == 0x09); /* BJ: BG3Priority only takes effect if BGMode == 1 and the bit is set */
 
 			if (PPU.BGMode == 5 || PPU.BGMode == 6 || PPU.BGMode == 7)
 				IPPU.Interlace = !!(Memory->FillRAM[0x2133] & 1);
@@ -354,11 +352,6 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				break;
 
 			FlushRedraw();
-			PPU.MosaicStart = CPUExtra.VCounter;
-
-			if (PPU.MosaicStart > PPU.ScreenHeight)
-				PPU.MosaicStart = 0;
-
 			PPU.Mosaic = (Byte >> 4) + 1;
 			SET_VALUE_OF_BIT_AT(PPU.BGMosaic, 0, Byte & 1);
 			SET_VALUE_OF_BIT_AT(PPU.BGMosaic, 1, Byte & 2);
@@ -381,26 +374,24 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				break;
 
 			FlushRedraw();
-			PPU.BG[0].NameBase = (Byte & 7);
-			PPU.BG[1].NameBase = ((Byte >> 4) & 7);
+			PPU.BG[0].NameBaseS12 = (Byte & 7);
+			PPU.BG[1].NameBaseS12 = ((Byte >> 4) & 7);
 			break;
 		case 0x210c: /* BG34NBA */
 			if (Byte == Memory->FillRAM[0x210c])
 				break;
 
 			FlushRedraw();
-			PPU.BG[2].NameBase = (Byte & 7);
-			PPU.BG[3].NameBase = ((Byte >> 4) & 7);
+			PPU.BG[2].NameBaseS12 = (Byte & 7);
+			PPU.BG[3].NameBaseS12 = ((Byte >> 4) & 7);
 			break;
 		case 0x210d: // BG1HOFS, M7HOFS
 			PPU.BG[0].HOffset = (Byte << 8) | (PPU.BGnxOFSbyte & ~7) | ((PPU.BG[0].HOffset >> 8) & 7);
-			PPU.M7HOFS = (Byte << 8) | PPU.M7byte;
 			PPU.BGnxOFSbyte = Byte;
 			PPU.M7byte = Byte;
 			break;
 		case 0x210e: // BG1VOFS, M7VOFS
 			PPU.BG[0].VOffset = (Byte << 8) | PPU.BGnxOFSbyte;
-			PPU.M7VOFS = (Byte << 8) | PPU.M7byte;
 			PPU.BGnxOFSbyte = Byte;
 			PPU.M7byte = Byte;
 			break;
@@ -660,26 +651,18 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			if ((Memory->FillRAM[0x2133] ^ Byte) & 8)
 			{
 				FlushRedraw();
-				IPPU.PseudoHiRes = Byte & 8;
+				GFX.Pseudo = Byte & 8;
 			}
 
 			if (Byte & 0x04)
-			{
-				if (PPU.ScreenHeight == SNES_HEIGHT && CPUExtra.VCounter >= SNES_HEIGHT) /* Resolution changed? */
-				{
-					FlushRedraw();
-					ClearRedraw();
-					PPU.ScreenHeight = SNES_HEIGHT_EXTENDED;
-				}
-			}
+				PPU.ScreenHeight = SNES_HEIGHT_EXTENDED;
 			else
-			{
-				if (PPU.ScreenHeight == SNES_HEIGHT_EXTENDED && CPUExtra.VCounter > SNES_HEIGHT) /* Resolution changed? */
-				{
-					FlushRedraw();
-					PPU.ScreenHeight = SNES_HEIGHT;
-				}
-			}
+				PPU.ScreenHeight = SNES_HEIGHT;
+
+			if (IPPU.DoubleHeightPixels)
+				IPPU.RenderedScreenHeight = PPU.ScreenHeight << 1;
+			else
+				IPPU.RenderedScreenHeight = PPU.ScreenHeight;
 
 			if (!((Memory->FillRAM[0x2133] ^ Byte) & 3))
 				break;
@@ -692,7 +675,6 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			if (PPU.BGMode == 5 || PPU.BGMode == 6)
 				IPPU.Interlace = Byte & 1;
 
-			IPPU.InterlaceOBJ = Byte & 2;
 			break;
 		case 0x2134: /* MPYL */
 		case 0x2135: /* MPYM */
@@ -965,8 +947,6 @@ void ResetPPU()
 {
 	SoftResetPPU();
 	ControlsReset();
-	PPU.M7HOFS = 0;
-	PPU.M7VOFS = 0;
 	PPU.M7byte = 0;
 }
 
@@ -987,7 +967,7 @@ void SoftResetPPU()
 		PPU.BG[c].HOffset = 0;
 		PPU.BG[c].VOffset = 0;
 		PPU.BG[c].BGSize = false;
-		PPU.BG[c].NameBase = 0;
+		PPU.BG[c].NameBaseS12 = 0;
 		PPU.BG[c].SCSize = 0;
 	}
 
@@ -1024,11 +1004,9 @@ void SoftResetPPU()
 	PPU.SavedOAMAddr = 0;
 	PPU.OAMPriorityRotation = 0;
 	PPU.OAMFlip = 0;
-	PPU.OAMTileAddress = 0;
 	PPU.OAMWriteRegister = 0;
 	memset(PPU.OAMData, 0, 512 + 32);
 	PPU.FirstSprite = 0;
-	PPU.LastSprite = 127;
 	PPU.RangeTimeOver = 0;
 	PPU.HTimerEnabled = false;
 	PPU.VTimerEnabled = false;
@@ -1042,7 +1020,6 @@ void SoftResetPPU()
 	PPU.VBeamPosLatched = 0;
 	PPU.GunHLatch = 0;
 	PPU.GunVLatch = 1000;
-	PPU.HVBeamCounterLatched = 0;
 	PPU.Mode7HFlip = false;
 	PPU.Mode7VFlip = false;
 	PPU.Mode7Repeat = 0;
@@ -1082,23 +1059,19 @@ void SoftResetPPU()
 	PPU.OpenBus1 = 0;
 	PPU.OpenBus2 = 0;
 
-	for (int c = 0; c < 2; c++)
-		for (int i = 0; i < 6; i++)
-			memset(&IPPU.Clip[c][i], 0, sizeof(ClipData));
+	for (c = 0; c < 2; c++)
+		memset(&IPPU.Clip[c], 0, sizeof(ClipData));
 
+	IPPU.HDMA = 0;
 	IPPU.ColorsChanged = true;
 	IPPU.OBJChanged = true;
 	IPPU.DirectColourMapsNeedRebuild = true;
 	memset(IPPU.TileCached[TILE_2BIT], 0, MAX_2BIT_TILES);
 	memset(IPPU.TileCached[TILE_4BIT], 0, MAX_4BIT_TILES);
 	memset(IPPU.TileCached[TILE_8BIT], 0, MAX_8BIT_TILES);
-	memset(IPPU.TileCached[TILE_2BIT_EVEN], 0, MAX_2BIT_TILES);
-	memset(IPPU.TileCached[TILE_2BIT_ODD], 0, MAX_2BIT_TILES);
-	memset(IPPU.TileCached[TILE_4BIT_EVEN], 0, MAX_4BIT_TILES);
-	memset(IPPU.TileCached[TILE_4BIT_ODD], 0, MAX_4BIT_TILES);
 	IPPU.FirstVRAMRead = false;
 	IPPU.Interlace = false;
-	IPPU.InterlaceOBJ = false;
+	IPPU.HalfWidthPixels = false;
 	IPPU.DoubleWidthPixels = false;
 	IPPU.DoubleHeightPixels = false;
 	IPPU.CurrentLine = 0;
@@ -1122,11 +1095,6 @@ void SoftResetPPU()
 	memset(&Memory->FillRAM[0x4000], 0, 0x100);
 
 	Memory->FillRAM[0x4201] = Memory->FillRAM[0x4213] = 0xff;
-
-	// uosnes added
-	for (int y = 0; y < MAX_SNES_HEIGHT; y++)
-		memset(GFX.Screen + y * GFX.RealPPL, 0, MAX_SNES_WIDTH * sizeof(uint16_t));
-
-	memset(GFX.ZBuffer, 0, GFX.ScreenSize);
-	memset(GFX.SubZBuffer, 0, GFX.ScreenSize);
+	memset(GFX.ZBuffer, 0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
+	memset(GFX.SubZBuffer, 0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
 }

@@ -1,1405 +1,1305 @@
-// This file includes itself multiple times.
-// The other option would be to have 4 files, where A includes B, and B includes C 3 times, and C includes D 5 times.
-// Look for the following marker to find where the divisions are.
+#include "utils/base.h"
 
-// Top-level compilation.
+#include "chisnes.h"
+#include "memmap.h"
+#include "ppu.h"
+#include "display.h"
+#include "gfx.h"
+#include "tile.h"
 
-#ifndef _NEWTILE_CPP
-	#define _NEWTILE_CPP
-
-	#include "chisnes.h"
-	#include "ppu.h"
-	#include "gfx.h"
-	#include "tile.h"
-
-	static uint32_t pixbit[8][16];
-	static uint8_t  hrbit_odd[256];
-	static uint8_t  hrbit_even[256];
-
-	void InitTileRenderer()
-	{
-		int i;
-
-		for (i = 0; i < 16; i++)
-		{
-			uint32_t b = 0;
-
-		#ifdef LSB_FIRST
-			if (i & 8)
-				b |= 1;
-			if (i & 4)
-				b |= 1 << 8;
-			if (i & 2)
-				b |= 1 << 16;
-			if (i & 1)
-				b |= 1 << 24;
-		#else
-			if (i & 8)
-				b |= 1 << 24;
-			if (i & 4)
-				b |= 1 << 16;
-			if (i & 2)
-				b |= 1 << 8;
-			if (i & 1)
-				b |= 1;
-		#endif
-
-			for (uint8_t bitshift = 0; bitshift < 8; bitshift++)
-				pixbit[bitshift][i] = b << bitshift;
-		}
-
-		for (i = 0; i < 256; i++)
-		{
-			uint8_t m = 0;
-			uint8_t s = 0;
-
-			if (i & 0x80)
-				s |= 8;
-			if (i & 0x40)
-				m |= 8;
-			if (i & 0x20)
-				s |= 4;
-			if (i & 0x10)
-				m |= 4;
-			if (i & 0x08)
-				s |= 2;
-			if (i & 0x04)
-				m |= 2;
-			if (i & 0x02)
-				s |= 1;
-			if (i & 0x01)
-				m |= 1;
-
-			hrbit_odd[i]  = m;
-			hrbit_even[i] = s;
-		}
-	}
-
-	// Here are the tile converters, selected by SelectTileConverter().
-	// Really, except for the definition of DOBIT and the number of times it is called, they're all the same.
-
-	#define DOBIT(n, i)                 \
-		if ((pix = tp[n]))              \
-		{                               \
-			p1 |= pixbit[i][pix >> 4];  \
-			p2 |= pixbit[i][pix & 0xf]; \
-		}
-
-	static uint8_t ConvertTile2(uint8_t* pCache, uint32_t TileAddr, uint32_t)
-	{
-		uint8_t*  tp = &Memory->VRAM[TileAddr];
-		uint32_t* p = (uint32_t*) pCache;
-		uint32_t  non_zero = 0;
-		uint8_t   line;
-
-		for (line = 8; line != 0; line--, tp += 2)
-		{
-			uint32_t p1 = 0;
-			uint32_t p2 = 0;
-			uint8_t  pix;
-			DOBIT(0, 0);
-			DOBIT(1, 1);
-			*p++ = p1;
-			*p++ = p2;
-			non_zero |= p1 | p2;
-		}
-
-		return non_zero ? true : BLANK_TILE;
-	}
-
-	static uint8_t ConvertTile4(uint8_t* pCache, uint32_t TileAddr, uint32_t)
-	{
-		uint8_t*  tp = &Memory->VRAM[TileAddr];
-		uint32_t* p = (uint32_t*) pCache;
-		uint32_t  non_zero = 0;
-		uint8_t   line;
-
-		for (line = 8; line != 0; line--, tp += 2)
-		{
-			uint32_t p1 = 0;
-			uint32_t p2 = 0;
-			uint8_t  pix;
-			DOBIT(0,  0);
-			DOBIT(1,  1);
-			DOBIT(16, 2);
-			DOBIT(17, 3);
-			*p++ = p1;
-			*p++ = p2;
-			non_zero |= p1 | p2;
-		}
-
-		return non_zero ? true : BLANK_TILE;
-	}
-
-	static uint8_t ConvertTile8(uint8_t* pCache, uint32_t TileAddr, uint32_t)
-	{
-		uint8_t*  tp = &Memory->VRAM[TileAddr];
-		uint32_t* p = (uint32_t*) pCache;
-		uint32_t  non_zero = 0;
-		uint8_t   line;
-
-		for (line = 8; line != 0; line--, tp += 2)
-		{
-			uint32_t p1 = 0;
-			uint32_t p2 = 0;
-			uint8_t  pix;
-			DOBIT(0,  0);
-			DOBIT(1,  1);
-			DOBIT(16, 2);
-			DOBIT(17, 3);
-			DOBIT(32, 4);
-			DOBIT(33, 5);
-			DOBIT(48, 6);
-			DOBIT(49, 7);
-			*p++ = p1;
-			*p++ = p2;
-			non_zero |= p1 | p2;
-		}
-
-		return non_zero ? true : BLANK_TILE;
-	}
-
-	#undef DOBIT
-
-	#define DOBIT(n, i)                \
-		if ((pix = hrbit_odd[tp1[n]])) \
-			p1 |= pixbit[i][pix];      \
-		if ((pix = hrbit_odd[tp2[n]])) \
-			p2 |= pixbit[i][pix];
-
-	static uint8_t ConvertTile2h_odd(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
-	{
-		uint8_t * tp1 = &Memory->VRAM[TileAddr], *tp2;
-		uint32_t* p = (uint32_t*) pCache;
-		uint32_t  non_zero = 0;
-		uint8_t   line;
-
-		if (Tile == 0x3ff)
-			tp2 = tp1 - (0x3ff << 4);
-		else
-			tp2 = tp1 + (1 << 4);
-
-		for (line = 8; line != 0; line--, tp1 += 2, tp2 += 2)
-		{
-			uint32_t p1 = 0;
-			uint32_t p2 = 0;
-			uint8_t  pix;
-			DOBIT(0, 0);
-			DOBIT(1, 1);
-			*p++ = p1;
-			*p++ = p2;
-			non_zero |= p1 | p2;
-		}
-
-		return (non_zero ? true : BLANK_TILE);
-	}
-
-	static uint8_t ConvertTile4h_odd(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
-	{
-		uint8_t * tp1 = &Memory->VRAM[TileAddr], *tp2;
-		uint32_t* p = (uint32_t*) pCache;
-		uint32_t  non_zero = 0;
-		uint8_t   line;
-
-		if (Tile == 0x3ff)
-			tp2 = tp1 - (0x3ff << 5);
-		else
-			tp2 = tp1 + (1 << 5);
-
-		for (line = 8; line != 0; line--, tp1 += 2, tp2 += 2)
-		{
-			uint32_t p1 = 0;
-			uint32_t p2 = 0;
-			uint8_t  pix;
-			DOBIT(0, 0);
-			DOBIT(1, 1);
-			DOBIT(16, 2);
-			DOBIT(17, 3);
-			*p++ = p1;
-			*p++ = p2;
-			non_zero |= p1 | p2;
-		}
-
-		return (non_zero ? true : BLANK_TILE);
-	}
-
-	#undef DOBIT
-
-	#define DOBIT(n, i)                 \
-		if ((pix = hrbit_even[tp1[n]])) \
-			p1 |= pixbit[i][pix];       \
-		if ((pix = hrbit_even[tp2[n]])) \
-			p2 |= pixbit[i][pix];
-
-	static uint8_t ConvertTile2h_even(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
-	{
-		uint8_t * tp1 = &Memory->VRAM[TileAddr], *tp2;
-		uint32_t* p = (uint32_t*) pCache;
-		uint32_t  non_zero = 0;
-		uint8_t   line;
-
-		if (Tile == 0x3ff)
-			tp2 = tp1 - (0x3ff << 4);
-		else
-			tp2 = tp1 + (1 << 4);
-
-		for (line = 8; line != 0; line--, tp1 += 2, tp2 += 2)
-		{
-			uint32_t p1 = 0;
-			uint32_t p2 = 0;
-			uint8_t  pix;
-			DOBIT(0, 0);
-			DOBIT(1, 1);
-			*p++ = p1;
-			*p++ = p2;
-			non_zero |= p1 | p2;
-		}
-
-		return (non_zero ? true : BLANK_TILE);
-	}
-
-	static uint8_t ConvertTile4h_even(uint8_t* pCache, uint32_t TileAddr, uint32_t Tile)
-	{
-		uint8_t * tp1 = &Memory->VRAM[TileAddr], *tp2;
-		uint32_t* p = (uint32_t*) pCache;
-		uint32_t  non_zero = 0;
-		uint8_t   line;
-
-		if (Tile == 0x3ff)
-			tp2 = tp1 - (0x3ff << 5);
-		else
-			tp2 = tp1 + (1 << 5);
-
-		for (line = 8; line != 0; line--, tp1 += 2, tp2 += 2)
-		{
-			uint32_t p1 = 0;
-			uint32_t p2 = 0;
-			uint8_t  pix;
-			DOBIT(0,  0);
-			DOBIT(1,  1);
-			DOBIT(16, 2);
-			DOBIT(17, 3);
-			*p++ = p1;
-			*p++ = p2;
-			non_zero |= p1 | p2;
-		}
-
-		return (non_zero ? true : BLANK_TILE);
-	}
-
-	#undef DOBIT
-
-	// First-level include: Get all the renderers.
-
-	#include "tile.c"
-
-	// Functions to select which converter and renderer to use.
-
-	void SelectTileRenderers(int BGMode, bool8 sub, bool8 obj)
-	{
-		void (**DT)(uint32_t, uint32_t, uint32_t, uint32_t);
-		void (**DCT)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-		void (**DMP)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-		void (**DB)(uint32_t, uint32_t, uint32_t);
-		void (**DM7BG1)(uint32_t, uint32_t, int);
-		void (**DM7BG2)(uint32_t, uint32_t, int);
-		bool M7M1 = (PPU.BGMosaic & BIT_AT(0)) && PPU.Mosaic > 1;
-		bool M7M2 = (PPU.BGMosaic & BIT_AT(1)) && PPU.Mosaic > 1;
-
-		if (!IPPU.DoubleWidthPixels)
-		{
-			DT = Renderers_DrawTile16Normal1x1;
-			DCT = Renderers_DrawClippedTile16Normal1x1;
-			DMP = Renderers_DrawMosaicPixel16Normal1x1;
-			DB = Renderers_DrawBackdrop16Normal1x1;
-			DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Normal1x1 : Renderers_DrawMode7BG1Normal1x1;
-			DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Normal1x1 : Renderers_DrawMode7BG2Normal1x1;
-			GFX.LinesPerTile = 8;
-		}
-		else
-		{
-			bool hires, interlace;
-
-			if (obj) // OBJ
-			{
-				hires     = (BGMode == 5 || BGMode == 6 || IPPU.PseudoHiRes);
-				interlace = IPPU.InterlaceOBJ;
-			}
-			else if (BGMode == 5 || BGMode == 6)
-			{
-				hires     = true;
-				interlace = IPPU.Interlace;
-			}
-			else
-			{
-				hires     = IPPU.PseudoHiRes;
-				interlace = false;
-			}
-
-			if (sub)
-				hires = false;
-
-			if (hires && interlace)
-			{
-				DT = Renderers_DrawTile16HiresInterlace;
-				DCT = Renderers_DrawClippedTile16HiresInterlace;
-				DMP = Renderers_DrawMosaicPixel16HiresInterlace;
-				DB = Renderers_DrawBackdrop16Hires;
-				DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Hires : Renderers_DrawMode7BG1Hires;
-				DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Hires : Renderers_DrawMode7BG2Hires;
-				GFX.LinesPerTile = 4;
-			}
-			else if (hires)
-			{
-				DT = Renderers_DrawTile16Hires;
-				DCT = Renderers_DrawClippedTile16Hires;
-				DMP = Renderers_DrawMosaicPixel16Hires;
-				DB = Renderers_DrawBackdrop16Hires;
-				DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Hires : Renderers_DrawMode7BG1Hires;
-				DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Hires : Renderers_DrawMode7BG2Hires;
-				GFX.LinesPerTile = 8;
-			}
-			else if (interlace)
-			{
-				DT = Renderers_DrawTile16Interlace;
-				DCT = Renderers_DrawClippedTile16Interlace;
-				DMP = Renderers_DrawMosaicPixel16Interlace;
-				DB = Renderers_DrawBackdrop16Normal2x1;
-				DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Normal2x1 : Renderers_DrawMode7BG1Normal2x1;
-				DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Normal2x1 : Renderers_DrawMode7BG2Normal2x1;
-				GFX.LinesPerTile = 4;
-			}
-			else
-			{
-				DT = Renderers_DrawTile16Normal2x1;
-				DCT = Renderers_DrawClippedTile16Normal2x1;
-				DMP = Renderers_DrawMosaicPixel16Normal2x1;
-				DB = Renderers_DrawBackdrop16Normal2x1;
-				DM7BG1 = M7M1 ? Renderers_DrawMode7MosaicBG1Normal2x1 : Renderers_DrawMode7BG1Normal2x1;
-				DM7BG2 = M7M2 ? Renderers_DrawMode7MosaicBG2Normal2x1 : Renderers_DrawMode7BG2Normal2x1;
-				GFX.LinesPerTile = 8;
-			}
-		}
-
-		GFX.DrawTileNomath = DT[0];
-		GFX.DrawClippedTileNomath = DCT[0];
-		GFX.DrawMosaicPixelNomath = DMP[0];
-		GFX.DrawBackdropNomath = DB[0];
-		GFX.DrawMode7BG1Nomath = DM7BG1[0];
-		GFX.DrawMode7BG2Nomath = DM7BG2[0];
-
-		int i = (Memory->FillRAM[0x2131] & 0x80) ? 4 : 1;
-
-		if (Memory->FillRAM[0x2131] & 0x40)
-		{
-			i++;
-
-			if (Memory->FillRAM[0x2130] & 2)
-				i++;
-		}
-
-		GFX.DrawTileMath = DT[i];
-		GFX.DrawClippedTileMath = DCT[i];
-		GFX.DrawMosaicPixelMath = DMP[i];
-		GFX.DrawBackdropMath = DB[i];
-		GFX.DrawMode7BG1Math = DM7BG1[i];
-		GFX.DrawMode7BG2Math = DM7BG2[i];
-	}
-
-	void SelectTileConverter(int depth, bool8 hires, bool8 sub, bool8 mosaic)
-	{
-		switch (depth)
-		{
-			case 8:
-				BG.ConvertTile = BG.ConvertTileFlip = ConvertTile8;
-				BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_8BIT];
-				BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_8BIT];
-				BG.TileShift = 6;
-				BG.PaletteShift = 0;
-				BG.PaletteMask = 0;
-				BG.DirectColourMode = Memory->FillRAM[0x2130] & 1;
-				break;
-			case 4:
-				if (hires)
-				{
-					if (sub || mosaic)
-					{
-						BG.ConvertTile = ConvertTile4h_even;
-						BG.Buffer = IPPU.TileCache[TILE_4BIT_EVEN];
-						BG.Buffered = IPPU.TileCached[TILE_4BIT_EVEN];
-						BG.ConvertTileFlip = ConvertTile4h_odd;
-						BG.BufferFlip = IPPU.TileCache[TILE_4BIT_ODD];
-						BG.BufferedFlip = IPPU.TileCached[TILE_4BIT_ODD];
-					}
-					else
-					{
-						BG.ConvertTile = ConvertTile4h_odd;
-						BG.Buffer = IPPU.TileCache[TILE_4BIT_ODD];
-						BG.Buffered = IPPU.TileCached[TILE_4BIT_ODD];
-						BG.ConvertTileFlip = ConvertTile4h_even;
-						BG.BufferFlip = IPPU.TileCache[TILE_4BIT_EVEN];
-						BG.BufferedFlip = IPPU.TileCached[TILE_4BIT_EVEN];
-					}
-				}
-				else
-				{
-					BG.ConvertTile = BG.ConvertTileFlip = ConvertTile4;
-					BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_4BIT];
-					BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_4BIT];
-				}
-
-				BG.TileShift = 5;
-				BG.PaletteShift = 10 - 4;
-				BG.PaletteMask = 7 << 4;
-				BG.DirectColourMode = false;
-				break;
-			case 2:
-				if (hires)
-				{
-					if (sub || mosaic)
-					{
-						BG.ConvertTile = ConvertTile2h_even;
-						BG.Buffer = IPPU.TileCache[TILE_2BIT_EVEN];
-						BG.Buffered = IPPU.TileCached[TILE_2BIT_EVEN];
-						BG.ConvertTileFlip = ConvertTile2h_odd;
-						BG.BufferFlip = IPPU.TileCache[TILE_2BIT_ODD];
-						BG.BufferedFlip = IPPU.TileCached[TILE_2BIT_ODD];
-					}
-					else
-					{
-						BG.ConvertTile = ConvertTile2h_odd;
-						BG.Buffer = IPPU.TileCache[TILE_2BIT_ODD];
-						BG.Buffered = IPPU.TileCached[TILE_2BIT_ODD];
-						BG.ConvertTileFlip = ConvertTile2h_even;
-						BG.BufferFlip = IPPU.TileCache[TILE_2BIT_EVEN];
-						BG.BufferedFlip = IPPU.TileCached[TILE_2BIT_EVEN];
-					}
-				}
-				else
-				{
-					BG.ConvertTile = BG.ConvertTileFlip = ConvertTile2;
-					BG.Buffer = BG.BufferFlip = IPPU.TileCache[TILE_2BIT];
-					BG.Buffered = BG.BufferedFlip = IPPU.TileCached[TILE_2BIT];
-				}
-
-				BG.TileShift = 4;
-				BG.PaletteShift = 10 - 2;
-				BG.PaletteMask = 7 << 2;
-				BG.DirectColourMode = false;
-				break;
-		}
-	}
-
-/*****************************************************************************/
+#ifdef MSB_FIRST
+	#define RIGHT_BYTES_EXCEPT(Count) ((1 << ((4 - (Count)) * 8)) - 1)
+	#define LEFT_BYTES(Count)         (0xFFFFFFFFU << ((4 - (Count)) * 8))
 #else
-	#ifndef NAME1 // First-level: Get all the renderers.
-	/*****************************************************************************/
-
-		#define GET_CACHED_TILE()                                                                     \
-			uint32_t TileNumber;                                                                        \
-			uint32_t TileAddr = BG.TileAddress + ((Tile & 0x3ff) << BG.TileShift);                      \
-			if (Tile & 0x100)                                                                         \
-				TileAddr += BG.NameSelect;                                                            \
-			TileAddr &= 0xffff;                                                                       \
-			TileNumber = TileAddr >> BG.TileShift;                                                    \
-			if (Tile & H_FLIP)                                                                        \
-			{                                                                                         \
-				pCache = &BG.BufferFlip[TileNumber << 6];                                             \
-				if (!BG.BufferedFlip[TileNumber])                                                     \
-					BG.BufferedFlip[TileNumber] = BG.ConvertTileFlip(pCache, TileAddr, Tile & 0x3ff); \
-			}                                                                                         \
-			else                                                                                      \
-			{                                                                                         \
-				pCache = &BG.Buffer[TileNumber << 6];                                                 \
-				if (!BG.Buffered[TileNumber])                                                         \
-					BG.Buffered[TileNumber] = BG.ConvertTile(pCache, TileAddr, Tile & 0x3ff);         \
-			}
-
-		#define IS_BLANK_TILE() (BG.Buffered[TileNumber] == BLANK_TILE)
-
-		#define SELECT_PALETTE()                                                                                           \
-			if (BG.DirectColourMode)                                                                                       \
-			{                                                                                                              \
-				if (IPPU.DirectColourMapsNeedRebuild)                                                                      \
-					BuildDirectColourMaps();                                                                            \
-				GFX.RealScreenColors = DirectColourMaps[(Tile >> 10) & 7];                                                 \
-			}                                                                                                              \
-			else                                                                                                           \
-				GFX.RealScreenColors = &IPPU.ScreenColors[((Tile >> BG.PaletteShift) & BG.PaletteMask) + BG.StartPalette]; \
-			GFX.ScreenColors = GFX.ClipColors ? BlackColourMap : GFX.RealScreenColors
-
-		#define NOMATH(Op, Main, Sub, SD) (Main)
-
-		#define REGMATH(Op, Main, Sub, SD) (COLOR_##Op((Main), ((SD) &0x20) ? (Sub) : GFX.FixedColour))
-
-		#define MATHF1_2(Op, Main, Sub, SD) (GFX.ClipColors ? (COLOR_##Op((Main), GFX.FixedColour)) : (COLOR_##Op##1_2((Main), GFX.FixedColour)))
-
-		#define MATHS1_2(Op, Main, Sub, SD) (GFX.ClipColors ? REGMATH(Op, Main, Sub, SD) : (((SD) &0x20) ? COLOR_##Op##1_2((Main), (Sub)) : COLOR_##Op((Main), GFX.FixedColour)))
-
-	// Basic routine to render an unclipped tile.
-	// Input parameters:
-	//     BPSTART = either StartLine or (StartLine * 2 + BG.InterlaceLine),
-	//     so interlace modes can render every other line from the tile.
-	//     PITCH = 1 or 2, again so interlace can count lines properly.
-	//     DRAW_PIXEL(N, M) is a routine to actually draw the pixel. N is the pixel in the row to draw,
-	//     and M is a test which if false means the pixel should be skipped.
-	//     Z1 is the "draw if Z1 > cur_depth".
-	//     Z2 is the "cur_depth = new_depth". OBJ need the two separate.
-	//     Pix is the pixel to draw.
-
-		#define Z1 GFX.Z1
-		#define Z2 GFX.Z2
-
-		#define DRAW_TILE()                                                         \
-			uint8_t* pCache;                                                          \
-			int32_t  l;                                                               \
-			uint8_t *bp, Pix;                                                         \
-                                                                                    \
-			GET_CACHED_TILE();                                                      \
-			if (IS_BLANK_TILE())                                                    \
-				return;                                                             \
-			SELECT_PALETTE();                                                       \
-                                                                                    \
-			if (!(Tile & (V_FLIP | H_FLIP)))                                        \
-			{                                                                       \
-				bp = pCache + BPSTART;                                              \
-				for (l = LineCount; l > 0; l--, bp += 8 * PITCH, Offset += GFX.PPL) \
-				{                                                                   \
-					DRAW_PIXEL(0, Pix = bp[0]);                                     \
-					DRAW_PIXEL(1, Pix = bp[1]);                                     \
-					DRAW_PIXEL(2, Pix = bp[2]);                                     \
-					DRAW_PIXEL(3, Pix = bp[3]);                                     \
-					DRAW_PIXEL(4, Pix = bp[4]);                                     \
-					DRAW_PIXEL(5, Pix = bp[5]);                                     \
-					DRAW_PIXEL(6, Pix = bp[6]);                                     \
-					DRAW_PIXEL(7, Pix = bp[7]);                                     \
-				}                                                                   \
-			}                                                                       \
-			else if (!(Tile & V_FLIP))                                              \
-			{                                                                       \
-				bp = pCache + BPSTART;                                              \
-				for (l = LineCount; l > 0; l--, bp += 8 * PITCH, Offset += GFX.PPL) \
-				{                                                                   \
-					DRAW_PIXEL(0, Pix = bp[7]);                                     \
-					DRAW_PIXEL(1, Pix = bp[6]);                                     \
-					DRAW_PIXEL(2, Pix = bp[5]);                                     \
-					DRAW_PIXEL(3, Pix = bp[4]);                                     \
-					DRAW_PIXEL(4, Pix = bp[3]);                                     \
-					DRAW_PIXEL(5, Pix = bp[2]);                                     \
-					DRAW_PIXEL(6, Pix = bp[1]);                                     \
-					DRAW_PIXEL(7, Pix = bp[0]);                                     \
-				}                                                                   \
-			}                                                                       \
-			else if (!(Tile & H_FLIP))                                              \
-			{                                                                       \
-				bp = pCache + 56 - BPSTART;                                         \
-				for (l = LineCount; l > 0; l--, bp -= 8 * PITCH, Offset += GFX.PPL) \
-				{                                                                   \
-					DRAW_PIXEL(0, Pix = bp[0]);                                     \
-					DRAW_PIXEL(1, Pix = bp[1]);                                     \
-					DRAW_PIXEL(2, Pix = bp[2]);                                     \
-					DRAW_PIXEL(3, Pix = bp[3]);                                     \
-					DRAW_PIXEL(4, Pix = bp[4]);                                     \
-					DRAW_PIXEL(5, Pix = bp[5]);                                     \
-					DRAW_PIXEL(6, Pix = bp[6]);                                     \
-					DRAW_PIXEL(7, Pix = bp[7]);                                     \
-				}                                                                   \
-			}                                                                       \
-			else                                                                    \
-			{                                                                       \
-				bp = pCache + 56 - BPSTART;                                         \
-				for (l = LineCount; l > 0; l--, bp -= 8 * PITCH, Offset += GFX.PPL) \
-				{                                                                   \
-					DRAW_PIXEL(0, Pix = bp[7]);                                     \
-					DRAW_PIXEL(1, Pix = bp[6]);                                     \
-					DRAW_PIXEL(2, Pix = bp[5]);                                     \
-					DRAW_PIXEL(3, Pix = bp[4]);                                     \
-					DRAW_PIXEL(4, Pix = bp[3]);                                     \
-					DRAW_PIXEL(5, Pix = bp[2]);                                     \
-					DRAW_PIXEL(6, Pix = bp[1]);                                     \
-					DRAW_PIXEL(7, Pix = bp[0]);                                     \
-				}                                                                   \
-			}
-
-		#define NAME1 DrawTile16
-		#define ARGS  uint32_t Tile, uint32_t Offset, uint32_t StartLine, uint32_t LineCount
-
-	// Second-level include: Get the DrawTile16 renderers.
-
-		#include "tile.c"
-
-		#undef NAME1
-		#undef ARGS
-		#undef DRAW_TILE
-		#undef Z1
-		#undef Z2
-
-	// Basic routine to render a clipped tile. Inputs same as above.
-
-		#define Z1 GFX.Z1
-		#define Z2 GFX.Z2
-
-		#define DRAW_TILE()                                                         \
-			uint8_t* pCache;                                                          \
-			int32_t  l;                                                               \
-			uint8_t *bp, Pix, w;                                                      \
-                                                                                    \
-			GET_CACHED_TILE();                                                      \
-			if (IS_BLANK_TILE())                                                    \
-				return;                                                             \
-			SELECT_PALETTE();                                                       \
-                                                                                    \
-			if (!(Tile & (V_FLIP | H_FLIP)))                                        \
-			{                                                                       \
-				bp = pCache + BPSTART;                                              \
-				for (l = LineCount; l > 0; l--, bp += 8 * PITCH, Offset += GFX.PPL) \
-				{                                                                   \
-					w = Width;                                                      \
-					switch (StartPixel)                                             \
-					{                                                               \
-					case 0:                                                         \
-						DRAW_PIXEL(0, Pix = bp[0]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 1:                                                         \
-						DRAW_PIXEL(1, Pix = bp[1]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 2:                                                         \
-						DRAW_PIXEL(2, Pix = bp[2]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 3:                                                         \
-						DRAW_PIXEL(3, Pix = bp[3]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 4:                                                         \
-						DRAW_PIXEL(4, Pix = bp[4]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 5:                                                         \
-						DRAW_PIXEL(5, Pix = bp[5]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 6:                                                         \
-						DRAW_PIXEL(6, Pix = bp[6]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 7:                                                         \
-						DRAW_PIXEL(7, Pix = bp[7]);                                 \
-						break;                                                      \
-					}                                                               \
-				}                                                                   \
-			}                                                                       \
-			else if (!(Tile & V_FLIP))                                              \
-			{                                                                       \
-				bp = pCache + BPSTART;                                              \
-				for (l = LineCount; l > 0; l--, bp += 8 * PITCH, Offset += GFX.PPL) \
-				{                                                                   \
-					w = Width;                                                      \
-					switch (StartPixel)                                             \
-					{                                                               \
-					case 0:                                                         \
-						DRAW_PIXEL(0, Pix = bp[7]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 1:                                                         \
-						DRAW_PIXEL(1, Pix = bp[6]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 2:                                                         \
-						DRAW_PIXEL(2, Pix = bp[5]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 3:                                                         \
-						DRAW_PIXEL(3, Pix = bp[4]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 4:                                                         \
-						DRAW_PIXEL(4, Pix = bp[3]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 5:                                                         \
-						DRAW_PIXEL(5, Pix = bp[2]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 6:                                                         \
-						DRAW_PIXEL(6, Pix = bp[1]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 7:                                                         \
-						DRAW_PIXEL(7, Pix = bp[0]);                                 \
-						break;                                                      \
-					}                                                               \
-				}                                                                   \
-			}                                                                       \
-			else if (!(Tile & H_FLIP))                                              \
-			{                                                                       \
-				bp = pCache + 56 - BPSTART;                                         \
-				for (l = LineCount; l > 0; l--, bp -= 8 * PITCH, Offset += GFX.PPL) \
-				{                                                                   \
-					w = Width;                                                      \
-					switch (StartPixel)                                             \
-					{                                                               \
-					case 0:                                                         \
-						DRAW_PIXEL(0, Pix = bp[0]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 1:                                                         \
-						DRAW_PIXEL(1, Pix = bp[1]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 2:                                                         \
-						DRAW_PIXEL(2, Pix = bp[2]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 3:                                                         \
-						DRAW_PIXEL(3, Pix = bp[3]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 4:                                                         \
-						DRAW_PIXEL(4, Pix = bp[4]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 5:                                                         \
-						DRAW_PIXEL(5, Pix = bp[5]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 6:                                                         \
-						DRAW_PIXEL(6, Pix = bp[6]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 7:                                                         \
-						DRAW_PIXEL(7, Pix = bp[7]);                                 \
-						break;                                                      \
-					}                                                               \
-				}                                                                   \
-			}                                                                       \
-			else                                                                    \
-			{                                                                       \
-				bp = pCache + 56 - BPSTART;                                         \
-				for (l = LineCount; l > 0; l--, bp -= 8 * PITCH, Offset += GFX.PPL) \
-				{                                                                   \
-					w = Width;                                                      \
-					switch (StartPixel)                                             \
-					{                                                               \
-					case 0:                                                         \
-						DRAW_PIXEL(0, Pix = bp[7]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 1:                                                         \
-						DRAW_PIXEL(1, Pix = bp[6]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 2:                                                         \
-						DRAW_PIXEL(2, Pix = bp[5]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 3:                                                         \
-						DRAW_PIXEL(3, Pix = bp[4]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 4:                                                         \
-						DRAW_PIXEL(4, Pix = bp[3]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 5:                                                         \
-						DRAW_PIXEL(5, Pix = bp[2]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 6:                                                         \
-						DRAW_PIXEL(6, Pix = bp[1]);                                 \
-						if (!--w)                                                   \
-							break;                                                  \
-					case 7:                                                         \
-						DRAW_PIXEL(7, Pix = bp[0]);                                 \
-						break;                                                      \
-					}                                                               \
-				}                                                                   \
-			}
-
-		#define NAME1 DrawClippedTile16
-		#define ARGS  uint32_t Tile, uint32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount
-
-	// Second-level include: Get the DrawClippedTile16 renderers.
-
-		#include "tile.c"
-
-		#undef NAME1
-		#undef ARGS
-		#undef DRAW_TILE
-		#undef Z1
-		#undef Z2
-
-	// Basic routine to render a single mosaic pixel.
-	// DRAW_PIXEL, BPSTART, Z1, Z2 and Pix are the same as above, but PITCH is not used.
-
-		#define Z1 GFX.Z1
-		#define Z2 GFX.Z2
-
-		#define DRAW_TILE()                                        \
-			uint8_t* pCache;                                         \
-			int32_t  l, w;                                           \
-			uint8_t  Pix;                                            \
-                                                                   \
-			GET_CACHED_TILE();                                     \
-			if (IS_BLANK_TILE())                                   \
-				return;                                            \
-			SELECT_PALETTE();                                      \
-                                                                   \
-			if (Tile & H_FLIP)                                     \
-				StartPixel = 7 - StartPixel;                       \
-                                                                   \
-			if (Tile & V_FLIP)                                     \
-				Pix = pCache[56 - BPSTART + StartPixel];           \
-			else                                                   \
-				Pix = pCache[BPSTART + StartPixel];                \
-                                                                   \
-			if (Pix)                                               \
-			{                                                      \
-				for (l = LineCount; l > 0; l--, Offset += GFX.PPL) \
-				{                                                  \
-					for (w = Width - 1; w >= 0; w--)               \
-						DRAW_PIXEL(w, 1);                          \
-				}                                                  \
-			}
-
-		#define NAME1 DrawMosaicPixel16
-		#define ARGS  uint32_t Tile, uint32_t Offset, uint32_t StartLine, uint32_t StartPixel, uint32_t Width, uint32_t LineCount
-
-	// Second-level include: Get the DrawMosaicPixel16 renderers.
-
-		#include "tile.c"
-
-		#undef NAME1
-		#undef ARGS
-		#undef DRAW_TILE
-		#undef Z1
-		#undef Z2
-
-	// Basic routine to render the backdrop.
-	// DRAW_PIXEL is the same as above, but since we're just replicating a single pixel there's no need for PITCH or BPSTART
-	// (or interlace at all, really).
-	// The backdrop is always depth = 1, so Z1 = Z2 = 1. And backdrop is always color 0.
-
-		#define NO_INTERLACE 1
-		#define Z1           1
-		#define Z2           1
-		#define Pix          0
-
-		#define DRAW_TILE()                                                                \
-			uint32_t l, x;                                                                   \
-                                                                                           \
-			GFX.RealScreenColors = IPPU.ScreenColors;                                      \
-			GFX.ScreenColors     = GFX.ClipColors ? BlackColourMap : GFX.RealScreenColors; \
-                                                                                           \
-			for (l = GFX.StartY; l <= GFX.EndY; l++, Offset += GFX.PPL)                    \
-			{                                                                              \
-				for (x = Left; x < Right; x++)                                             \
-					DRAW_PIXEL(x, 1);                                                      \
-			}
-
-		#define NAME1 DrawBackdrop16
-		#define ARGS  uint32_t Offset, uint32_t Left, uint32_t Right
-
-	// Second-level include: Get the DrawBackdrop16 renderers.
-
-		#include "tile.c"
-
-		#undef NAME1
-		#undef ARGS
-		#undef DRAW_TILE
-		#undef Pix
-		#undef Z1
-		#undef Z2
-		#undef NO_INTERLACE
-
-	// Basic routine to render a chunk of a Mode 7 BG.
-	// Mode 7 has no interlace, so BPSTART and PITCH are unused.
-	// We get some new parameters, so we can use the same DRAW_TILE to do BG1 or BG2:
-	//     DCMODE tests if Direct Color should apply.
-	//     BG is the BG, so we use the right clip window.
-	//     MASK is 0xff or 0x7f, the 'color' portion of the pixel.
-	// We define Z1/Z2 to either be constant 5 or to vary depending on the 'priority' portion of the pixel.
-
-		#define CLIP_10_BIT_SIGNED(a) (((a) &0x2000) ? ((a) | ~0x3ff) : ((a) &0x3ff))
-
-extern SLineMatrixData LineMatrixData[240];
-
-		#define NO_INTERLACE 1
-		#define Z1           (D + 7)
-		#define Z2           (D + 7)
-		#define MASK         0xff
-		#define DCMODE       (Memory->FillRAM[0x2130] & 1)
-		#define BG           0
-
-		#define DRAW_TILE_NORMAL()                                                                           \
-			uint8_t* VRAM1 = Memory->VRAM + 1;                                                                  \
-                                                                                                             \
-			if (DCMODE)                                                                                      \
-			{                                                                                                \
-				if (IPPU.DirectColourMapsNeedRebuild)                                                        \
-					BuildDirectColourMaps();                                                              \
-				GFX.RealScreenColors = DirectColourMaps[0];                                                  \
-			}                                                                                                \
-			else                                                                                             \
-				GFX.RealScreenColors = IPPU.ScreenColors;                                                    \
-                                                                                                             \
-			GFX.ScreenColors = GFX.ClipColors ? BlackColourMap : GFX.RealScreenColors;                       \
-                                                                                                             \
-			int aa, cc;                                                                                      \
-			int startx;                                                                                      \
-                                                                                                             \
-			uint32_t                  Offset = GFX.StartY * GFX.PPL;                                           \
-			SLineMatrixData* l      = &LineMatrixData[GFX.StartY];                                    \
-                                                                                                             \
-			for (uint32_t Line = GFX.StartY; Line <= GFX.EndY; Line++, Offset += GFX.PPL, l++)                 \
-			{                                                                                                \
-				int yy, starty;                                                                              \
-                                                                                                             \
-				int32_t HOffset = ((int32_t) l->M7HOFS << 19) >> 19;                                             \
-				int32_t VOffset = ((int32_t) l->M7VOFS << 19) >> 19;                                             \
-                                                                                                             \
-				int32_t CentreX = ((int32_t) l->CentreX << 19) >> 19;                                            \
-				int32_t CentreY = ((int32_t) l->CentreY << 19) >> 19;                                            \
-                                                                                                             \
-				if (PPU.Mode7VFlip)                                                                          \
-					starty = 255 - (int) (Line + 1);                                                         \
-				else                                                                                         \
-					starty = Line + 1;                                                                       \
-                                                                                                             \
-				yy = CLIP_10_BIT_SIGNED(VOffset - CentreY);                                                  \
-                                                                                                             \
-				int BB = ((l->MatrixB * starty) & ~63) + ((l->MatrixB * yy) & ~63) + (CentreX << 8);         \
-				int DD = ((l->MatrixD * starty) & ~63) + ((l->MatrixD * yy) & ~63) + (CentreY << 8);         \
-                                                                                                             \
-				if (PPU.Mode7HFlip)                                                                          \
-				{                                                                                            \
-					startx = Right - 1;                                                                      \
-					aa     = -l->MatrixA;                                                                    \
-					cc     = -l->MatrixC;                                                                    \
-				}                                                                                            \
-				else                                                                                         \
-				{                                                                                            \
-					startx = Left;                                                                           \
-					aa     = l->MatrixA;                                                                     \
-					cc     = l->MatrixC;                                                                     \
-				}                                                                                            \
-                                                                                                             \
-				int xx = CLIP_10_BIT_SIGNED(HOffset - CentreX);                                              \
-				int AA = l->MatrixA * startx + ((l->MatrixA * xx) & ~63);                                    \
-				int CC = l->MatrixC * startx + ((l->MatrixC * xx) & ~63);                                    \
-                                                                                                             \
-				uint8_t Pix;                                                                                   \
-                                                                                                             \
-				if (!PPU.Mode7Repeat)                                                                        \
-				{                                                                                            \
-					for (uint32_t x = Left; x < Right; x++, AA += aa, CC += cc)                                \
-					{                                                                                        \
-						int X = ((AA + BB) >> 8) & 0x3ff;                                                    \
-						int Y = ((CC + DD) >> 8) & 0x3ff;                                                    \
-                                                                                                             \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
-						uint8_t  b        = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                     \
-                                                                                                             \
-						DRAW_PIXEL(x, Pix = (b & MASK));                                                     \
-					}                                                                                        \
-				}                                                                                            \
-				else                                                                                         \
-				{                                                                                            \
-					for (uint32_t x = Left; x < Right; x++, AA += aa, CC += cc)                                \
-					{                                                                                        \
-						int X = ((AA + BB) >> 8);                                                            \
-						int Y = ((CC + DD) >> 8);                                                            \
-                                                                                                             \
-						uint8_t b;                                                                             \
-                                                                                                             \
-						if (((X | Y) & ~0x3ff) == 0)                                                         \
-						{                                                                                    \
-							uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7); \
-							b               = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                 \
-						}                                                                                    \
-						else if (PPU.Mode7Repeat == 3)                                                       \
-							b = *(VRAM1 + ((Y & 7) << 4) + ((X & 7) << 1));                                  \
-						else                                                                                 \
-							continue;                                                                        \
-                                                                                                             \
-						DRAW_PIXEL(x, Pix = (b & MASK));                                                     \
-					}                                                                                        \
-				}                                                                                            \
-			}
-
-		#define DRAW_TILE_MOSAIC()                                                                                   \
-			uint8_t* VRAM1 = Memory->VRAM + 1;                                                                          \
-                                                                                                                     \
-			if (DCMODE)                                                                                              \
-			{                                                                                                        \
-				if (IPPU.DirectColourMapsNeedRebuild)                                                                \
-					BuildDirectColourMaps();                                                                      \
-				GFX.RealScreenColors = DirectColourMaps[0];                                                          \
-			}                                                                                                        \
-			else                                                                                                     \
-				GFX.RealScreenColors = IPPU.ScreenColors;                                                            \
-                                                                                                                     \
-			GFX.ScreenColors = GFX.ClipColors ? BlackColourMap : GFX.RealScreenColors;                               \
-                                                                                                                     \
-			int aa, cc;                                                                                              \
-			int startx, StartY = GFX.StartY;                                                                         \
-                                                                                                                     \
-			int   HMosaic = 1, VMosaic = 1, MosaicStart = 0;                                                         \
-			int32_t MLeft = Left, MRight = Right;                                                                      \
-                                                                                                                     \
-			if (PPU.BGMosaic & BIT_AT(0))                                                                                     \
-			{                                                                                                        \
-				VMosaic     = PPU.Mosaic;                                                                            \
-				MosaicStart = ((uint32_t) GFX.StartY - PPU.MosaicStart) % VMosaic;                                     \
-				StartY -= MosaicStart;                                                                               \
-			}                                                                                                        \
-                                                                                                                     \
-			if (PPU.BGMosaic & BIT_AT(BG))                                                                                    \
-			{                                                                                                        \
-				HMosaic = PPU.Mosaic;                                                                                \
-				MLeft -= MLeft % HMosaic;                                                                            \
-				MRight += HMosaic - 1;                                                                               \
-				MRight -= MRight % HMosaic;                                                                          \
-			}                                                                                                        \
-                                                                                                                     \
-			uint32_t                  Offset = StartY * GFX.PPL;                                                       \
-			SLineMatrixData* l      = &LineMatrixData[StartY];                                                \
-                                                                                                                     \
-			for (uint32_t Line = StartY; Line <= GFX.EndY; Line += VMosaic, Offset += VMosaic * GFX.PPL, l += VMosaic) \
-			{                                                                                                        \
-				if (Line + VMosaic > GFX.EndY)                                                                       \
-					VMosaic = GFX.EndY - Line + 1;                                                                   \
-                                                                                                                     \
-				int yy, starty;                                                                                      \
-                                                                                                                     \
-				int32_t HOffset = ((int32_t) l->M7HOFS << 19) >> 19;                                                     \
-				int32_t VOffset = ((int32_t) l->M7VOFS << 19) >> 19;                                                     \
-                                                                                                                     \
-				int32_t CentreX = ((int32_t) l->CentreX << 19) >> 19;                                                    \
-				int32_t CentreY = ((int32_t) l->CentreY << 19) >> 19;                                                    \
-                                                                                                                     \
-				if (PPU.Mode7VFlip)                                                                                  \
-					starty = 255 - (int) (Line + 1);                                                                 \
-				else                                                                                                 \
-					starty = Line + 1;                                                                               \
-                                                                                                                     \
-				yy = CLIP_10_BIT_SIGNED(VOffset - CentreY);                                                          \
-                                                                                                                     \
-				int BB = ((l->MatrixB * starty) & ~63) + ((l->MatrixB * yy) & ~63) + (CentreX << 8);                 \
-				int DD = ((l->MatrixD * starty) & ~63) + ((l->MatrixD * yy) & ~63) + (CentreY << 8);                 \
-                                                                                                                     \
-				if (PPU.Mode7HFlip)                                                                                  \
-				{                                                                                                    \
-					startx = MRight - 1;                                                                             \
-					aa     = -l->MatrixA;                                                                            \
-					cc     = -l->MatrixC;                                                                            \
-				}                                                                                                    \
-				else                                                                                                 \
-				{                                                                                                    \
-					startx = MLeft;                                                                                  \
-					aa     = l->MatrixA;                                                                             \
-					cc     = l->MatrixC;                                                                             \
-				}                                                                                                    \
-                                                                                                                     \
-				int xx = CLIP_10_BIT_SIGNED(HOffset - CentreX);                                                      \
-				int AA = l->MatrixA * startx + ((l->MatrixA * xx) & ~63);                                            \
-				int CC = l->MatrixC * startx + ((l->MatrixC * xx) & ~63);                                            \
-                                                                                                                     \
-				uint8_t Pix;                                                                                           \
-				uint8_t ctr = 1;                                                                                       \
-                                                                                                                     \
-				if (!PPU.Mode7Repeat)                                                                                \
-				{                                                                                                    \
-					for (int32_t x = MLeft; x < MRight; x++, AA += aa, CC += cc)                                       \
-					{                                                                                                \
-						if (--ctr)                                                                                   \
-							continue;                                                                                \
-						ctr = HMosaic;                                                                               \
-                                                                                                                     \
-						int X = ((AA + BB) >> 8) & 0x3ff;                                                            \
-						int Y = ((CC + DD) >> 8) & 0x3ff;                                                            \
-                                                                                                                     \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
-						uint8_t  b        = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                             \
-                                                                                                                     \
-						if ((Pix = (b & MASK)))                                                                      \
-						{                                                                                            \
-							for (int32_t h = MosaicStart; h < VMosaic; h++)                                            \
-							{                                                                                        \
-								for (int32_t w = x + HMosaic - 1; w >= x; w--)                                         \
-									DRAW_PIXEL(w + h * GFX.PPL, (w >= (int32_t) Left && w < (int32_t) Right));           \
-							}                                                                                        \
-						}                                                                                            \
-					}                                                                                                \
-				}                                                                                                    \
-				else                                                                                                 \
-				{                                                                                                    \
-					for (int32_t x = MLeft; x < MRight; x++, AA += aa, CC += cc)                                       \
-					{                                                                                                \
-						if (--ctr)                                                                                   \
-							continue;                                                                                \
-						ctr = HMosaic;                                                                               \
-                                                                                                                     \
-						int X = ((AA + BB) >> 8);                                                                    \
-						int Y = ((CC + DD) >> 8);                                                                    \
-                                                                                                                     \
-						uint8_t b;                                                                                     \
-                                                                                                                     \
-						if (((X | Y) & ~0x3ff) == 0)                                                                 \
-						{                                                                                            \
-							uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);         \
-							b               = *(TileData + ((Y & 7) << 4) + ((X & 7) << 1));                         \
-						}                                                                                            \
-						else if (PPU.Mode7Repeat == 3)                                                               \
-							b = *(VRAM1 + ((Y & 7) << 4) + ((X & 7) << 1));                                          \
-						else                                                                                         \
-							continue;                                                                                \
-                                                                                                                     \
-						if ((Pix = (b & MASK)))                                                                      \
-						{                                                                                            \
-							for (int32_t h = MosaicStart; h < VMosaic; h++)                                            \
-							{                                                                                        \
-								for (int32_t w = x + HMosaic - 1; w >= x; w--)                                         \
-									DRAW_PIXEL(w + h * GFX.PPL, (w >= (int32_t) Left && w < (int32_t) Right));           \
-							}                                                                                        \
-						}                                                                                            \
-					}                                                                                                \
-				}                                                                                                    \
-                                                                                                                     \
-				MosaicStart = 0;                                                                                     \
-			}
-
-		#define DRAW_TILE() DRAW_TILE_NORMAL()
-		#define NAME1       DrawMode7BG1
-		#define ARGS        uint32_t Left, uint32_t Right, int D
-
-	// Second-level include: Get the DrawMode7BG1 renderers.
-
-		#include "tile.c"
-
-		#undef NAME1
-		#undef DRAW_TILE
-
-		#define DRAW_TILE() DRAW_TILE_MOSAIC()
-		#define NAME1       DrawMode7MosaicBG1
-
-	// Second-level include: Get the DrawMode7MosaicBG1 renderers.
-
-		#include "tile.c"
-
-		#undef DRAW_TILE
-		#undef NAME1
-		#undef Z1
-		#undef Z2
-		#undef MASK
-		#undef DCMODE
-		#undef BG
-
-		#define NAME1       DrawMode7BG2
-		#define DRAW_TILE() DRAW_TILE_NORMAL()
-		#define Z1          (D + ((b & 0x80) ? 11 : 3))
-		#define Z2          (D + ((b & 0x80) ? 11 : 3))
-		#define MASK        0x7f
-		#define DCMODE      0
-		#define BG          1
-
-	// Second-level include: Get the DrawMode7BG2 renderers.
-
-		#include "tile.c"
-
-		#undef NAME1
-		#undef DRAW_TILE
-
-		#define DRAW_TILE() DRAW_TILE_MOSAIC()
-		#define NAME1       DrawMode7MosaicBG2
-
-	// Second-level include: Get the DrawMode7MosaicBG2 renderers.
-
-		#include "tile.c"
-
-		#undef MASK
-		#undef DCMODE
-		#undef BG
-		#undef NAME1
-		#undef ARGS
-		#undef DRAW_TILE
-		#undef DRAW_TILE_NORMAL
-		#undef DRAW_TILE_MOSAIC
-		#undef Z1
-		#undef Z2
-		#undef NO_INTERLACE
-
-	/*****************************************************************************/
-	#else
-		#ifndef NAME2 // Second-level: Get all the NAME1 renderers.
-		/*****************************************************************************/
-
-			#define BPSTART StartLine
-			#define PITCH   1
-
-		// The 1x1 pixel plotter, for speedhacking modes.
-
-			#define DRAW_PIXEL(N, M)                                                                                         \
-				if (Z1 > GFX.DB[Offset + N] && (M))                                                                          \
-				{                                                                                                            \
-					GFX.S[Offset + N]  = MATH(GFX.ScreenColors[Pix], GFX.SubScreen[Offset + N], GFX.SubZBuffer[Offset + N]); \
-					GFX.DB[Offset + N] = Z2;                                                                                 \
-				}
-
-			#define NAME2 Normal1x1
-
-		// Third-level include: Get the Normal1x1 renderers.
-
-			#include "tile.c"
-
-			#undef NAME2
-			#undef DRAW_PIXEL
-
-		// The 2x1 pixel plotter, for normal rendering when we've used hires/interlace already this frame.
-
-			#define DRAW_PIXEL_N2x1(N, M)                                                                                                                           \
-				if (Z1 > GFX.DB[Offset + 2 * N] && (M))                                                                                                             \
-				{                                                                                                                                                   \
-					GFX.S[Offset + 2 * N] = GFX.S[Offset + 2 * N + 1] = MATH(GFX.ScreenColors[Pix], GFX.SubScreen[Offset + 2 * N], GFX.SubZBuffer[Offset + 2 * N]); \
-					GFX.DB[Offset + 2 * N] = GFX.DB[Offset + 2 * N + 1] = Z2;                                                                                       \
-				}
-
-			#define DRAW_PIXEL(N, M) DRAW_PIXEL_N2x1(N, M)
-			#define NAME2            Normal2x1
-
-		// Third-level include: Get the Normal2x1 renderers.
-
-			#include "tile.c"
-
-			#undef NAME2
-			#undef DRAW_PIXEL
-
-		// Hires pixel plotter, this combines the main and subscreen pixels as appropriate to render hires or pseudo-hires images.
-		// Use it only on the main screen, subscreen should use Normal2x1 instead.
-		// Hires math:
-		//     Main pixel is mathed as normal: Main(x, y) * Sub(x, y).
-		//     Sub pixel is mathed somewhat weird: Basically, for Sub(x + 1, y) we apply the same operation we applied to Main(x, y)
-		//     (e.g. no math, add fixed, add1/2 subscreen) using Main(x, y) as the "corresponding subscreen pixel".
-		//     Also, color window clipping clips Sub(x + 1, y) if Main(x, y) is clipped, not Main(x + 1, y).
-		//     We don't know how Sub(0, y) is handled.
-
-			#define DRAW_PIXEL_H2x1(N, M)                                                                                                                                  \
-				if (Z1 > GFX.DB[Offset + 2 * N] && (M))                                                                                                                    \
-				{                                                                                                                                                          \
-					GFX.S[Offset + 2 * N]     = MATH(GFX.ScreenColors[Pix], GFX.SubScreen[Offset + 2 * N], GFX.SubZBuffer[Offset + 2 * N]);                                \
-					GFX.S[Offset + 2 * N + 1] = MATH((GFX.ClipColors ? 0 : GFX.SubScreen[Offset + 2 * N + 2]), GFX.RealScreenColors[Pix], GFX.SubZBuffer[Offset + 2 * N]); \
-					GFX.DB[Offset + 2 * N] = GFX.DB[Offset + 2 * N + 1] = Z2;                                                                                              \
-				}
-
-			#define DRAW_PIXEL(N, M) DRAW_PIXEL_H2x1(N, M)
-			#define NAME2            Hires
-
-		// Third-level include: Get the Hires renderers.
-
-			#include "tile.c"
-
-			#undef NAME2
-			#undef DRAW_PIXEL
-
-		// Interlace: Only draw every other line, so we'll redefine BPSTART and PITCH to do so.
-		// Otherwise, it's the same as Normal2x1/Hires2x1.
-
-			#undef BPSTART
-			#undef PITCH
-
-			#define BPSTART (StartLine * 2 + BG.InterlaceLine)
-			#define PITCH   2
-
-			#ifndef NO_INTERLACE
-
-				#define DRAW_PIXEL(N, M) DRAW_PIXEL_N2x1(N, M)
-				#define NAME2            Interlace
-
-			// Third-level include: Get the Interlace renderers.
-
-				#include "tile.c"
-
-				#undef NAME2
-				#undef DRAW_PIXEL
-
-				#define DRAW_PIXEL(N, M) DRAW_PIXEL_H2x1(N, M)
-				#define NAME2            HiresInterlace
-
-			// Third-level include: Get the HiresInterlace renderers.
-
-				#include "tile.c"
-
-				#undef NAME2
-				#undef DRAW_PIXEL
-
-			#endif
-
-			#undef BPSTART
-			#undef PITCH
-
-		/*****************************************************************************/
-		#else // Third-level: Renderers for each math mode for NAME1 + NAME2.
-		/*****************************************************************************/
-
-			#define CONCAT3(A, B, C)  A##B##C
-			#define MAKENAME(A, B, C) CONCAT3(A, B, C)
-
-static void MAKENAME(NAME1, _, NAME2)(ARGS)
-{
-			#define MATH(A, B, C)     NOMATH(x, A, B, C)
-	DRAW_TILE();
-			#undef MATH
-}
-
-static void MAKENAME(NAME1, Add_, NAME2)(ARGS)
-{
-			#define MATH(A, B, C) REGMATH(ADD, A, B, C)
-	DRAW_TILE();
-			#undef MATH
-}
-
-static void MAKENAME(NAME1, AddF1_2_, NAME2)(ARGS)
-{
-			#define MATH(A, B, C) MATHF1_2(ADD, A, B, C)
-	DRAW_TILE();
-			#undef MATH
-}
-
-static void MAKENAME(NAME1, AddS1_2_, NAME2)(ARGS)
-{
-			#define MATH(A, B, C) MATHS1_2(ADD, A, B, C)
-	DRAW_TILE();
-			#undef MATH
-}
-
-static void MAKENAME(NAME1, Sub_, NAME2)(ARGS)
-{
-			#define MATH(A, B, C) REGMATH(SUB, A, B, C)
-	DRAW_TILE();
-			#undef MATH
-}
-
-static void MAKENAME(NAME1, SubF1_2_, NAME2)(ARGS)
-{
-			#define MATH(A, B, C) MATHF1_2(SUB, A, B, C)
-	DRAW_TILE();
-			#undef MATH
-}
-
-static void MAKENAME(NAME1, SubS1_2_, NAME2)(ARGS)
-{
-			#define MATH(A, B, C) MATHS1_2(SUB, A, B, C)
-	DRAW_TILE();
-			#undef MATH
-}
-
-static void (*MAKENAME(Renderers_, NAME1, NAME2)[7])(ARGS) = { MAKENAME(NAME1, _, NAME2), MAKENAME(NAME1, Add_, NAME2), MAKENAME(NAME1, AddF1_2_, NAME2), MAKENAME(NAME1, AddS1_2_, NAME2), MAKENAME(NAME1, Sub_, NAME2), MAKENAME(NAME1, SubF1_2_, NAME2), MAKENAME(NAME1, SubS1_2_, NAME2) };
-
-			#undef MAKENAME
-			#undef CONCAT3
-
-		#endif
-	#endif
+	#define RIGHT_BYTES_EXCEPT(Count) (0xFFFFFFFFU << ((Count) * 8))
+	#define LEFT_BYTES(Count)         ((1 << ((Count) * 8)) - 1)
 #endif
+
+#define TILE_PREAMBLE_VARS() \
+	uint32_t  l;             \
+	uint16_t* ScreenColors;  \
+	uint8_t*  pCache;        \
+	uint32_t  TileNumber;    \
+	uint32_t  TileAddr
+
+#define TILE_PREAMBLE_CODE()                                             \
+	TileAddr = BG.TileAddress + ((Tile & 0x3ff) << BG.TileShift);        \
+	                                                                     \
+	if ((Tile & 0x1ff) >= 256)                                           \
+		TileAddr += BG.NameSelect;                                       \
+	                                                                     \
+	TileAddr &= 0xffff;                                                  \
+	pCache = &BG.Buffer[(TileNumber = (TileAddr >> BG.TileShift)) << 6]; \
+	                                                                     \
+	if (!BG.Buffered[TileNumber])                                        \
+		BG.Buffered[TileNumber] = ConvertTile(pCache, TileAddr);         \
+	                                                                     \
+	if (BG.Buffered[TileNumber] == BLANK_TILE)                           \
+		return;                                                          \
+	                                                                     \
+	if (BG.DirectColourMode)                                             \
+	{                                                                    \
+		if (IPPU.DirectColourMapsNeedRebuild)                            \
+			BuildDirectColourMaps();                                     \
+		                                                                 \
+		ScreenColors = DirectColourMaps[(Tile >> 10) & BG.PaletteMask];  \
+	}                                                                    \
+	else                                                                 \
+		ScreenColors = &IPPU.ScreenColors[(((Tile >> 10) & BG.PaletteMask) << BG.PaletteShift) + BG.StartPalette]
+
+#define RENDER_TILE(NORMAL, FLIPPED, N)                                  \
+	switch (Tile & (V_FLIP | H_FLIP))                                    \
+	{                                                                    \
+		case 0:                                                          \
+			bp = pCache + StartLine;                                     \
+			                                                             \
+			for (l = LineCount; l != 0; l--, bp += 8, Offset += GFX.PPL) \
+			{                                                            \
+				NORMAL(Offset, bp, ScreenColors);                        \
+				NORMAL(Offset + N, bp + 4, ScreenColors);                \
+			}                                                            \
+			                                                             \
+			break;                                                       \
+		case H_FLIP:                                                     \
+			bp = pCache + StartLine;                                     \
+			                                                             \
+			for (l = LineCount; l != 0; l--, bp += 8, Offset += GFX.PPL) \
+			{                                                            \
+				FLIPPED(Offset, bp + 4, ScreenColors);                   \
+				FLIPPED(Offset + N, bp, ScreenColors);                   \
+			}                                                            \
+			                                                             \
+			break;                                                       \
+		case H_FLIP | V_FLIP:                                            \
+			bp = pCache + 56 - StartLine;                                \
+			                                                             \
+			for (l = LineCount; l != 0; l--, bp -= 8, Offset += GFX.PPL) \
+			{                                                            \
+				FLIPPED(Offset, bp + 4, ScreenColors);                   \
+				FLIPPED(Offset + N, bp, ScreenColors);                   \
+			}                                                            \
+			                                                             \
+			break;                                                       \
+		case V_FLIP:                                                     \
+			bp = pCache + 56 - StartLine;                                \
+			                                                             \
+			for (l = LineCount; l != 0; l--, bp -= 8, Offset += GFX.PPL) \
+			{                                                            \
+				NORMAL(Offset, bp, ScreenColors);                        \
+				NORMAL(Offset + N, bp + 4, ScreenColors);                \
+			}                                                            \
+			                                                             \
+			break;                                                       \
+		default:                                                         \
+			break;                                                       \
+	}
+
+#define TILE_CLIP_PREAMBLE_VARS() \
+	uint32_t d1;                  \
+	uint32_t d2
+
+#define TILE_CLIP_PREAMBLE_CODE()                                                      \
+	d1 = (StartPixel >= 4 ? 0x00000000 : 0xFFFFFFFF);                                  \
+	d2 = (StartPixel + Width <= 4 ? 0x00000000 : 0xFFFFFFFF);                          \
+	                                                                                   \
+	if (StartPixel > 4) /* . . . . | . ? ? ? */                                        \
+		d2 = RIGHT_BYTES_EXCEPT(StartPixel - 4);                                       \
+	else if (StartPixel > 0 && StartPixel < 4) /* . ? ? ? | ? ? ? ? */                 \
+		d1 = RIGHT_BYTES_EXCEPT(StartPixel);                                           \
+	                                                                                   \
+	if (StartPixel + Width < 4) /* ? ? ? . | . . . . */                                \
+		d1 &= LEFT_BYTES(StartPixel + Width);                                          \
+	else if (StartPixel + Width > 4 && StartPixel + Width < 8) /* ? ? ? ? | ? ? ? . */ \
+		d2 &= LEFT_BYTES(StartPixel + Width - 4);
+
+#define RENDER_CLIPPED_TILE_VARS() \
+	uint32_t dd
+
+#define RENDER_CLIPPED_TILE_CODE(NORMAL, FLIPPED, N)                             \
+	switch (Tile & (V_FLIP | H_FLIP))                                            \
+	{                                                                            \
+		case 0:                                                                  \
+			bp = pCache + StartLine;                                             \
+			                                                                     \
+			for (l = LineCount; l != 0; l--, bp += 8, Offset += GFX.PPL)         \
+			{                                                                    \
+				/* This is perfectly OK, regardless of endianness. The tiles are \
+				 * cached in leftmost-endian order (when not horiz flipped) by   \
+				 * the ConvertTile function. */                                  \
+				if ((dd = (*(uint32_t*) bp) & d1))                               \
+					NORMAL(Offset, (uint8_t*) &dd, ScreenColors);                \
+				                                                                 \
+				if ((dd = (*(uint32_t*) (bp + 4)) & d2))                         \
+					NORMAL(Offset + N, (uint8_t*) &dd, ScreenColors);            \
+			}                                                                    \
+			                                                                     \
+			break;                                                               \
+		case H_FLIP:                                                             \
+			bp = pCache + StartLine;                                             \
+			d1 = Swap32u(d1);                                                 \
+			d2 = Swap32u(d2);                                                 \
+			                                                                     \
+			for (l = LineCount; l != 0; l--, bp += 8, Offset += GFX.PPL)         \
+			{                                                                    \
+				if ((dd = *(uint32_t*) (bp + 4) & d1))                           \
+					FLIPPED(Offset, (uint8_t*) &dd, ScreenColors);               \
+				                                                                 \
+				if ((dd = *(uint32_t*) bp & d2))                                 \
+					FLIPPED(Offset + N, (uint8_t*) &dd, ScreenColors);           \
+			}                                                                    \
+			                                                                     \
+			break;                                                               \
+		case H_FLIP | V_FLIP:                                                    \
+			bp = pCache + 56 - StartLine;                                        \
+			d1 = Swap32u(d1);                                                 \
+			d2 = Swap32u(d2);                                                 \
+			                                                                     \
+			for (l = LineCount; l != 0; l--, bp -= 8, Offset += GFX.PPL)         \
+			{                                                                    \
+				if ((dd = *(uint32_t*) (bp + 4) & d1))                           \
+					FLIPPED(Offset, (uint8_t*) &dd, ScreenColors);               \
+				                                                                 \
+				if ((dd = *(uint32_t*) bp & d2))                                 \
+					FLIPPED(Offset + N, (uint8_t*) &dd, ScreenColors);           \
+			}                                                                    \
+			                                                                     \
+			break;                                                               \
+		case V_FLIP:                                                             \
+			bp = pCache + 56 - StartLine;                                        \
+			                                                                     \
+			for (l = LineCount; l != 0; l--, bp -= 8, Offset += GFX.PPL)         \
+			{                                                                    \
+				if ((dd = (*(uint32_t*) bp) & d1))                               \
+					NORMAL(Offset, (uint8_t*) &dd, ScreenColors);                \
+				                                                                 \
+				if ((dd = (*(uint32_t*) (bp + 4)) & d2))                         \
+					NORMAL(Offset + N, (uint8_t*) &dd, ScreenColors);            \
+			}                                                                    \
+			                                                                     \
+			break;                                                               \
+		default:                                                                 \
+			break;                                                               \
+	}
+
+#define RENDER_TILE_LARGE(PIXEL, FUNCTION)                                        \
+	switch (Tile & (V_FLIP | H_FLIP))                                             \
+	{                                                                             \
+		case H_FLIP:                                                              \
+			StartPixel = 7 - StartPixel;                                          \
+			/* fall through */                                                    \
+		case 0: /* no-flip case - above was a horizontal flip */                  \
+			if ((pixel = pCache[StartLine + StartPixel]))                         \
+			{                                                                     \
+				pixel = PIXEL;                                                    \
+				                                                                  \
+				for (l = LineCount; l != 0; l--, sp += GFX.PPL, Depth += GFX.PPL) \
+				{                                                                 \
+					int32_t z;                                                    \
+					                                                              \
+					for (z = Pixels - 1; z >= 0; z--)                             \
+					{                                                             \
+						if (GFX.Z1 > Depth[z])                                    \
+						{                                                         \
+							sp[z]    = FUNCTION(sp + z, pixel);                   \
+							Depth[z] = GFX.Z2;                                    \
+						}                                                         \
+					}                                                             \
+				}                                                                 \
+			}                                                                     \
+			                                                                      \
+			break;                                                                \
+		case H_FLIP | V_FLIP:                                                     \
+			StartPixel = 7 - StartPixel;                                          \
+			/* fall through */                                                    \
+		case V_FLIP: /* V_FLIP-only case - above was a horizontal flip */         \
+			if ((pixel = pCache[56 - StartLine + StartPixel]))                    \
+			{                                                                     \
+				pixel = PIXEL;                                                    \
+				                                                                  \
+				for (l = LineCount; l != 0; l--, sp += GFX.PPL, Depth += GFX.PPL) \
+				{                                                                 \
+					int32_t z;                                                    \
+					                                                              \
+					for (z = Pixels - 1; z >= 0; z--)                             \
+					{                                                             \
+						if (GFX.Z1 > Depth[z])                                    \
+						{                                                         \
+							sp[z]    = FUNCTION(sp + z, pixel);                   \
+							Depth[z] = GFX.Z2;                                    \
+						}                                                         \
+					}                                                             \
+				}                                                                 \
+			}                                                                     \
+			                                                                      \
+			break;                                                                \
+		default:                                                                  \
+			break;                                                                \
+	}
+
+#define RENDER_TILE_LARGE_HALFWIDTH(PIXEL, FUNCTION)                              \
+	switch (Tile & (V_FLIP | H_FLIP))                                             \
+	{                                                                             \
+		case H_FLIP:                                                              \
+			StartPixel = 7 - StartPixel;                                          \
+			/* fall through */                                                    \
+		case 0: /* no-flip case - above was a horizontal flip */                  \
+			if ((pixel = pCache[StartLine + StartPixel]))                         \
+			{                                                                     \
+				pixel = PIXEL;                                                    \
+				                                                                  \
+				for (l = LineCount; l != 0; l--, sp += GFX.PPL, Depth += GFX.PPL) \
+				{                                                                 \
+					int32_t z;                                                    \
+					                                                              \
+					for (z = Pixels - 2; z >= 0; z -= 2)                          \
+					{                                                             \
+						if (GFX.Z1 > Depth[z])                                    \
+						{                                                         \
+							sp[z >> 1]    = FUNCTION(sp + z, pixel);              \
+							Depth[z >> 1] = GFX.Z2;                               \
+						}                                                         \
+					}                                                             \
+				}                                                                 \
+			}                                                                     \
+			                                                                      \
+			break;                                                                \
+		case H_FLIP | V_FLIP:                                                     \
+			StartPixel = 7 - StartPixel;                                          \
+			/* fall through */                                                    \
+		case V_FLIP: /* V_FLIP-only case - above was a horizontal flip */         \
+			if ((pixel = pCache[56 - StartLine + StartPixel]))                    \
+			{                                                                     \
+				pixel = PIXEL;                                                    \
+				                                                                  \
+				for (l = LineCount; l != 0; l--, sp += GFX.PPL, Depth += GFX.PPL) \
+				{                                                                 \
+					int32_t z;                                                    \
+					                                                              \
+					for (z = Pixels - 2; z >= 0; z -= 2)                          \
+					{                                                             \
+						if (GFX.Z1 > Depth[z])                                    \
+						{                                                         \
+							sp[z >> 1]    = FUNCTION(sp + z, pixel);              \
+							Depth[z >> 1] = GFX.Z2;                               \
+						}                                                         \
+					}                                                             \
+				}                                                                 \
+			}                                                                     \
+			                                                                      \
+			break;                                                                \
+		default:                                                                  \
+			break;                                                                \
+	}
+
+uint32_t odd_high[4][16];
+uint32_t odd_low[4][16];
+uint32_t even_high[4][16];
+uint32_t even_low[4][16];
+
+uint8_t (*ConvertTile)(uint8_t*, uint32_t);
+
+static uint8_t ConvertTile8bpp(uint8_t* pCache, uint32_t TileAddr)
+{
+	uint8_t*  tp = Memory->VRAM + TileAddr;
+	uint32_t* p  = (uint32_t*) pCache;
+	uint8_t   line, pix;
+	uint32_t  p1, p2, non_zero = 0;
+
+	for (line = 8; line != 0; line--, tp += 2)
+	{
+		p1 = p2 = 0;
+
+		if ((pix = tp[0]))
+		{
+			p1 |= odd_high[0][pix >> 4];
+			p2 |= odd_low[0][pix & 0xf];
+		}
+
+		if ((pix = tp[1]))
+		{
+			p1 |= even_high[0][pix >> 4];
+			p2 |= even_low[0][pix & 0xf];
+		}
+
+		if ((pix = tp[16]))
+		{
+			p1 |= odd_high[1][pix >> 4];
+			p2 |= odd_low[1][pix & 0xf];
+		}
+
+		if ((pix = tp[17]))
+		{
+			p1 |= even_high[1][pix >> 4];
+			p2 |= even_low[1][pix & 0xf];
+		}
+
+		if ((pix = tp[32]))
+		{
+			p1 |= odd_high[2][pix >> 4];
+			p2 |= odd_low[2][pix & 0xf];
+		}
+
+		if ((pix = tp[33]))
+		{
+			p1 |= even_high[2][pix >> 4];
+			p2 |= even_low[2][pix & 0xf];
+		}
+
+		if ((pix = tp[48]))
+		{
+			p1 |= odd_high[3][pix >> 4];
+			p2 |= odd_low[3][pix & 0xf];
+		}
+
+		if ((pix = tp[49]))
+		{
+			p1 |= even_high[3][pix >> 4];
+			p2 |= even_low[3][pix & 0xf];
+		}
+
+		*p++ = p1;
+		*p++ = p2;
+		non_zero |= p1 | p2;
+	}
+
+	return non_zero ? 1 : BLANK_TILE;
+}
+
+static uint8_t ConvertTile4bpp(uint8_t* pCache, uint32_t TileAddr)
+{
+	uint8_t*  tp = Memory->VRAM + TileAddr;
+	uint32_t* p  = (uint32_t*) pCache;
+	uint8_t   line, pix;
+	uint32_t  p1, p2, non_zero = 0;
+
+	for (line = 8; line != 0; line--, tp += 2)
+	{
+		p1 = p2 = 0;
+
+		if ((pix = tp[0]))
+		{
+			p1 |= odd_high[0][pix >> 4];
+			p2 |= odd_low[0][pix & 0xf];
+		}
+
+		if ((pix = tp[1]))
+		{
+			p1 |= even_high[0][pix >> 4];
+			p2 |= even_low[0][pix & 0xf];
+		}
+
+		if ((pix = tp[16]))
+		{
+			p1 |= odd_high[1][pix >> 4];
+			p2 |= odd_low[1][pix & 0xf];
+		}
+
+		if ((pix = tp[17]))
+		{
+			p1 |= even_high[1][pix >> 4];
+			p2 |= even_low[1][pix & 0xf];
+		}
+
+		*p++ = p1;
+		*p++ = p2;
+		non_zero |= p1 | p2;
+	}
+
+	return non_zero ? 1 : BLANK_TILE;
+}
+
+static uint8_t ConvertTile2bpp(uint8_t* pCache, uint32_t TileAddr)
+{
+	uint8_t*  tp = Memory->VRAM + TileAddr;
+	uint32_t* p  = (uint32_t*) pCache;
+	uint8_t   line, pix;
+	uint32_t  p1, p2, non_zero = 0;
+
+	for (line = 8; line != 0; line--, tp += 2)
+	{
+		p1 = p2 = 0;
+
+		if ((pix = tp[0]))
+		{
+			p1 |= odd_high[0][pix >> 4];
+			p2 |= odd_low[0][pix & 0xf];
+		}
+
+		if ((pix = tp[1]))
+		{
+			p1 |= even_high[0][pix >> 4];
+			p2 |= even_low[0][pix & 0xf];
+		}
+
+		*p++ = p1;
+		*p++ = p2;
+		non_zero |= p1 | p2;
+	}
+
+	return non_zero ? 1 : BLANK_TILE;
+}
+
+void SelectConvertTile()
+{
+	switch (BG.BitShift)
+	{
+		case 8:
+			ConvertTile = &ConvertTile8bpp;
+			break;
+		case 4:
+			ConvertTile = &ConvertTile4bpp;
+			break;
+		case 2:
+			ConvertTile = &ConvertTile2bpp;
+			break;
+	}
+}
+
+#define PLOT_PIXEL(screen, pixel) (pixel)
+
+static inline void WRITE_4PIXELS16(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth  = GFX.DB + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
+		{
+			Screen[N] = ScreenColors[Pixel];
+			Depth[N]  = GFX.Z2;
+		}
+	}
+}
+
+static inline void WRITE_4PIXELS16_FLIPPED(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth  = GFX.DB + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
+		{
+			Screen[N] = ScreenColors[Pixel];
+			Depth[N]  = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_HALFWIDTH(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth  = GFX.DB + Offset;
+
+	for (N = 0; N < 4; N += 2)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
+		{
+			Screen[N >> 1] = ScreenColors[Pixel];
+			Depth[N >> 1]  = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_FLIPPED_HALFWIDTH(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth  = GFX.DB + Offset;
+
+	for (N = 0; N < 4; N += 2)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[2 - N]))
+		{
+			Screen[N >> 1] = ScreenColors[Pixel];
+			Depth[N >> 1]  = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16x2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth  = GFX.DB + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N * 2] && (Pixel = Pixels[N]))
+		{
+			Screen[N * 2] = Screen[N * 2 + 1] = ScreenColors[Pixel];
+			Depth[N * 2] = Depth[N * 2 + 1] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_FLIPPEDx2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth  = GFX.DB + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N * 2] && (Pixel = Pixels[3 - N]))
+		{
+			Screen[N * 2] = Screen[N * 2 + 1] = ScreenColors[Pixel];
+			Depth[N * 2] = Depth[N * 2 + 1] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16x2x2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth  = GFX.DB + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N * 2] && (Pixel = Pixels[N]))
+		{
+			Screen[N * 2] = Screen[N * 2 + 1] = Screen[(GFX.RealPPL >> 1) + N * 2] = Screen[(GFX.RealPPL >> 1) + N * 2 + 1] = ScreenColors[Pixel];
+			Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_FLIPPEDx2x2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth  = GFX.DB + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N * 2] && (Pixel = Pixels[3 - N]))
+		{
+			Screen[N * 2] = Screen[N * 2 + 1] = Screen[(GFX.RealPPL >> 1) + N * 2] = Screen[(GFX.RealPPL >> 1) + N * 2 + 1] = ScreenColors[Pixel];
+			Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = GFX.Z2;
+		}
+	}
+}
+
+void DrawTile16(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	RENDER_TILE(WRITE_4PIXELS16, WRITE_4PIXELS16_FLIPPED, 4);
+}
+
+void DrawClippedTile16(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16, WRITE_4PIXELS16_FLIPPED, 4);
+}
+
+void DrawTile16HalfWidth(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	RENDER_TILE(WRITE_4PIXELS16_HALFWIDTH, WRITE_4PIXELS16_FLIPPED_HALFWIDTH, 2);
+}
+
+void DrawClippedTile16HalfWidth(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_HALFWIDTH, WRITE_4PIXELS16_FLIPPED_HALFWIDTH, 2);
+}
+
+void DrawTile16x2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	RENDER_TILE(WRITE_4PIXELS16x2, WRITE_4PIXELS16_FLIPPEDx2, 8);
+}
+
+void DrawClippedTile16x2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16x2, WRITE_4PIXELS16_FLIPPEDx2, 8);
+}
+
+void DrawTile16x2x2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	RENDER_TILE(WRITE_4PIXELS16x2x2, WRITE_4PIXELS16_FLIPPEDx2x2, 8);
+}
+
+void DrawClippedTile16x2x2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16x2x2, WRITE_4PIXELS16_FLIPPEDx2x2, 8);
+}
+
+void DrawLargePixel16(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount)
+{
+	uint16_t  pixel;
+	uint16_t* sp;
+	uint8_t*  Depth;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	sp    = (uint16_t*) GFX.S + Offset;
+	Depth = GFX.DB + Offset;
+	RENDER_TILE_LARGE(ScreenColors[pixel], PLOT_PIXEL);
+}
+
+void DrawLargePixel16HalfWidth(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount)
+{
+	uint16_t  pixel;
+	uint16_t* sp;
+	uint8_t*  Depth;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	sp    = (uint16_t*) GFX.S + Offset;
+	Depth = GFX.DB + Offset;
+	RENDER_TILE_LARGE_HALFWIDTH(ScreenColors[pixel], PLOT_PIXEL);
+}
+
+static void WRITE_4PIXELS16_ADD(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
+		{
+			switch (SubDepth[N])
+			{
+				case 0:
+					Screen[N] = ScreenColors[Pixel];
+					break;
+				case 1:
+					Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+					break;
+				default:
+					Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+					break;
+			}
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_FLIPPED_ADD(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
+		{
+			switch (SubDepth[N])
+			{
+				case 0:
+					Screen[N] = ScreenColors[Pixel];
+					break;
+				case 1:
+					Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+					break;
+				default:
+					Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+					break;
+			}
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_ADD1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
+		{
+			switch (SubDepth[N])
+			{
+				case 0:
+					Screen[N] = ScreenColors[Pixel];
+					break;
+				case 1:
+					Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+					break;
+				default:
+					Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
+					break;
+			}
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_FLIPPED_ADD1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
+		{
+			switch (SubDepth[N])
+			{
+				case 0:
+					Screen[N] = ScreenColors[Pixel];
+					break;
+				case 1:
+					Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+					break;
+				default:
+					Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
+					break;
+			}
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_SUB(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
+		{
+			switch (SubDepth[N])
+			{
+				case 0:
+					Screen[N] = ScreenColors[Pixel];
+					break;
+				case 1:
+					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+					break;
+				default:
+					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+					break;
+			}
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_FLIPPED_SUB(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
+		{
+			switch (SubDepth[N])
+			{
+				case 0:
+					Screen[N] = ScreenColors[Pixel];
+					break;
+				case 1:
+					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+					break;
+				default:
+					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+					break;
+			}
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_SUB1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
+		{
+			switch (SubDepth[N])
+			{
+				case 0:
+					Screen[N] = ScreenColors[Pixel];
+					break;
+				case 1:
+					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+					break;
+				default:
+					Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+					break;
+			}
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_FLIPPED_SUB1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
+		{
+			switch (SubDepth[N])
+			{
+				case 0:
+					Screen[N] = ScreenColors[Pixel];
+					break;
+				case 1:
+					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+					break;
+				default:
+					Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+					break;
+			}
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t*  bp;
+	uint8_t   Pixel;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+
+	switch (Tile & (V_FLIP | H_FLIP))
+	{
+		case 0:
+			bp = pCache + StartLine;
+
+			for (l = LineCount; l != 0; l--, bp += 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
+			{
+				uint8_t N;
+
+				for (N = 0; N < 8; N++)
+				{
+					if (GFX.Z1 > Depth[N] && (Pixel = bp[N]))
+					{
+						switch (SubDepth[N])
+						{
+							case 0:
+								Screen[N] = ScreenColors[Pixel];
+								break;
+							case 1:
+								Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+								break;
+							default:
+								Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+								break;
+						}
+
+						Depth[N] = GFX.Z2;
+					}
+				}
+			}
+			break;
+		case H_FLIP:
+			bp = pCache + StartLine;
+
+			for (l = LineCount; l != 0; l--, bp += 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
+			{
+				uint8_t N;
+
+				for (N = 0; N < 8; N++)
+				{
+					if (GFX.Z1 > Depth[N] && (Pixel = bp[7 - N]))
+					{
+						switch (SubDepth[N])
+						{
+							case 0:
+								Screen[N] = ScreenColors[Pixel];
+								break;
+							case 1:
+								Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+								break;
+							default:
+								Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+								break;
+						}
+
+						Depth[N] = GFX.Z2;
+					}
+				}
+			}
+			break;
+		case H_FLIP | V_FLIP:
+			bp = pCache + 56 - StartLine;
+
+			for (l = LineCount; l != 0; l--, bp -= 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
+			{
+				uint8_t N;
+
+				for (N = 0; N < 8; N++)
+				{
+					if (GFX.Z1 > Depth[N] && (Pixel = bp[7 - N]))
+					{
+						switch (SubDepth[N])
+						{
+							case 0:
+								Screen[N] = ScreenColors[Pixel];
+								break;
+							case 1:
+								Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+								break;
+							default:
+								Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+								break;
+						}
+
+						Depth[N] = GFX.Z2;
+					}
+				}
+			}
+			break;
+		case V_FLIP:
+			bp = pCache + 56 - StartLine;
+
+			for (l = LineCount; l != 0; l--, bp -= 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
+			{
+				uint8_t N;
+
+				for (N = 0; N < 8; N++)
+				{
+					if (GFX.Z1 > Depth[N] && (Pixel = bp[N]))
+					{
+						switch (SubDepth[N])
+						{
+							case 0:
+								Screen[N] = ScreenColors[Pixel];
+								break;
+							case 1:
+								Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+								break;
+							default:
+								Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+								break;
+						}
+
+						Depth[N] = GFX.Z2;
+					}
+				}
+			}
+			break;
+		default:
+			break;
+	}
+}
+
+void DrawClippedTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_ADD, WRITE_4PIXELS16_FLIPPED_ADD, 4);
+}
+
+void DrawTile16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	RENDER_TILE(WRITE_4PIXELS16_ADD1_2, WRITE_4PIXELS16_FLIPPED_ADD1_2, 4);
+}
+
+void DrawClippedTile16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_ADD1_2, WRITE_4PIXELS16_FLIPPED_ADD1_2, 4);
+}
+
+void DrawTile16Sub(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	RENDER_TILE(WRITE_4PIXELS16_SUB, WRITE_4PIXELS16_FLIPPED_SUB, 4);
+}
+
+void DrawClippedTile16Sub(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_SUB, WRITE_4PIXELS16_FLIPPED_SUB, 4);
+}
+
+void DrawTile16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	RENDER_TILE(WRITE_4PIXELS16_SUB1_2, WRITE_4PIXELS16_FLIPPED_SUB1_2, 4);
+}
+
+void DrawClippedTile16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_SUB1_2, WRITE_4PIXELS16_FLIPPED_SUB1_2, 4);
+}
+
+static void WRITE_4PIXELS16_ADDF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
+		{
+			if (SubDepth[N] == 1)
+				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColour));
+			else
+				Screen[N] = ScreenColors[Pixel];
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_FLIPPED_ADDF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
+		{
+			if (SubDepth[N] == 1)
+				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColour));
+			else
+				Screen[N] = ScreenColors[Pixel];
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_SUBF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
+		{
+			if (SubDepth[N] == 1)
+				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColour);
+			else
+				Screen[N] = ScreenColors[Pixel];
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+static void WRITE_4PIXELS16_FLIPPED_SUBF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
+{
+	uint8_t   Pixel, N;
+	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth    = GFX.ZBuffer + Offset;
+	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
+
+	for (N = 0; N < 4; N++)
+	{
+		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
+		{
+			if (SubDepth[N] == 1)
+				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColour);
+			else
+				Screen[N] = ScreenColors[Pixel];
+
+			Depth[N] = GFX.Z2;
+		}
+	}
+}
+
+void DrawTile16FixedAdd1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	RENDER_TILE(WRITE_4PIXELS16_ADDF1_2, WRITE_4PIXELS16_FLIPPED_ADDF1_2, 4);
+}
+
+void DrawClippedTile16FixedAdd1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_ADDF1_2, WRITE_4PIXELS16_FLIPPED_ADDF1_2, 4);
+}
+
+void DrawTile16FixedSub1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+	RENDER_TILE(WRITE_4PIXELS16_SUBF1_2, WRITE_4PIXELS16_FLIPPED_SUBF1_2, 4);
+}
+
+void DrawClippedTile16FixedSub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
+{
+	uint8_t* bp;
+	TILE_PREAMBLE_VARS();
+	TILE_CLIP_PREAMBLE_VARS();
+	RENDER_CLIPPED_TILE_VARS();
+	TILE_PREAMBLE_CODE();
+	TILE_CLIP_PREAMBLE_CODE();
+	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_SUBF1_2, WRITE_4PIXELS16_FLIPPED_SUBF1_2, 4);
+}
+
+void DrawLargePixel16Add(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount)
+{
+	uint16_t* sp    = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth = GFX.ZBuffer + Offset;
+	uint16_t  pixel;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+
+#define LARGE_ADD_PIXEL(s, p)                                       \
+	(Depth[z + GFX.DepthDelta] ? (Depth [z + GFX.DepthDelta] != 1 ? \
+	COLOR_ADD(p, GFX.Delta[s]) :                                    \
+	COLOR_ADD(p, GFX.FixedColour)) : p)
+
+	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_ADD_PIXEL);
+}
+
+void DrawLargePixel16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount)
+{
+	uint16_t* sp    = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth = GFX.ZBuffer + Offset;
+	uint16_t  pixel;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+
+#define LARGE_ADD_PIXEL1_2(s, p)                                                \
+	((uint16_t) (Depth[z + GFX.DepthDelta] ? (Depth [z + GFX.DepthDelta] != 1 ? \
+	COLOR_ADD1_2(p, GFX.Delta[s]) :                                             \
+	COLOR_ADD(p, GFX.FixedColour)) : p))
+
+	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_ADD_PIXEL1_2);
+}
+
+void DrawLargePixel16Sub(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount)
+{
+	uint16_t* sp    = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth = GFX.ZBuffer + Offset;
+	uint16_t  pixel;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+
+#define LARGE_SUB_PIXEL(s, p)                                       \
+	(Depth[z + GFX.DepthDelta] ? (Depth [z + GFX.DepthDelta] != 1 ? \
+	COLOR_SUB(p, GFX.Delta[s]) :                                    \
+	COLOR_SUB(p, GFX.FixedColour)) : p)
+
+	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_SUB_PIXEL);
+}
+
+void DrawLargePixel16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount)
+{
+	uint16_t* sp    = (uint16_t*) GFX.S + Offset;
+	uint8_t*  Depth = GFX.ZBuffer + Offset;
+	uint16_t  pixel;
+	TILE_PREAMBLE_VARS();
+	TILE_PREAMBLE_CODE();
+
+#define LARGE_SUB_PIXEL1_2(s, p)                                    \
+	(Depth[z + GFX.DepthDelta] ? (Depth [z + GFX.DepthDelta] != 1 ? \
+	COLOR_SUB1_2(p, GFX.Delta[s]) :                                 \
+	COLOR_SUB(p, GFX.FixedColour)) : p)
+
+	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_SUB_PIXEL1_2);
+}

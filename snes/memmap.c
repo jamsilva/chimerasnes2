@@ -263,23 +263,15 @@ bool8 InitMemory()
 
 	Memory->FillRAM = NULL;
 
-	IPPU.TileCache[TILE_2BIT]      = (uint8_t*) calloc(MAX_2BIT_TILES * 64, sizeof(uint8_t));
-	IPPU.TileCache[TILE_4BIT]      = (uint8_t*) calloc(MAX_4BIT_TILES * 64, sizeof(uint8_t));
-	IPPU.TileCache[TILE_8BIT]      = (uint8_t*) calloc(MAX_8BIT_TILES * 64, sizeof(uint8_t));
-	IPPU.TileCache[TILE_2BIT_EVEN] = (uint8_t*) calloc(MAX_2BIT_TILES * 64, sizeof(uint8_t));
-	IPPU.TileCache[TILE_2BIT_ODD]  = (uint8_t*) calloc(MAX_2BIT_TILES * 64, sizeof(uint8_t));
-	IPPU.TileCache[TILE_4BIT_EVEN] = (uint8_t*) calloc(MAX_4BIT_TILES * 64, sizeof(uint8_t));
-	IPPU.TileCache[TILE_4BIT_ODD]  = (uint8_t*) calloc(MAX_4BIT_TILES * 64, sizeof(uint8_t));
+	IPPU.TileCache[TILE_2BIT]  = (uint8_t*) calloc(MAX_2BIT_TILES * 128, sizeof(uint8_t));
+	IPPU.TileCache[TILE_4BIT]  = (uint8_t*) calloc(MAX_4BIT_TILES * 128, sizeof(uint8_t));
+	IPPU.TileCache[TILE_8BIT]  = (uint8_t*) calloc(MAX_8BIT_TILES * 128, sizeof(uint8_t));
 
-	IPPU.TileCached[TILE_2BIT]      = (uint8_t*) calloc(MAX_2BIT_TILES, sizeof(uint8_t));
-	IPPU.TileCached[TILE_4BIT]      = (uint8_t*) calloc(MAX_4BIT_TILES, sizeof(uint8_t));
-	IPPU.TileCached[TILE_8BIT]      = (uint8_t*) calloc(MAX_8BIT_TILES, sizeof(uint8_t));
-	IPPU.TileCached[TILE_2BIT_EVEN] = (uint8_t*) calloc(MAX_2BIT_TILES, sizeof(uint8_t));
-	IPPU.TileCached[TILE_2BIT_ODD]  = (uint8_t*) calloc(MAX_2BIT_TILES, sizeof(uint8_t));
-	IPPU.TileCached[TILE_4BIT_EVEN] = (uint8_t*) calloc(MAX_4BIT_TILES, sizeof(uint8_t));
-	IPPU.TileCached[TILE_4BIT_ODD]  = (uint8_t*) calloc(MAX_4BIT_TILES, sizeof(uint8_t));
+	IPPU.TileCached[TILE_2BIT] = (uint8_t*) calloc(MAX_2BIT_TILES, sizeof(uint8_t));
+	IPPU.TileCached[TILE_4BIT] = (uint8_t*) calloc(MAX_4BIT_TILES, sizeof(uint8_t));
+	IPPU.TileCached[TILE_8BIT] = (uint8_t*) calloc(MAX_8BIT_TILES, sizeof(uint8_t));
 
-	if (!Memory->RAM || !Memory->SRAM || !Memory->VRAM || !Memory->ROM || !IPPU.TileCache[TILE_2BIT] || !IPPU.TileCache[TILE_4BIT] || !IPPU.TileCache[TILE_8BIT] || !IPPU.TileCache[TILE_2BIT_EVEN] || !IPPU.TileCache[TILE_2BIT_ODD] || !IPPU.TileCache[TILE_4BIT_EVEN] || !IPPU.TileCache[TILE_4BIT_ODD] || !IPPU.TileCached[TILE_2BIT] || !IPPU.TileCached[TILE_4BIT] || !IPPU.TileCached[TILE_8BIT] || !IPPU.TileCached[TILE_2BIT_EVEN] || !IPPU.TileCached[TILE_2BIT_ODD] || !IPPU.TileCached[TILE_4BIT_EVEN] || !IPPU.TileCached[TILE_4BIT_ODD])
+	if (!Memory->RAM || !Memory->SRAM || !Memory->VRAM || !Memory->ROM || !IPPU.TileCache[TILE_2BIT] || !IPPU.TileCache[TILE_4BIT] || !IPPU.TileCache[TILE_8BIT] || !IPPU.TileCached[TILE_2BIT] || !IPPU.TileCached[TILE_4BIT] || !IPPU.TileCached[TILE_8BIT])
 	{
 		DeinitMemory();
 		return false;
@@ -335,7 +327,7 @@ void DeinitMemory()
 		Memory->ROM = NULL;
 	}
 
-	for (int t = 0; t < 7; t++)
+	for (int t = 0; t < 3; t++)
 	{
 		if (IPPU.TileCache[t])
 		{
@@ -1312,7 +1304,6 @@ bool8 SaveSRAM(const char* filename)
 
 	if (!size || !*Memory->ROMFilename)
 		return false;
-
 
 	FILE* file = fopen(filename, "wb");
 

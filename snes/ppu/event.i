@@ -84,14 +84,13 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 				if (IPPU.Interlace && !Timings.InterlaceField)
 					Timings.VMax = Timings.VMaxMaster + 1; /* 263 (NTSC), 313?(PAL) */
 				else
-					Timings.VMax = Timings.VMaxMaster; /* 262 (NTSC), 312?(PAL) */
+					Timings.VMax = Timings.VMaxMaster;     /* 262 (NTSC), 312?(PAL) */
 
 				Memory->FillRAM[0x213f] = ((uint8_t) Timings.InterlaceField << 7) | (Memory->FillRAM[0x213f] & 0x7f);
 				PPU.RangeTimeOver = 0;
 				Memory->FillRAM[0x4210] = CPU_VER;
 				CPU.Flags &= ~NMI_FLAG; /* FIXME: reading $4210 will wait 2 cycles, then perform reading, then wait 4 more cycles. */
 				Timings.NMITriggerPos = 0xffff;
-				PPU.HVBeamCounterLatched = 0;
 				CPU.Flags |= SCAN_KEYS_FLAG;
 				SyncSpeed();
 			}
@@ -103,9 +102,9 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			 * and odd frames have 262 scanlines.
 			 * Interlace mode scanline 240 on odd frames is not missing a dot. */
 			if (CPUExtra.VCounter == 240 && !IPPU.Interlace && Timings.InterlaceField) /* V = 240 */
-				Timings.HMax = SNES_CYCLES_PER_SCANLINE - ONE_DOT_CYCLE;                     /* HC = 1360 */
+				Timings.HMax = SNES_CYCLES_PER_SCANLINE - ONE_DOT_CYCLE;               /* HC = 1360 */
 			else
-				Timings.HMax = SNES_CYCLES_PER_SCANLINE;                                     /* HC = 1364 */
+				Timings.HMax = SNES_CYCLES_PER_SCANLINE;                               /* HC = 1364 */
 
 			if (CPUExtra.VCounter != 240 || IPPU.Interlace || !Timings.InterlaceField) /* V = 240 */
 			{
