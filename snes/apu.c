@@ -94,12 +94,12 @@ void SetAPUControl(uint8_t byte)
 {
 	uint8_t i;
 
-	for (i = 0; i <= 2; i++)
+	for (i = 0; i < 3; i++)
 	{
 		if (!(byte & BIT_AT(i)) || (APU.TimerEnabled & BIT_AT(i)))
 			continue;
 
-		APU.Timer[i]   = 0;
+		APU.Timer[i] = 0;
 		IAPU.RAM[0xfd + i] = 0;
 		APU.TimerTarget[i] = IAPU.RAM[0xfa + i];
 

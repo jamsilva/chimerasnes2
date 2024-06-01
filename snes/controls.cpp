@@ -1385,7 +1385,7 @@ command_t GetCommandT(const char* name)
 	else if (!strncmp(name, "MULTI#", 6))
 	{
 		i = strtol(name + 6, (char**) &s, 10);
-		if (s != NULL && *s != '\0')
+		if (s && *s != '\0')
 			return (cmd);
 		if (i >= (int) multis.size())
 			return (cmd);
@@ -1423,7 +1423,7 @@ command_t GetCommandT(const char* name)
 		}
 
 		command_t* c = (command_t*) calloc(j, sizeof(command_t));
-		if (c == NULL)
+		if (!c)
 		{
 			perror("malloc error while parsing multi");
 			return (cmd);

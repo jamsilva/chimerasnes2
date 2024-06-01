@@ -77,6 +77,7 @@ extern STimings Timings;
 
 typedef struct
 {
+	BIT(         LoadBSXBIOS);
 	BIT(         PAL);
 	BIT(         Mute);
 	BIT(         Paused);

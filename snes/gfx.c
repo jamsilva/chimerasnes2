@@ -452,7 +452,7 @@ void GraphicsDeinit() /* Free any memory allocated in InitGFX */
 	GFX.X2 = GFX.ZeroOrX2 = NULL;
 #endif
 
-	if (GFX.Zero == NULL)
+	if (!GFX.Zero)
 		return;
 
 	free(GFX.Zero);

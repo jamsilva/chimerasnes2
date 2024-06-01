@@ -34,11 +34,11 @@ char* ParseArgs(char** argv, int argc)
 			{
 				if (i + 1 < argc)
 				{
-					uint32_t      address;
-					uint8_t       byte;
-					const char* error;
+					uint32_t    address;
+					uint8_t     byte;
+					const char* error = GameGenieToRaw(argv[++i], &address, &byte);
 
-					if ((error = GameGenieToRaw(argv[++i], &address, &byte)) == NULL)
+					if (!error)
 						AddCheat(true, false, address, byte);
 				}
 				else
@@ -48,11 +48,11 @@ char* ParseArgs(char** argv, int argc)
 			{
 				if (i + 1 < argc)
 				{
-					uint32_t address;
-					uint8_t byte;
-					const char* error;
+					uint32_t    address;
+					uint8_t     byte;
+					const char* error = ProActionReplayToRaw(argv[++i], &address, &byte);
 
-					if ((error = ProActionReplayToRaw(argv[++i], &address, &byte)) == NULL)
+					if (!error)
 						AddCheat(true, false, address, byte);
 				}
 				else
@@ -62,13 +62,13 @@ char* ParseArgs(char** argv, int argc)
 			{
 				if (i + 1 < argc)
 				{
-					uint32_t      address;
-					uint8_t       bytes[3];
+					uint32_t    address;
+					uint8_t     bytes[3];
 					bool8       sram;
-					uint8_t       num_bytes;
-					const char* error;
+					uint8_t     num_bytes;
+					const char* error = GoldFingerToRaw(argv[++i], &address, &sram, &num_bytes, bytes);
 
-					if ((error = GoldFingerToRaw(argv[++i], &address, &sram, &num_bytes, bytes)) == NULL)
+					if (!error)
 						for (int c = 0; c < num_bytes; c++)
 							AddCheat(true, false, address + c, bytes[c]);
 				}
@@ -120,17 +120,30 @@ void ParseCheatsFile(const char* rom_filename)
 	_makepath(fname, drive, dir, name, "pat");
 	f = fopen(fname, "r");
 
-	if (f == NULL)
+	if (!f)
 		return;
 
-	while (fgets(buf, 80, f) != NULL)
+	while (fgets(buf, 80, f))
 	{
-		if ((p = strrchr(buf, '\n')) != NULL)
+		p = strrchr(buf, '\n');
+
+		if (p)
 			*p = '\0';
 
-		if (((error = GameGenieToRaw(buf, &address, &byte)) == NULL) || ((error = ProActionReplayToRaw(buf, &address, &byte)) == NULL))
+		error = GameGenieToRaw(buf, &address, &byte);
+
+		if (error)
+			error = ProActionReplayToRaw(buf, &address, &byte);
+
+		if (!error)
+		{
 			AddCheat(true, false, address, byte);
-		else if ((error = GoldFingerToRaw(buf, &address, &sram, &num_bytes, bytes)) == NULL)
+			return;
+		}
+
+		error = GoldFingerToRaw(buf, &address, &sram, &num_bytes, bytes);
+
+		if (!error)
 			for (int c = 0; c < num_bytes; c++)
 				AddCheat(true, false, address + c, bytes[c]);
 	}

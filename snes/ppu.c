@@ -229,7 +229,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			SA1Set(Byte, Address);
 			return;
 		}
-		else if ((Settings.Chip & BS) == BS && Address >= 0x2188 && Address <= 0x219f)
+		else if ((Settings.Chip & BS) == BS && Address <= 0x219f)
 			SetBSXPPU(Byte, Address);
 		else if (Settings.Chip == S_RTC && Address == 0x2801)
 			SetSRTC(Byte, Address);
@@ -753,7 +753,7 @@ uint8_t GetPPU(uint16_t Address)
 			return GetSuperFX(Address);
 		else if (Settings.Chip == SA_1 && Address >= 0x2200)
 			return SA1Get(Address);
-		else if ((Settings.Chip & BS) == BS && Address >= 0x2188 && Address <= 0x219f)
+		else if ((Settings.Chip & BS) == BS && Address <= 0x219f)
 			return GetBSXPPU(Address);
 		else if (Settings.Chip == S_RTC && Address == 0x2800)
 			return GetSRTC(Address);

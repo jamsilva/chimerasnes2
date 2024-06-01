@@ -11,5 +11,6 @@ void CPUSetByte(uint8_t Byte, uint32_t Address);
 void CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w, writeorder_t o);
 void CPUSetPCBase(uint32_t Address);
 uint8_t* GetBasePointer(uint32_t Address);
+uint8_t* GetPCBasePointer(uint32_t Address);
 uint8_t* GetMemPointer(uint32_t Address);
 #endif

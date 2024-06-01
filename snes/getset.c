@@ -9,7 +9,7 @@
 #include "new/xband.h"
 #include "utils/base.h"
 
-uint8_t* GetBasePointer(uint32_t address)
+static uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
 {
 	uint8_t* getAddress = Memory->Map[(address & 0xffffff) >> MEMMAP_SHIFT];
 
@@ -38,13 +38,26 @@ uint8_t* GetBasePointer(uint32_t address)
 			return GetBasePointerCX4(address & 0xffff);
 		case MAP_OBC_RAM:
 			return GetBasePointerOBC1(address & 0xffff);
-		case MAP_BSX:
-			return GetBasePointerBSX(address);
 		case MAP_XBAND:
 			return XBandGetBasePointer(address);
+		case MAP_BSX:
+			if (includeBSX)
+				return GetBasePointerBSX(address);
+
+			/* fall through */
 		default:
 			return NULL;
 	}
+}
+
+uint8_t* GetBasePointer(uint32_t address)
+{
+	return GetBasePointerInternal(address, false);
+}
+
+uint8_t* GetPCBasePointer(uint32_t address)
+{
+	return GetBasePointerInternal(address, true);
 }
 
 uint8_t* GetMemPointer(uint32_t address)

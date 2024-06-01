@@ -34,7 +34,7 @@ void Reset()
 	ResetAPU();
 
 	if ((Settings.Chip & BS) == BS)
-		ResetBSX(full);
+		ResetBSX();
 	else if ((Settings.Chip & DSP) == DSP)
 		ResetDSP();
 	else if (Settings.Chip == GSU)
@@ -73,7 +73,7 @@ void SoftReset()
 	ResetAPU();
 
 	if ((Settings.Chip & BS) == BS)
-		ResetBSX(full);
+		ResetBSX();
 	else if ((Settings.Chip & DSP) == DSP)
 		ResetDSP();
 	else if (Settings.Chip == GSU)

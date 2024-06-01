@@ -947,6 +947,7 @@ void InitROM(void)
 
 	Memory->ROMId[ROM_ID_LEN - 1] = '\0';
 	Memory->CompanyId = 0;
+	Settings.LoadBSXBIOS = true;
 	InitBSX(); /* Set BS-X header before parsing */
 	ParseSNESHeader(RomHeader);
 

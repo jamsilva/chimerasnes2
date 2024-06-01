@@ -609,7 +609,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 
 		if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
 		{
-			SA1.Executing = (SA1.Opcodes != NULL);
+			SA1.Executing = !!SA1.Opcodes;
 			SA1.WaitCounter = 0;
 		}
 
@@ -736,7 +736,7 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 
 		if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
 		{
-			SA1.Executing = (SA1.Opcodes != NULL);
+			SA1.Executing = !!SA1.Opcodes;
 			SA1.WaitCounter = 0;
 		}
 
@@ -940,5 +940,5 @@ void CPUSetPCBase(uint32_t address)
 	CPU.ShiftedPB = address & 0xff0000;
 	CPUExtra.MemSpeed = MemorySpeed(address);
 	CPUExtra.MemSpeedX2 = CPUExtra.MemSpeed << 1;
-	CPU.PCBase = GetBasePointer(address);
+	CPU.PCBase = GetPCBasePointer(address);
 }
