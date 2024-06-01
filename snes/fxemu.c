@@ -318,20 +318,19 @@ void FxReset(FXInfo_s* psFXInfo) /* Reset the FxChip */
 	fx_readRegisterSpaceForUse();
 }
 
-static bool fx_checkStartAddress()
+static bool fx_checkStartAddress(void)
 {
-	if (FXRegs.bCacheActive && R15 >= FXRegs.vCacheBaseReg && R15 < (FXRegs.vCacheBaseReg + 512)) /* Check if we start inside the cache */
+	/* Check if we start inside the cache */
+	if (FXRegs.bCacheActive && R15 >= FXRegs.vCacheBaseReg && R15 < (FXRegs.vCacheBaseReg + 512))
 		return true;
 
-	/*  Check if we're in an unused area */
+	if ((FXRegs.vPrgBankReg <= 0x5f || FXRegs.vPrgBankReg >= 0x80) && (SCMR & BIT_AT(4)))
+		return true;
 
-	if (FXRegs.vPrgBankReg >= 0x60 && FXRegs.vPrgBankReg <= 0x6f)
-		return false;
+	if (FXRegs.vPrgBankReg <= 0x7f && (SCMR & BIT_AT(3)))
+		return true;
 
-	if (FXRegs.vPrgBankReg >= 0x74)
-		return false;
-
-	return (SCMR >> 3) & 0x03; /* False if in RAM without the RAN flag or in ROM without the RON flag */
+	return false;
 }
 
 void FxEmulate(uint32_t nInstructions) /* Execute until the next stop instruction */
