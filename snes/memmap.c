@@ -1761,18 +1761,30 @@ bool SaveSRTC(void)
 	return true;
 }
 
-bool LoadSRAM(const char* filename)
+int32_t GetSRAMSize(void)
 {
-	FILE* file;
-	int32_t len, size = Memory->SRAMSize ? BIT_AT(Memory->SRAMSize + 3) * 128 : 0;
-	memset(Memory->SRAM, Settings.SRAMInitialValue, 0x80000);
+	int32_t size = Memory->SRAMSize ? BIT_AT(Memory->SRAMSize + 3) * 128 : 0;
+
+	if (Settings.Chip == GSU && Memory->ROMType < 0x15)
+		return 0;
+	else if (Settings.Chip == SA_1 && Memory->ROMType == 0x34)
+		return 0;
 
 	if (Memory->LoROM && size > 0x70000)
 		size = 0x70000;
 	else if (!Memory->LoROM && size > 0x40000)
 		size = 0x40000;
 
-	if (!size)
+	return size;
+}
+
+bool LoadSRAMInternal(const char* filename, int32_t size, size_t offset)
+{
+	FILE* file;
+	int32_t len;
+	uint8_t* offsetSRAM = Memory->SRAM + offset;
+
+	if (size <= 0)
 		return true;
 
 	file = fopen(filename, "rb");
@@ -1780,11 +1792,13 @@ bool LoadSRAM(const char* filename)
 	if (!file)
 		return false;
 
-	len = fread((char*) Memory->SRAM, 1, size, file);
+	len = fread((char*) offsetSRAM, 1, size, file);
 	fclose(file);
 
-	if (len - size == 512) /* S-RAM file has a header - remove it */
-		memmove(Memory->SRAM, Memory->SRAM + 512, size);
+	if (len - size == 512)
+		memmove(offsetSRAM, offsetSRAM + 512, size);
+
+	memset(offsetSRAM + size, Settings.SRAMInitialValue, 0x80000 - size);
 
 	if ((Settings.Chip & S_RTC) == S_RTC)
 		LoadSRTC();
@@ -1792,26 +1806,25 @@ bool LoadSRAM(const char* filename)
 	return true;
 }
 
-bool SaveSRAM(const char* filename)
+bool LoadSRAM(const char* filename)
+{
+	int32_t size = GetSRAMSize();
+
+	if (Settings.Chip != BS)
+		return LoadSRAMInternal(filename, size, 0);
+
+	if (!LoadSRAMInternal("BS-X.srm", 0x8000, 0)) /* FIXME use the saves dir */
+		return false;
+
+	return LoadSRAMInternal(filename, size - 0x8000, 0);
+}
+
+bool SaveSRAMInternal(const char* filename, int32_t size)
 {
 	FILE* file;
-	int32_t size;
 
-	if (Settings.Chip == GSU && Memory->ROMType < 0x15)
+	if (size <= 0)
 		return true;
-
-	if (Settings.Chip == SA_1 && Memory->ROMType == 0x34)
-		return true;
-
-	size = Memory->SRAMSize ? BIT_AT(Memory->SRAMSize + 3) * 128 : 0;
-
-	if (Memory->LoROM && size > 0x70000)
-		size = 0x70000;
-	else if (!Memory->LoROM && size > 0x40000)
-		size = 0x40000;
-
-	if (!size)
-		return false;
 
 	file = fopen(filename, "wb");
 
@@ -1826,6 +1839,16 @@ bool SaveSRAM(const char* filename)
 		SaveSRTC();
 
 	return true;
+}
+
+bool SaveSRAM(const char* filename)
+{
+	int32_t size = GetSRAMSize();
+
+	if (Settings.Chip != BS)
+		return SaveSRAMInternal(filename, size); /* FIXME use the saves dir */
+
+	return SaveSRAMInternal("BS-X.srm", 0x8000) && SaveSRAMInternal(filename, size - 0x8000);
 }
 
 void SA1ShutdownAddressHacks(void)
