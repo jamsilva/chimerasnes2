@@ -11,6 +11,11 @@
 #include "new/ppu.h"
 #include "new/sa1.h"
 
+enum
+{
+	NMI_DMA_DELAY = 24
+};
+
 extern int HDMA_ModeByteCounts[8];
 
 static uint8_t sdd1_decode_buffer[0x10000];
@@ -33,7 +38,7 @@ static inline bool8 addCyclesInDMA(uint8_t dma_channel)
 {
 	// Add 8 cycles per byte, sync APU, and do HC related events.
 	// If HDMA was done in HEventProcessingLoop(), check if it used the same channel as DMA.
-	CPUExtra.Cycles += Timings.SlowOneCycle;
+	CPUAddCycles(Timings.SlowOneCycle);
 	HEventProcessingLoop();
 	APUMainLoop();
 
@@ -55,7 +60,7 @@ static inline void CheckDMANMI()
 	if (!(CPU.Flags & NMI_FLAG) || Timings.NMITriggerPos == 0xffff)
 		return;
 
-	Timings.NMITriggerPos = CPUExtra.Cycles + Timings.NMIDMADelay;
+	Timings.NMITriggerPos = CPUExtra.Cycles + NMI_DMA_DELAY;
 
 	if (Timings.NMITriggerPos >= Timings.HMax)
 		Timings.NMITriggerPos -= Timings.HMax;
@@ -120,8 +125,8 @@ static inline bool dmaCPUToPPU(uint16_t (*next)(uint8_t*), uint8_t (*getByte)(SD
 
 	while (count)
 	{
-		CPU.OpenBus = getByte(d, base, p);
-		SetPPU(CPU.OpenBus, address + d->BAddress);
+		uint8_t work = getByte(d, base, p);
+		SetPPU(work, address + d->BAddress);
 
 		if (!updateCounters(channel, inc))
 			return false;
@@ -141,8 +146,8 @@ static inline void dmaCPUToPPURegister(void (*registerCall)(uint8_t), uint8_t ch
 
 	do
 	{
-		CPU.OpenBus = base[p];
-		registerCall(CPU.OpenBus);
+		uint8_t work = base[p];
+		registerCall(work);
 		updateCounters(channel, inc);
 		p += inc;
 	} while (--count > 0);
@@ -168,8 +173,7 @@ static inline void dmaPPUToCPU(uint16_t (*next)(uint8_t*), void (*setter)(SDMA*)
 	do
 	{
 		setter(d);
-		CPU.OpenBus = GetPPU(address + d->BAddress);
-		CPUSetByte(CPU.OpenBus, (d->ABank << 16) + d->AAddress);
+		CPUSetByte(GetPPU(address + d->BAddress), (d->ABank << 16) + d->AAddress);
 		updateCounters(channel, inc);
 		address = next(bp);
 	} while (--count > 0);
@@ -204,7 +208,7 @@ bool8 DoDMA(uint8_t Channel)
 			c = 0x10000;
 
 		// 8 cycles per channel
-		CPUExtra.Cycles += Timings.SlowOneCycle;
+		CPUAddCycles(Timings.SlowOneCycle);
 
 		// 8 cycles per byte
 		while (c)
@@ -250,9 +254,8 @@ bool8 DoDMA(uint8_t Channel)
 		{
 			uint8_t* in_ptr = GetBasePointer(((d->ABank << 16) | d->AAddress));
 
-			// XXX: Should probably verify that we're DMAing from ROM?
-			// And somewhere we should make sure we're not running across a mapping boundary too.
-			// Hacky support for pre-decompressed S-DD1 data
+			/* XXX: Should probably verify that we're DMAing from ROM?
+			 * And somewhere we should make sure we're not running across a mapping boundary too. */
 			inc = !d->AAddressDecrement ? 1 : -1;
 
 			if (in_ptr)
@@ -357,7 +360,7 @@ bool8 DoDMA(uint8_t Channel)
 	// Do Transfer
 
 	// 8 cycles per channel
-	CPUExtra.Cycles += Timings.SlowOneCycle;
+	CPUAddCycles(Timings.SlowOneCycle);
 	uint8_t b = 0;
 	uint16_t (*next)(uint8_t*);
 
@@ -539,7 +542,7 @@ static inline bool8 HDMAReadLineCount(int d)
 	// CPUExtra.InDMA is set, so GetXXX() / SetXXX() incur no charges.
 
 	uint8_t line = CPUGetByte((DMA[d].ABank << 16) + DMA[d].Address);
-	CPUExtra.Cycles += Timings.SlowOneCycle;
+	CPUAddCycles(Timings.SlowOneCycle);
 
 	if (!line)
 	{
@@ -551,10 +554,10 @@ static inline bool8 HDMAReadLineCount(int d)
 			if (PPU.HDMA & (0xfe << d))
 			{
 				DMA[d].Address++;
-				CPUExtra.Cycles += Timings.SlowOneCycle * 2;
+				CPUAddCycles(Timings.SlowOneCycle << 1);
 			}
 			else
-				CPUExtra.Cycles += Timings.SlowOneCycle;
+				CPUAddCycles(Timings.SlowOneCycle);
 
 			DMA[d].DMACountOrHDMAIndirectAddress = CPUGetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
 			DMA[d].Address++;
@@ -585,7 +588,7 @@ static inline bool8 HDMAReadLineCount(int d)
 		return true;
 	}
 
-	CPUExtra.Cycles += Timings.SlowOneCycle << 1;
+	CPUAddCycles(Timings.SlowOneCycle << 1);
 	DMA[d].DMACountOrHDMAIndirectAddress = CPUGetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
 	DMA[d].Address += 2;
 	HDMAMemPointers[d] = GetMemPointer((DMA[d].IndirectBank << 16) + DMA[d].DMACountOrHDMAIndirectAddress);
@@ -603,7 +606,7 @@ void StartHDMA()
 
 	// XXX: Not quite right...
 	if (PPU.HDMA != 0)
-		CPUExtra.Cycles += Timings.DMACPUSync;
+		CPUAddCycles(Timings.DMACPUSync);
 
 	for (uint8_t i = 0; i < 8; i++)
 	{
@@ -645,7 +648,7 @@ uint8_t DoHDMA(uint8_t byte)
 	tmpch = CPUExtra.CurrentDMAorHDMAChannel;
 
 	// XXX: Not quite right...
-	CPUExtra.Cycles += Timings.DMACPUSync;
+	CPUAddCycles(Timings.DMACPUSync);
 
 	for (uint8_t mask = 1; mask; mask <<= 1, p++, d++)
 	{
@@ -686,44 +689,49 @@ SetPPU(CPUGetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (R
 					switch (p->TransferMode)
 					{
 						case 0:
-							CPUExtra.Cycles += Timings.SlowOneCycle;
 							DOBYTE(IAddr, 0);
+							CPUAddCycles(Timings.SlowOneCycle);
 							break;
 						case 5:
-							CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 							for (i = 0; i < 4; i++)
+							{
 								DOBYTE(IAddr + i, i & 1);
+								CPUAddCycles(Timings.SlowOneCycle);
+							}
 
 							break;
 						case 1:
-							CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-
 							for (i = 0; i < 2; i++)
+							{
 								DOBYTE(IAddr + i, i);
+								CPUAddCycles(Timings.SlowOneCycle);
+							}
 
 							break;
 						case 2:
 						case 6:
-							CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-
 							for (i = 0; i < 2; i++)
+							{
 								DOBYTE(IAddr + i, 0);
+								CPUAddCycles(Timings.SlowOneCycle);
+							}
 
 							break;
 						case 3:
 						case 7:
-							CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 							for (i = 0; i < 4; i++)
+							{
 								DOBYTE(IAddr + i, i >> 1);
+								CPUAddCycles(Timings.SlowOneCycle);
+							}
 
 							break;
 						case 4:
-							CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 							for (i = 0; i < 4; i++)
+							{
 								DOBYTE(IAddr + i, i);
+								CPUAddCycles(Timings.SlowOneCycle);
+							}
 
 							break;
 					}
@@ -740,44 +748,49 @@ SetPPU(CPUGetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (R
 						switch (p->TransferMode)
 						{
 							case 0:
-								CPUExtra.Cycles += Timings.SlowOneCycle;
 								SetPPU(CPUGetByte(Addr), 0x2100 + p->BAddress);
+								CPUAddCycles(Timings.SlowOneCycle);
 								break;
 							case 5:
-								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 								for (i = 0; i < 4; i++)
+								{
 									SetPPU(CPUGetByte(Addr + i), (0x2100 | (i & 1)) + p->BAddress);
+									CPUAddCycles(Timings.SlowOneCycle);
+								}
 
 								break;
 							case 1:
-								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-
 								for (i = 0; i < 2; i++)
+								{
 									SetPPU(CPUGetByte(Addr + i), (0x2100 | i) + p->BAddress);
+									CPUAddCycles(Timings.SlowOneCycle);
+								}
 
 								break;
 							case 2:
 							case 6:
-								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-
 								for (i = 0; i < 2; i++)
+								{
 									SetPPU(CPUGetByte(Addr + i), 0x2100 + p->BAddress);
+									CPUAddCycles(Timings.SlowOneCycle);
+								}
 
 								break;
 							case 3:
 							case 7:
-								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 								for (i = 0; i < 4; i++)
+								{
 									SetPPU(CPUGetByte(Addr + i), (0x2100 | (i >> 1)) + p->BAddress);
+									CPUAddCycles(Timings.SlowOneCycle);
+								}
 
 								break;
 							case 4:
-								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 								for (i = 0; i < 4; i++)
+								{
 									SetPPU(CPUGetByte(Addr + i), (0x2100 | i) + p->BAddress);
+									CPUAddCycles(Timings.SlowOneCycle);
+								}
 
 								break;
 						}
@@ -787,48 +800,52 @@ SetPPU(CPUGetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (R
 						switch (p->TransferMode)
 						{
 							case 0:
-								CPUExtra.Cycles += Timings.SlowOneCycle;
 								SetPPU(*HDMAMemPointers[d]++, 0x2100 + p->BAddress);
+								CPUAddCycles(Timings.SlowOneCycle);
 								break;
 							case 5:
-								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 								for (i = 0; i < 4; i++)
+								{
 									SetPPU(HDMAMemPointers[d][i], (0x2100 | (i & 1)) + p->BAddress);
+									CPUAddCycles(Timings.SlowOneCycle);
+								}
 
 								HDMAMemPointers[d] += 4;
 								break;
 							case 1:
-								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-
-								for (i = 0; i < 2; i++)
-									SetPPU(HDMAMemPointers[d][i], (0x2100 | i) + p->BAddress);
-
+								SetPPU(HDMAMemPointers[d][0], 0x2100 + p->BAddress);
+								CPUAddCycles(Timings.SlowOneCycle);
+								CPU.OpenBus = HDMAMemPointers[d][1]; /* Speedy Gonzales fix */
+								SetPPU(HDMAMemPointers[d][1], 0x2101 + p->BAddress);
+								CPUAddCycles(Timings.SlowOneCycle);
 								HDMAMemPointers[d] += 2;
 								break;
 							case 2:
 							case 6:
-								CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-
 								for (i = 0; i < 2; i++)
+								{
 									SetPPU(HDMAMemPointers[d][i], 0x2100 + p->BAddress);
+									CPUAddCycles(Timings.SlowOneCycle);
+								}
 
 								HDMAMemPointers[d] += 2;
 								break;
 							case 3:
 							case 7:
-								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 								for (i = 0; i < 4; i++)
+								{
 									SetPPU(HDMAMemPointers[d][i], (0x2100 | (i >> 1)) + p->BAddress);
+									CPUAddCycles(Timings.SlowOneCycle);
+								}
 
 								HDMAMemPointers[d] += 4;
 								break;
 							case 4:
-								CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 								for (i = 0; i < 4; i++)
+								{
 									SetPPU(HDMAMemPointers[d][i], (0x2100 | i) + p->BAddress);
+									CPUAddCycles(Timings.SlowOneCycle);
+								}
 
 								HDMAMemPointers[d] += 4;
 								break;
@@ -849,44 +866,49 @@ CPUSetByte(GetPPU(0x2100 + p->BAddress + (RegOff)), ShiftedIBank + ((uint16_t) (
 				switch (p->TransferMode)
 				{
 					case 0:
-						CPUExtra.Cycles += Timings.SlowOneCycle;
 						DOBYTE(IAddr, 0);
+						CPUAddCycles(Timings.SlowOneCycle);
 						break;
 					case 5:
-						CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 						for (i = 0; i < 4; i++)
+						{
 							DOBYTE(IAddr + i, i & 1);
+							CPUAddCycles(Timings.SlowOneCycle);
+						}
 
 						break;
 					case 1:
-						CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-
 						for (i = 0; i < 2; i++)
+						{
 							DOBYTE(IAddr + i, i);
+							CPUAddCycles(Timings.SlowOneCycle);
+						}
 
 						break;
 					case 2:
 					case 6:
-						CPUExtra.Cycles += 2 * Timings.SlowOneCycle;
-
 						for (i = 0; i < 2; i++)
+						{
 							DOBYTE(IAddr + i, 0);
+							CPUAddCycles(Timings.SlowOneCycle);
+						}
 
 						break;
 					case 3:
 					case 7:
-						CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 						for (i = 0; i < 4; i++)
+						{
 							DOBYTE(IAddr + i, i >> 1);
+							CPUAddCycles(Timings.SlowOneCycle);
+						}
 
 						break;
 					case 4:
-						CPUExtra.Cycles += 4 * Timings.SlowOneCycle;
-
 						for (i = 0; i < 4; i++)
+						{
 							DOBYTE(IAddr + i, i);
+							CPUAddCycles(Timings.SlowOneCycle);
+						}
 
 						break;
 				}
@@ -903,7 +925,7 @@ CPUSetByte(GetPPU(0x2100 + p->BAddress + (RegOff)), ShiftedIBank + ((uint16_t) (
 
 		if (--p->LineCount)
 		{
-			CPUExtra.Cycles += Timings.SlowOneCycle;
+			CPUAddCycles(Timings.SlowOneCycle);
 			continue;
 		}
 
@@ -924,7 +946,7 @@ CPUSetByte(GetPPU(0x2100 + p->BAddress + (RegOff)), ShiftedIBank + ((uint16_t) (
 
 void ResetDMA()
 {
-	int16_t c, d;
+	int16_t d;
 
 	for (d = 0; d < 8; d++)
 	{
@@ -933,8 +955,8 @@ void ResetDMA()
 		DMA[d].AAddressFixed = true;
 		DMA[d].AAddressDecrement = true;
 		DMA[d].TransferMode = 7;
-		DMA[d].BAddress = 0xff;
 		DMA[d].AAddress = 0xffff;
+		DMA[d].BAddress = 0xff;
 		DMA[d].ABank = 0xff;
 		DMA[d].DMACountOrHDMAIndirectAddress = 0xffff;
 		DMA[d].IndirectBank = 0xff;
@@ -944,13 +966,5 @@ void ResetDMA()
 		DMA[d].UnknownByte = 0xff;
 		DMA[d].DoTransfer = false;
 		DMA[d].UnusedBit43x0 = 1;
-	}
-
-	for (c = 0x4300; c < 0x4380; c += 0x10) /* old code */
-	{
-		for (d = c; d < c + 12; d++)
-			Memory->FillRAM[d] = 0xff;
-
-		Memory->FillRAM[c + 0xf] = 0xff;
 	}
 }

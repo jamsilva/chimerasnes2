@@ -69,7 +69,7 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 			if (CPU.PCBase)
 			{
 				CPUOp = CPU.PCBase[CPU.Registers.PCw];
-				CPUExtra.Cycles += CPUExtra.MemSpeed;
+				CPUAddCycles(CPUExtra.MemSpeed);
 				CPUOpcodes = CPU.Opcodes;
 			}
 			else

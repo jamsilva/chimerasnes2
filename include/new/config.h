@@ -59,7 +59,6 @@ typedef struct
 {
 	BIT(    InterlaceField);
 	BITS(2, IRQPendCount); /* At most 2.  Hack - we can't emulate any events in an opcode. */
-	BITS(5, NMIDMADelay);  /* At most 24. Hack - delay of NMI trigger after DMA transfers, that we can't emulate correctly. */
 	BITS(5, DMACPUSync);   /* At most 20. Hack - cycles to synchronize DMA and CPU, that we can't emulate correctly. */
 	BITS(3, OneCycle);     /* At most 6. */
 	BITS(4, SlowOneCycle); /* At most 8. */

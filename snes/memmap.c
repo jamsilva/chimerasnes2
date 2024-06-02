@@ -1162,12 +1162,6 @@ void InitROM(void)
 	   Possible delays: { 12, 14, 16, 18, 20, 22, 24 }
 	   XXX: Snes9x can't emulate this timing :( so let's use the average value... */
 	Timings.DMACPUSync = 18;
-	/* If the CPU is halted (i.e. for DMA) while /NMI goes low, the NMI will trigger
-	   after the DMA completes (even if /NMI goes high again before the DMA
-	   completes). In this case, there is a 24-30 cycle delay between the end of DMA
-	   and the NMI handler, time enough for an instruction or two. */
-	// Wild Guns, Mighty Morphin Power Rangers - The Fighting Edition
-	Timings.NMIDMADelay  = 24;
 	Timings.IRQPendCount = 0;
 	Settings.BlockInvalidVRAMAccess = true;
 	SetHCycles();

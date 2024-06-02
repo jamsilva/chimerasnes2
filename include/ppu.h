@@ -96,6 +96,7 @@ typedef struct
 	uint8_t      Brightness;
 	uint8_t      BGnxOFSbyte;
 	uint8_t      CGADD;
+	uint8_t      CGSavedByte;
 	uint8_t      FirstSprite;
 	uint8_t      FixedColourRed;
 	uint8_t      FixedColourGreen;
@@ -405,9 +406,9 @@ static inline void Register2118Tile(uint8_t Byte)
 	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
 		Memory->VRAM[address] = Byte;
 
-	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
+	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
+	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
+	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
 
 	if (!PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -421,9 +422,9 @@ static inline void Register2119Tile(uint8_t Byte)
 	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
 		Memory->VRAM[address] = Byte;
 
-	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
+	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
+	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
+	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
 
 	if (PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -438,9 +439,9 @@ static inline void Register2118Linear(uint8_t Byte)
 	else
 		address = (PPU.VMA.Address << 1) & 0xffff;
 
-	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
+	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
+	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
+	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
 
 	if (!PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -455,9 +456,9 @@ static inline void Register2119Linear(uint8_t Byte)
 	else
 		address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
 
-	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
+	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
+	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
+	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
 
 	if (PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -467,32 +468,21 @@ static inline void Register2122(uint8_t Byte)
 {
 	if (PPU.CGFLIP)
 	{
-		if ((Byte & 0x7f) != (PPU.CGDATA[PPU.CGADD] >> 8))
+		if ((Byte & 0x7f) != (PPU.CGDATA[PPU.CGADD] >> 8) || PPU.CGSavedByte != (uint8_t) (PPU.CGDATA[PPU.CGADD] & 0xff))
 		{
 			FlushRedraw();
-			PPU.CGDATA[PPU.CGADD] &= 0x00ff;
-			PPU.CGDATA[PPU.CGADD] |= (Byte & 0x7f) << 8;
-			IPPU.ColorsChanged           = true;
-			IPPU.Blue[PPU.CGADD]         = IPPU.XB[(Byte >> 2) & 0x1f];
-			IPPU.Green[PPU.CGADD]        = IPPU.XB[(PPU.CGDATA[PPU.CGADD] >> 5) & 0x1f];
+			PPU.CGDATA[PPU.CGADD] = (Byte & 0x7f) << 8 | PPU.CGSavedByte;
+			IPPU.ColorsChanged = true;
+			IPPU.Red[PPU.CGADD] = IPPU.XB[PPU.CGSavedByte & 0x1f];
+			IPPU.Blue[PPU.CGADD] = IPPU.XB[(Byte >> 2) & 0x1f];
+			IPPU.Green[PPU.CGADD] = IPPU.XB[(PPU.CGDATA[PPU.CGADD] >> 5) & 0x1f];
 			IPPU.ScreenColors[PPU.CGADD] = (uint16_t) BUILD_PIXEL(IPPU.Red[PPU.CGADD], IPPU.Green[PPU.CGADD], IPPU.Blue[PPU.CGADD]);
 		}
 
 		PPU.CGADD++;
 	}
 	else
-	{
-		if (Byte != (uint8_t) (PPU.CGDATA[PPU.CGADD] & 0xff))
-		{
-			FlushRedraw();
-			PPU.CGDATA[PPU.CGADD] &= 0x7f00;
-			PPU.CGDATA[PPU.CGADD] |= Byte;
-			IPPU.ColorsChanged           = true;
-			IPPU.Red[PPU.CGADD]          = IPPU.XB[Byte & 0x1f];
-			IPPU.Green[PPU.CGADD]        = IPPU.XB[(PPU.CGDATA[PPU.CGADD] >> 5) & 0x1f];
-			IPPU.ScreenColors[PPU.CGADD] = (uint16_t) BUILD_PIXEL(IPPU.Red[PPU.CGADD], IPPU.Green[PPU.CGADD], IPPU.Blue[PPU.CGADD]);
-		}
-	}
+		PPU.CGSavedByte = Byte;
 
 	PPU.CGFLIP = !PPU.CGFLIP;
 }

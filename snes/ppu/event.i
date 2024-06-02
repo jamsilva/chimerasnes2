@@ -136,7 +136,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			CheckMissingHTimerRange(Timings.WRAMRefreshPos, SNES_WRAM_REFRESH_CYCLES);
 
 			if (!CPUExtra.InDMAorHDMA)
-				CPUExtra.Cycles += SNES_WRAM_REFRESH_CYCLES;
+				CPUAddCycles(SNES_WRAM_REFRESH_CYCLES);
 
 			break;
 		case HC_IRQ_1_3_EVENT:
