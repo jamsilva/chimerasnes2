@@ -440,7 +440,7 @@ void APUSeparateEcho(bool separate)
 	}
 }
 
-bool8 InitAPUDSP()
+bool InitAPUDSP()
 {
 	int32_t i, c;
 	disableEcho = 0;

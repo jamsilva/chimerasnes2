@@ -11,20 +11,18 @@ typedef struct
 
 typedef struct
 {
-	long left;
-	long top;
-	long right;
-	long bottom;
+	int32_t left;
+	int32_t top;
+	int32_t right;
+	int32_t bottom;
 } RECT;
 
 typedef void (*TRenderMethod)(SSurface* Src, SSurface* Dst, RECT* srcRect, RECT* dstRect);
-
-void                 ResetRenderMethod();
-bool8                RenderInit(int filtermethod, int screendepth, int redshift, int greenshift, int blueshift);
-void                 RenderDeinit();
-int                  GetFilterScale(int FilterMethod);
 extern TRenderMethod RenderMethod;
-extern TRenderMethod OldRenderMethod;
-extern bool8         DoubleHeight, DoubleWidth, ExtendHeight, ExtendHeight_previos;
+extern bool DoubleHeight, DoubleWidth, ExtendHeight;
 
+void    ResetRenderMethod();
+bool    RenderInit(int32_t filtermethod, int32_t screendepth, int32_t redshift, int32_t greenshift, int32_t blueshift);
+void    RenderDeinit();
+int32_t GetFilterScale(int32_t FilterMethod);
 #endif /* _RENDER_H */

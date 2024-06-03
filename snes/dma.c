@@ -16,7 +16,7 @@ enum
 	NMI_DMA_DELAY = 24
 };
 
-extern int HDMA_ModeByteCounts[8];
+extern int32_t HDMA_ModeByteCounts[8];
 
 static uint8_t sdd1_decode_buffer[0x10000];
 
@@ -34,7 +34,7 @@ static inline void HEventProcessingLoop(void)
 	}
 }
 
-static inline bool8 addCyclesInDMA(uint8_t dma_channel)
+static inline bool addCyclesInDMA(uint8_t dma_channel)
 {
 	// Add 8 cycles per byte, sync APU, and do HC related events.
 	// If HDMA was done in HEventProcessingLoop(), check if it used the same channel as DMA.
@@ -179,7 +179,7 @@ static inline void dmaPPUToCPU(uint16_t (*next)(uint8_t*), void (*setter)(SDMA*)
 	} while (--count > 0);
 }
 
-bool8 DoDMA(uint8_t Channel)
+bool DoDMA(uint8_t Channel)
 {
 	int32_t inc, count;
 	SDMA* d = &DMA[Channel];
@@ -246,7 +246,7 @@ bool8 DoDMA(uint8_t Channel)
 
 	uint8_t* in_sdd1_dma = NULL;
 	uint8_t* spc7110_dma = NULL;
-	bool8 in_sa1_dma = false;
+	bool in_sa1_dma = false;
 
 	if (Settings.Chip == S_DD1)
 	{
@@ -275,7 +275,7 @@ bool8 DoDMA(uint8_t Channel)
 		{
 			spc7110_dma = (uint8_t*) malloc(sizeof(uint8_t) * d->DMACountOrHDMAIndirectAddress);
 
-			for (int i = 0; i < d->DMACountOrHDMAIndirectAddress; i++)
+			for (int32_t i = 0; i < d->DMACountOrHDMAIndirectAddress; i++)
 				spc7110_dma[i] = spc7110dec_read();
 
 			int32_t icount = s7r.reg4809 | (s7r.reg480A << 8);
@@ -309,7 +309,7 @@ bool8 DoDMA(uint8_t Channel)
 			uint8_t* p = buffer;
 			uint32_t inc_sa1 = char_line_bytes - (d->AAddress % char_line_bytes);
 			uint32_t char_count = inc_sa1 / bytes_per_char;
-			uint8_t mask;
+			uint8_t mask = 0;
 			in_sa1_dma = true;
 
 			switch (depth)
@@ -388,7 +388,7 @@ bool8 DoDMA(uint8_t Channel)
 	{
 		uint16_t p = d->AAddress;
 		uint8_t* base = GetBasePointer((d->ABank << 16) + d->AAddress);
-		bool8 inWRAM_DMA;
+		bool inWRAM_DMA;
 		int32_t rem = count;
 		bool result = true;
 		void (*registerCalls[2])(uint8_t);
@@ -537,7 +537,7 @@ bool8 DoDMA(uint8_t Channel)
 	return true;
 }
 
-static inline bool8 HDMAReadLineCount(int d)
+static inline bool HDMAReadLineCount(int32_t d)
 {
 	// CPUExtra.InDMA is set, so GetXXX() / SetXXX() incur no charges.
 
@@ -638,9 +638,9 @@ uint8_t DoHDMA(uint8_t byte)
 	uint8_t i;
 	uint32_t ShiftedIBank;
 	uint16_t IAddr;
-	bool8 temp;
+	bool temp;
 	int32_t tmpch;
-	int d = 0;
+	int32_t d = 0;
 	CPUExtra.InHDMA = true;
 	CPUExtra.InDMAorHDMA = true;
 	CPUExtra.HDMARanInDMA = CPUExtra.InDMA ? byte : 0;

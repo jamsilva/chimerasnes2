@@ -157,7 +157,7 @@ static void DSP1_Inverse(int16_t Coefficient, int16_t Exponent, int16_t* iCoeffi
 	}
 
 	/* Step Three: Normalize */
-	const int shift = LeadingZeros16u(Coefficient) - 1;
+	const int32_t shift = LeadingZeros16u(Coefficient) - 1;
 	Coefficient <<= shift;
 	Exponent -= shift;
 

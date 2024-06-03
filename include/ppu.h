@@ -181,8 +181,8 @@ void    CheckMissingHTimerRange(int32_t, int32_t);
 void    CheckMissingHTimerHalt(int32_t, int32_t);
 void    FixColourBrightness();
 void    DoAutoJoypad();
-void    LatchCounters(bool8 force);
-void    TryGunLatch(bool8 force);
+void    LatchCounters(bool force);
+void    TryGunLatch(bool force);
 
 #define BlankCheck() (PPU.ForcedBlanking || (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE))
 
@@ -195,7 +195,7 @@ static inline void FlushRedraw()
 static inline void ClearRedraw()
 {
 	if (IPPU.PreviousLine != CPUExtra.VCounter && CPUExtra.VCounter > SNES_HEIGHT && CPUExtra.VCounter <= SNES_HEIGHT_EXTENDED)
-		IPPU.PreviousLine = IPPU.CurrentLine = (int) CPUExtra.VCounter;
+		IPPU.PreviousLine = IPPU.CurrentLine = (int32_t) CPUExtra.VCounter;
 }
 
 static inline void Register2104(uint8_t Byte)
@@ -214,7 +214,8 @@ static inline void Register2104(uint8_t Byte)
 
 	if (!BlankCheck())
 	{
-		int addr = 0x218;
+		int32_t addr = 0x218;
+
 		if (Byte != PPU.OAMData[addr])
 		{
 			FlushRedraw();
@@ -254,7 +255,8 @@ static inline void Register2104(uint8_t Byte)
 
 	if (PPU.OAMAddr & 0x100)
 	{
-		int addr = ((PPU.OAMAddr & 0x10f) << 1) + (PPU.OAMFlip & 1);
+		int32_t addr = ((PPU.OAMAddr & 0x10f) << 1) + (PPU.OAMFlip & 1);
+
 		if (Byte != PPU.OAMData[addr])
 		{
 			FlushRedraw();
@@ -303,7 +305,7 @@ static inline void Register2104(uint8_t Byte)
 		uint8_t lowbyte  = (uint8_t) (PPU.OAMWriteRegister);
 		uint8_t highbyte = Byte;
 		PPU.OAMWriteRegister |= Byte << 8;
-		int addr = (PPU.OAMAddr << 1);
+		int32_t addr = (PPU.OAMAddr << 1);
 
 		if (lowbyte != PPU.OAMData[addr] || highbyte != PPU.OAMData[addr + 1])
 		{

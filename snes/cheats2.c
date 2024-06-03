@@ -30,7 +30,7 @@ static void CPUSetByteFree(uint8_t byte, uint32_t address)
 
 void InitWatchedAddress()
 {
-	for (unsigned int i = 0; i < sizeof(watches) / sizeof(watches[0]); i++)
+	for (uint32_t i = 0; i < sizeof(watches) / sizeof(watches[0]); i++)
 		watches[i].on = false;
 }
 
@@ -41,7 +41,7 @@ void InitCheatData()
 	Cheat.FillRAM = Memory->FillRAM;
 }
 
-void AddCheat(bool8 enable, bool8 save_current_value, uint32_t address, uint8_t byte)
+void AddCheat(bool enable, bool save_current_value, uint32_t address, uint8_t byte)
 {
 	if (Cheat.num_cheats < sizeof(Cheat.c) / sizeof(Cheat.c[0]))
 	{
@@ -84,7 +84,7 @@ void RemoveCheat(uint32_t which1)
 	{
 		uint32_t address = Cheat.c[which1].address;
 
-		int    block = (address & 0xffffff) >> MEMMAP_SHIFT;
+		int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
 		uint8_t* ptr   = Memory->Map[block];
 
 		if (ptr >= (uint8_t*) MAP_LAST)
@@ -129,7 +129,7 @@ void ApplyCheat(uint32_t which1)
 		Cheat.c[which1].saved      = true;
 	}
 
-	int    block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8_t* ptr   = Memory->Map[block];
 
 	if (ptr >= (uint8_t*) MAP_LAST)
@@ -148,7 +148,7 @@ void ApplyCheats()
 	}
 }
 
-bool8 LoadCheatFile(const char* filename)
+bool LoadCheatFile(const char* filename)
 {
 	FILE* fs;
 	uint8_t data[28];
@@ -175,7 +175,7 @@ bool8 LoadCheatFile(const char* filename)
 	return (true);
 }
 
-bool8 SaveCheatFile(const char* filename)
+bool SaveCheatFile(const char* filename)
 {
 	if (Cheat.num_cheats == 0)
 	{

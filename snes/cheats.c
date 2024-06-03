@@ -24,9 +24,9 @@
 #define _S9XCHTDS(s, m, o) \
 	((s) == S9X_8_BITS ? ((int8_t) (o[m])) : (s) == S9X_16_BITS ? ((int16_t) (o[m] + (*(m + o + 1) << 8))) : (s) == S9X_24_BITS ? (((int32_t) ((o[m] + (*(m + o + 1) << 8) + (*(m + o + 2) << 16)) << 8)) >> 8) : ((int32_t) (o[m] + (*(m + o + 1) << 8) + (*(m + o + 2) << 16) + (*(m + o + 3) << 24))))
 
-static bool8 AllHex(const char* code, int len)
+static bool AllHex(const char* code, int32_t len)
 {
-	for (int i = 0; i < len; i++)
+	for (int32_t i = 0; i < len; i++)
 		if ((code[i] < '0' || code[i] > '9') && (code[i] < 'a' || code[i] > 'f') && (code[i] < 'A' || code[i] > 'F'))
 			return false;
 
@@ -45,10 +45,10 @@ const char* ProActionReplayToRaw(const char* code, uint32_t* address, uint8_t* b
 	return NULL;
 }
 
-const char* GoldFingerToRaw(const char* code, uint32_t* address, bool8* sram, uint8_t* num_bytes, uint8_t bytes[3])
+const char* GoldFingerToRaw(const char* code, uint32_t* address, bool* sram, uint8_t* num_bytes, uint8_t bytes[3])
 {
 	char tmp[15];
-	int  i;
+	int32_t i;
 
 	if (strlen(code) != 14)
 		return ("Invalid Gold Finger code - should be 14 hex digits in length.");
@@ -61,7 +61,7 @@ const char* GoldFingerToRaw(const char* code, uint32_t* address, bool8* sram, ui
 
 	for (i = 0; i < 3; i++)
 	{
-		unsigned int byte;
+		unsigned byte;
 		strncpy(tmp, code + 5 + i * 2, 2);
 		tmp[2] = 0;
 
@@ -90,12 +90,12 @@ const char* GameGenieToRaw(const char* code, uint32_t* address, uint8_t* byte)
 	static const char* real_hex  = "0123456789ABCDEF";
 	static const char* genie_hex = "DF4709156BC8A23E";
 
-	for (int i = 2; i < 10; i++)
+	for (int32_t i = 2; i < 10; i++)
 	{
 		if (islower(new_code[i]))
 			new_code[i] = toupper(new_code[i]);
 
-		int j;
+		int32_t j;
 		for (j = 0; j < 16; j++)
 		{
 			if (new_code[i] == genie_hex[j])
@@ -126,9 +126,9 @@ void StartCheatSearch(SCheatData* d)
 	memset((char*) d->ALL_BITS, 0xff, 0x32000 >> 3);
 }
 
-void SearchForChange(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, bool8 is_signed, bool8 update)
+void SearchForChange(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, bool is_signed, bool update)
 {
-	int l, i;
+	int32_t l, i;
 
 	switch (size)
 	{
@@ -225,25 +225,25 @@ void SearchForChange(SCheatData* d, CheatComparisonType cmp, CheatDataSize size,
 		BIT_CLEAR(d->SRAM_BITS, i);
 }
 
-void SearchForValue(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, uint32_t value, bool8 is_signed, bool8 update)
+void SearchForValue(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, uint32_t value, bool is_signed, bool update)
 {
-	int l, i;
+	int32_t l, i;
 
 	switch (size)
 	{
-	case S9X_8_BITS:
-		l = 0;
-		break;
-	case S9X_16_BITS:
-		l = 1;
-		break;
-	case S9X_24_BITS:
-		l = 2;
-		break;
-	default:
-	case S9X_32_BITS:
-		l = 3;
-		break;
+		case S9X_8_BITS:
+			l = 0;
+			break;
+		case S9X_16_BITS:
+			l = 1;
+			break;
+		case S9X_24_BITS:
+			l = 2;
+			break;
+		default:
+		case S9X_32_BITS:
+			l = 3;
+			break;
 	}
 
 	if (is_signed)
@@ -324,25 +324,25 @@ void SearchForValue(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, 
 		BIT_CLEAR(d->SRAM_BITS, i);
 }
 
-void SearchForAddress(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, uint32_t value, bool8 update)
+void SearchForAddress(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, uint32_t value, bool update)
 {
-	int l, i;
+	int32_t l, i;
 
 	switch (size)
 	{
-	case S9X_8_BITS:
-		l = 0;
-		break;
-	case S9X_16_BITS:
-		l = 1;
-		break;
-	case S9X_24_BITS:
-		l = 2;
-		break;
-	default:
-	case S9X_32_BITS:
-		l = 3;
-		break;
+		case S9X_8_BITS:
+			l = 0;
+			break;
+		case S9X_16_BITS:
+			l = 1;
+			break;
+		case S9X_24_BITS:
+			l = 2;
+			break;
+		default:
+		case S9X_32_BITS:
+			l = 3;
+			break;
 	}
 
 	for (i = 0; i < 0x20000 - l; i++)
@@ -387,7 +387,7 @@ void SearchForAddress(SCheatData* d, CheatComparisonType cmp, CheatDataSize size
 
 void OutputCheatSearchResults(SCheatData* d)
 {
-	int i;
+	int32_t i;
 
 	for (i = 0; i < 0x20000; i++)
 	{

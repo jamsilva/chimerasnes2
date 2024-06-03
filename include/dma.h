@@ -28,4 +28,4 @@ extern uint8_t* HDMAMemPointers[8];
 void    StartHDMA();
 uint8_t DoHDMA(uint8_t byte);
 void    ResetDMA();
-bool8   DoDMA(uint8_t Channel);
+bool    DoDMA(uint8_t Channel);

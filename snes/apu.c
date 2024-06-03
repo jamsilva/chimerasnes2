@@ -20,7 +20,7 @@ uint8_t APUROM[64] =
 	0x5D, 0xD0, 0xDB, 0x1F, 0x00, 0x00, 0xC0, 0xFF
 };
 
-bool8 InitAPU()
+bool InitAPU()
 {
 	IAPU.RAM = (uint8_t*) malloc(0x10000);
 
@@ -46,7 +46,7 @@ void DeinitAPU()
 
 void ResetAPU()
 {
-	int i;
+	int32_t i;
 	Settings.APUEnabled = true;
 	memset(IAPU.RAM, 0, 0x10000);
 	memset(APU.OutPorts, 0, 4);
@@ -122,7 +122,7 @@ void SetAPUControl(uint8_t byte)
 
 void SetAPUTimerCounter()
 {
-	EXT.APUTimerCounter = (long) (((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) / RATE_64K);
+	EXT.APUTimerCounter = (int32_t) (((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) / RATE_64K);
 }
 
 uint8_t GetAPUDSP(uint8_t reg)

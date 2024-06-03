@@ -14,23 +14,21 @@ static void RenderNothing(SSurface* Src, SSurface* Dst, RECT* srcRect, RECT* dst
 }
 
 // store RenderInit()
-static int ScreenDepth;
-static int RedShift;
-static int GreenShift;
-static int BlueShift;
+static int32_t ScreenDepth;
+static int32_t RedShift;
+static int32_t GreenShift;
+static int32_t BlueShift;
 
 // Contains the pointer to the now active render method
-TRenderMethod OldRenderMethod      = RenderNothing;
-TRenderMethod RenderMethod         = RenderNothing;
-bool8         DoubleWidth          = false;
-bool8         DoubleHeight         = false;
-bool8         ExtendHeight         = false;
-bool8         ExtendHeight_previos = false;
-extern uint8_t  Palette[];
+TRenderMethod RenderMethod = RenderNothing;
+bool DoubleWidth  = false;
+bool DoubleHeight = false;
+bool ExtendHeight = false;
+extern uint8_t Palette[];
 
 static uint8_t* depthconv_buf = NULL;
-static int    buffer_pitch;
-static int    buffer_size;
+static int32_t  buffer_pitch;
+static int32_t  buffer_size;
 
 static uint8_t color_table[0x10000 * 4];
 
@@ -53,8 +51,9 @@ static uint8_t color_table[0x10000 * 4];
 #define DST_PIXSIZE_16to24 3
 #define DST_PIXSIZE_16to32 4
 
-/*******************
- put pixel macros */
+/********************
+ * put pixel macros *
+ ********************/
 
 #define Interp05(c1, c2) (((c1) == (c2)) ? (c1) : ((((((c1) &SECOND_COLOR_MASK) + ((c2) &SECOND_COLOR_MASK)) >> 1) & SECOND_COLOR_MASK) + (((((c1) &FIRST_THIRD_COLOR_MASK) + ((c2) &FIRST_THIRD_COLOR_MASK)) >> 1) & FIRST_THIRD_COLOR_MASK)))
 
@@ -66,7 +65,7 @@ static uint8_t color_table[0x10000 * 4];
 
 #define PUT_PIXEL_W14_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = *(pDst + dst_index + 2) = *(pDst + dst_index + 3) = Palette[READ_PIXEL_16(pSrc + src_index)];
 
-#define PUT_PIXEL_W23_16to8()                                                                                             \
+#define PUT_PIXEL_W23_16to8()                                                                                          \
 	*(pDst + dst_index)     = Palette[READ_PIXEL_16(pSrc + src_index)];                                                \
 	*(pDst + dst_index + 1) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + src_index + 2))]; \
 	*(pDst + dst_index + 2) = Palette[READ_PIXEL_16(pSrc + src_index + 2)];
@@ -77,7 +76,7 @@ static uint8_t color_table[0x10000 * 4];
 
 #define PUT_PIXEL_W13H23_16to8() *(pDst + dst_index) = *(pDst + dst_index + 1) = *(pDst + dst_index + 2) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];
 
-#define PUT_PIXEL_W23H23_16to8()                                                                                                       \
+#define PUT_PIXEL_W23H23_16to8()                                                                                                    \
 	*(pDst + dst_index)     = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index))];     \
 	*(pDst + dst_index + 1) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2))]; \
 	*(pDst + dst_index + 2) = Palette[Interp05(READ_PIXEL_16(pSrc + src_index + 2), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2))];
@@ -96,8 +95,8 @@ static uint8_t color_table[0x10000 * 4];
 	PUT_PIXEL_W11_16to16();    \
 	*(uint16_t*) (pDst + dst_index + 2) = *(uint16_t*) (pDst + dst_index + 4) = *(uint16_t*) (pDst + dst_index + 6) = *(uint16_t*) (pSrc + src_index);
 
-#define PUT_PIXEL_W23_16to16()                                                                                      \
-	*(uint16_t*) (pDst + dst_index)     = *(uint16_t*) (pSrc + src_index);                                              \
+#define PUT_PIXEL_W23_16to16()                                                                                            \
+	*(uint16_t*) (pDst + dst_index)     = *(uint16_t*) (pSrc + src_index);                                                \
 	*(uint16_t*) (pDst + dst_index + 2) = Interp05(*(uint16_t*) (pSrc + src_index), *(uint16_t*) (pSrc + src_index + 2)); \
 	*(uint16_t*) (pDst + dst_index + 4) = *(uint16_t*) (pSrc + src_index + 2);
 
@@ -107,19 +106,19 @@ static uint8_t color_table[0x10000 * 4];
 
 #define PUT_PIXEL_W13H23_16to16() *(uint16_t*) (pDst + dst_index) = *(uint16_t*) (pDst + dst_index + 2) = *(uint16_t*) (pDst + dst_index + 4) = Interp05(*(uint16_t*) (pSrc + src_index), *(uint16_t*) (pSrc + Src->Pitch + src_index));
 
-#define PUT_PIXEL_W23H23_16to16()                                                                                                \
+#define PUT_PIXEL_W23H23_16to16()                                                                                                      \
 	*(uint16_t*) (pDst + dst_index)     = Interp05(*(uint16_t*) (pSrc + src_index), *(uint16_t*) (pSrc + Src->Pitch + src_index));     \
 	*(uint16_t*) (pDst + dst_index + 2) = Interp05(*(uint16_t*) (pSrc + src_index), *(uint16_t*) (pSrc + Src->Pitch + src_index + 2)); \
 	*(uint16_t*) (pDst + dst_index + 4) = Interp05(*(uint16_t*) (pSrc + src_index + 2), *(uint16_t*) (pSrc + Src->Pitch + src_index + 2));
 
 #define PUT_PIXEL_W11_16to24()                                     \
-	int color_index         = READ_PIXEL_16(pSrc + src_index) * 3; \
+	int32_t color_index     = READ_PIXEL_16(pSrc + src_index) * 3; \
 	*(pDst + dst_index)     = color_table[color_index];            \
 	*(pDst + dst_index + 1) = color_table[color_index + 1];        \
 	*(pDst + dst_index + 2) = color_table[color_index + 2];
 
 #define PUT_PIXEL_W12_16to24()                                     \
-	int color_index         = READ_PIXEL_16(pSrc + src_index) * 3; \
+	int32_t color_index     = READ_PIXEL_16(pSrc + src_index) * 3; \
 	*(pDst + dst_index)     = color_table[color_index];            \
 	*(pDst + dst_index + 1) = color_table[color_index + 1];        \
 	*(pDst + dst_index + 2) = color_table[color_index + 2];        \
@@ -128,7 +127,7 @@ static uint8_t color_table[0x10000 * 4];
 	*(pDst + dst_index + 5) = color_table[color_index + 2];
 
 #define PUT_PIXEL_W13_16to24()                                     \
-	int color_index         = READ_PIXEL_16(pSrc + src_index) * 3; \
+	int32_t color_index     = READ_PIXEL_16(pSrc + src_index) * 3; \
 	*(pDst + dst_index)     = color_table[color_index];            \
 	*(pDst + dst_index + 1) = color_table[color_index + 1];        \
 	*(pDst + dst_index + 2) = color_table[color_index + 2];        \
@@ -140,7 +139,7 @@ static uint8_t color_table[0x10000 * 4];
 	*(pDst + dst_index + 8) = color_table[color_index + 2];
 
 #define PUT_PIXEL_W14_16to24()                                      \
-	int color_index          = READ_PIXEL_16(pSrc + src_index) * 3; \
+	int32_t color_index      = READ_PIXEL_16(pSrc + src_index) * 3; \
 	*(pDst + dst_index)      = color_table[color_index];            \
 	*(pDst + dst_index + 1)  = color_table[color_index + 1];        \
 	*(pDst + dst_index + 2)  = color_table[color_index + 2];        \
@@ -155,9 +154,9 @@ static uint8_t color_table[0x10000 * 4];
 	*(pDst + dst_index + 11) = color_table[color_index + 2];
 
 #define PUT_PIXEL_W23_16to24()                                                                                    \
-	int color_index0        = READ_PIXEL_16(pSrc + src_index) * 3;                                                \
-	int color_index1        = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + src_index + 2)) * 3; \
-	int color_index2        = READ_PIXEL_16(pSrc + src_index + 2) * 3;                                            \
+	int32_t color_index0    = READ_PIXEL_16(pSrc + src_index) * 3;                                                \
+	int32_t color_index1    = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + src_index + 2)) * 3; \
+	int32_t color_index2    = READ_PIXEL_16(pSrc + src_index + 2) * 3;                                            \
 	*(pDst + dst_index)     = color_table[color_index0];                                                          \
 	*(pDst + dst_index + 1) = color_table[color_index0 + 1];                                                      \
 	*(pDst + dst_index + 2) = color_table[color_index0 + 2];                                                      \
@@ -169,13 +168,13 @@ static uint8_t color_table[0x10000 * 4];
 	*(pDst + dst_index + 8) = color_table[color_index2 + 2];
 
 #define PUT_PIXEL_W11H23_16to24()                                                                                          \
-	int color_index         = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 3; \
+	int32_t color_index     = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 3; \
 	*(pDst + dst_index)     = color_table[color_index];                                                                    \
 	*(pDst + dst_index + 1) = color_table[color_index + 1];                                                                \
 	*(pDst + dst_index + 2) = color_table[color_index + 2];
 
 #define PUT_PIXEL_W12H23_16to24()                                                                                          \
-	int color_index         = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 3; \
+	int32_t color_index     = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 3; \
 	*(pDst + dst_index)     = color_table[color_index];                                                                    \
 	*(pDst + dst_index + 1) = color_table[color_index + 1];                                                                \
 	*(pDst + dst_index + 2) = color_table[color_index + 2];                                                                \
@@ -184,7 +183,7 @@ static uint8_t color_table[0x10000 * 4];
 	*(pDst + dst_index + 5) = color_table[color_index + 2];
 
 #define PUT_PIXEL_W13H23_16to24()                                                                                          \
-	int color_index         = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 3; \
+	int32_t color_index     = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 3; \
 	*(pDst + dst_index)     = color_table[color_index];                                                                    \
 	*(pDst + dst_index + 1) = color_table[color_index + 1];                                                                \
 	*(pDst + dst_index + 2) = color_table[color_index + 2];                                                                \
@@ -196,9 +195,9 @@ static uint8_t color_table[0x10000 * 4];
 	*(pDst + dst_index + 8) = color_table[color_index + 2];
 
 #define PUT_PIXEL_W23H23_16to24()                                                                                                  \
-	int color_index0        = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 3;         \
-	int color_index1        = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2)) * 3;     \
-	int color_index2        = Interp05(READ_PIXEL_16(pSrc + src_index + 2), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2)) * 3; \
+	int32_t color_index0    = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 3;         \
+	int32_t color_index1    = Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2)) * 3;     \
+	int32_t color_index2    = Interp05(READ_PIXEL_16(pSrc + src_index + 2), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2)) * 3; \
 	*(pDst + dst_index)     = color_table[color_index0];                                                                           \
 	*(pDst + dst_index + 1) = color_table[color_index0 + 1];                                                                       \
 	*(pDst + dst_index + 2) = color_table[color_index0 + 2];                                                                       \
@@ -217,7 +216,7 @@ static uint8_t color_table[0x10000 * 4];
 
 #define PUT_PIXEL_W14_16to32() *(uint32_t*) (pDst + dst_index) = *(uint32_t*) (pDst + dst_index + 4) = *(uint32_t*) (pDst + dst_index + 8) = *(uint32_t*) (pDst + dst_index + 12) = *(uint32_t*) (&color_table[READ_PIXEL_16(pSrc + src_index) * 4]);
 
-#define PUT_PIXEL_W23_16to32()                                                                                                                         \
+#define PUT_PIXEL_W23_16to32()                                                                                                                             \
 	*(uint32_t*) (pDst + dst_index)     = *(uint32_t*) (&color_table[READ_PIXEL_16(pSrc + src_index) * 4]);                                                \
 	*(uint32_t*) (pDst + dst_index + 4) = *(uint32_t*) (&color_table[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + src_index + 2)) * 4]); \
 	*(uint32_t*) (pDst + dst_index + 8) = *(uint32_t*) (&color_table[READ_PIXEL_16(pSrc + src_index + 2) * 4]);
@@ -228,7 +227,7 @@ static uint8_t color_table[0x10000 * 4];
 
 #define PUT_PIXEL_W13H23_16to32() *(uint32_t*) (pDst + dst_index) = *(uint32_t*) (pDst + dst_index + 4) = *(uint32_t*) (pDst + dst_index + 8) = *(uint32_t*) (&color_table[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 4]);
 
-#define PUT_PIXEL_W23H23_16to32()                                                                                                                                   \
+#define PUT_PIXEL_W23H23_16to32()                                                                                                                                       \
 	*(uint32_t*) (pDst + dst_index)     = *(uint32_t*) (&color_table[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index)) * 4]);     \
 	*(uint32_t*) (pDst + dst_index + 4) = *(uint32_t*) (&color_table[Interp05(READ_PIXEL_16(pSrc + src_index), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2)) * 4]); \
 	*(uint32_t*) (pDst + dst_index + 8) = *(uint32_t*) (&color_table[Interp05(READ_PIXEL_16(pSrc + src_index + 2), READ_PIXEL_16(pSrc + Src->Pitch + src_index + 2)) * 4]);
@@ -237,122 +236,148 @@ static uint8_t color_table[0x10000 * 4];
  Render line helper macros */
 
 #define RENDER_LINE_H11(sw, dw, depth)                                   \
-	int src_index = 0, dst_index = 0;                                    \
+	int32_t src_index = 0, dst_index = 0;                                \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pSrc += Src->Pitch;                                                  \
 	pDst += Dst->Pitch;
 
 #define RENDER_LINE_H12(sw, dw, depth)                                   \
-	int src_index = 0, dst_index = 0;                                    \
+	int32_t src_index = 0, dst_index = 0;                                \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pDst += Dst->Pitch;                                                  \
 	src_index = dst_index = 0;                                           \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pSrc += Src->Pitch;                                                  \
 	pDst += Dst->Pitch;
 
 #define RENDER_LINE_H13(sw, dw, depth)                                   \
-	int src_index = 0, dst_index = 0;                                    \
+	int32_t src_index = 0, dst_index = 0;                                \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pDst += Dst->Pitch;                                                  \
 	src_index = dst_index = 0;                                           \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pDst += Dst->Pitch;                                                  \
 	src_index = dst_index = 0;                                           \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
+	                                                                     \
 	}                                                                    \
 	pSrc += Src->Pitch;                                                  \
 	pDst += Dst->Pitch;
 
 #define RENDER_LINE_H14(sw, dw, depth)                                   \
-	int src_index = 0, dst_index = 0;                                    \
+	int32_t src_index = 0, dst_index = 0;                                \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pDst += Dst->Pitch;                                                  \
 	src_index = dst_index = 0;                                           \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pDst += Dst->Pitch;                                                  \
 	src_index = dst_index = 0;                                           \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pDst += Dst->Pitch;                                                  \
 	src_index = dst_index = 0;                                           \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pSrc += Src->Pitch;                                                  \
 	pDst += Dst->Pitch;
 
 #define RENDER_LINE_H23(sw, dw, depth)                                   \
-	int src_index = 0, dst_index = 0;                                    \
+	int32_t src_index = 0, dst_index = 0;                                \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##depth();                                    \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pDst += Dst->Pitch;                                                  \
 	src_index = dst_index = 0;                                           \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##H23##depth();                               \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pSrc += Src->Pitch;                                                  \
 	pDst += Dst->Pitch;                                                  \
 	src_index = dst_index = 0;                                           \
+	                                                                     \
 	for (width = (srcRect->right - srcRect->left); width; width -= (sw)) \
 	{                                                                    \
 		PUT_PIXEL_W##sw##dw##H23##depth();                               \
 		src_index += SRC_PIXSIZE##depth * (sw);                          \
 		dst_index += DST_PIXSIZE##depth * (dw);                          \
 	}                                                                    \
+	                                                                     \
 	pSrc += Src->Pitch;                                                  \
 	pDst += Dst->Pitch;
 
@@ -408,13 +433,14 @@ static uint8_t color_table[0x10000 * 4];
 	memset(pDst, 0, (size_t) width* DST_PIXSIZE##depth * 2); \
 	pDst += Dst->Pitch;
 
-#define CLEAR_DEST(depth)                                     \
-	uint8_t* dp = pDst;                                         \
-	int    dw = (dstRect->right - dstRect->left);             \
-	for (int dh = (dstRect->bottom - dstRect->top); dh; dh--) \
-	{                                                         \
-		memset(dp, 0, (size_t) dw* DST_PIXSIZE##depth);       \
-		dp += Dst->Pitch;                                     \
+#define CLEAR_DEST(depth)                                         \
+	uint8_t* dp = pDst;                                           \
+	int32_t  dw = (dstRect->right - dstRect->left);               \
+	                                                              \
+	for (int32_t dh = (dstRect->bottom - dstRect->top); dh; dh--) \
+	{                                                             \
+		memset(dp, 0, (size_t) dw* DST_PIXSIZE##depth);           \
+		dp += Dst->Pitch;                                         \
 	}
 
 static inline void CreatePalette16to24()
@@ -489,6 +515,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW12H12##depth;    \
 			else                                       \
 				RenderMethod = RenderW14H14##depth;    \
+			                                           \
 			imageWidth  = 1024;                        \
 			imageHeight = (!ExtendHeight ? 896 : 956); \
 		}                                              \
@@ -502,6 +529,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW23H23##depth;    \
 			else                                       \
 				RenderMethod = RenderW13H13##depth;    \
+			                                           \
 			imageWidth  = 768;                         \
 			imageHeight = (!ExtendHeight ? 672 : 717); \
 		}                                              \
@@ -515,6 +543,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW11H11##depth;    \
 			else                                       \
 				RenderMethod = RenderW12H12##depth;    \
+			                                           \
 			imageWidth  = 512;                         \
 			imageHeight = (!ExtendHeight ? 448 : 478); \
 		}                                              \
@@ -524,6 +553,7 @@ static inline void CreatePalette16to32()
 			imageWidth   = srcWidth;                   \
 			imageHeight  = srcHeight;                  \
 		}                                              \
+		                                               \
 		break;
 
 #define RENDER_METHOD_CASE2(depth)                          \
@@ -538,6 +568,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW11H11##depth;         \
 			else                                            \
 				RenderMethod = RenderScanlineW12H12##depth; \
+			                                                \
 			imageWidth  = 512;                              \
 			imageHeight = (!ExtendHeight ? 448 : 478);      \
 		}                                                   \
@@ -547,6 +578,7 @@ static inline void CreatePalette16to32()
 			imageWidth   = srcWidth;                        \
 			imageHeight  = srcHeight;                       \
 		}                                                   \
+		                                                    \
 		break;
 
 #define RENDER_METHOD_CASE3(depth)                     \
@@ -559,6 +591,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW12H11##depth;    \
 			else if (DoubleWidth && DoubleHeight)      \
 				RenderMethod = RenderW11H11##depth;    \
+			                                           \
 			imageWidth  = 512;                         \
 			imageHeight = (!ExtendHeight ? 448 : 478); \
 		}                                              \
@@ -568,6 +601,7 @@ static inline void CreatePalette16to32()
 			imageWidth   = srcWidth;                   \
 			imageHeight  = srcHeight;                  \
 		}                                              \
+		                                               \
 		break;
 
 #define RENDER_METHOD_CASE4(depth)                     \
@@ -580,6 +614,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW12H11##depth;    \
 			else if (DoubleWidth && DoubleHeight)      \
 				RenderMethod = RenderW11H11##depth;    \
+			                                           \
 			imageWidth  = 512;                         \
 			imageHeight = (!ExtendHeight ? 448 : 478); \
 		}                                              \
@@ -589,6 +624,7 @@ static inline void CreatePalette16to32()
 			imageWidth   = srcWidth;                   \
 			imageHeight  = srcHeight;                  \
 		}                                              \
+		                                               \
 		break;
 
 #define RENDER_METHOD_CASE5(depth)                     \
@@ -601,6 +637,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW12H11##depth;    \
 			else if (DoubleWidth && DoubleHeight)      \
 				RenderMethod = RenderW11H11##depth;    \
+			                                           \
 			imageWidth  = 512;                         \
 			imageHeight = (!ExtendHeight ? 448 : 478); \
 		}                                              \
@@ -610,6 +647,7 @@ static inline void CreatePalette16to32()
 			imageWidth   = srcWidth;                   \
 			imageHeight  = srcHeight;                  \
 		}                                              \
+		                                               \
 		break;
 
 #define RENDER_METHOD_CASE6(depth)                  \
@@ -627,6 +665,7 @@ static inline void CreatePalette16to32()
 			imageWidth   = srcWidth;                \
 			imageHeight  = srcHeight;               \
 		}                                           \
+		                                            \
 		break;
 
 #define RENDER_METHOD_CASE7(depth)                     \
@@ -637,6 +676,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW12H14##depth;    \
 			else if (!DoubleWidth && DoubleHeight)     \
 				RenderMethod = RenderW14H12##depth;    \
+			                                           \
 			imageWidth  = 1024;                        \
 			imageHeight = (!ExtendHeight ? 896 : 956); \
 		}                                              \
@@ -648,6 +688,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW13H23##depth;    \
 			else if (DoubleWidth && DoubleHeight)      \
 				RenderMethod = RenderW23H23##depth;    \
+			                                           \
 			imageWidth  = 768;                         \
 			imageHeight = (!ExtendHeight ? 672 : 717); \
 		}                                              \
@@ -657,6 +698,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW12H11##depth;    \
 			else if (DoubleWidth && DoubleHeight)      \
 				RenderMethod = RenderW11H11##depth;    \
+			                                           \
 			imageWidth  = 512;                         \
 			imageHeight = (!ExtendHeight ? 448 : 478); \
 		}                                              \
@@ -666,6 +708,7 @@ static inline void CreatePalette16to32()
 			imageWidth   = srcWidth;                   \
 			imageHeight  = srcHeight;                  \
 		}                                              \
+		                                               \
 		break;
 
 #define RENDER_METHOD_CASE8(depth)                     \
@@ -676,6 +719,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW12H11##depth;    \
 			else if (DoubleWidth && DoubleHeight)      \
 				RenderMethod = RenderW11H11##depth;    \
+			                                           \
 			imageWidth  = 512;                         \
 			imageHeight = (!ExtendHeight ? 448 : 478); \
 		}                                              \
@@ -685,6 +729,7 @@ static inline void CreatePalette16to32()
 			imageWidth   = srcWidth;                   \
 			imageHeight  = srcHeight;                  \
 		}                                              \
+		                                               \
 		break;
 
 #define RENDER_METHOD_CASE9(depth)                     \
@@ -697,6 +742,7 @@ static inline void CreatePalette16to32()
 				RenderMethod = RenderW12H11##depth;    \
 			else if (DoubleWidth && DoubleHeight)      \
 				RenderMethod = RenderW11H11##depth;    \
+			                                           \
 			imageWidth  = 512;                         \
 			imageHeight = (!ExtendHeight ? 448 : 478); \
 		}                                              \
@@ -706,6 +752,7 @@ static inline void CreatePalette16to32()
 			imageWidth   = srcWidth;                   \
 			imageHeight  = srcHeight;                  \
 		}                                              \
+		                                               \
 		break;
 
 #define RENDER_METHOD_CASE10_12(depth)      \
@@ -739,14 +786,14 @@ static inline void CreatePalette16to32()
 		break;                        \
 	}
 
-bool8 RenderInit(int filtermethod, int screendepth, int redshift, int greenshift, int blueshift)
+bool RenderInit(int32_t filtermethod, int32_t screendepth, int32_t redshift, int32_t greenshift, int32_t blueshift)
 {
 	ScreenDepth = screendepth;
 	RedShift    = redshift;
 	GreenShift  = greenshift;
 	BlueShift   = blueshift;
 
-	int scale    = GetFilterScale(filtermethod);
+	int32_t scale    = GetFilterScale(filtermethod);
 	buffer_pitch = SNES_WIDTH * sizeof(uint16_t) * scale;
 	buffer_size  = buffer_pitch * SNES_HEIGHT_EXTENDED * scale;
 	depthconv_buf = (uint8_t*) malloc(sizeof(uint8_t) * buffer_size);
@@ -759,16 +806,14 @@ bool8 RenderInit(int filtermethod, int screendepth, int redshift, int greenshift
 
 	switch (screendepth)
 	{
-	case 24:
-		CreatePalette16to24();
-		break;
-
-	case 32:
-		CreatePalette16to32();
-		break;
-
-	default:
-		break;
+		case 24:
+			CreatePalette16to24();
+			break;
+		case 32:
+			CreatePalette16to32();
+			break;
+		default:
+			break;
 	}
 
 	return true;
@@ -785,41 +830,27 @@ void RenderDeinit()
 
 void ResetRenderMethod()
 {
-	OldRenderMethod = RenderNothing;
-	RenderMethod    = RenderNothing;
+	RenderMethod = RenderNothing;
 }
 
-int GetFilterScale(int FilterMethod)
+int32_t GetFilterScale(int32_t FilterMethod)
 {
-	int scale = 2;
+	int32_t scale = 2;
 
 	switch (FilterMethod)
 	{
-	case 0:
-	case 2:
-	case 3:
-	case 4:
-	case 5:
-	case 6:
-	case 8:
-	case 9:
-		scale = 2;
-		break;
-
-	case 10:
-	case 11:
-	case 12:
-		scale = 3;
-		break;
-
-	case 1:
-	case 7:
-		scale = 4;
-		break;
-
-	default:
-		scale = 2;
-		break;
+		case 10:
+		case 11:
+		case 12:
+			scale = 3;
+			break;
+		case 1:
+		case 7:
+			scale = 4;
+			break;
+		default:
+			scale = 2;
+			break;
 	}
 
 	return scale;

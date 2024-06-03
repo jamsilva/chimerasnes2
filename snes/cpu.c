@@ -18,7 +18,7 @@
 
 void Reset()
 {
-	bool8 full = true;
+	bool full = true;
 
 	if (full)
 		memset(Memory->FillRAM, 0, 0x8000);
@@ -57,7 +57,7 @@ void Reset()
 
 void SoftReset()
 {
-	bool8 full = false;
+	bool full = false;
 
 	if (full)
 		memset(Memory->FillRAM, 0, 0x8000);

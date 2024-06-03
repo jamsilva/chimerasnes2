@@ -129,14 +129,14 @@ static inline uint16_t SUBW(uint16_t a, uint16_t b)
 
 static inline void CMP(uint8_t a, uint8_t b)
 {
-	int r = a - b;
+	int32_t r = a - b;
 	IAPU.Carry = (r >= 0);
 	APUSetZN8(r);
 }
 
 static inline void CMPW(uint16_t a, uint16_t b)
 {
-	int r = a - b;
+	int32_t r = a - b;
 	IAPU.Carry = (r >= 0);
 	APUSetZN16(r);
 }

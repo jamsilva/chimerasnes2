@@ -14,11 +14,11 @@ void Usage()
 	_Exit(1);
 }
 
-char* ParseArgs(char** argv, int argc)
+char* ParseArgs(char** argv, int32_t argc)
 {
 	char* rom_filename = NULL;
 
-	for (int i = 1; i < argc; i++)
+	for (int32_t i = 1; i < argc; i++)
 	{
 		if (*argv[i] == '-')
 		{
@@ -64,12 +64,12 @@ char* ParseArgs(char** argv, int argc)
 				{
 					uint32_t    address;
 					uint8_t     bytes[3];
-					bool8       sram;
+					bool        sram;
 					uint8_t     num_bytes;
 					const char* error = GoldFingerToRaw(argv[++i], &address, &sram, &num_bytes, bytes);
 
 					if (!error)
-						for (int c = 0; c < num_bytes; c++)
+						for (int32_t c = 0; c < num_bytes; c++)
 							AddCheat(true, false, address + c, bytes[c]);
 				}
 				else
@@ -112,7 +112,7 @@ void ParseCheatsFile(const char* rom_filename)
 	uint32_t    address;
 	uint8_t     byte;
 	uint8_t     bytes[3];
-	bool8       sram;
+	bool        sram;
 	uint8_t     num_bytes;
 	const char* error;
 	char*       p;
@@ -144,7 +144,7 @@ void ParseCheatsFile(const char* rom_filename)
 		error = GoldFingerToRaw(buf, &address, &sram, &num_bytes, bytes);
 
 		if (!error)
-			for (int c = 0; c < num_bytes; c++)
+			for (int32_t c = 0; c < num_bytes; c++)
 				AddCheat(true, false, address + c, bytes[c]);
 	}
 

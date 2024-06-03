@@ -59,12 +59,12 @@ static const char dirNames[13][32] = { "",           // DEFAULT_DIR
 
 uint32_t joypads[8] = { 0 };
 
-int NumControllers = 8;
+int32_t NumControllers = 8;
 
 #include <linux/joystick.h>
-int js_fd[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+int32_t js_fd[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
 
-int js_map_button[8][16] = { { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 } };
+int32_t js_map_button[8][16] = { { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 } };
 
 const char* js_device[8] = { "/dev/input/js0", "/dev/input/js1", "/dev/input/js2", "/dev/input/js3", "/dev/input/js4", "/dev/input/js5", "/dev/input/js6", "/dev/input/js7" };
 
@@ -87,7 +87,7 @@ void OutOfMemory()
 	_exit(1);
 }
 
-int ParseArg(char** argv, int i, int argc)
+int32_t ParseArg(char** argv, int32_t i, int32_t argc)
 {
 	if (strcmp(argv[i], "-j") == 0 || strcasecmp(argv[i], "-nojoy") == 0)
 		Settings.JoystickEnabled = false;
@@ -151,7 +151,7 @@ int ParseArg(char** argv, int i, int argc)
 	{
 		if (i + 8 < argc)
 		{
-			int t;
+			int32_t t;
 
 			for (t = 0; t < 15; t++)
 				js_map_button[0][t] = 0;
@@ -180,7 +180,7 @@ int ParseArg(char** argv, int i, int argc)
 	{
 		if (i + 8 < argc)
 		{
-			int t;
+			int32_t t;
 
 			for (t = 0; t < 15; t++)
 				js_map_button[1][t] = 0;
@@ -209,7 +209,7 @@ int ParseArg(char** argv, int i, int argc)
 	{
 		if (i + 8 < argc)
 		{
-			int t;
+			int32_t t;
 
 			for (t = 0; t < 15; t++)
 				js_map_button[2][t] = 0;
@@ -238,7 +238,7 @@ int ParseArg(char** argv, int i, int argc)
 	{
 		if (i + 8 < argc)
 		{
-			int t;
+			int32_t t;
 
 			for (t = 0; t < 15; t++)
 				js_map_button[3][t] = 0;
@@ -267,7 +267,7 @@ int ParseArg(char** argv, int i, int argc)
 	{
 		if (i + 8 < argc)
 		{
-			int t;
+			int32_t t;
 
 			for (t = 0; t < 15; t++)
 				js_map_button[4][t] = 0;
@@ -296,7 +296,7 @@ int ParseArg(char** argv, int i, int argc)
 	{
 		if (i + 8 < argc)
 		{
-			int t;
+			int32_t t;
 
 			for (t = 0; t < 15; t++)
 				js_map_button[5][t] = 0;
@@ -325,7 +325,7 @@ int ParseArg(char** argv, int i, int argc)
 	{
 		if (i + 8 < argc)
 		{
-			int t;
+			int32_t t;
 
 			for (t = 0; t < 15; t++)
 				js_map_button[6][t] = 0;
@@ -354,7 +354,7 @@ int ParseArg(char** argv, int i, int argc)
 	{
 		if (i + 8 < argc)
 		{
-			int t;
+			int32_t t;
 
 			for (t = 0; t < 15; t++)
 				js_map_button[7][t] = 0;
@@ -455,7 +455,7 @@ int main(int argc, char** argv)
 	InitInputDevices();
 
 	uint32_t saved_flags = CPU.Flags;
-	bool8  loaded      = false;
+	bool loaded = false;
 
 	if (rom_filename)
 	{
@@ -558,7 +558,7 @@ void InitInputDevices()
 void InitJoysticks()
 {
 	#ifdef JSIOCGVERSION
-	int version;
+	int32_t version;
 	uint8_t axes, buttons;
 
 	if ((js_fd[0] = open(js_device[0], O_RDONLY | O_NONBLOCK)) < 0)
@@ -619,7 +619,7 @@ void ReadJoysticks()
 {
 	#ifdef JSIOCGVERSION
 	struct js_event js_ev;
-	int             i;
+	int32_t i;
 
 	for (i = 0; i < 8 && js_fd[i] >= 0; i++)
 	{
@@ -708,7 +708,7 @@ const char* GetDirectory(enum s9x_getdirtype dirtype)
 			strncpy(s, ROMFilename, PATH_MAX + 1);
 			s[PATH_MAX] = 0;
 
-			for (int i = strlen(s); i >= 0; i--)
+			for (int32_t i = (int32_t) strlen(s); i >= 0; i--)
 			{
 				if (s[i] == SLASH_CHAR)
 				{
@@ -818,7 +818,7 @@ void InitTimer()
 	struct itimerval timeout;
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(struct sigaction));
-	sa.sa_handler = (SIG_PF) SoundTrigger;
+	sa.sa_handler = SoundTrigger;
 	sa.sa_flags   = SA_RESTART;
 	sigemptyset(&sa.sa_mask);
 	sigaction(SIGALRM, &sa, NULL);
@@ -852,7 +852,7 @@ void SyncSpeed()
 	 * only if there's excess time.
 	 * Otherwise we'll display the defined amount of frames.
 	 */
-	unsigned limit = timercmp(&next1, &now, <) ? 10 : 1;
+	uint32_t limit = timercmp(&next1, &now, <) ? 10 : 1;
 
 	IPPU.RenderThisFrame = ++IPPU.SkippedFrames >= limit;
 
@@ -862,7 +862,7 @@ void SyncSpeed()
 	}
 	else if (timercmp(&next1, &now, <)) /* If we were behind the schedule, check how much it is */
 	{
-		unsigned lag = (now.tv_sec - next1.tv_sec) * 1000000 + now.tv_usec - next1.tv_usec;
+		uint32_t lag = (now.tv_sec - next1.tv_sec) * 1000000 + now.tv_usec - next1.tv_usec;
 
 		if (lag >= 1000000)
 		{
@@ -883,7 +883,7 @@ void SyncSpeed()
 	while (timercmp(&next1, &now, >))
 	{
 		/* If we're ahead of time, sleep a while */
-		unsigned timeleft = (next1.tv_sec - now.tv_sec) * 1000000 + next1.tv_usec - now.tv_usec;
+		uint32_t timeleft = (next1.tv_sec - now.tv_sec) * 1000000 + next1.tv_usec - now.tv_usec;
 		// fprintf(stderr, "<%u>", timeleft);
 		usleep(timeleft);
 
@@ -906,28 +906,28 @@ void SyncSpeed()
 	}
 }
 
-static long long_log2(long num)
+static int32_t log32s(int32_t num)
 {
-	long n = 0;
+	int32_t n = 0;
 
 	while (num >>= 1)
 		n++;
 
-	return (n);
+	return n;
 }
 
 #define SOUND_BUFFER_SIZE      (1024 * 16)
 #define MAX_BUFFER_SIZE        SOUND_BUFFER_SIZE
 #define SOUND_BUFFER_SIZE_MASK (SOUND_BUFFER_SIZE - 1)
 
-static int sound_fd;
-static int buffer_size;
+static int32_t sound_fd;
+static int32_t buffer_size;
 
-bool8 OpenSoundDevice(bool8 stereo, int buf_size)
+bool OpenSoundDevice(bool stereo, int32_t buf_size)
 {
 	buffer_size = buf_size;
 	/* Linux version (OSS) */
-	int J, K, istereo = stereo;
+	int32_t J, K, istereo = stereo;
 
 	if ((sound_fd = open("/dev/dsp", O_WRONLY)) < 0)
 	{
@@ -950,7 +950,7 @@ bool8 OpenSoundDevice(bool8 stereo, int buf_size)
 		return false;
 	}
 
-	int rate = 32000;
+	int32_t rate = 32000;
 
 	if (ioctl(sound_fd, SNDCTL_DSP_SPEED, &rate) < 0)
 	{
@@ -961,7 +961,7 @@ bool8 OpenSoundDevice(bool8 stereo, int buf_size)
 	if (buffer_size == 0)
 		buffer_size = 2048;
 
-	int power2 = long_log2(buffer_size);
+	int32_t power2 = log32s(buffer_size);
 	J = K = power2 | (3 << 16);
 
 	if (ioctl(sound_fd, SNDCTL_DSP_SETFRAGMENT, &J) < 0)
@@ -976,13 +976,13 @@ bool8 OpenSoundDevice(bool8 stereo, int buf_size)
 
 static uint8_t Buf[MAX_BUFFER_SIZE];
 
-static volatile bool8 block_signal         = false;
-static volatile bool8 block_generate_sound = false;
-static volatile bool8 pending_signal       = false;
+static volatile bool block_signal         = false;
+static volatile bool block_generate_sound = false;
+static volatile bool pending_signal       = false;
 
 static int32_t play_position = 0;
 
-void MixSamplesO(uint8_t* buffer, int sample_count, int byte_offset)
+void MixSamplesO(uint8_t* buffer, int32_t sample_count, int32_t byte_offset)
 {
 	MixSamples(buffer + byte_offset, sample_count);
 }
@@ -998,17 +998,17 @@ void* ProcessSound(void*)
 		return NULL;
 
 	/* Number of samples to generate now */
-	int sample_count = buffer_size;
+	int32_t sample_count = buffer_size;
 
 	/* to prevent running out of buffer space,
 	 * create less samples
 	 */
 	sample_count >>= 1;
 
-	unsigned byte_offset = play_position;
+	uint32_t byte_offset = play_position;
 	MixSamplesO(Buf, sample_count, byte_offset & SOUND_BUFFER_SIZE_MASK);
 
-	unsigned bytes_to_write = sample_count;
+	uint32_t bytes_to_write = sample_count;
 	bytes_to_write <<= 1;
 
 	play_position += bytes_to_write;
@@ -1017,7 +1017,7 @@ void* ProcessSound(void*)
 	/* Feed the samples to the soundcard until nothing is left */
 	for (;;)
 	{
-		int I = bytes_to_write;
+		int32_t I = bytes_to_write;
 
 		if (byte_offset + I > SOUND_BUFFER_SIZE)
 			I = SOUND_BUFFER_SIZE - byte_offset;
@@ -1045,7 +1045,7 @@ void* ProcessSound(void*)
 
 static uint32_t JoyReadCount;
 
-uint32_t ReadJoypad(int which)
+uint32_t ReadJoypad(int32_t which)
 {
 	if (which > 7)
 		return 0;

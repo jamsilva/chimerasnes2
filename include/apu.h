@@ -103,14 +103,14 @@ extern void  (*ApuOpcodes[256])();
 
 void    APUMainLoop();
 void    ResetAPU();
-bool8   InitAPU();
+bool    InitAPU();
 void    DeinitAPU();
 void    SetAPUControl(uint8_t byte);
 uint8_t GetAPUDSP(uint8_t reg);
 void    SetAPUTimerCounter();
-bool8   InitSound(int quality, bool8 stereo, int buffer_size);
+bool    InitSound(int32_t quality, bool stereo, int32_t buffer_size);
 void    smp_add_clocks(int32_t clocks);
-void    t_sync_stage1(int t);
+void    t_sync_stage1(int32_t t);
 
 static inline void APUUnpackStatus()
 {

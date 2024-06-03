@@ -21,13 +21,13 @@ enum s9x_getdirtype
 };
 
 void  Usage();
-char* ParseArgs(char**, int);
-void  LoadConfigFiles(char**, int);
+char* ParseArgs(char**, int32_t);
+void  LoadConfigFiles(char**, int32_t);
 
 // Routines the port has to implement even if it doesn't use them
 
-void        PutImage(int, int);
-void        InitDisplay(int, char**);
+void        PutImage(int32_t, int32_t);
+void        InitDisplay(int32_t, char**);
 void        DeinitDisplay();
 void        TextMode();
 void        SetPalette();
@@ -36,12 +36,12 @@ const char* GetFilename(const char*, enum s9x_getdirtype);
 
 // Routines the port has to implement if it uses command-line
 
-int ParseArg(char**, int, int);
+int32_t ParseArg(char**, int32_t, int32_t);
 
 // Routines the port may implement as needed
 
-int         ParseDisplayArg(char**, int, int);
-void        InitInputDevices();
-void        ProcessEvents(bool);
+int32_t ParseDisplayArg(char**, int32_t, int32_t);
+void    InitInputDevices();
+void    ProcessEvents(bool);
 
 #endif

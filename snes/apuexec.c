@@ -42,7 +42,7 @@ static inline void APUExecute()
 	}
 }
 
-static inline void t_tick(int t, int step)
+static inline void t_tick(int32_t t, int32_t step)
 {
 	APU.t_ticks[t] += step;
 
@@ -54,7 +54,7 @@ static inline void t_tick(int t, int step)
 	t_sync_stage1(t);
 }
 
-void t_sync_stage1(int t)
+void t_sync_stage1(int32_t t)
 {
 	bool oldLine;
 	bool newLine = !!(APU.t_stage1_ticks & BIT_AT(t));

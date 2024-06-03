@@ -9,12 +9,12 @@
 
 extern int8_t FilterTaps[8];
 
-void SetFilterCoefficient(int tap, int8_t value)
+void SetFilterCoefficient(int32_t tap, int8_t value)
 {
 	FilterTaps[tap & 7] = value;
 }
 
-void MixSamples(uint8_t* buffer, int sample_count)
+void MixSamples(uint8_t* buffer, int32_t sample_count)
 {
 	if (Settings.Paused || Settings.Mute)
 		memset(buffer, 0, sample_count << 1);
@@ -24,7 +24,7 @@ void MixSamples(uint8_t* buffer, int sample_count)
 
 void ResetSound()
 {
-	for (int i = 0; i < 8; i++)
+	for (int32_t i = 0; i < 8; i++)
 	{
 		SoundData.channels[i].mode_release = false;
 		SoundData.channels[i].loop = false;
@@ -34,7 +34,7 @@ void ResetSound()
 	memset(FilterTaps, 0, 8);
 }
 
-bool8 InitSound(int mode, bool8 stereo, int buffer_size)
+bool InitSound(int32_t mode, bool stereo, int32_t buffer_size)
 {
 	ResetSound();
 

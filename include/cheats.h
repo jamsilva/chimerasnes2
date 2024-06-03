@@ -10,8 +10,8 @@ typedef struct
 	uint32_t address;
 	uint8_t  byte;
 	uint8_t  saved_byte;
-	bool8    enabled;
-	bool8    saved;
+	bool     enabled;
+	bool     saved;
 	char     name[22];
 } SCheat;
 
@@ -31,12 +31,12 @@ typedef struct
 
 typedef struct
 {
-	bool8  on;
-	int    size;
-	int    format;
+	BIT(     on);
+	int32_t  size;
+	int32_t  format;
 	uint32_t address;
-	char   buf[12];
-	char   desc[32];
+	char     buf[12];
+	char     desc[32];
 } Watch;
 
 typedef enum
@@ -60,28 +60,28 @@ typedef enum
 extern SCheatData Cheat;
 extern Watch      watches[16];
 
-void  ApplyCheat(uint32_t);
-void  ApplyCheats();
-void  RemoveCheat(uint32_t);
-void  RemoveCheats();
-void  DeleteCheat(uint32_t);
-void  DeleteCheats();
-void  EnableCheat(uint32_t);
-void  DisableCheat(uint32_t);
-void  AddCheat(bool8, bool8, uint32_t, uint8_t);
-void  InitCheatData();
-void  InitWatchedAddress();
-bool8 LoadCheatFile(const char*);
-bool8 SaveCheatFile(const char*);
+void ApplyCheat(uint32_t);
+void ApplyCheats();
+void RemoveCheat(uint32_t);
+void RemoveCheats();
+void DeleteCheat(uint32_t);
+void DeleteCheats();
+void EnableCheat(uint32_t);
+void DisableCheat(uint32_t);
+void AddCheat(bool, bool, uint32_t, uint8_t);
+void InitCheatData();
+void InitWatchedAddress();
+bool LoadCheatFile(const char*);
+bool SaveCheatFile(const char*);
 
 void StartCheatSearch(SCheatData*);
-void SearchForChange(SCheatData*, CheatComparisonType, CheatDataSize, bool8, bool8);
-void SearchForValue(SCheatData*, CheatComparisonType, CheatDataSize, uint32_t, bool8, bool8);
-void SearchForAddress(SCheatData*, CheatComparisonType, CheatDataSize, uint32_t, bool8);
+void SearchForChange(SCheatData*, CheatComparisonType, CheatDataSize, bool, bool);
+void SearchForValue(SCheatData*, CheatComparisonType, CheatDataSize, uint32_t, bool, bool);
+void SearchForAddress(SCheatData*, CheatComparisonType, CheatDataSize, uint32_t, bool);
 void OutputCheatSearchResults(SCheatData*);
 
 const char* GameGenieToRaw(const char*, uint32_t*, uint8_t*);
 const char* ProActionReplayToRaw(const char*, uint32_t*, uint8_t*);
-const char* GoldFingerToRaw(const char*, uint32_t*, bool8*, uint8_t*, uint8_t bytes[3]);
+const char* GoldFingerToRaw(const char*, uint32_t*, bool*, uint8_t*, uint8_t bytes[3]);
 
 #endif

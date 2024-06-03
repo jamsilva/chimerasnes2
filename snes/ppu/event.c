@@ -76,7 +76,7 @@ static inline void Reschedule(void)
 	CPUExtra.WhichEvent = next;
 }
 
-static inline void SetVIRQ(long VCounter)
+static inline void SetVIRQ(int16_t VCounter)
 {
 	if (PPU.VTimerEnabled && !PPU.HTimerEnabled && VCounter == PPU.VTimerPosition)
 		SetIRQSource(PPU_IRQ_SOURCE);

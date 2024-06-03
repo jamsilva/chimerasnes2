@@ -11,8 +11,8 @@ typedef struct
 	BIT(     loop);
 	BIT(     last_block);
 	uint8_t  Filter;
-	int      envx;
 	int16_t  decoded[16];
+	int32_t  envx;
 	uint32_t block_pointer;
 	uint32_t sample_pointer;
 } Channel;
@@ -24,9 +24,9 @@ typedef struct
 
 extern SSoundData SoundData;
 
-void  SetFilterCoefficient(int tap, int8_t value);
-void  ResetSound();
-void  MixSamples(uint8_t* buffer, int sample_count);
-bool8 OpenSoundDevice(bool8, int);
+void SetFilterCoefficient(int32_t tap, int8_t value);
+void ResetSound();
+void MixSamples(uint8_t* buffer, int32_t sample_count);
+bool OpenSoundDevice(bool, int32_t);
 
 #endif

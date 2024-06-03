@@ -46,14 +46,14 @@ static void stream_close(stream_t* s)
 
 static void stream_open(stream_t* s, const char* path)
 {
-	long strsize;
+	int32_t strsize;
 	s->file = fopen(path, "rb");
 
 	if (!s->file)
 		return;
 
 	fseek(s->file, 0L, SEEK_END);
-	strsize = ftell(s->file);
+	strsize = (int32_t) ftell(s->file);
 	rewind(s->file);
 
 	if (strsize <= 0)
@@ -71,7 +71,7 @@ err:
 
 static uint8_t stream_get(stream_t* s)
 {
-	int c = fgetc(s->file);
+	int32_t c = fgetc(s->file);
 	return c == EOF ? 0xFF : (uint8_t) c;
 }
 

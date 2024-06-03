@@ -12,7 +12,6 @@
 #include <sys/types.h>
 
 #include <stdint.h>
-typedef uint8_t bool8;
 
 #ifndef PATH_MAX
 	#define PATH_MAX 1024
@@ -29,10 +28,6 @@ void _makepath(char*, const char*, const char*, const char*, const char*);
 
 #define SLASH_STR  "/"
 #define SLASH_CHAR '/'
-
-#ifndef SIG_PF
-	#define SIG_PF void (*)(int)
-#endif
 
 #if defined(__i386__) || defined(__i486__) || defined(__i586__) || defined(__i686__) || defined(__x86_64__) || defined(__alpha__) || defined(__MIPSEL__) || defined(_M_IX86)
 	#define LSB_FIRST

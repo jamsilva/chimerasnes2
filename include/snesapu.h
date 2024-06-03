@@ -48,18 +48,18 @@ typedef struct
 
 extern VoiceMix mix[8]; // Mixing structures for each voice
 
-void  APUSeparateEcho(bool separate);
-bool8 InitAPUDSP();
-void  DeinitAPUDSP();
-void  ResetAPUDSP();
-void  StoreAPUDSP();
-void  RestoreAPUDSP();
-void  SetAPUDSPAmp(int32_t amp);
-void  EmuAPUDSP(int16_t* buf, int32_t num);
-void  SetAPUDSP(uint8_t address, uint8_t data);
-void  smpdsp_run();
-void  ClearSamples();
-void  SetBufferSize(int ms);
-void  WriteSamples(int32_t l, int32_t r);
+void APUSeparateEcho(bool separate);
+bool InitAPUDSP();
+void DeinitAPUDSP();
+void ResetAPUDSP();
+void StoreAPUDSP();
+void RestoreAPUDSP();
+void SetAPUDSPAmp(int32_t amp);
+void EmuAPUDSP(int16_t* buf, int32_t num);
+void SetAPUDSP(uint8_t address, uint8_t data);
+void smpdsp_run();
+void ClearSamples();
+void SetBufferSize(int32_t ms);
+void WriteSamples(int32_t l, int32_t r);
 
 #endif

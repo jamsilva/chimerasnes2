@@ -141,8 +141,8 @@ typedef enum
 	CTL_MP5        // use id1-id4 to specify pad 0-7 (or -1)
 } controllers;
 
-void SetController(int port, controllers controller, int8_t id1, int8_t id2, int8_t id3, int8_t id4); // port=0-1
-void GetController(int port, controllers* controller, int8_t* id1, int8_t* id2, int8_t* id3, int8_t* id4);
+void SetController(int32_t port, controllers controller, int8_t id1, int8_t id2, int8_t id3, int8_t id4); // port=0-1
+void GetController(int32_t port, controllers* controller, int8_t* id1, int8_t* id2, int8_t* id3, int8_t* id4);
 
 // Call this when you're done with SetController, or if you change any of the controller Settings.*Master flags.
 // Returns true if something was disabled.
@@ -216,7 +216,7 @@ void OnSNESPadRead(void);
 command_t GetPortCommandT(const char* name);
 char*     GetPortCommandName(command_t command);
 void      SetupDefaultKeymap(void);
-bool8     MapInput(const char* name, command_t* cmd);
+bool      MapInput(const char* name, command_t* cmd);
 
 //////////
 // These functions are called from snes9x into this subsystem. No need to use them from a port.
@@ -232,7 +232,7 @@ void SetJoypadLatch(bool latch);
 
 // Use when reading $4016/7 (JOYSER0 and JOYSER1).
 
-uint8_t ReadJOYSERn(int n);
+uint8_t ReadJOYSERn(int32_t n);
 
 // End-Of-Frame processing. Sets gun latch variables and tries to draw crosshairs
 
@@ -250,7 +250,7 @@ struct SControlSnapshot
 	uint8_t mouse_speed[2];
 	uint8_t justifier_select;
 	uint8_t dummy3[8];
-	bool8   pad_read, pad_read_last;
+	bool    pad_read, pad_read_last;
 	uint8_t internal[60]; // yes, we need to save this!
 };
 

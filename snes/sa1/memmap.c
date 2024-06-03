@@ -35,7 +35,7 @@ void SA1MapBWRAM(uint8_t val)
 {
 	if (val & 0x80)
 	{
-		for (int c = 0; c < 0x400; c += 16)
+		for (int32_t c = 0; c < 0x400; c += 16)
 		{
 			SA1Extra.Map     [c + 6] = SA1Extra.Map     [c + 0x806] = (uint8_t*) MAP_BWRAM_BITMAP2;
 			SA1Extra.Map     [c + 7] = SA1Extra.Map     [c + 0x807] = (uint8_t*) MAP_BWRAM_BITMAP2;
@@ -47,7 +47,7 @@ void SA1MapBWRAM(uint8_t val)
 		return;
 	}
 
-	for (int c = 0; c < 0x400; c += 16)
+	for (int32_t c = 0; c < 0x400; c += 16)
 	{
 		SA1Extra.Map     [c + 6] = SA1Extra.Map     [c + 0x806] = (uint8_t*) MAP_BWRAM;
 		SA1Extra.Map     [c + 7] = SA1Extra.Map     [c + 0x807] = (uint8_t*) MAP_BWRAM;

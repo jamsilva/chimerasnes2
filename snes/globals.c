@@ -54,7 +54,7 @@ uint16_t DirectColourMaps[8][256];
 
 uint16_t SignExtend[2] = { 0x0000, 0xff00 };
 
-int HDMA_ModeByteCounts[8] = {1, 2, 2, 4, 4, 4, 2, 4};
+int32_t HDMA_ModeByteCounts[8] = {1, 2, 2, 4, 4, 4, 2, 4};
 
 uint8_t mul_brightness[16][32] =
 {{

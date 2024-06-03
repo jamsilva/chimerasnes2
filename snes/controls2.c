@@ -282,7 +282,7 @@ void SetupDefaultKeymap(void)
 	ASSIGN_BUTTONf(kWinCMapPseudoPtrBase + 3, "ButtonToPointer 1r Med");
 }
 
-static void ControlPadFlagsToReportButtons(int n, uint32_t p)
+static void ControlPadFlagsToReportButtons(int32_t n, uint32_t p)
 {
 	uint32_t base = k_HD | k_BT | k_JP | (0x100 << n);
 
@@ -322,7 +322,7 @@ static void ControlPadFlagsToPseudoPointer(uint32_t p)
 
 void ProcessInput(void)
 {
-	for (int i = 0; i < 8; i++)
+	for (int32_t i = 0; i < 8; i++)
 		ControlPadFlagsToReportButtons(i, ReadJoypad(i));
 
 	if (Settings.ControllerOption == SNES_JUSTIFIER_2)

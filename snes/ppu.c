@@ -18,7 +18,7 @@
 
 extern uint8_t* HDMAMemPointers[8];
 
-void LatchCounters(bool8 force)
+void LatchCounters(bool force)
 {
 	if (force || (Memory->FillRAM[0x4213] & 0x80))
 	{
@@ -48,7 +48,7 @@ void LatchCounters(bool8 force)
 		PPU.GunVLatch = 1000;
 }
 
-void TryGunLatch(bool8 force)
+void TryGunLatch(bool force)
 {
 	if (CPUExtra.VCounter > PPU.GunVLatch || (CPUExtra.VCounter == PPU.GunVLatch && CPUExtra.Cycles >= PPU.GunHLatch * ONE_DOT_CYCLE))
 	{
@@ -1078,7 +1078,7 @@ void SoftResetPPU()
 	IPPU.PreviousLine = 0;
 	IPPU.XB = NULL;
 
-	for (int c = 0; c < 256; c++)
+	for (int32_t c = 0; c < 256; c++)
 		IPPU.ScreenColors[c] = c;
 
 	IPPU.MaxBrightness = 0;
@@ -1087,7 +1087,7 @@ void SoftResetPPU()
 	IPPU.RenderedScreenHeight = SNES_HEIGHT;
 	FixColourBrightness();
 
-	for (int c = 0; c < 0x8000; c += 0x100)
+	for (int32_t c = 0; c < 0x8000; c += 0x100)
 		memset(&Memory->FillRAM[c], c >> 8, 0x100);
 
 	memset(&Memory->FillRAM[0x2100], 0, 0x100);
