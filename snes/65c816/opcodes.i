@@ -3105,6 +3105,13 @@ static void NAMED(OpDB)(void) /* Usually an STP opcode; SNESAdvance speed hack, 
 	uint32_t OpAddress;
 	int8_t   BranchOffset;
 
+	if (Settings.DisableOpcodeSpeedHack)
+	{
+		NAME.Registers.PCw--;
+		NAME.Flags |= HALTED_FLAG;
+		return;
+	}
+
 	if (NAME.PCBase)
 		NextByte = NAME.PCBase[NAME.Registers.PCw++];
 	else
@@ -3121,6 +3128,13 @@ static void NAMED(Op42)(void) /* SNESAdvance speed hack, as implemented in Snes9
 	uint8_t  NextByte;
 	uint32_t OpAddress;
 	int8_t   BranchOffset;
+
+	if (Settings.DisableOpcodeSpeedHack)
+	{
+		NAMED(GetWord)(NAME.Registers.PBPC, WRAP_NONE);
+		NAME.Registers.PCw++;
+		return;
+	}
 
 	if (NAME.PCBase)
 		NextByte = NAME.PCBase[NAME.Registers.PCw++];

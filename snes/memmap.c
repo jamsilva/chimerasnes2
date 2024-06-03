@@ -743,7 +743,7 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 	if (TotalFileSize > MAX_ROM_SIZE)
 		return false;
 
-	memcpy(Memory->ROM, src, TotalFileSize);
+	memmove(Memory->ROM, src, TotalFileSize);
 	hi_score = ScoreHiROM(false, 0);
 	lo_score = ScoreLoROM(false, 0);
 	Memory->CalculatedSize = TotalFileSize & ~0x1FFF; /* round down to lower 0x2000 */
@@ -1667,6 +1667,8 @@ void Map_SPC7110HiROMMap(void)
 
 void ApplyROMFixes(void)
 {
+	Settings.DisableOpcodeSpeedHack = match_na("Nested Emulator");
+
 	// The HC counter (CPUExtra.Cycles for snes9x) passes over the WRAM refresh point (HC~536)
 	// while preparing to jump to the IRQ vector address.
 	// That is to say, the WRAM refresh point is passed over in CPUOpcodeIRQ().
@@ -1792,7 +1794,7 @@ bool LoadSRAMInternal(const char* filename, int32_t size, size_t offset)
 	if (len - size == 512)
 		memmove(offsetSRAM, offsetSRAM + 512, size);
 
-	memset(offsetSRAM + size, Settings.SRAMInitialValue, 0x80000 - size);
+	memset(offsetSRAM + size, Settings.SRAMInitialValue, SRAM_SIZE - size);
 
 	if ((Settings.Chip & S_RTC) == S_RTC)
 		LoadSRTC();

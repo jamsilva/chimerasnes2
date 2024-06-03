@@ -84,6 +84,7 @@ typedef struct
 	BIT(         APUEnabled);
 	BIT(         BlockInvalidVRAMAccess);
 	BIT(         JoystickEnabled);
+	BIT(         DisableOpcodeSpeedHack);
 	BITS(7,      Chip); /* Bitmask, see the related enum above */
 	BIT_ARRAY(8, JoystickConnected);
 	uint8_t      SRAMInitialValue;
