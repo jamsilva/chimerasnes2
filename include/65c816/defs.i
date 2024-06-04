@@ -23,7 +23,6 @@ void     NAMED(SetWord)  (uint16_t word, uint32_t address, wrap_t w, writeorder_
 void     NAMED(SetPCBase)(uint32_t address);
 
 /* {cpu,sa1}/state.c */
-void   NAMED(Reset)   (void);
 size_t NAMED(SaveSize)(void);
 void   NAMED(Save)    (uint8_t** buffer);
 void   NAMED(Load)    (const uint8_t** buffer);

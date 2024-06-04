@@ -223,8 +223,7 @@ bool      MapInput(const char* name, command_t* cmd);
 
 // Use when resetting snes9x.
 
-void ControlsReset(void);
-void ControlsSoftReset(void);
+void ControlsReset(bool full);
 
 // Use when writing to $4016.
 

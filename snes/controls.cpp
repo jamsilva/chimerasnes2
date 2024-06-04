@@ -212,18 +212,11 @@ static int32_t maptype(int32_t t)
 	}
 }
 
-void ControlsReset(void)
-{
-	ControlsSoftReset();
-	mouse[0].buttons &= ~0x30;
-	mouse[1].buttons &= ~0x30;
-	justifier.buttons &= ~JUSTIFIER_SELECT;
-}
-
-void ControlsSoftReset(void)
+void ControlsReset(bool full)
 {
 	for (std::set<struct exemulti*>::iterator it = exemultis.begin(); it != exemultis.end(); it++)
 		delete *it;
+
 	exemultis.clear();
 
 	for (int32_t i = 0; i < 2; i++)
@@ -231,12 +224,18 @@ void ControlsSoftReset(void)
 			read_idx[i][j] = 0;
 
 	FLAG_LATCH = false;
+
+	if (full)
+	{
+		mouse[0].buttons &= ~0x30;
+		mouse[1].buttons &= ~0x30;
+		justifier.buttons &= ~JUSTIFIER_SELECT;
+	}
 }
 
 void UnmapAllControls(void)
 {
-	ControlsReset();
-
+	ControlsReset(true);
 	keymap.clear();
 
 	for (int32_t i = 0; i < (int32_t) multis.size(); i++)

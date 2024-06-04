@@ -864,7 +864,7 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 	LoadCheatFile(GetFilename(".cht", CHEAT_DIR));
 	InitCheatData();
 	ApplyCheats();
-	Reset();
+	Reset(true);
 	ROMInfo(info_buf, headered);
 	return true;
 }

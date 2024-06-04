@@ -169,8 +169,7 @@ extern uint16_t    SignExtend[2];
 extern SPPU        PPU;
 extern InternalPPU IPPU;
 
-void    ResetPPU();
-void    SoftResetPPU();
+void    ResetPPU(bool full);
 void    SetPPU(uint8_t, uint16_t);
 uint8_t GetPPU(uint16_t);
 void    CPUSet(uint8_t, uint16_t);

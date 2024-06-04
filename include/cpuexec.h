@@ -4,8 +4,7 @@
 #include "new/cpu.h"
 #include "ppu.h"
 
-void Reset(void);
-void SoftReset(void);
+void Reset(bool full);
 void SetHCycles(void);
 
 #endif

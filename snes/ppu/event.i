@@ -92,7 +92,6 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 				CPU.Flags &= ~NMI_FLAG; /* FIXME: reading $4210 will wait 2 cycles, then perform reading, then wait 4 more cycles. */
 				Timings.NMITriggerPos = 0xffff;
 				CPU.Flags |= SCAN_KEYS_FLAG;
-				SyncSpeed();
 			}
 
 			/* From byuu:
@@ -115,7 +114,10 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			}
 
 			CheckMissingHTimerPosition(0);
-			SetVIRQ(CPUExtra.VCounter);
+
+			if (PPU.VTimerEnabled && !PPU.HTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition)
+				SetIRQSource(PPU_IRQ_SOURCE);
+
 			CPUExtra.NextEvent = -1;
 			break;
 		case HC_HDMA_INIT_EVENT:

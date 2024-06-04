@@ -27,11 +27,12 @@ typedef struct
 #undef NAME
 
 /* exec.c */
-void SA1MainLoop();
+void SA1MainLoop(void);
 
 /* memmap.c */
 void SA1Map(int32_t which1, uint8_t map);
 void SA1MapBWRAM(uint8_t val);
 
 /* state.c */
-void SA1Init();
+void SA1Reset(void);
+void SA1Init(void);

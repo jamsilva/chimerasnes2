@@ -27,6 +27,9 @@ typedef struct
 #include "65c816/defs.i"
 #undef NAME
 
+/* state.c */
+extern void CPUReset(bool full);
+
 /* exec.c */
 extern void (*CPUMainLoop)(void);
 

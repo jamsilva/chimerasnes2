@@ -55,17 +55,6 @@ static inline bool addCyclesInDMA(uint8_t dma_channel)
 	return true;
 }
 
-static inline void CheckDMANMI()
-{
-	if (!(CPU.Flags & NMI_FLAG) || Timings.NMITriggerPos == 0xffff)
-		return;
-
-	Timings.NMITriggerPos = CPUExtra.Cycles + NMI_DMA_DELAY;
-
-	if (Timings.NMITriggerPos >= Timings.HMax)
-		Timings.NMITriggerPos -= Timings.HMax;
-}
-
 static inline uint8_t getByteFromCPU(SDMA* d, uint8_t* base, uint16_t p)
 {
 	(void) base;
@@ -111,8 +100,9 @@ static inline bool updateCounters(uint8_t channel, int32_t inc)
 	if (addCyclesInDMA(channel))
 		return true;
 
-	CheckDMANMI();
-	CPUExtra.InDMA = CPUExtra.InDMAorHDMA = CPUExtra.InWRAMDMAorHDMA = false;
+	CPUExtra.InDMA = false;
+	CPUExtra.InDMAorHDMA = false;
+	CPUExtra.InWRAMDMAorHDMA = false;
 	CPUExtra.CurrentDMAorHDMAChannel = -1;
 	return false;
 }
@@ -224,7 +214,6 @@ bool DoDMA(uint8_t Channel)
 			}
 		}
 
-		CheckDMANMI();
 		CPUExtra.InDMA = false;
 		CPUExtra.InDMAorHDMA = false;
 		CPUExtra.CurrentDMAorHDMAChannel = -1;
@@ -524,7 +513,13 @@ bool DoDMA(uint8_t Channel)
 		dmaPPUToCPU(next, setter, Channel, inc, count, &b);
 	}
 
-	CheckDMANMI();
+	if (!(CPU.Flags & NMI_FLAG) || Timings.NMITriggerPos == 0xffff)
+	{
+		Timings.NMITriggerPos = CPUExtra.Cycles + NMI_DMA_DELAY;
+
+		if (Timings.NMITriggerPos >= Timings.HMax)
+			Timings.NMITriggerPos -= Timings.HMax;
+	}
 
 	// Release the memory used in SPC7110 DMA
 	if ((Settings.Chip & SPC7110) == SPC7110 && spc7110_dma)

@@ -8,6 +8,7 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 		{
 			if (CPU.Flags & SCAN_KEYS_FLAG)
 			{
+				SyncSpeed();
 				CPU.Flags &= ~SCAN_KEYS_FLAG;
 				return;
 			}
@@ -51,8 +52,8 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 					else
 						CPU.Flags &= ~IRQ_FLAG;
 				}
-				else if (--CPUExtra.IRQPending == 0 && CPUCheckIRQ())
-					CPUExtra.IRQPending = 1;
+				else
+					CPUExtra.IRQPending--;
 			}
 
 			if (execInterrupt)
@@ -74,7 +75,8 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 			}
 			else
 			{
-				CPU.OpenBus = CPUOp = CPUGetByte(CPU.Registers.PBPC);
+				CPUOp = CPUGetByte(CPU.Registers.PBPC);
+				CPU.OpenBus = CPUOp;
 				CPUOpcodes = CPUOpcodesSlow;
 			}
 

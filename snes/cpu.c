@@ -16,10 +16,8 @@
 
 #include "new/sa1.h"
 
-void Reset()
+void Reset(bool full)
 {
-	bool full = true;
-
 	if (full)
 		memset(Memory->FillRAM, 0, 0x8000);
 
@@ -28,47 +26,8 @@ void Reset()
 	if (full)
 		memset(Memory->RAM, Settings.RAMInitialValue, 0x20000);
 
-	CPUReset();
-	ResetPPU();
-	ResetDMA();
-	ResetAPU();
-
-	if ((Settings.Chip & BS) == BS)
-		ResetBSX();
-	else if ((Settings.Chip & DSP) == DSP)
-		ResetDSP();
-	else if (Settings.Chip == GSU)
-		FxReset(&SuperFX);
-	else if (Settings.Chip == SA_1)
-		SA1Init();
-	else if (Settings.Chip == S_DD1)
-		ResetSDD1();
-	else if ((Settings.Chip & SPC7110) == SPC7110)
-		ResetSPC7110();
-	else if (Settings.Chip == CX_4)
-		InitCX4();
-	else if (Settings.Chip == OBC_1)
-		ResetOBC1();
-	else if (Settings.Chip == S_RTC)
-		ResetSRTC();
-
-	InitCheatData();
-}
-
-void SoftReset()
-{
-	bool full = false;
-
-	if (full)
-		memset(Memory->FillRAM, 0, 0x8000);
-
-	memset(Memory->VRAM, 0x00, 0x10000);
-
-	if (full)
-		memset(Memory->RAM, Settings.RAMInitialValue, 0x20000);
-
-	CPUReset();
-	SoftResetPPU();
+	CPUReset(full);
+	ResetPPU(full);
 	ResetDMA();
 	ResetAPU();
 

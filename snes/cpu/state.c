@@ -5,41 +5,64 @@
 
 #include "chisnes.h"
 
-void CPUReset(void)
+void CPUReset(bool full)
 {
-	CPU.Registers.PBPC = CPUGetWord(0xfffc, WRAP_NONE);
-	CPU.Registers.SH = 1;
-	CPU.Registers.SL = 0xff;
-	CPU.Registers.D.W = CPU.Registers.P.W = CPU.Registers.DB = 0;
-	CPU.Registers.XH = CPU.Registers.YH = 0;
-	CPU.ShiftedPB = CPU.ShiftedDB = 0;
-	CPUSetFlags(MEMORY | INDEX | IRQ | EMULATION);
-	CPUClearFlags(DECIMAL);
-	CPUUnpackStatus();
-	CPU.Flags = 0;
-	CPUExtra.HDMARanInDMA = CPUExtra.IRQPending = 0;
-	CPU.IRQActive = CPU.WaitingForInterrupt = CPUExtra.BranchSkip = false;
-	CPUExtra.InDMA = CPUExtra.InHDMA = CPUExtra.InDMAorHDMA = CPUExtra.InWRAMDMAorHDMA = false;
-	CPUExtra.CurrentDMAorHDMAChannel = -1;
-	CPU.PCBase = NULL;
-	CPU.PBPCAtOpcodeStart = 0xffffffff;
-	CPUResetWait();
-	CPUExtra.VCounter = 0;
 	CPUExtra.Cycles = 182; /* This is the cycle count just after the jump to the Reset Vector. */
 	CPUExtra.PrevCycles = -1;
+	CPUExtra.VCounter = 0;
+	CPU.Flags = 0;
+	CPU.PCBase = NULL;
+	CPU.IRQActive = false;
+	CPUExtra.IRQPending = 0;
+	CPUExtra.FastROMSpeed = Timings.SlowOneCycle;
+	CPUExtra.InDMA = false;
+	CPUExtra.InHDMA = false;
+	CPUExtra.InDMAorHDMA = false;
+	CPUExtra.InWRAMDMAorHDMA = false;
+	CPUExtra.HDMARanInDMA = 0;
+	CPUExtra.CurrentDMAorHDMAChannel = -1;
 	CPUExtra.WhichEvent = HC_RENDER_EVENT;
 	CPUExtra.NextEvent = SNES_RENDER_START_HC;
-	CPUExtra.FastROMSpeed = Timings.SlowOneCycle;
-	CPU.Opcodes = CPUOpcodesE1;
-	CPU.OpLengths = OpLengthsM1X1;
-	CPU.Executing = true;
-	CPUSetPCBase(CPU.Registers.PCw);
+	CPU.WaitingForInterrupt = false;
+	CPUResetWait();
 	CPUExtra.SRAMModified  = false;
+	CPU.PBPCAtOpcodeStart = 0xffffffff;
+	CPUExtra.BranchSkip = false;
+	CPU.Registers.PBPC = CPUGetWord(0xfffc, WRAP_NONE);
+	CPU.OpenBus = CPU.Registers.PCh;
+
+	if (full)
+	{
+		CPU.Registers.P.W = 0;
+		CPU.Registers.A.W = 0;
+		CPU.Registers.X.W = 0;
+		CPU.Registers.Y.W = 0;
+		CPU.Registers.SL = 0xff;
+	}
+	else
+	{
+		CPU.Registers.XH = 0;
+		CPU.Registers.YH = 0;
+		CPU.Registers.SL -= 3;
+	}
+
+	CPU.Registers.D.W = 0;
+	CPU.Registers.DB = 0;
+	CPU.Registers.SH = 1;
+	CPU.ShiftedPB = 0;
+	CPU.ShiftedDB = 0;
+	CPUSetFlags(MEMORY | INDEX | IRQ | EMULATION);
+	CPUClearFlags(DECIMAL);
 	Timings.InterlaceField = false;
 	Timings.HMax = SNES_CYCLES_PER_SCANLINE;
 	Timings.VMax = Timings.VMaxMaster;
 	Timings.NMITriggerPos = 0xffff;
 	Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC;
+	CPUSetPCBase(CPU.Registers.PCw);
+	CPU.Opcodes = CPUOpcodesE1;
+	CPU.OpLengths = OpLengthsM1X1;
+	CPU.Executing = true;
+	CPUUnpackStatus();
 }
 
 size_t CPUSaveSize(void)

@@ -74,15 +74,6 @@ void CheckMissingHTimerPosition(int32_t hc)
 		SetIRQSource(PPU_IRQ_SOURCE);
 }
 
-void CheckMissingHTimerHalt(int32_t hc_from, int32_t range)
-{
-	if (!PPU.HTimerEnabled || PPU.HTimerPosition < hc_from || PPU.HTimerPosition >= (hc_from + range))
-		return;
-
-	if (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.VTimerPosition)
-		CPUExtra.IRQPending = 1;
-}
-
 void CheckMissingHTimerRange(int32_t hc_from, int32_t range)
 {
 	if (!PPU.HTimerEnabled || PPU.HTimerPosition < hc_from || PPU.HTimerPosition >= (hc_from + range))
@@ -132,6 +123,7 @@ void UpdateHVTimerPosition()
 	{
 		if (PPU.IRQHBeamPos > 322)
 			PPU.HTimerPosition += (ONE_DOT_CYCLE / 2);
+
 		if (PPU.IRQHBeamPos > 326)
 			PPU.HTimerPosition += (ONE_DOT_CYCLE / 2);
 	}
@@ -943,17 +935,10 @@ uint8_t GetPPU(uint16_t Address)
 	}
 }
 
-void ResetPPU()
-{
-	SoftResetPPU();
-	ControlsReset();
-	PPU.M7byte = 0;
-}
-
-void SoftResetPPU()
+void ResetPPU(bool full)
 {
 	int32_t c;
-	ControlsSoftReset();
+	ControlsReset(full);
 	PPU.VMA.High = 0;
 	PPU.VMA.Increment = 1;
 	PPU.VMA.Address = 0;
@@ -1100,4 +1085,7 @@ void SoftResetPPU()
 
 	memset(GFX.ZBuffer, 0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
 	memset(GFX.SubZBuffer, 0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
+
+	if (full)
+		PPU.M7byte = 0;
 }
