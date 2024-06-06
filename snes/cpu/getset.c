@@ -1,6 +1,7 @@
 #include "new/config.h"
 #include "new/cpu.h"
 #include "new/sa1.h"
+#include "new/xband.h"
 
 #include "dma.h"
 #include "memmap.h"
@@ -13,7 +14,7 @@
 #include "obc1.h"
 #include "seta.h"
 #include "bsx.h"
-#include "new/xband.h"
+#include "getset.h"
 
 uint8_t CPUGet(uint16_t address)
 {
@@ -385,7 +386,7 @@ uint8_t CPUGetByte(uint32_t address)
 
 	if (getAddress >= (uint8_t*) MAP_LAST)
 	{
-		if (Memory->BlockIsRAM[block])
+		if (Memory->BlockMapType[block] == MAP_TYPE_RAM)
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
 
 		byte = getAddress[address & 0xffff];
@@ -492,7 +493,7 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 
 	if (getAddress >= (uint8_t*) MAP_LAST)
 	{
-		if (Memory->BlockIsRAM[block])
+		if (Memory->BlockMapType[block] == MAP_TYPE_RAM)
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
 
 		word = Read16u(getAddress + (address & 0xffff));
@@ -600,8 +601,16 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 void CPUSetByte(uint8_t byte, uint32_t address)
 {
 	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* setAddress = Memory->WriteMap[block];
+	uint8_t* setAddress;
 	CPUResetWait();
+
+	if (Memory->BlockMapType[block] == MAP_TYPE_ROM)
+	{
+		AddCyclesInMemAccess(address);
+		return;
+	}
+
+	setAddress = Memory->Map[block];
 
 	if (setAddress >= (uint8_t*) MAP_LAST)
 	{
@@ -728,7 +737,14 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 
 	CPUResetWait();
 	block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	setAddress = Memory->WriteMap[block];
+
+	if (Memory->BlockMapType[block] == MAP_TYPE_ROM)
+	{
+		AddCyclesX2InMemAccess(address);
+		return;
+	}
+
+	setAddress = Memory->Map[block];
 
 	if (setAddress >= (uint8_t*) MAP_LAST)
 	{

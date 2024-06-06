@@ -165,7 +165,6 @@ typedef struct
 	} BG[4];
 } SPPU;
 
-extern uint16_t    SignExtend[2];
 extern SPPU        PPU;
 extern InternalPPU IPPU;
 
@@ -199,6 +198,8 @@ static inline void ClearRedraw()
 
 static inline void Register2104(uint8_t Byte)
 {
+	static uint16_t SignExtend[2] = { 0x0000, 0xff00 };
+
 	// OAM format
 	// 4 bytes
 	// 0byte X

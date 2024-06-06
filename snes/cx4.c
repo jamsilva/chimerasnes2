@@ -3,6 +3,8 @@
 #include "chisnes.h"
 #include "memmap.h"
 #include "ppu.h"
+#include "getset.h"
+
 #include "utils/base.h"
 #include "utils/math.h"
 

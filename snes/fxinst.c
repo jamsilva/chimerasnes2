@@ -11,6 +11,12 @@
  * (xx) = 16 bit address (0x0000 - 0xffff)
  */
 
+static inline void fxClearFlags(void)
+{
+	FXRegs.vStatusReg &= ~(FLG_ALT1 | FLG_ALT2 | FLG_B);
+	FXRegs.pvDreg = FXRegs.pvSreg = &R0;
+}
+
 static void fx_stop() /* 00 - stop - stop GSU execution (and maybe generate an IRQ) */
 {
 	CF(G);
@@ -32,15 +38,8 @@ static void fx_nop() /* 01 - nop - no operation */
 
 static void fx_cache() /* 02 - cache - reintialize GSU cache */
 {
-	uint32_t c = R15 & 0xfff0;
-
-	if (FXRegs.vCacheBaseReg != c || !FXRegs.bCacheActive)
-	{
-		FXRegs.bCacheActive = false;
-		FXRegs.vCacheBaseReg = c;
-		FXRegs.bCacheActive = true;
-	}
-
+	FXRegs.vCacheBaseReg = R15 & 0xfff0;
+	FXRegs.bCacheActive = true;
 	fxClearFlags();
 	R15++;
 }

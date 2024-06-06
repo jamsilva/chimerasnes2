@@ -84,8 +84,8 @@ static void BSX_Map_SNES(void)
 	{
 		Memory->Map[c + 0] = Memory->Map[c + 0x800] = Memory->RAM;
 		Memory->Map[c + 1] = Memory->Map[c + 0x801] = Memory->RAM;
-		Memory->BlockIsRAM[c + 0] = Memory->BlockIsRAM[c + 0x800] = true;
-		Memory->BlockIsRAM[c + 1] = Memory->BlockIsRAM[c + 0x801] = true;
+		Memory->BlockMapType[c + 0] = Memory->BlockMapType[c + 0x800] = MAP_TYPE_RAM;
+		Memory->BlockMapType[c + 1] = Memory->BlockMapType[c + 0x801] = MAP_TYPE_RAM;
 		Memory->Map[c + 2] = Memory->Map[c + 0x802] = (uint8_t*) MAP_PPU;
 		Memory->Map[c + 3] = Memory->Map[c + 0x803] = (uint8_t*) MAP_PPU;
 		Memory->Map[c + 4] = Memory->Map[c + 0x804] = (uint8_t*) MAP_CPU;
@@ -105,8 +105,7 @@ static void BSX_Map_LoROM(void)
 		for (i = c + 8; i < c + 16; i++) /* Banks 00->3F and 80->BF */
 		{
 			Memory->Map[i] = Memory->Map[i + 0x800] = Memory->ROM + ((c << 11) % FLASH_SIZE) - 0x8000;
-			Memory->BlockIsRAM[i] = Memory->BlockIsRAM[i + 0x800] = BSX.write_enable;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = !BSX.write_enable;
+			Memory->BlockMapType[i] = Memory->BlockMapType[i + 0x800] = BSX.write_enable ? MAP_TYPE_RAM : MAP_TYPE_ROM;
 		}
 
 		/* Banks 00->3F, 40->7F, 80->BF and C0->FF */
@@ -117,10 +116,7 @@ static void BSX_Map_LoROM(void)
 			Memory->Map[i + 0x400] = Memory->Map[i + 0xC00] = Memory->ROM + ((c << 11) % FLASH_SIZE) - 0x8000;
 
 		for (i = c; i < c + 16; i++)
-		{
-			Memory->BlockIsRAM[i + 0x400] = Memory->BlockIsRAM[i + 0xC00] = BSX.write_enable;
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xC00] = !BSX.write_enable;
-		}
+			Memory->BlockMapType[i + 0x400] = Memory->BlockMapType[i + 0xC00] = BSX.write_enable ? MAP_TYPE_RAM : MAP_TYPE_ROM;
 	}
 }
 
@@ -134,15 +130,13 @@ static void BSX_Map_HiROM(void)
 		for (i = c + 8; i < c + 16; i++) /* Banks 00->3F and 80->BF */
 		{
 			Memory->Map[i] = Memory->Map[i + 0x800] = Memory->ROM + ((c << 12) % FLASH_SIZE);
-			Memory->BlockIsRAM[i] = Memory->BlockIsRAM[i + 0x800] = BSX.write_enable;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = !BSX.write_enable;
+			Memory->BlockMapType[i] = Memory->BlockMapType[i + 0x800] = BSX.write_enable ? MAP_TYPE_RAM : MAP_TYPE_ROM;
 		}
 
 		for (i = c; i < c + 16; i++) /* Banks 40->7F and C0->FF */
 		{
 			Memory->Map[i + 0x400] = Memory->Map[i + 0xC00] = Memory->ROM + ((c << 12) % FLASH_SIZE);
-			Memory->BlockIsRAM[i + 0x400] = Memory->BlockIsRAM[i + 0xC00] = BSX.write_enable;
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xC00] = !BSX.write_enable;
+			Memory->BlockMapType[i + 0x400] = Memory->BlockMapType[i + 0xC00] = BSX.write_enable ? MAP_TYPE_RAM : MAP_TYPE_ROM;
 		}
 	}
 }
@@ -154,7 +148,7 @@ static void BSX_Map_MMC(void)
 	for (c = 0x010; c < 0x0F0; c += 16) /* Banks 01->0E:5000-5FFF */
 	{
 		Memory->Map[c + 5] = (uint8_t*) MAP_BSX;
-		Memory->BlockIsRAM[c + 5] = Memory->BlockIsROM[c + 5] = false;
+		Memory->BlockMapType[c + 5] = MAP_TYPE_I_O;
 	}
 }
 
@@ -170,15 +164,13 @@ static void BSX_Map_FlashIO(void)
 		for (i = c + 8; i < c + 16; i++) /* Banks 00->3F and 80->BF */
 		{
 			Memory->Map[i] = Memory->Map[i + 0x800] = (uint8_t*) MAP_BSX;
-			Memory->BlockIsRAM[i] = Memory->BlockIsRAM[i + 0x800] = true;
-			Memory->BlockIsROM[i] = Memory->BlockIsROM[i + 0x800] = false;
+			Memory->BlockMapType[i] = Memory->BlockMapType[i + 0x800] = MAP_TYPE_RAM;
 		}
 
 		for (i = c; i < c + 16; i++) /* Banks 40->7F and C0->FF */
 		{
 			Memory->Map[i + 0x400] = Memory->Map[i + 0xC00] = (uint8_t*) MAP_BSX;
-			Memory->BlockIsRAM[i + 0x400] = Memory->BlockIsRAM[i + 0xC00] = true;
-			Memory->BlockIsROM[i + 0x400] = Memory->BlockIsROM[i + 0xC00] = false;
+			Memory->BlockMapType[i + 0x400] = Memory->BlockMapType[i + 0xC00] = MAP_TYPE_RAM;
 		}
 	}
 }
@@ -190,8 +182,7 @@ static void BSX_Map_SRAM(void)
 	for (c = 0x100; c < 0x180; c += 16) /* Banks 10->17:5000-5FFF */
 	{
 		Memory->Map[c + 5] = (uint8_t*) Memory->SRAM + ((c & 0x70) << 8) - 0x5000;
-		Memory->BlockIsRAM[c + 5] = true;
-		Memory->BlockIsROM[c + 5] = false;
+		Memory->BlockMapType[c + 5] = MAP_TYPE_RAM;
 	}
 }
 
@@ -209,8 +200,7 @@ static void map_psram_mirror_sub(uint32_t bank)
 				for (i = c; i < c + 16; i++)
 				{
 					Memory->Map[i + bank] = Memory->PSRAM + ((c << 12) % SRAM_SIZE);
-					Memory->BlockIsRAM[i + bank] = true;
-					Memory->BlockIsROM[i + bank] = false;
+					Memory->BlockMapType[i + bank] = MAP_TYPE_RAM;
 				}
 			}
 			else
@@ -218,8 +208,7 @@ static void map_psram_mirror_sub(uint32_t bank)
 				for (i = c + 8; i < c + 16; i++)
 				{
 					Memory->Map[i + bank] = Memory->PSRAM + ((c << 12) % SRAM_SIZE);
-					Memory->BlockIsRAM[i + bank] = true;
-					Memory->BlockIsROM[i + bank] = false;
+					Memory->BlockMapType[i + bank] = MAP_TYPE_RAM;
 				}
 			}
 		}
@@ -233,16 +222,14 @@ static void map_psram_mirror_sub(uint32_t bank)
 				for (i = c; i < c + 8; i++)
 				{
 					Memory->Map[i + bank] = Memory->PSRAM + ((c << 11) % SRAM_SIZE);
-					Memory->BlockIsRAM[i + bank] = true;
-					Memory->BlockIsROM[i + bank] = false;
+					Memory->BlockMapType[i + bank] = MAP_TYPE_RAM;
 				}
 			}
 
 			for (i = c + 8; i < c + 16; i++)
 			{
 				Memory->Map[i + bank] = Memory->PSRAM + ((c << 11) % SRAM_SIZE) - 0x8000;
-				Memory->BlockIsRAM[i + bank] = true;
-				Memory->BlockIsROM[i + bank] = false;
+				Memory->BlockMapType[i + bank] = MAP_TYPE_RAM;
 			}
 		}
 	}
@@ -317,10 +304,7 @@ static void BSX_Map_PSRAM(void)
 			{
 				Memory->Map[c + 6] = Memory->PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
 				Memory->Map[c + 7] = Memory->PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
-				Memory->BlockIsRAM[c + 6] = true;
-				Memory->BlockIsRAM[c + 7] = true;
-				Memory->BlockIsROM[c + 6] = false;
-				Memory->BlockIsROM[c + 7] = false;
+				Memory->BlockMapType[c + 6] = Memory->BlockMapType[c + 7] = MAP_TYPE_RAM;
 			}
 		}
 
@@ -330,10 +314,7 @@ static void BSX_Map_PSRAM(void)
 			{
 				Memory->Map[c + 6] = Memory->PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
 				Memory->Map[c + 7] = Memory->PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
-				Memory->BlockIsRAM[c + 6] = true;
-				Memory->BlockIsRAM[c + 7] = true;
-				Memory->BlockIsROM[c + 6] = false;
-				Memory->BlockIsROM[c + 7] = false;
+				Memory->BlockMapType[c + 6] = Memory->BlockMapType[c + 7] = MAP_TYPE_RAM;
 			}
 		}
 	}
@@ -392,8 +373,7 @@ static void BSX_Map_BIOS(void)
 			for (i = c + 8; i < c + 16; i++)
 			{
 				Memory->Map[i] = Memory->BIOSROM + ((c << 11) % BIOS_SIZE) - 0x8000;
-				Memory->BlockIsRAM[i] = false;
-				Memory->BlockIsROM[i] = true;
+				Memory->BlockMapType[i] = MAP_TYPE_ROM;
 			}
 		}
 	}
@@ -405,8 +385,7 @@ static void BSX_Map_BIOS(void)
 			for (i = c + 8; i < c + 16; i++)
 			{
 				Memory->Map[i + 0x800] = Memory->BIOSROM + ((c << 11) % BIOS_SIZE) - 0x8000;
-				Memory->BlockIsRAM[i + 0x800] = false;
-				Memory->BlockIsROM[i + 0x800] = true;
+				Memory->BlockMapType[i + 0x800] = MAP_TYPE_ROM;
 			}
 		}
 	}
@@ -420,10 +399,7 @@ static void BSX_Map_RAM(void)
 	{
 		Memory->Map[c + 0x7E0] = Memory->RAM;
 		Memory->Map[c + 0x7F0] = Memory->RAM + 0x10000;
-		Memory->BlockIsRAM[c + 0x7E0] = true;
-		Memory->BlockIsRAM[c + 0x7F0] = true;
-		Memory->BlockIsROM[c + 0x7E0] = false;
-		Memory->BlockIsROM[c + 0x7F0] = false;
+		Memory->BlockMapType[c + 0x7E0] = Memory->BlockMapType[c + 0x7F0] = MAP_TYPE_RAM;
 	}
 }
 
@@ -447,8 +423,6 @@ static void BSX_Map(void)
 	/* Monitor new register changes */
 	BSX.dirty  = false;
 	BSX.dirty2 = false;
-
-	map_WriteProtectROM();
 }
 
 static uint8_t BSX_Get_Bypass_FlashIO(uint32_t offset)

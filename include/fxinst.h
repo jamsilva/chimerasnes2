@@ -116,7 +116,10 @@
  */
 
 /* Number of banks in GSU RAM */
-#define FX_RAM_BANKS 4
+enum
+{
+	FX_RAM_BANKS = 4
+};
 
 enum /* GSU registers */
 {
@@ -135,18 +138,18 @@ enum /* GSU registers */
 
 enum /* SFR flags */
 {
-	FLG_Z    = (1 << 1),
-	FLG_CY   = (1 << 2),
-	FLG_S    = (1 << 3),
-	FLG_OV   = (1 << 4),
-	FLG_G    = (1 << 5),
-	FLG_R    = (1 << 6),
-	FLG_ALT1 = (1 << 8),
-	FLG_ALT2 = (1 << 9),
-	FLG_IL   = (1 << 10),
-	FLG_IH   = (1 << 11),
-	FLG_B    = (1 << 12),
-	FLG_IRQ  = (1 << 15)
+	FLG_Z    = BIT_AT(1),
+	FLG_CY   = BIT_AT(2),
+	FLG_S    = BIT_AT(3),
+	FLG_OV   = BIT_AT(4),
+	FLG_G    = BIT_AT(5),
+	FLG_R    = BIT_AT(6),
+	FLG_ALT1 = BIT_AT(8),
+	FLG_ALT2 = BIT_AT(9),
+	FLG_IL   = BIT_AT(10),
+	FLG_IH   = BIT_AT(11),
+	FLG_B    = BIT_AT(12),
+	FLG_IRQ  = BIT_AT(15)
 };
 
 typedef struct
@@ -181,13 +184,10 @@ typedef struct
 	uint32_t  vScreenRealHeight;        /* 128, 160, 192 or 256 */
 	uint32_t  vPrevScreenHeight;
 	uint32_t  vScreenSize;
-	uint32_t  nRamBanks;                /* Number of 64kb-banks in FxRam (Don't confuse it with SNES-Ram!!!) */
 	uint32_t  nRomBanks;                /* Number of 32kb-banks in Cart-ROM */
 	uint32_t  vMode;                    /* Color depth/mode */
 	uint32_t  vPrevMode;                /* Previous depth */
 	uint8_t*  pvRegisters;              /* 768 bytes located in the memory at address 0x3000 */
-	uint8_t*  pvRam;                    /* Pointer to FxRam */
-	uint8_t*  pvRom;                    /* Pointer to Cart-ROM */
 	uint8_t*  pvScreenBase;
 	uint8_t*  apvScreen[32];            /* Pointer to each of the 32 screen colums */
 	uint8_t*  pvRamBank;                /* Pointer to current RAM-bank */
@@ -282,12 +282,6 @@ extern FXRegs_s FXRegs;
 
 extern void (*fx_OpcodeTable[])();
 extern void (*fx_PlotTable[])();
-
-static inline void fxClearFlags(void)
-{
-	FXRegs.vStatusReg &= ~(FLG_ALT1 | FLG_ALT2 | FLG_B);
-	FXRegs.pvDreg = FXRegs.pvSreg = &R0;
-}
 
 void fx_run(uint32_t nInstructions);
 

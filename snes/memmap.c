@@ -213,11 +213,6 @@ bool InitMemory(void)
 		return false;
 	}
 
-	SuperFX.pvRegisters = Memory->FillRAM + 0x3000;
-	SuperFX.nRamBanks = 2; /* Most only use 1.  1 = 64KB = 512Mb, 2 = 128KB = 1024Mb */
-	SuperFX.pvRam = Memory->SRAM;
-	SuperFX.nRomBanks = (2 * 1024 * 1024) / (32 * 1024);
-	SuperFX.pvRom = (uint8_t*) Memory->ROM;
 	return true;
 }
 
@@ -937,7 +932,6 @@ bool LoadROM(const char* filename)
 void InitROM(void)
 {
 	uint8_t* RomHeader = Memory->ROM + 0x7FB0;
-	SuperFX.nRomBanks  = Memory->CalculatedSize >> 15;
 
 	if (Memory->ExtendedFormat == BIGFIRST)
 		RomHeader += 0x400000;
@@ -1202,8 +1196,7 @@ void map_lorom(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_
 			p = (c << 4) | (i >> 12);
 			addr = (c & 0x7f) * 0x8000;
 			Memory->Map[p] = Memory->ROM + map_mirror(size, addr) - (i & 0x8000);
-			Memory->BlockIsROM[p] = true;
-			Memory->BlockIsRAM[p] = false;
+			Memory->BlockMapType[p] = MAP_TYPE_ROM;
 		}
 	}
 }
@@ -1219,8 +1212,7 @@ void map_hirom(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_
 			p = (c << 4) | (i >> 12);
 			addr = c << 16;
 			Memory->Map[p] = Memory->ROM + map_mirror(size, addr);
-			Memory->BlockIsROM[p] = true;
-			Memory->BlockIsRAM[p] = false;
+			Memory->BlockMapType[p] = MAP_TYPE_ROM;
 		}
 	}
 }
@@ -1236,8 +1228,7 @@ void map_lorom_offset(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_
 			p = (c << 4) | (i >> 12);
 			addr = ((c - bank_s) & 0x7f) * 0x8000;
 			Memory->Map[p] = Memory->ROM + offset + map_mirror(size, addr) - (i & 0x8000);
-			Memory->BlockIsROM[p] = true;
-			Memory->BlockIsRAM[p] = false;
+			Memory->BlockMapType[p] = MAP_TYPE_ROM;
 		}
 	}
 }
@@ -1253,17 +1244,14 @@ void map_hirom_offset(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_
 			p = (c << 4) | (i >> 12);
 			addr = (c - bank_s) << 16;
 			Memory->Map[p] = Memory->ROM + offset + map_mirror(size, addr);
-			Memory->BlockIsROM[p] = true;
-			Memory->BlockIsRAM[p] = false;
+			Memory->BlockMapType[p] = MAP_TYPE_ROM;
 		}
 	}
 }
 
-void map_index(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_e, intptr_t index, int32_t type)
+void map_index(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_e, intptr_t index, uint8_t type)
 {
 	uint32_t c, i, p;
-	bool isROM = (type != MAP_TYPE_I_O && type != MAP_TYPE_RAM);
-	bool isRAM = (type != MAP_TYPE_I_O && type != MAP_TYPE_ROM);
 
 	for (c = bank_s; c <= bank_e; c++)
 	{
@@ -1271,8 +1259,7 @@ void map_index(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_
 		{
 			p = (c << 4) | (i >> 12);
 			Memory->Map[p] = (uint8_t*) index;
-			Memory->BlockIsROM[p] = isROM;
-			Memory->BlockIsRAM[p] = isRAM;
+			Memory->BlockMapType[p] = type;
 		}
 	}
 }
@@ -1386,19 +1373,8 @@ void map_XBAND(void)
 	for (c = 0; c < 0x200; c++)
 	{
 		Memory->Map[c + 0xe00] = (uint8_t*) MAP_XBAND;
-		Memory->BlockIsRAM[c + 0xe00] = true;
-		Memory->BlockIsROM[c + 0xe00] = false;
+		Memory->BlockMapType[c + 0xe00] = MAP_TYPE_RAM;
 	}
-}
-
-void map_WriteProtectROM(void)
-{
-	int32_t c;
-	memcpy(Memory->WriteMap, Memory->Map, sizeof(Memory->Map)); /* memmove converted: Different mallocs [Neb] */
-
-	for (c = 0; c < 0x1000; c++)
-		if (Memory->BlockIsROM[c])
-			Memory->WriteMap[c] = (uint8_t*) MAP_NONE;
 }
 
 void Map_Initialize(void)
@@ -1407,10 +1383,8 @@ void Map_Initialize(void)
 
 	for (c = 0; c < 0x1000; c++)
 	{
-		Memory->Map[c]      = (uint8_t*) MAP_NONE;
-		Memory->WriteMap[c] = (uint8_t*) MAP_NONE;
-		Memory->BlockIsROM[c] = false;
-		Memory->BlockIsRAM[c] = false;
+		Memory->Map[c] = (uint8_t*) MAP_NONE;
+		Memory->BlockMapType[c] = MAP_TYPE_I_O;
 	}
 }
 
@@ -1433,7 +1407,6 @@ void Map_LoROMMap(void)
 
 	map_LoROMSRAM();
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_NoMAD1LoROMMap(void)
@@ -1446,7 +1419,6 @@ void Map_NoMAD1LoROMMap(void)
 	map_index(0x70, 0x7f, 0x0000, 0xffff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
 	map_index(0xf0, 0xff, 0x0000, 0xffff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_JumboLoROMMap(void)
@@ -1459,7 +1431,6 @@ void Map_JumboLoROMMap(void)
 	map_lorom_offset(0xc0, 0xff, 0x0000, 0xffff, 0x400000,                          0x200000);
 	map_LoROMSRAM();
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_ROM24MBSLoROMMap(void)
@@ -1472,7 +1443,6 @@ void Map_ROM24MBSLoROMMap(void)
 	map_lorom_offset(0xa0, 0xbf, 0x8000, 0xffff, 0x100000, 0x100000);
 	map_LoROMSRAM();
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_SRAM512KLoROMMap(void)
@@ -1487,7 +1457,6 @@ void Map_SRAM512KLoROMMap(void)
 	map_space(0x72, 0x72, 0x0000, 0xffff, Memory->SRAM + 0x10000);
 	map_space(0x73, 0x73, 0x0000, 0xffff, Memory->SRAM + 0x18000);
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_SufamiTurboPseudoLoROMMap(void)
@@ -1505,7 +1474,6 @@ void Map_SufamiTurboPseudoLoROMMap(void)
 	map_space(0x70, 0x73, 0x8000, 0xffff, Memory->SRAM + 0x4000 - 0x8000);
 	map_space(0xf0, 0xf3, 0x8000, 0xffff, Memory->SRAM + 0x4000 - 0x8000);
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_SuperFXLoROMMap(void)
@@ -1546,7 +1514,6 @@ void Map_SuperFXLoROMMap(void)
 	}
 
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_SetaDSPLoROMMap(void)
@@ -1559,7 +1526,6 @@ void Map_SetaDSPLoROMMap(void)
 	map_SetaDSP();
 	map_LoROMSRAM();
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_SDD1LoROMMap(void)
@@ -1572,7 +1538,6 @@ void Map_SDD1LoROMMap(void)
 	map_index(0x70, 0x7f, 0x0000, 0x7fff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
 	map_index(0xa0, 0xbf, 0x6000, 0x7fff, MAP_LOROM_SRAM, MAP_TYPE_RAM);
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_SA1LoROMMap(void)
@@ -1591,28 +1556,24 @@ void Map_SA1LoROMMap(void)
 		map_space(c, c, 0x0000, 0xffff, Memory->SRAM + (c & 3) * 0x10000);
 
 	map_WRAM();
-	map_WriteProtectROM();
 
 	/* Now copy the map and correct it for the SA1 CPU. */
-	memcpy(SA1Extra.Map,      Memory->Map,      sizeof(Memory->Map));      /* memmove converted: Different mallocs [Neb] */
-	memcpy(SA1Extra.WriteMap, Memory->WriteMap, sizeof(Memory->WriteMap)); /* memmove converted: Different mallocs [Neb] */
+	memcpy(SA1Extra.Map, Memory->Map, sizeof(Memory->Map)); /* memmove converted: Different mallocs [Neb] */
 
 	for (c = 0x000; c < 0x400; c += 0x10) /* SA-1 Banks 00->3f and 80->bf */
 	{
-		SA1Extra.Map[c]          = SA1Extra.Map[c + 0x800]      = Memory->FillRAM + 0x3000;
-		SA1Extra.Map[c + 1]      = SA1Extra.Map[c + 0x801]      = (uint8_t*) MAP_NONE;
-		SA1Extra.WriteMap[c]     = SA1Extra.WriteMap[c + 0x800] = Memory->FillRAM + 0x3000;
-		SA1Extra.WriteMap[c + 1] = SA1Extra.WriteMap[c + 0x801] = (uint8_t*) MAP_NONE;
+		SA1Extra.Map[c]     = SA1Extra.Map[c + 0x800] = Memory->FillRAM + 0x3000;
+		SA1Extra.Map[c + 1] = SA1Extra.Map[c + 0x801] = (uint8_t*) MAP_NONE;
 	}
 
 	for (c = 0x400; c < 0x500; c++) /* SA-1 Banks 40->4f */
-		SA1Extra.Map[c] = SA1Extra.WriteMap[c] = (uint8_t*) MAP_HIROM_SRAM;
+		SA1Extra.Map[c] = (uint8_t*) MAP_HIROM_SRAM;
 
 	for (c = 0x600; c < 0x700; c++) /* SA-1 Banks 60->6f */
-		SA1Extra.Map[c] = SA1Extra.WriteMap[c] = (uint8_t*) MAP_BWRAM_BITMAP;
+		SA1Extra.Map[c] = (uint8_t*) MAP_BWRAM_BITMAP;
 
 	for (c = 0x7e0; c < 0x800; c++) /* WRAM is inaccessible */
-		SA1Extra.Map[c] = SA1Extra.WriteMap[c] = (uint8_t*) MAP_NONE;
+		SA1Extra.Map[c] = (uint8_t*) MAP_NONE;
 
 	Memory->BWRAM = Memory->SRAM;
 }
@@ -1632,7 +1593,6 @@ void Map_HiROMMap(void)
 
 	map_HiROMSRAM();
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_ExtendedHiROMMap(void)
@@ -1644,7 +1604,6 @@ void Map_ExtendedHiROMMap(void)
 	map_hirom_offset(0xc0, 0xff, 0x0000, 0xffff, 0x400000,                          0);
 	map_HiROMSRAM();
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void Map_SPC7110HiROMMap(void)
@@ -1662,7 +1621,6 @@ void Map_SPC7110HiROMMap(void)
 	map_hirom_offset(0xc0, 0xcf, 0x0000, 0xffff, Memory->CalculatedSize, 0);
 	map_index(0xd0, 0xff, 0x0000, 0xffff, MAP_SPC7110_ROM,  MAP_TYPE_ROM);
 	map_WRAM();
-	map_WriteProtectROM();
 }
 
 void ApplyROMFixes(void)

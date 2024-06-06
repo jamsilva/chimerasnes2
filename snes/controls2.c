@@ -133,200 +133,162 @@ enum
 	kWinCMapMouse2Pointer     = k_HD | k_PT | k_MO | k_C2,
 	kWinCMapSuperscopePointer = k_HD | k_PT | k_SS | k_C1,
 	kWinCMapJustifier1Pointer = k_HD | k_PT | k_LG | k_C1,
-
-	kWinCMapPseudoPtrBase = k_HD | k_PS | k_LG | k_C2 // for Justifier 2P
+	kWinCMapJustifier2Pointer = k_HD | k_PT | k_LG | k_C2,
 };
-
-#define ASSIGN_BUTTONf(n, s) MapButton(n, cmd = GetCommandT(s), false)
-#define ASSIGN_BUTTONt(n, s) MapButton(n, cmd = GetCommandT(s), true)
-#define ASSIGN_POINTRf(n, s) MapPointer(n, cmd = GetCommandT(s), false)
-#define ASSIGN_POINTRt(n, s) MapPointer(n, cmd = GetCommandT(s), true)
-
-#define KeyIsPressed(km, k) (1 & (((uint8_t*) km)[(k) >> 3] >> ((k) &7)))
 
 void SetupDefaultKeymap(void)
 {
-	command_t cmd;
+	MapButton(kWinCMapPad1PX,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_X_MASK}},      true);
+	MapButton(kWinCMapPad1PA,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_A_MASK}},      true);
+	MapButton(kWinCMapPad1PB,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_B_MASK}},      true);
+	MapButton(kWinCMapPad1PY,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_Y_MASK}},      true);
+	MapButton(kWinCMapPad1PL,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_TL_MASK}},     true);
+	MapButton(kWinCMapPad1PR,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_TR_MASK}},     true);
+	MapButton(kWinCMapPad1PSelect, (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_SELECT_MASK}}, true);
+	MapButton(kWinCMapPad1PStart,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_START_MASK}},  true);
+	MapButton(kWinCMapPad1PUp,     (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_UP_MASK}},     true);
+	MapButton(kWinCMapPad1PDown,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_DOWN_MASK}},   true);
+	MapButton(kWinCMapPad1PLeft,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_LEFT_MASK}},   true);
+	MapButton(kWinCMapPad1PRight,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 0, .buttons = SNES_RIGHT_MASK}},  true);
 
-	ASSIGN_BUTTONf(kWinCMapPad1PX, "Joypad1 X");
-	ASSIGN_BUTTONf(kWinCMapPad1PA, "Joypad1 A");
-	ASSIGN_BUTTONf(kWinCMapPad1PB, "Joypad1 B");
-	ASSIGN_BUTTONf(kWinCMapPad1PY, "Joypad1 Y");
-	ASSIGN_BUTTONf(kWinCMapPad1PL, "Joypad1 L");
-	ASSIGN_BUTTONf(kWinCMapPad1PR, "Joypad1 R");
-	ASSIGN_BUTTONf(kWinCMapPad1PSelect, "Joypad1 Select");
-	ASSIGN_BUTTONf(kWinCMapPad1PStart, "Joypad1 Start");
-	ASSIGN_BUTTONf(kWinCMapPad1PUp, "Joypad1 Up");
-	ASSIGN_BUTTONf(kWinCMapPad1PDown, "Joypad1 Down");
-	ASSIGN_BUTTONf(kWinCMapPad1PLeft, "Joypad1 Left");
-	ASSIGN_BUTTONf(kWinCMapPad1PRight, "Joypad1 Right");
+	MapButton(kWinCMapPad2PX,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_X_MASK}},      true);
+	MapButton(kWinCMapPad2PA,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_A_MASK}},      true);
+	MapButton(kWinCMapPad2PB,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_B_MASK}},      true);
+	MapButton(kWinCMapPad2PY,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_Y_MASK}},      true);
+	MapButton(kWinCMapPad2PL,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_TL_MASK}},     true);
+	MapButton(kWinCMapPad2PR,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_TR_MASK}},     true);
+	MapButton(kWinCMapPad2PSelect, (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_SELECT_MASK}}, true);
+	MapButton(kWinCMapPad2PStart,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_START_MASK}},  true);
+	MapButton(kWinCMapPad2PUp,     (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_UP_MASK}},     true);
+	MapButton(kWinCMapPad2PDown,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_DOWN_MASK}},   true);
+	MapButton(kWinCMapPad2PLeft,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_LEFT_MASK}},   true);
+	MapButton(kWinCMapPad2PRight,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 1, .buttons = SNES_RIGHT_MASK}},  true);
 
-	ASSIGN_BUTTONf(kWinCMapPad2PX, "Joypad2 X");
-	ASSIGN_BUTTONf(kWinCMapPad2PA, "Joypad2 A");
-	ASSIGN_BUTTONf(kWinCMapPad2PB, "Joypad2 B");
-	ASSIGN_BUTTONf(kWinCMapPad2PY, "Joypad2 Y");
-	ASSIGN_BUTTONf(kWinCMapPad2PL, "Joypad2 L");
-	ASSIGN_BUTTONf(kWinCMapPad2PR, "Joypad2 R");
-	ASSIGN_BUTTONf(kWinCMapPad2PSelect, "Joypad2 Select");
-	ASSIGN_BUTTONf(kWinCMapPad2PStart, "Joypad2 Start");
-	ASSIGN_BUTTONf(kWinCMapPad2PUp, "Joypad2 Up");
-	ASSIGN_BUTTONf(kWinCMapPad2PDown, "Joypad2 Down");
-	ASSIGN_BUTTONf(kWinCMapPad2PLeft, "Joypad2 Left");
-	ASSIGN_BUTTONf(kWinCMapPad2PRight, "Joypad2 Right");
+	MapButton(kWinCMapPad3PX,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_X_MASK}},      true);
+	MapButton(kWinCMapPad3PA,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_A_MASK}},      true);
+	MapButton(kWinCMapPad3PB,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_B_MASK}},      true);
+	MapButton(kWinCMapPad3PY,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_Y_MASK}},      true);
+	MapButton(kWinCMapPad3PL,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_TL_MASK}},     true);
+	MapButton(kWinCMapPad3PR,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_TR_MASK}},     true);
+	MapButton(kWinCMapPad3PSelect, (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_SELECT_MASK}}, true);
+	MapButton(kWinCMapPad3PStart,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_START_MASK}},  true);
+	MapButton(kWinCMapPad3PUp,     (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_UP_MASK}},     true);
+	MapButton(kWinCMapPad3PDown,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_DOWN_MASK}},   true);
+	MapButton(kWinCMapPad3PLeft,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_LEFT_MASK}},   true);
+	MapButton(kWinCMapPad3PRight,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 2, .buttons = SNES_RIGHT_MASK}},  true);
 
-	ASSIGN_BUTTONf(kWinCMapPad3PX, "Joypad3 X");
-	ASSIGN_BUTTONf(kWinCMapPad3PA, "Joypad3 A");
-	ASSIGN_BUTTONf(kWinCMapPad3PB, "Joypad3 B");
-	ASSIGN_BUTTONf(kWinCMapPad3PY, "Joypad3 Y");
-	ASSIGN_BUTTONf(kWinCMapPad3PL, "Joypad3 L");
-	ASSIGN_BUTTONf(kWinCMapPad3PR, "Joypad3 R");
-	ASSIGN_BUTTONf(kWinCMapPad3PSelect, "Joypad3 Select");
-	ASSIGN_BUTTONf(kWinCMapPad3PStart, "Joypad3 Start");
-	ASSIGN_BUTTONf(kWinCMapPad3PUp, "Joypad3 Up");
-	ASSIGN_BUTTONf(kWinCMapPad3PDown, "Joypad3 Down");
-	ASSIGN_BUTTONf(kWinCMapPad3PLeft, "Joypad3 Left");
-	ASSIGN_BUTTONf(kWinCMapPad3PRight, "Joypad3 Right");
+	MapButton(kWinCMapPad4PX,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_X_MASK}},      true);
+	MapButton(kWinCMapPad4PA,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_A_MASK}},      true);
+	MapButton(kWinCMapPad4PB,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_B_MASK}},      true);
+	MapButton(kWinCMapPad4PY,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_Y_MASK}},      true);
+	MapButton(kWinCMapPad4PL,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_TL_MASK}},     true);
+	MapButton(kWinCMapPad4PR,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_TR_MASK}},     true);
+	MapButton(kWinCMapPad4PSelect, (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_SELECT_MASK}}, true);
+	MapButton(kWinCMapPad4PStart,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_START_MASK}},  true);
+	MapButton(kWinCMapPad4PUp,     (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_UP_MASK}},     true);
+	MapButton(kWinCMapPad4PDown,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_DOWN_MASK}},   true);
+	MapButton(kWinCMapPad4PLeft,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_LEFT_MASK}},   true);
+	MapButton(kWinCMapPad4PRight,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 3, .buttons = SNES_RIGHT_MASK}},  true);
 
-	ASSIGN_BUTTONf(kWinCMapPad4PX, "Joypad4 X");
-	ASSIGN_BUTTONf(kWinCMapPad4PA, "Joypad4 A");
-	ASSIGN_BUTTONf(kWinCMapPad4PB, "Joypad4 B");
-	ASSIGN_BUTTONf(kWinCMapPad4PY, "Joypad4 Y");
-	ASSIGN_BUTTONf(kWinCMapPad4PL, "Joypad4 L");
-	ASSIGN_BUTTONf(kWinCMapPad4PR, "Joypad4 R");
-	ASSIGN_BUTTONf(kWinCMapPad4PSelect, "Joypad4 Select");
-	ASSIGN_BUTTONf(kWinCMapPad4PStart, "Joypad4 Start");
-	ASSIGN_BUTTONf(kWinCMapPad4PUp, "Joypad4 Up");
-	ASSIGN_BUTTONf(kWinCMapPad4PDown, "Joypad4 Down");
-	ASSIGN_BUTTONf(kWinCMapPad4PLeft, "Joypad4 Left");
-	ASSIGN_BUTTONf(kWinCMapPad4PRight, "Joypad4 Right");
+	MapButton(kWinCMapPad5PX,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_X_MASK}},      true);
+	MapButton(kWinCMapPad5PA,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_A_MASK}},      true);
+	MapButton(kWinCMapPad5PB,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_B_MASK}},      true);
+	MapButton(kWinCMapPad5PY,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_Y_MASK}},      true);
+	MapButton(kWinCMapPad5PL,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_TL_MASK}},     true);
+	MapButton(kWinCMapPad5PR,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_TR_MASK}},     true);
+	MapButton(kWinCMapPad5PSelect, (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_SELECT_MASK}}, true);
+	MapButton(kWinCMapPad5PStart,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_START_MASK}},  true);
+	MapButton(kWinCMapPad5PUp,     (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_UP_MASK}},     true);
+	MapButton(kWinCMapPad5PDown,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_DOWN_MASK}},   true);
+	MapButton(kWinCMapPad5PLeft,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_LEFT_MASK}},   true);
+	MapButton(kWinCMapPad5PRight,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 4, .buttons = SNES_RIGHT_MASK}},  true);
 
-	ASSIGN_BUTTONf(kWinCMapPad5PX, "Joypad5 X");
-	ASSIGN_BUTTONf(kWinCMapPad5PA, "Joypad5 A");
-	ASSIGN_BUTTONf(kWinCMapPad5PB, "Joypad5 B");
-	ASSIGN_BUTTONf(kWinCMapPad5PY, "Joypad5 Y");
-	ASSIGN_BUTTONf(kWinCMapPad5PL, "Joypad5 L");
-	ASSIGN_BUTTONf(kWinCMapPad5PR, "Joypad5 R");
-	ASSIGN_BUTTONf(kWinCMapPad5PSelect, "Joypad5 Select");
-	ASSIGN_BUTTONf(kWinCMapPad5PStart, "Joypad5 Start");
-	ASSIGN_BUTTONf(kWinCMapPad5PUp, "Joypad5 Up");
-	ASSIGN_BUTTONf(kWinCMapPad5PDown, "Joypad5 Down");
-	ASSIGN_BUTTONf(kWinCMapPad5PLeft, "Joypad5 Left");
-	ASSIGN_BUTTONf(kWinCMapPad5PRight, "Joypad5 Right");
+	MapButton(kWinCMapPad6PX,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_X_MASK}},      true);
+	MapButton(kWinCMapPad6PA,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_A_MASK}},      true);
+	MapButton(kWinCMapPad6PB,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_B_MASK}},      true);
+	MapButton(kWinCMapPad6PY,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_Y_MASK}},      true);
+	MapButton(kWinCMapPad6PL,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_TL_MASK}},     true);
+	MapButton(kWinCMapPad6PR,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_TR_MASK}},     true);
+	MapButton(kWinCMapPad6PSelect, (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_SELECT_MASK}}, true);
+	MapButton(kWinCMapPad6PStart,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_START_MASK}},  true);
+	MapButton(kWinCMapPad6PUp,     (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_UP_MASK}},     true);
+	MapButton(kWinCMapPad6PDown,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_DOWN_MASK}},   true);
+	MapButton(kWinCMapPad6PLeft,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_LEFT_MASK}},   true);
+	MapButton(kWinCMapPad6PRight,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 5, .buttons = SNES_RIGHT_MASK}},  true);
 
-	ASSIGN_BUTTONf(kWinCMapPad6PX, "Joypad6 X");
-	ASSIGN_BUTTONf(kWinCMapPad6PA, "Joypad6 A");
-	ASSIGN_BUTTONf(kWinCMapPad6PB, "Joypad6 B");
-	ASSIGN_BUTTONf(kWinCMapPad6PY, "Joypad6 Y");
-	ASSIGN_BUTTONf(kWinCMapPad6PL, "Joypad6 L");
-	ASSIGN_BUTTONf(kWinCMapPad6PR, "Joypad6 R");
-	ASSIGN_BUTTONf(kWinCMapPad6PSelect, "Joypad6 Select");
-	ASSIGN_BUTTONf(kWinCMapPad6PStart, "Joypad6 Start");
-	ASSIGN_BUTTONf(kWinCMapPad6PUp, "Joypad6 Up");
-	ASSIGN_BUTTONf(kWinCMapPad6PDown, "Joypad6 Down");
-	ASSIGN_BUTTONf(kWinCMapPad6PLeft, "Joypad6 Left");
-	ASSIGN_BUTTONf(kWinCMapPad6PRight, "Joypad6 Right");
+	MapButton(kWinCMapPad7PX,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_X_MASK}},      true);
+	MapButton(kWinCMapPad7PA,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_A_MASK}},      true);
+	MapButton(kWinCMapPad7PB,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_B_MASK}},      true);
+	MapButton(kWinCMapPad7PY,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_Y_MASK}},      true);
+	MapButton(kWinCMapPad7PL,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_TL_MASK}},     true);
+	MapButton(kWinCMapPad7PR,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_TR_MASK}},     true);
+	MapButton(kWinCMapPad7PSelect, (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_SELECT_MASK}}, true);
+	MapButton(kWinCMapPad7PStart,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_START_MASK}},  true);
+	MapButton(kWinCMapPad7PUp,     (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_UP_MASK}},     true);
+	MapButton(kWinCMapPad7PDown,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_DOWN_MASK}},   true);
+	MapButton(kWinCMapPad7PLeft,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_LEFT_MASK}},   true);
+	MapButton(kWinCMapPad7PRight,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 6, .buttons = SNES_RIGHT_MASK}},  true);
 
-	ASSIGN_BUTTONf(kWinCMapPad7PX, "Joypad7 X");
-	ASSIGN_BUTTONf(kWinCMapPad7PA, "Joypad7 A");
-	ASSIGN_BUTTONf(kWinCMapPad7PB, "Joypad7 B");
-	ASSIGN_BUTTONf(kWinCMapPad7PY, "Joypad7 Y");
-	ASSIGN_BUTTONf(kWinCMapPad7PL, "Joypad7 L");
-	ASSIGN_BUTTONf(kWinCMapPad7PR, "Joypad7 R");
-	ASSIGN_BUTTONf(kWinCMapPad7PSelect, "Joypad7 Select");
-	ASSIGN_BUTTONf(kWinCMapPad7PStart, "Joypad7 Start");
-	ASSIGN_BUTTONf(kWinCMapPad7PUp, "Joypad7 Up");
-	ASSIGN_BUTTONf(kWinCMapPad7PDown, "Joypad7 Down");
-	ASSIGN_BUTTONf(kWinCMapPad7PLeft, "Joypad7 Left");
-	ASSIGN_BUTTONf(kWinCMapPad7PRight, "Joypad7 Right");
+	MapButton(kWinCMapPad8PX,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_X_MASK}},      true);
+	MapButton(kWinCMapPad8PA,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_A_MASK}},      true);
+	MapButton(kWinCMapPad8PB,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_B_MASK}},      true);
+	MapButton(kWinCMapPad8PY,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_Y_MASK}},      true);
+	MapButton(kWinCMapPad8PL,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_TL_MASK}},     true);
+	MapButton(kWinCMapPad8PR,      (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_TR_MASK}},     true);
+	MapButton(kWinCMapPad8PSelect, (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_SELECT_MASK}}, true);
+	MapButton(kWinCMapPad8PStart,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_START_MASK}},  true);
+	MapButton(kWinCMapPad8PUp,     (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_UP_MASK}},     true);
+	MapButton(kWinCMapPad8PDown,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_DOWN_MASK}},   true);
+	MapButton(kWinCMapPad8PLeft,   (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_LEFT_MASK}},   true);
+	MapButton(kWinCMapPad8PRight,  (command_t) {.type = BUTTON_JOYPAD, .joypad = {.idx = 7, .buttons = SNES_RIGHT_MASK}},  true);
 
-	ASSIGN_BUTTONf(kWinCMapPad8PX, "Joypad8 X");
-	ASSIGN_BUTTONf(kWinCMapPad8PA, "Joypad8 A");
-	ASSIGN_BUTTONf(kWinCMapPad8PB, "Joypad8 B");
-	ASSIGN_BUTTONf(kWinCMapPad8PY, "Joypad8 Y");
-	ASSIGN_BUTTONf(kWinCMapPad8PL, "Joypad8 L");
-	ASSIGN_BUTTONf(kWinCMapPad8PR, "Joypad8 R");
-	ASSIGN_BUTTONf(kWinCMapPad8PSelect, "Joypad8 Select");
-	ASSIGN_BUTTONf(kWinCMapPad8PStart, "Joypad8 Start");
-	ASSIGN_BUTTONf(kWinCMapPad8PUp, "Joypad8 Up");
-	ASSIGN_BUTTONf(kWinCMapPad8PDown, "Joypad8 Down");
-	ASSIGN_BUTTONf(kWinCMapPad8PLeft, "Joypad8 Left");
-	ASSIGN_BUTTONf(kWinCMapPad8PRight, "Joypad8 Right");
+	MapButton(kWinCMapMouse1PL, (command_t) {.type = BUTTON_MOUSE, .mouse = {.idx = 0, .left  = true}}, true);
+	MapButton(kWinCMapMouse1PR, (command_t) {.type = BUTTON_MOUSE, .mouse = {.idx = 0, .right = true}}, true);
+	MapButton(kWinCMapMouse2PL, (command_t) {.type = BUTTON_MOUSE, .mouse = {.idx = 1, .left  = true}}, true);
+	MapButton(kWinCMapMouse2PR, (command_t) {.type = BUTTON_MOUSE, .mouse = {.idx = 1, .right = true}}, true);
 
-	ASSIGN_BUTTONt(kWinCMapMouse1PL, "Mouse1 L");
-	ASSIGN_BUTTONt(kWinCMapMouse1PR, "Mouse1 R");
-	ASSIGN_BUTTONt(kWinCMapMouse2PL, "Mouse2 L");
-	ASSIGN_BUTTONt(kWinCMapMouse2PR, "Mouse2 R");
+	MapButton(kWinCMapScopeOffscreen, (command_t) {.type = BUTTON_SUPERSCOPE, .scope.aim_offscreen = true}, true);
+	MapButton(kWinCMapScopeFire,      (command_t) {.type = BUTTON_SUPERSCOPE, .scope.fire          = true}, true);
+	MapButton(kWinCMapScopeCursor,    (command_t) {.type = BUTTON_SUPERSCOPE, .scope.cursor        = true}, true);
+	MapButton(kWinCMapScopeTurbo,     (command_t) {.type = BUTTON_SUPERSCOPE, .scope.turbo         = true}, true);
+	MapButton(kWinCMapScopePause,     (command_t) {.type = BUTTON_SUPERSCOPE, .scope.pause         = true}, true);
 
-	ASSIGN_BUTTONt(kWinCMapScopeOffscreen, "Superscope AimOffscreen");
-	ASSIGN_BUTTONt(kWinCMapScopeFire, "Superscope Fire");
-	ASSIGN_BUTTONt(kWinCMapScopeCursor, "Superscope Cursor");
-	ASSIGN_BUTTONt(kWinCMapScopeTurbo, "Superscope ToggleTurbo");
-	ASSIGN_BUTTONt(kWinCMapScopePause, "Superscope Pause");
+	MapButton(kWinCMapLGun1Offscreen, (command_t) {.type = BUTTON_JUSTIFIER, .justifier = {.idx = 0, .aim_offscreen  = true}}, true);
+	MapButton(kWinCMapLGun1Trigger,   (command_t) {.type = BUTTON_JUSTIFIER, .justifier = {.idx = 0, .trigger        = true}}, true);
+	MapButton(kWinCMapLGun1Start,     (command_t) {.type = BUTTON_JUSTIFIER, .justifier = {.idx = 0, .start          = true}}, true);
 
-	ASSIGN_BUTTONt(kWinCMapLGun1Offscreen, "Justifier1 AimOffscreen");
-	ASSIGN_BUTTONt(kWinCMapLGun1Trigger, "Justifier1 Trigger");
-	ASSIGN_BUTTONt(kWinCMapLGun1Start, "Justifier1 Start");
-	ASSIGN_BUTTONt(kWinCMapLGun2Offscreen, "Justifier2 AimOffscreen");
-	ASSIGN_BUTTONt(kWinCMapLGun2Trigger, "Justifier2 Trigger");
-	ASSIGN_BUTTONt(kWinCMapLGun2Start, "Justifier2 Start");
+	MapButton(kWinCMapLGun2Offscreen, (command_t) {.type = BUTTON_JUSTIFIER, .justifier = {.idx = 1, .aim_offscreen  = true}}, true);
+	MapButton(kWinCMapLGun2Trigger,   (command_t) {.type = BUTTON_JUSTIFIER, .justifier = {.idx = 1, .trigger        = true}}, true);
+	MapButton(kWinCMapLGun2Start,     (command_t) {.type = BUTTON_JUSTIFIER, .justifier = {.idx = 1, .start          = true}}, true);
 
-	ASSIGN_POINTRt(kWinCMapMouse1Pointer, "Pointer Mouse1");
-	ASSIGN_POINTRt(kWinCMapMouse2Pointer, "Pointer Mouse2");
-	ASSIGN_POINTRt(kWinCMapSuperscopePointer, "Pointer Superscope");
-	ASSIGN_POINTRt(kWinCMapJustifier1Pointer, "Pointer Justifier1");
-
-	ASSIGN_POINTRf(PseudoPointerBase, "Pointer Justifier2");
-	ASSIGN_BUTTONf(kWinCMapPseudoPtrBase + 0, "ButtonToPointer 1u Med");
-	ASSIGN_BUTTONf(kWinCMapPseudoPtrBase + 1, "ButtonToPointer 1d Med");
-	ASSIGN_BUTTONf(kWinCMapPseudoPtrBase + 2, "ButtonToPointer 1l Med");
-	ASSIGN_BUTTONf(kWinCMapPseudoPtrBase + 3, "ButtonToPointer 1r Med");
+	MapPointer(kWinCMapMouse1Pointer,     (command_t) {.type = POINTER, .pointer.aim_mouse0     = true}, true);
+	MapPointer(kWinCMapMouse2Pointer,     (command_t) {.type = POINTER, .pointer.aim_mouse1     = true}, true);
+	MapPointer(kWinCMapSuperscopePointer, (command_t) {.type = POINTER, .pointer.aim_scope      = true}, true);
+	MapPointer(kWinCMapJustifier1Pointer, (command_t) {.type = POINTER, .pointer.aim_justifier0 = true}, true);
+	MapPointer(kWinCMapJustifier2Pointer, (command_t) {.type = POINTER, .pointer.aim_justifier1 = true}, true);
 }
 
 static void ControlPadFlagsToReportButtons(int32_t n, uint32_t p)
 {
 	uint32_t base = k_HD | k_BT | k_JP | (0x100 << n);
-
-	ReportButton(base + 0, (p & 0x0040) != 0);
-	ReportButton(base + 1, (p & 0x0080) != 0);
-	ReportButton(base + 2, (p & 0x8000) != 0);
-	ReportButton(base + 3, (p & 0x4000) != 0);
-	ReportButton(base + 4, (p & 0x0020) != 0);
-	ReportButton(base + 5, (p & 0x0010) != 0);
-	ReportButton(base + 6, (p & 0x2000) != 0);
-	ReportButton(base + 7, (p & 0x1000) != 0);
-	ReportButton(base + 8, (p & 0x0800) != 0);
-	ReportButton(base + 9, (p & 0x0400) != 0);
-	ReportButton(base + 10, (p & 0x0200) != 0);
-	ReportButton(base + 11, (p & 0x0100) != 0);
-}
-
-static void ControlPadFlagsToPseudoPointer(uint32_t p)
-{
-	// prevent screwiness caused by trying to move the pointer left+right or up+down
-	if ((p & 0x0c00) == 0x0c00)
-		p &= ~0x0c00;
-
-	if ((p & 0x0300) == 0x0300)
-		p &= ~0x0300;
-
-	// checks added to prevent a lack of right/down movement from breaking left/up movement
-	if (!(p & 0x0400))
-		ReportButton(kWinCMapPseudoPtrBase + 0, (p & 0x0800) != 0);
-	if (!(p & 0x0800))
-		ReportButton(kWinCMapPseudoPtrBase + 1, (p & 0x0400) != 0);
-	if (!(p & 0x0100))
-		ReportButton(kWinCMapPseudoPtrBase + 2, (p & 0x0200) != 0);
-	if (!(p & 0x0200))
-		ReportButton(kWinCMapPseudoPtrBase + 3, (p & 0x0100) != 0);
+	ReportButton(base + 0,  !!(p & 0x0040));
+	ReportButton(base + 1,  !!(p & 0x0080));
+	ReportButton(base + 2,  !!(p & 0x8000));
+	ReportButton(base + 3,  !!(p & 0x4000));
+	ReportButton(base + 4,  !!(p & 0x0020));
+	ReportButton(base + 5,  !!(p & 0x0010));
+	ReportButton(base + 6,  !!(p & 0x2000));
+	ReportButton(base + 7,  !!(p & 0x1000));
+	ReportButton(base + 8,  !!(p & 0x0800));
+	ReportButton(base + 9,  !!(p & 0x0400));
+	ReportButton(base + 10, !!(p & 0x0200));
+	ReportButton(base + 11, !!(p & 0x0100));
 }
 
 void ProcessInput(void)
 {
 	for (int32_t i = 0; i < 8; i++)
 		ControlPadFlagsToReportButtons(i, ReadJoypad(i));
-
-	if (Settings.ControllerOption == SNES_JUSTIFIER_2)
-		ControlPadFlagsToPseudoPointer(ReadPseudoPointer());
 }
 
 void ChangeInputDevice(void)
@@ -334,31 +296,31 @@ void ChangeInputDevice(void)
 	switch (Settings.ControllerOption)
 	{
 		case SNES_MOUSE:
-			SetController(0, CTL_MOUSE, 0, 0, 0, 0);
+			SetController(0, CTL_MOUSE,  0, 0, 0, 0);
 			SetController(1, CTL_JOYPAD, 1, 0, 0, 0);
 			break;
 		case SNES_MOUSE_SWAPPED:
 			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-			SetController(1, CTL_MOUSE, 1, 0, 0, 0);
+			SetController(1, CTL_MOUSE,  1, 0, 0, 0);
 			break;
 		case SNES_SUPERSCOPE:
-			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+			SetController(0, CTL_JOYPAD,     0, 0, 0, 0);
 			SetController(1, CTL_SUPERSCOPE, 0, 0, 0, 0);
 			break;
 		case SNES_MULTIPLAYER5:
 			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
-			SetController(1, CTL_MP5, 1, 2, 3, 4);
+			SetController(1, CTL_MP5,    1, 2, 3, 4);
 			break;
 		case SNES_MULTIPLAYER8:
 			SetController(0, CTL_MP5, 0, 1, 2, 3);
 			SetController(1, CTL_MP5, 4, 5, 6, 7);
 			break;
 		case SNES_JUSTIFIER:
-			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+			SetController(0, CTL_JOYPAD,    0, 0, 0, 0);
 			SetController(1, CTL_JUSTIFIER, 0, 0, 0, 0);
 			break;
 		case SNES_JUSTIFIER_2:
-			SetController(0, CTL_JOYPAD, 0, 0, 0, 0);
+			SetController(0, CTL_JOYPAD,    0, 0, 0, 0);
 			SetController(1, CTL_JUSTIFIER, 1, 0, 0, 0);
 			break;
 		default:

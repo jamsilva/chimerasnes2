@@ -21,10 +21,10 @@ void Reset(bool full)
 	if (full)
 		memset(Memory->FillRAM, 0, 0x8000);
 
-	memset(Memory->VRAM, 0x00, 0x10000);
+	memset(Memory->VRAM, 0x00, VRAM_SIZE);
 
 	if (full)
-		memset(Memory->RAM, Settings.RAMInitialValue, 0x20000);
+		memset(Memory->RAM, Settings.RAMInitialValue, RAM_SIZE);
 
 	CPUReset(full);
 	ResetPPU(full);
@@ -36,7 +36,7 @@ void Reset(bool full)
 	else if ((Settings.Chip & DSP) == DSP)
 		ResetDSP();
 	else if (Settings.Chip == GSU)
-		FxReset(&SuperFX);
+		FxReset();
 	else if (Settings.Chip == SA_1)
 		SA1Init();
 	else if (Settings.Chip == S_DD1)

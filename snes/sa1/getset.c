@@ -532,9 +532,15 @@ uint16_t SA1GetWord(uint32_t address, wrap_t w)
 
 void SA1SetByte(uint8_t byte, uint32_t address)
 {
-	uint8_t* setAddress = SA1Extra.WriteMap[(address & 0xffffff) >> MEMMAP_SHIFT];
+	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	uint8_t* setAddress;
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
+
+	if (Memory->BlockMapType[block] == MAP_TYPE_ROM)
+		return;
+
+	setAddress = SA1Extra.Map[block];
 
 	if (setAddress >= (uint8_t*) MAP_LAST)
 	{

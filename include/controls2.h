@@ -30,6 +30,5 @@ void     SetupDefaultKeymap();
 void     ChangeInputDevice();
 void     ProcessInput();
 uint32_t ReadJoypad(int32_t which1_0_to_7);
-uint32_t ReadPseudoPointer();
 
 #endif

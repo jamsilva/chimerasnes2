@@ -40,22 +40,24 @@
 
 #include <locale.h>
 
-static const char *rom_filename = NULL;
+static const char* rom_filename = NULL;
 
 static char default_dir[PATH_MAX + 1];
 
-static const char dirNames[13][32] = { "",           // DEFAULT_DIR
-	                                   "",           // HOME_DIR
-	                                   "",           // ROMFILENAME_DIR
-	                                   "rom",        // ROM_DIR
-	                                   "sram",       // SRAM_DIR
-	                                   "savestate",  // SNAPSHOT_DIR
-	                                   "screenshot", // SCREENSHOT_DIR
-	                                   "spc",        // SPC_DIR
-	                                   "cheat",      // CHEAT_DIR
-	                                   "bios",       // BIOS_DIR
-	                                   "log",        // LOG_DIR
-	                                   "" };
+static const char dirNames[13][32] = {
+	"",           // DEFAULT_DIR
+	"",           // HOME_DIR
+	"",           // ROMFILENAME_DIR
+	"rom",        // ROM_DIR
+	"sram",       // SRAM_DIR
+	"savestate",  // SNAPSHOT_DIR
+	"screenshot", // SCREENSHOT_DIR
+	"spc",        // SPC_DIR
+	"cheat",      // CHEAT_DIR
+	"bios",       // BIOS_DIR
+	"log",        // LOG_DIR
+	""
+};
 
 uint32_t joypads[8] = { 0 };
 
@@ -64,7 +66,16 @@ int32_t NumControllers = 8;
 #include <linux/joystick.h>
 int32_t js_fd[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
 
-int32_t js_map_button[8][16] = { { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }, { SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 } };
+int32_t js_map_button[8][16] = {
+	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
+	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
+	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
+	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
+	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
+	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
+	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
+	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }
+};
 
 const char* js_device[8] = { "/dev/input/js0", "/dev/input/js1", "/dev/input/js2", "/dev/input/js3", "/dev/input/js4", "/dev/input/js5", "/dev/input/js6", "/dev/input/js7" };
 
@@ -73,317 +84,6 @@ void ReadJoysticks();
 
 void  InitTimer();
 void* ProcessSound(void*);
-
-void OutOfMemory()
-{
-	fprintf(
-	    stderr,
-	    "Snes9X: Memory allocation failure -"
-	    " not enough RAM/virtual memory available.\n"
-	    "Exiting...\n");
-	DeinitMemory();
-	DeinitAPU();
-
-	_exit(1);
-}
-
-int32_t ParseArg(char** argv, int32_t i, int32_t argc)
-{
-	if (strcmp(argv[i], "-j") == 0 || strcasecmp(argv[i], "-nojoy") == 0)
-		Settings.JoystickEnabled = false;
-	else if (strcasecmp(argv[i], "-joydev1") == 0)
-	{
-		if (i + 1 < argc)
-			js_device[0] = argv[++i];
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joydev2") == 0)
-	{
-		if (i + 1 < argc)
-			js_device[1] = argv[++i];
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joydev3") == 0)
-	{
-		if (i + 1 < argc)
-			js_device[2] = argv[++i];
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joydev4") == 0)
-	{
-		if (i + 1 < argc)
-			js_device[3] = argv[++i];
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joydev5") == 0)
-	{
-		if (i + 1 < argc)
-			js_device[4] = argv[++i];
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joydev6") == 0)
-	{
-		if (i + 1 < argc)
-			js_device[5] = argv[++i];
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joydev7") == 0)
-	{
-		if (i + 1 < argc)
-			js_device[6] = argv[++i];
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joydev8") == 0)
-	{
-		if (i + 1 < argc)
-			js_device[7] = argv[++i];
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joymap1") == 0)
-	{
-		if (i + 8 < argc)
-		{
-			int32_t t;
-
-			for (t = 0; t < 15; t++)
-				js_map_button[0][t] = 0;
-
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[0][t] = SNES_A_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[0][t] = SNES_B_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[0][t] = SNES_X_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[0][t] = SNES_Y_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[0][t] = SNES_TL_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[0][t] = SNES_TR_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[0][t] = SNES_START_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[0][t] = SNES_SELECT_MASK;
-		}
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joymap2") == 0)
-	{
-		if (i + 8 < argc)
-		{
-			int32_t t;
-
-			for (t = 0; t < 15; t++)
-				js_map_button[1][t] = 0;
-
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[1][t] = SNES_A_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[1][t] = SNES_B_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[1][t] = SNES_X_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[1][t] = SNES_Y_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[1][t] = SNES_TL_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[1][t] = SNES_TR_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[1][t] = SNES_START_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[1][t] = SNES_SELECT_MASK;
-		}
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joymap3") == 0)
-	{
-		if (i + 8 < argc)
-		{
-			int32_t t;
-
-			for (t = 0; t < 15; t++)
-				js_map_button[2][t] = 0;
-
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[2][t] = SNES_A_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[2][t] = SNES_B_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[2][t] = SNES_X_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[2][t] = SNES_Y_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[2][t] = SNES_TL_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[2][t] = SNES_TR_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[2][t] = SNES_START_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[2][t] = SNES_SELECT_MASK;
-		}
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joymap4") == 0)
-	{
-		if (i + 8 < argc)
-		{
-			int32_t t;
-
-			for (t = 0; t < 15; t++)
-				js_map_button[3][t] = 0;
-
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[3][t] = SNES_A_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[3][t] = SNES_B_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[3][t] = SNES_X_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[3][t] = SNES_Y_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[3][t] = SNES_TL_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[3][t] = SNES_TR_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[3][t] = SNES_START_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[3][t] = SNES_SELECT_MASK;
-		}
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joymap5") == 0)
-	{
-		if (i + 8 < argc)
-		{
-			int32_t t;
-
-			for (t = 0; t < 15; t++)
-				js_map_button[4][t] = 0;
-
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[4][t] = SNES_A_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[4][t] = SNES_B_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[4][t] = SNES_X_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[4][t] = SNES_Y_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[4][t] = SNES_TL_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[4][t] = SNES_TR_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[4][t] = SNES_START_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[4][t] = SNES_SELECT_MASK;
-		}
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joymap6") == 0)
-	{
-		if (i + 8 < argc)
-		{
-			int32_t t;
-
-			for (t = 0; t < 15; t++)
-				js_map_button[5][t] = 0;
-
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[5][t] = SNES_A_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[5][t] = SNES_B_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[5][t] = SNES_X_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[5][t] = SNES_Y_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[5][t] = SNES_TL_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[5][t] = SNES_TR_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[5][t] = SNES_START_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[5][t] = SNES_SELECT_MASK;
-		}
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joymap7") == 0)
-	{
-		if (i + 8 < argc)
-		{
-			int32_t t;
-
-			for (t = 0; t < 15; t++)
-				js_map_button[6][t] = 0;
-
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[6][t] = SNES_A_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[6][t] = SNES_B_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[6][t] = SNES_X_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[6][t] = SNES_Y_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[6][t] = SNES_TL_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[6][t] = SNES_TR_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[6][t] = SNES_START_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[6][t] = SNES_SELECT_MASK;
-		}
-		else
-			Usage();
-	}
-	else if (strcasecmp(argv[i], "-joymap8") == 0)
-	{
-		if (i + 8 < argc)
-		{
-			int32_t t;
-
-			for (t = 0; t < 15; t++)
-				js_map_button[7][t] = 0;
-
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[7][t] = SNES_A_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[7][t] = SNES_B_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[7][t] = SNES_X_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[7][t] = SNES_Y_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[7][t] = SNES_TL_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[7][t] = SNES_TR_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[7][t] = SNES_START_MASK;
-			if ((t = atoi(argv[++i])) < 15)
-				js_map_button[7][t] = SNES_SELECT_MASK;
-		}
-		else
-			Usage();
-	}
-	else
-		i = ParseDisplayArg(argv, i, argc);
-
-	return i;
-}
 
 #include "cheats.h"
 
@@ -421,39 +121,32 @@ int main(int argc, char** argv)
 
 	setlocale(LC_ALL, "");
 
-	if (argc < 2)
-		Usage();
+	if (argc != 2)
+		_exit(1);
 
 	snprintf(default_dir, PATH_MAX + 1, "%s%s%s", getenv("HOME"), SLASH_STR, ".uosnes");
-
 	LoadSettings();
-
 	Settings.JoystickEnabled = true;
 	Settings.APUEnabled      = true;
 	Settings.FrameTimePAL    = 19997;
 	Settings.FrameTimeNTSC   = 16639;
 	Settings.ApplyCheats     = false;
-
 	GUI.FilterMethod = 0;
-
-	rom_filename = ParseArgs(argv, argc);
-
+	rom_filename = argv[1];
 	UnmapAllControls();
 	SetupDefaultKeymap();
 	ChangeInputDevice();
 
 	if (!InitMemory() || !InitAPU())
-		OutOfMemory();
+		_exit(1);
 
 	InitDisplay(argc, argv);
 
 	if (!GraphicsInit())
-		OutOfMemory();
+		_exit(1);
 
 	InitSound(4, true, 0);
-
 	InitInputDevices();
-
 	uint32_t saved_flags = CPU.Flags;
 	bool loaded = false;
 
@@ -466,9 +159,9 @@ int main(int argc, char** argv)
 		{
 			char s[PATH_MAX + 1];
 			char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
-
 			_splitpath(rom_filename, drive, dir, fname, ext);
 			snprintf(s, PATH_MAX + 1, "%s%s%s", GetDirectory(ROM_DIR), SLASH_STR, fname);
+
 			if (ext[0] && (strlen(s) <= PATH_MAX - 1 - strlen(ext)))
 			{
 				strcat(s, ".");
@@ -480,18 +173,12 @@ int main(int argc, char** argv)
 	}
 
 	if (!loaded)
-	{
-		fprintf(stderr, "Error opening the ROM file.\n");
 		_exit(1);
-	}
 
 	LoadSRAM(GetFilename(".srm", SRAM_DIR));
 	LoadCheatFile(GetFilename(".cht", CHEAT_DIR));
-
-	CPU.Flags              = saved_flags;
-
+	CPU.Flags = saved_flags;
 	TextMode();
-
 	size_t inbytesleft, outbytesleft;
 	char * inbuf_p, *outbuf_p;
 	char   romname[256];
@@ -500,10 +187,12 @@ int main(int argc, char** argv)
 	inbuf_p      = Memory->ROMName;
 	outbuf_p     = romname;
 	iconv_t cd   = iconv_open(nl_langinfo(CODESET), "CP932");
+
 	if (cd != (iconv_t) (-1))
 	{
 		size_t status = iconv(cd, &inbuf_p, &inbytesleft, &outbuf_p, &outbytesleft);
 		iconv_close(cd);
+
 		if (status == (size_t) (-1))
 			romname[0] = 0;
 	}
@@ -511,7 +200,6 @@ int main(int argc, char** argv)
 		romname[0] = 0;
 
 	uint32_t JoypadSkip = 0;
-
 	InitTimer();
 
 	while (1)
@@ -524,6 +212,7 @@ int main(int argc, char** argv)
 
 		if (Settings.JoystickEnabled && (JoypadSkip++ & 1) == 0)
 			ReadJoysticks();
+
 		ProcessEvents(false);
 		ProcessInput();
 
@@ -557,22 +246,15 @@ void InitInputDevices()
 
 void InitJoysticks()
 {
-	#ifdef JSIOCGVERSION
+#ifdef JSIOCGVERSION
 	int32_t version;
 	uint8_t axes, buttons;
 
 	if ((js_fd[0] = open(js_device[0], O_RDONLY | O_NONBLOCK)) < 0)
-	{
-		fprintf(stderr, "joystick: No joystick found.\n");
 		return;
-	}
 
 	if (ioctl(js_fd[0], JSIOCGVERSION, &version))
 	{
-		fprintf(
-		    stderr,
-		    "joystick: You need at least driver version 1.0"
-		    " for joystick support.\n");
 		close(js_fd[0]);
 		return;
 	}
@@ -585,39 +267,34 @@ void InitJoysticks()
 	js_fd[6] = open(js_device[6], O_RDONLY | O_NONBLOCK);
 	js_fd[7] = open(js_device[7], O_RDONLY | O_NONBLOCK);
 
-		#ifdef JSIOCGNAME
+#ifdef JSIOCGNAME
 	char name[130];
 	bzero(name, 128);
 	if (ioctl(js_fd[0], JSIOCGNAME(128), name) > 0)
 	{
-		printf("Using %s (%s) as pad1", name, js_device[0]);
 		if (js_fd[1] > 0)
-		{
 			ioctl(js_fd[1], JSIOCGNAME(128), name);
-			printf("and %s (%s) as pad2", name, js_device[1]);
-		}
 	}
 	else
-		#endif
+#endif
 	{
 		ioctl(js_fd[0], JSIOCGAXES, &axes);
 		ioctl(js_fd[0], JSIOCGBUTTONS, &buttons);
-		printf("Using %d-axis %d-button joystick (%s) as pad1", axes, buttons, js_device[0]);
+
 		if (js_fd[1] > 0)
 		{
 			ioctl(js_fd[0], JSIOCGAXES, &axes);
 			ioctl(js_fd[0], JSIOCGBUTTONS, &buttons);
-			printf(" and %d-axis %d-button (%s) as pad2", axes, buttons, js_device[1]);
 		}
 	}
 
 	puts(".");
-	#endif
+#endif
 }
 
 void ReadJoysticks()
 {
-	#ifdef JSIOCGVERSION
+#ifdef JSIOCGVERSION
 	struct js_event js_ev;
 	int32_t i;
 
@@ -627,61 +304,64 @@ void ReadJoysticks()
 		{
 			switch (js_ev.type & ~JS_EVENT_INIT)
 			{
-			case JS_EVENT_AXIS:
-				if (js_ev.number == 0)
-				{
-					if (js_ev.value < -16384)
+				case JS_EVENT_AXIS:
+					if (js_ev.number == 0)
 					{
-						joypads[i] |= SNES_LEFT_MASK;
+						if (js_ev.value < -16384)
+						{
+							joypads[i] |= SNES_LEFT_MASK;
+							joypads[i] &= ~SNES_RIGHT_MASK;
+							break;
+						}
+
+						if (js_ev.value > 16384)
+						{
+							joypads[i] &= ~SNES_LEFT_MASK;
+							joypads[i] |= SNES_RIGHT_MASK;
+							break;
+						}
+
+						joypads[i] &= ~SNES_LEFT_MASK;
 						joypads[i] &= ~SNES_RIGHT_MASK;
 						break;
 					}
-					if (js_ev.value > 16384)
-					{
-						joypads[i] &= ~SNES_LEFT_MASK;
-						joypads[i] |= SNES_RIGHT_MASK;
-						break;
-					}
-					joypads[i] &= ~SNES_LEFT_MASK;
-					joypads[i] &= ~SNES_RIGHT_MASK;
-					break;
-				}
 
-				if (js_ev.number == 1)
-				{
-					if (js_ev.value < -16384)
+					if (js_ev.number == 1)
 					{
-						joypads[i] |= SNES_UP_MASK;
+						if (js_ev.value < -16384)
+						{
+							joypads[i] |= SNES_UP_MASK;
+							joypads[i] &= ~SNES_DOWN_MASK;
+							break;
+						}
+
+						if (js_ev.value > 16384)
+						{
+							joypads[i] &= ~SNES_UP_MASK;
+							joypads[i] |= SNES_DOWN_MASK;
+							break;
+						}
+
+						joypads[i] &= ~SNES_UP_MASK;
 						joypads[i] &= ~SNES_DOWN_MASK;
 						break;
 					}
-					if (js_ev.value > 16384)
-					{
-						joypads[i] &= ~SNES_UP_MASK;
-						joypads[i] |= SNES_DOWN_MASK;
+
+					break;
+				case JS_EVENT_BUTTON:
+					if (js_ev.number > 15)
 						break;
-					}
-					joypads[i] &= ~SNES_UP_MASK;
-					joypads[i] &= ~SNES_DOWN_MASK;
+
+					if (js_ev.value)
+						joypads[i] |= js_map_button[i][js_ev.number];
+					else
+						joypads[i] &= ~js_map_button[i][js_ev.number];
+
 					break;
-				}
-
-				break;
-
-			case JS_EVENT_BUTTON:
-				if (js_ev.number > 15)
-					break;
-
-				if (js_ev.value)
-					joypads[i] |= js_map_button[i][js_ev.number];
-				else
-					joypads[i] &= ~js_map_button[i][js_ev.number];
-
-				break;
 			}
 		}
 	}
-	#endif
+#endif
 }
 
 const char* GetDirectory(enum s9x_getdirtype dirtype)
@@ -689,21 +369,21 @@ const char* GetDirectory(enum s9x_getdirtype dirtype)
 	static char s[PATH_MAX + 1];
 
 	if (dirNames[dirtype][0])
-		snprintf(s, PATH_MAX + 1, "%s%s%s", getenv("HOME"), SLASH_STR, dirNames[dirtype]);
-	else
 	{
-		switch (dirtype)
-		{
+		snprintf(s, PATH_MAX + 1, "%s%s%s", getenv("HOME"), SLASH_STR, dirNames[dirtype]);
+		return s;
+	}
+
+	switch (dirtype)
+	{
 		case DEFAULT_DIR:
 			strncpy(s, getenv("HOME"), PATH_MAX + 1);
 			s[PATH_MAX] = 0;
-			break;
-
+			return s;
 		case HOME_DIR:
 			strncpy(s, getenv("HOME"), PATH_MAX + 1);
 			s[PATH_MAX] = 0;
-			break;
-
+			return s;
 		case ROMFILENAME_DIR:
 			strncpy(s, ROMFilename, PATH_MAX + 1);
 			s[PATH_MAX] = 0;
@@ -717,21 +397,17 @@ const char* GetDirectory(enum s9x_getdirtype dirtype)
 				}
 			}
 
-			break;
-
+			return s;
 		default:
 			s[0] = 0;
-			break;
-		}
+			return s;
 	}
-
-	return (s);
 }
 
 const char* GetFilename(const char* ex, enum s9x_getdirtype dirtype)
 {
 	static char s[PATH_MAX + 1];
-	char        drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
+	char drive[_MAX_DRIVE + 1], dir[_MAX_DIR + 1], fname[_MAX_FNAME + 1], ext[_MAX_EXT + 1];
 	_splitpath(ROMFilename, drive, dir, fname, ext);
 	snprintf(s, PATH_MAX + 1, "%s%s%s%s", GetDirectory(dirtype), SLASH_STR, fname, ex);
 	return s;
@@ -746,7 +422,9 @@ void _makepath(char* path, const char*, const char* dir, const char* fname, cons
 	}
 	else
 		*path = 0;
+
 	strcat(path, fname);
+
 	if (ext && *ext)
 	{
 		strcat(path, ".");
@@ -757,8 +435,8 @@ void _makepath(char* path, const char*, const char* dir, const char* fname, cons
 void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext)
 {
 	*drive = 0;
-
 	const char* slash = strrchr(path, '/');
+
 	if (!slash)
 		slash = strrchr(path, '\\');
 
@@ -771,6 +449,7 @@ void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext
 	{
 		strcpy(dir, "");
 		strcpy(fname, path);
+
 		if (dot)
 		{
 			*(fname + (dot - path)) = 0;
@@ -784,6 +463,7 @@ void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext
 		strcpy(dir, path);
 		*(dir + (slash - path)) = 0;
 		strcpy(fname, slash + 1);
+
 		if (dot)
 		{
 			*(fname + (dot - slash) - 1) = 0;
@@ -803,14 +483,11 @@ static void SoundTrigger()
 void StopTimer()
 {
 	struct itimerval timeout;
-
 	timeout.it_interval.tv_sec  = 0;
 	timeout.it_interval.tv_usec = 0;
 	timeout.it_value.tv_sec     = 0;
 	timeout.it_value.tv_usec    = 0;
-
-	if (setitimer(ITIMER_REAL, &timeout, NULL) < 0)
-		perror("setitimer");
+	setitimer(ITIMER_REAL, &timeout, NULL);
 }
 
 void InitTimer()
@@ -826,20 +503,17 @@ void InitTimer()
 	timeout.it_interval.tv_usec = 10000;
 	timeout.it_value.tv_sec     = 0;
 	timeout.it_value.tv_usec    = 10000;
-
-	if (setitimer(ITIMER_REAL, &timeout, NULL) < 0)
-		perror("setitimer");
+	setitimer(ITIMER_REAL, &timeout, NULL);
 }
 
 void SyncSpeed()
 {
 	/* Check events */
 	static struct timeval next1 = { 0, 0 };
-	struct timeval        now;
+	struct timeval now;
 	ProcessEvents(false);
 
-	while (gettimeofday(&now, NULL) < 0)
-		;
+	while (gettimeofday(&now, NULL) < 0);
 
 	/* If there is no known "next" frame, initialize it now */
 	if (next1.tv_sec == 0)
@@ -853,7 +527,6 @@ void SyncSpeed()
 	 * Otherwise we'll display the defined amount of frames.
 	 */
 	uint32_t limit = timercmp(&next1, &now, <) ? 10 : 1;
-
 	IPPU.RenderThisFrame = ++IPPU.SkippedFrames >= limit;
 
 	if (IPPU.RenderThisFrame)
@@ -864,14 +537,12 @@ void SyncSpeed()
 	{
 		uint32_t lag = (now.tv_sec - next1.tv_sec) * 1000000 + now.tv_usec - next1.tv_usec;
 
+		/* More than a second behind means probably
+		 * pause. The next line prevents the magic
+		 * fast-forward effect.
+		 */
 		if (lag >= 1000000)
-		{
-			/* More than a second behind means probably
-			 * pause. The next line prevents the magic
-			 * fast-forward effect.
-			 */
 			next1 = now;
-		}
 	}
 
 	/* Delay until we're completed this frame */
@@ -884,13 +555,11 @@ void SyncSpeed()
 	{
 		/* If we're ahead of time, sleep a while */
 		uint32_t timeleft = (next1.tv_sec - now.tv_sec) * 1000000 + next1.tv_usec - now.tv_usec;
-		// fprintf(stderr, "<%u>", timeleft);
 		usleep(timeleft);
-
 		ProcessEvents(false);
 
-		while (gettimeofday(&now, NULL) < 0)
-			;
+		while (gettimeofday(&now, NULL) < 0);
+
 		/* Continue with a while-loop because usleep()
 		 * could be interrupted by a signal
 		 */
@@ -930,33 +599,21 @@ bool OpenSoundDevice(bool stereo, int32_t buf_size)
 	int32_t J, K, istereo = stereo;
 
 	if ((sound_fd = open("/dev/dsp", O_WRONLY)) < 0)
-	{
-		perror("/dev/dsp");
-		return (false);
-	}
+		return false;
 
 	// Test and check back to http://snes9x.com/forum/topic.asp?TOPIC_ID=8512
 	J = AFMT_S16_NE;
 
 	if (ioctl(sound_fd, SNDCTL_DSP_SETFMT, &J) < 0)
-	{
-		perror("ioctl SNDCTL_DSP_SETFMT");
 		return false;
-	}
 
 	if (ioctl(sound_fd, SNDCTL_DSP_STEREO, &istereo) < 0)
-	{
-		perror("ioctl SNDCTL_DSP_STEREO");
 		return false;
-	}
 
 	int32_t rate = 32000;
 
 	if (ioctl(sound_fd, SNDCTL_DSP_SPEED, &rate) < 0)
-	{
-		perror("ioctl SNDCTL_DSP_SPEED");
 		return false;
-	}
 
 	if (buffer_size == 0)
 		buffer_size = 2048;
@@ -965,21 +622,16 @@ bool OpenSoundDevice(bool stereo, int32_t buf_size)
 	J = K = power2 | (3 << 16);
 
 	if (ioctl(sound_fd, SNDCTL_DSP_SETFRAGMENT, &J) < 0)
-	{
-		perror("ioctl SNDCTL_DSP_SETFRAGMENT");
 		return false;
-	}
 
 	ioctl(sound_fd, SNDCTL_DSP_GETBLKSIZE, &buffer_size);
 	return true;
 }
 
 static uint8_t Buf[MAX_BUFFER_SIZE];
-
 static volatile bool block_signal         = false;
 static volatile bool block_generate_sound = false;
 static volatile bool pending_signal       = false;
-
 static int32_t play_position = 0;
 
 void MixSamplesO(uint8_t* buffer, int32_t sample_count, int32_t byte_offset)
@@ -1004,13 +656,9 @@ void* ProcessSound(void*)
 	 * create less samples
 	 */
 	sample_count >>= 1;
-
 	uint32_t byte_offset = play_position;
 	MixSamplesO(Buf, sample_count, byte_offset & SOUND_BUFFER_SIZE_MASK);
-
-	uint32_t bytes_to_write = sample_count;
-	bytes_to_write <<= 1;
-
+	uint32_t bytes_to_write = sample_count << 1;
 	play_position += bytes_to_write;
 	play_position &= SOUND_BUFFER_SIZE_MASK; /* wrap to beginning */
 
@@ -1043,25 +691,10 @@ void* ProcessSound(void*)
 	return NULL;
 }
 
-static uint32_t JoyReadCount;
-
 uint32_t ReadJoypad(int32_t which)
 {
 	if (which > 7)
 		return 0;
 
-	if (which == 0)
-		++JoyReadCount;
-
 	return ((Settings.JoystickConnected & BIT_AT(which) ? 0x80000000 : 0) | joypads[which]);
-}
-
-uint32_t ReadPseudoPointer()
-{
-	uint32_t j = 0;
-	// j |= FunctionCodeStates[MF_LG2_UP] ? 0x800 : 0;
-	// j |= FunctionCodeStates[MF_LG2_DOWN] ? 0x400 : 0;
-	// j |= FunctionCodeStates[MF_LG2_LEFT] ? 0x200 : 0;
-	// j |= FunctionCodeStates[MF_LG2_RIGHT] ? 0x100 : 0;
-	return j;
 }

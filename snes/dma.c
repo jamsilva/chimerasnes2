@@ -6,6 +6,7 @@
 #include "sdd1.h"
 #include "spc7110.h"
 #include "spc7110dec.h"
+#include "getset.h"
 
 #include "new/config.h"
 #include "new/ppu.h"

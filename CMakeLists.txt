@@ -21,7 +21,7 @@ if (CMAKE_C_COMPILER_ID MATCHES "MSVC")
 	endif ()
 else ()
 	if (CMAKE_C_COMPILER_ID MATCHES "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
-		add_compile_options(-Wall -Wextra)
+		add_compile_options(-Wall -Wextra -fvisibility=protected)
 
 		if (CMAKE_BUILD_TYPE STREQUAL "Release")
 			string(APPEND CMAKE_C_FLAGS " -Ofast")

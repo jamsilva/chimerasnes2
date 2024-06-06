@@ -9,6 +9,7 @@
 #include "ppu.h"
 #include "dma.h"
 #include "cpuexec.h"
+#include "getset.h"
 
 void (*CPUMainLoop)(void);
 

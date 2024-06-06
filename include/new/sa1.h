@@ -19,7 +19,6 @@ typedef struct
 	uint8_t* WaitByteAddress1;
 	uint8_t* WaitByteAddress2;
 	uint8_t* Map[MEMMAP_NUM_BLOCKS];
-	uint8_t* WriteMap[MEMMAP_NUM_BLOCKS];
 } SSA1Extra;
 
 #define NAME SA1

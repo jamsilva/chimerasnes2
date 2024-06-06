@@ -25,43 +25,47 @@ extern "C"
 #include <X11/keysym.h>
 #include <X11/cursorfont.h>
 
-GUIData         GUI;
+GUIData GUI;
 extern uint32_t joypads[8];
 
-void Scale8(int32_t width, int32_t height);
+enum
+{
+	SPECIAL_NONE,
+	SPECIAL_PAUSE,
+	SPECIAL_TOGGLE,
+	SPECIAL_EXIT,
+};
+
 void Scale16(int32_t width, int32_t height);
-void Convert8To16(int32_t width, int32_t height);
 void Convert16To8(int32_t width, int32_t height);
-void Convert8To24(int32_t width, int32_t height);
-void Convert8To24Packed(int32_t width, int32_t height);
 void Convert16To24(int32_t width, int32_t height);
 void Convert16To24Packed(int32_t width, int32_t height);
 void SetupImage();
-int32_t  ErrorHandler(Display*, XErrorEvent*);
 
 const uint32_t safety = 32;
 uint8_t* ScreenBufs[] = {NULL, NULL, NULL, NULL};
-
 uint8_t Palette[0x10000];
 
-uint8_t snes9x_clear_change_log = 0;
 void  DeinitDisplay()
 {
-	TextMode();
 	uint32_t i;
+	TextMode();
 
 	for (i = 0; i < sizeof(GUI.to_free) / sizeof(GUI.to_free[0]); i++)
+	{
 		if (GUI.to_free[i])
 		{
 			free(GUI.to_free[i]);
 			GUI.to_free[i] = NULL;
 		}
+	}
 
 	if (GUI.image)
 	{
 		XDestroyImage(GUI.image);
 		GUI.image = NULL;
 	}
+
 	XSync(GUI.display, False);
 	XCloseDisplay(GUI.display);
 
@@ -89,7 +93,6 @@ void InitDisplay(int32_t, char**)
 		if (ScreenBufs[i])
 			continue;
 
-		fprintf(stderr, "Failed to allocate at least 1 ScreenBuf.\n");
 		_exit(1);
 	}
 
@@ -100,36 +103,26 @@ void InitDisplay(int32_t, char**)
 	GFX.Pitch      = EXT_PITCH;
 
 	if (!(GUI.display = XOpenDisplay(NULL)))
-	{
-		fprintf(stderr, "Failed to connect to X server.\n");
 		_exit(1);
-	}
+
 	GUI.screen        = DefaultScreenOfDisplay(GUI.display);
 	GUI.screen_num    = XScreenNumberOfScreen(GUI.screen);
 	GUI.visual        = DefaultVisualOfScreen(GUI.screen);
 	GUI.window_width  = IMAGE_WIDTH;
 	GUI.window_height = IMAGE_HEIGHT;
-
 	XVisualInfo  plate;
 	XVisualInfo* matches;
-	int32_t          count;
-
+	int32_t      count;
 	plate.visualid = XVisualIDFromVisual(GUI.visual);
 	matches        = XGetVisualInfo(GUI.display, VisualIDMask, &plate, &count);
 
 	if (!count)
-	{
-		fprintf(stderr, "Your X Window System server is unwell!\n");
 		_exit(1);
-	}
+
 	GUI.ScreenDepth = matches[0].depth;
+
 	if ((GUI.ScreenDepth != 8 && GUI.ScreenDepth != 15 && GUI.ScreenDepth != 16 && GUI.ScreenDepth != 24) || (matches[0].c_class != PseudoColor && matches[0].c_class != TrueColor && matches[0].c_class != GrayScale))
-	{
-		fprintf(stderr, "\
-Snes9x needs an X Window System server set to 8, 15, 16, 24 or 32-bit colour GUI.ScreenDepth\n\
-supporting PseudoColor, TrueColor or GrayScale.\n");
 		_exit(1);
-	}
 
 	GUI.pseudo    = matches[0].c_class == PseudoColor || matches[0].c_class == GrayScale;
 	GUI.grayscale = matches[0].c_class == GrayScale;
@@ -142,20 +135,23 @@ supporting PseudoColor, TrueColor or GrayScale.\n");
 		GUI.red_size   = matches[0].red_mask >> GUI.RedShift;
 		GUI.green_size = matches[0].green_mask >> GUI.GreenShift;
 		GUI.blue_size  = matches[0].blue_mask >> GUI.BlueShift;
+
 		if (GUI.ScreenDepth == 16 && GUI.green_size == 63)
 			GUI.GreenShift++;
 	}
-	XFree((char*) matches);
 
+	XFree((char*) matches);
 	int32_t l = 0;
 	int32_t i;
 
 	for (i = 0; i < 6; i++)
 	{
 		int32_t r = (i * 31) / (6 - 1);
+
 		for (int32_t j = 0; j < 6; j++)
 		{
 			int32_t g = (j * 31) / (6 - 1);
+
 			for (int32_t k = 0; k < 6; k++)
 			{
 				int32_t b = (k * 31) / (6 - 1);
@@ -170,39 +166,46 @@ supporting PseudoColor, TrueColor or GrayScale.\n");
 	int* color_diff = new int[0x10000];
 	int32_t  diffr, diffg, diffb, maxdiff = 0, won = 0, lost;
 	int32_t  r, d = 8;
+
 	for (r = 0; r <= (int32_t) MAX_RED; r++)
 	{
 		int32_t cr, g, q;
-
 		int32_t k = 6 - 1;
 		cr    = (r * k) / MAX_RED;
 		q     = (r * k) % MAX_RED;
+
 		if (q > d && cr < k)
 			cr++;
+
 		diffr = abs(cr * k - r);
+
 		for (g = 0; g <= (int32_t) MAX_GREEN; g++)
 		{
 			int32_t cg, b;
-
 			k  = 6 - 1;
 			cg = (g * k) / MAX_GREEN;
 			q  = (g * k) % MAX_GREEN;
+
 			if (q > d && cg < k)
 				cg++;
+
 			diffg = abs(cg * k - g);
+
 			for (b = 0; b <= (int32_t) MAX_BLUE; b++)
 			{
 				int32_t cb;
 				int32_t rgb = BUILD_PIXEL2(r, g, b);
-
 				k  = 6 - 1;
 				cb = (b * k) / MAX_BLUE;
 				q  = (b * k) % MAX_BLUE;
+
 				if (q > d && cb < k)
 					cb++;
+
 				diffb            = abs(cb * k - b);
 				GUI.palette[rgb] = (cr * 6 + cg) * 6 + cb;
 				color_diff[rgb]  = diffr + diffg + diffb;
+
 				if (color_diff[rgb] > maxdiff)
 					maxdiff = color_diff[rgb];
 			}
@@ -212,8 +215,9 @@ supporting PseudoColor, TrueColor or GrayScale.\n");
 	while (maxdiff > 0 && l < 256)
 	{
 		int32_t newmaxdiff = 0;
-		lost           = 0;
+		lost = 0;
 		won++;
+
 		for (r = MAX_RED; r >= 0; r--)
 		{
 			int32_t g;
@@ -238,6 +242,7 @@ supporting PseudoColor, TrueColor or GrayScale.\n");
 							GUI.palette[rgb]           = l;
 							l++;
 						}
+
 						color_diff[rgb] = 0;
 					}
 					else if (color_diff[rgb] > newmaxdiff)
@@ -245,113 +250,109 @@ supporting PseudoColor, TrueColor or GrayScale.\n");
 				}
 			}
 		}
+
 		maxdiff = newmaxdiff;
 	}
+
 	delete[] color_diff;
-
 	XSetWindowAttributes attrib;
-
 	attrib.background_pixel = BlackPixelOfScreen(GUI.screen);
 	GUI.window              = XCreateWindow(GUI.display, RootWindowOfScreen(GUI.screen), (WidthOfScreen(GUI.screen) - GUI.window_width) / 2, (HeightOfScreen(GUI.screen) - GUI.window_height) / 2, GUI.window_width, GUI.window_height, 0, GUI.ScreenDepth, InputOutput, GUI.visual, CWBackPixel, &attrib);
-
 	Atom atom = XInternAtom(GUI.display, "WM_DELETE_WINDOW", False);
 	XSetWMProtocols(GUI.display, GUI.window, &atom, 1);
-
 	static XColor bg;
 	static XColor fg;
 	static char   data[8] = { 0x01 };
-
 	Pixmap bitmap    = XCreateBitmapFromData(GUI.display, GUI.window, data, 8, 8);
 	GUI.point_cursor = XCreatePixmapCursor(GUI.display, bitmap, bitmap, &fg, &bg, 0, 0);
 	XDefineCursor(GUI.display, GUI.window, GUI.point_cursor);
-
 	GUI.cross_hair_cursor = XCreateFontCursor(GUI.display, XC_crosshair);
 	GUI.gc                = DefaultGCOfScreen(GUI.screen);
-	{
-		XSizeHints Hints;
-		XWMHints   WMHints;
-
-		memset((void*) &Hints, 0, sizeof(XSizeHints));
-		memset((void*) &WMHints, 0, sizeof(XWMHints));
-
-		Hints.flags     = PSize | PMinSize;
-		Hints.min_width = Hints.base_width = SNES_WIDTH;
-		Hints.min_height = Hints.base_height = SNES_HEIGHT_EXTENDED;
-		WMHints.input                        = True;
-		WMHints.flags                        = InputHint;
-		XSetWMHints(GUI.display, GUI.window, &WMHints);
-		XSetWMNormalHints(GUI.display, GUI.window, &Hints);
-	}
+	XSizeHints Hints;
+	XWMHints   WMHints;
+	memset((void*) &Hints, 0, sizeof(XSizeHints));
+	memset((void*) &WMHints, 0, sizeof(XWMHints));
+	Hints.flags     = PSize | PMinSize;
+	Hints.min_width = Hints.base_width = SNES_WIDTH;
+	Hints.min_height = Hints.base_height = SNES_HEIGHT_EXTENDED;
+	WMHints.input                        = True;
+	WMHints.flags                        = InputHint;
+	XSetWMHints(GUI.display, GUI.window, &WMHints);
+	XSetWMNormalHints(GUI.display, GUI.window, &Hints);
 	XSelectInput(GUI.display, GUI.window, FocusChangeMask | ExposureMask | KeyPressMask | KeyReleaseMask | StructureNotifyMask | ButtonPressMask | ButtonReleaseMask);
 
 	if (GUI.pseudo)
 	{
 		GUI.cmap = XCreateColormap(GUI.display, GUI.window, GUI.visual, True);
 		XSetWindowColormap(GUI.display, GUI.window, GUI.cmap);
+
 		for (i = 0; i < 256; i++)
 		{
 			GUI.colors[i].red = GUI.colors[i].green = GUI.colors[i].blue = 0;
 			GUI.colors[i].pixel                                          = i;
 			GUI.colors[i].flags                                          = DoRed | DoGreen | DoBlue;
 		}
+
 		XStoreColors(GUI.display, GUI.cmap, GUI.colors, 256);
 	}
+
 	XMapRaised(GUI.display, GUI.window);
 	XClearWindow(GUI.display, GUI.window);
 	SetupImage();
 
 	switch (GUI.ScreenDepth)
 	{
-	case 8:
-		GUI.bytes_per_pixel = 1;
-		break;
+		case 8:
+			GUI.bytes_per_pixel = 1;
+			break;
+		case 15:
+		case 16:
+			GUI.bytes_per_pixel = 2;
+			break;
+		case 24:
+			if (GUI.image->bits_per_pixel == 24)
+				GUI.bytes_per_pixel = 3;
+			else
+				GUI.bytes_per_pixel = 4;
 
-	case 15:
-	case 16:
-		GUI.bytes_per_pixel = 2;
-		break;
-
-	case 24:
-		if (GUI.image->bits_per_pixel == 24)
-			GUI.bytes_per_pixel = 3;
-		else
+			break;
+		case 32:
 			GUI.bytes_per_pixel = 4;
-		break;
-
-	case 32:
-		GUI.bytes_per_pixel = 4;
-		break;
+			break;
 	}
 }
 
 void SetupImage()
 {
+	uint32_t i;
 	int32_t image_width  = GUI.window_width;
 	int32_t image_height = GUI.window_height;
 
 	if (image_width < IMAGE_WIDTH)
 		image_width = IMAGE_WIDTH;
+
 	if (image_height < IMAGE_HEIGHT)
 		image_height = IMAGE_HEIGHT;
 
 	GUI.image_needs_scaling = true;
 
-	uint32_t i;
-
 	for (i = 0; i < sizeof(GUI.to_free) / sizeof(GUI.to_free[0]); i++)
+	{
 		if (GUI.to_free[i])
 		{
 			free(GUI.to_free[i]);
 			GUI.to_free[i] = NULL;
 		}
+	}
 
 	if (GUI.image)
 	{
 		XDestroyImage(GUI.image);
 		GUI.image = NULL;
 	}
-	GUI.image             = XCreateImage(GUI.display, GUI.visual, GUI.ScreenDepth, ZPixmap, 0, (char*) NULL, image_width, image_height, BitmapUnit(GUI.display), 0);
-	GUI.image->data       = (char*) malloc(image_height * GUI.image->bytes_per_line);
+
+	GUI.image = XCreateImage(GUI.display, GUI.visual, GUI.ScreenDepth, ZPixmap, 0, (char*) NULL, image_width, image_height, BitmapUnit(GUI.display), 0);
+	GUI.image->data = (char*) malloc(image_height * GUI.image->bytes_per_line);
 	GUI.image->byte_order = LSBFirst;
 
 	if ((uint8_t*) GUI.image->data != (uint8_t*) GFX.Screen)
@@ -359,11 +360,6 @@ void SetupImage()
 
 	GUI.image_date     = (uint8_t*) GUI.image->data;
 	GUI.bytes_per_line = GUI.image->bytes_per_line;
-}
-
-int32_t ErrorHandler(Display*, XErrorEvent*)
-{
-	return (0);
 }
 
 bool ReadMousePosition(int32_t which1, int& x, int& y, uint32_t& buttons)
@@ -379,8 +375,8 @@ bool ReadMousePosition(int32_t which1, int& x, int& y, uint32_t& buttons)
 
 bool ReadSuperScopePosition(int& x, int& y, uint32_t& buttons)
 {
-	x       = (int32_t) ((GUI.mouse_x - GUI.box.x) * (256.0 / (double) GUI.box.width));
-	y       = (int32_t) ((GUI.mouse_y - GUI.box.y) * (224.0 / (double) GUI.box.height));
+	x = (int32_t) ((GUI.mouse_x - GUI.box.x) * (256.0 / (double) GUI.box.width));
+	y = (int32_t) ((GUI.mouse_y - GUI.box.y) * (224.0 / (double) GUI.box.height));
 	buttons = (GUI.mouse_buttons & 3) | (GUI.superscope_turbo << 2) | (GUI.superscope_pause << 3);
 	return true;
 }
@@ -388,97 +384,59 @@ bool ReadSuperScopePosition(int& x, int& y, uint32_t& buttons)
 
 #include <map>
 using namespace std;
+
 static class KeyboardSetup
 {
-	public:
-	/* List of all possible keyboard-accessible functions */
-	enum functiontype
-	{
-		FUNC_NONE = 0,
-		PLAYING_KEY,
-		FRAMETIME_INC,
-		FRAMETIME_DEC,
-		PAUSE,
-		TOGGLE_CONTROLLER,
-		EXIT,
-
-		FUNC_LAST = EXIT /* update this to match the last token */
-	};
-
-	static const char* GetFuncName(functiontype func)
-	{
-		switch (func)
-		{
-		case PLAYING_KEY:
-			return "PLAYING_KEY";
-		case FRAMETIME_INC:
-			return "FRAMETIME_INC";
-		case FRAMETIME_DEC:
-			return "FRAMETIME_DEC";
-		case PAUSE:
-			return "PAUSE";
-		case TOGGLE_CONTROLLER:
-			return "TOGGLE_CONTROLLER";
-		case EXIT:
-			return "EXIT";
-		default:
-			return "unknown";
-		}
-	}
+public:
 	static const char* GetKeySymName(int32_t sym)
 	{
 		static char Buf[64];
 		sprintf(Buf, "'%c'(%d)", sym, sym);
 		return Buf;
 	}
+
 	struct Keyfunction
 	{
-		functiontype func;
-		uint32_t     param;
-		bool         inited;
-		int32_t          sym;
-		const char*  prefix;
+		uint32_t    param;
+		bool        inited;
+		int32_t     sym;
+		const char* prefix;
 
-		private:
+	private:
 		/* ensure nobody uses the assignment operator on us */
 		void operator=(const Keyfunction& b);
 
-		public:
+	public:
 		Keyfunction()
-		    : func(FUNC_NONE)
-		    , inited(false)
-		{
-		}
-		Keyfunction(functiontype f, uint32_t p)
-		    : func(f)
-		    , param(p)
-		    , inited(true)
-		{
-		}
+		: inited(false)
+		{}
+
+		Keyfunction(uint32_t p)
+		: param(p)
+		, inited(true)
+		{}
+
 		void Assign(const Keyfunction& b)
 		{
-			if (inited)
-			{
-				fprintf(stderr, "[Input] Warning: Key %s%s had %s[0x%X], overwriting by %s[0x%X]\n", prefix, GetKeySymName(sym), GetFuncName(func), param, GetFuncName(b.func), b.param);
-			}
-			func   = b.func;
 			param  = b.param;
 			inited = b.inited;
 		}
+
 		void SetName(int32_t s, const char* p)
 		{
 			sym    = s;
 			prefix = p;
 		}
 	};
+
 	struct Keydata
 	{
 		Keyfunction plain, shift, ctrl, alt;
 
-		public:
+	public:
 		Keydata()
-		{
-		}
+		{}
+
 		void DefineAs(int32_t sym)
 		{
 			plain.SetName(sym, "");
@@ -488,7 +446,7 @@ static class KeyboardSetup
 		}
 	};
 
-	private:
+private:
 	enum masktype
 	{
 		MaskNone,
@@ -496,161 +454,145 @@ static class KeyboardSetup
 		MaskShift,
 		MaskAlt
 	};
+
 	map<int32_t, Keydata> keydata;
 
-	void Define(int32_t sym, masktype mask, functiontype func, uint32_t param)
+	void Define(int32_t sym, masktype mask, uint32_t param)
 	{
-		Keyfunction result(func, param);
+		Keyfunction result(param);
 		Keydata&    target = keydata[sym];
 		target.DefineAs(sym);
+
 		switch (mask)
 		{
-		case MaskCtrl:
-			target.ctrl.Assign(result);
-			break;
-		case MaskShift:
-			target.shift.Assign(result);
-			break;
-		case MaskAlt:
-			target.alt.Assign(result);
-			break;
-		case MaskNone:
-		{
-			target.plain.Assign(result);
-
-			result.inited = false;
-			/* so we'll not get warnings when overwriting
-			 * these extra fields later: */
-			if (!target.shift.inited)
-				target.shift.Assign(result);
-			if (!target.ctrl.inited)
+			case MaskCtrl:
 				target.ctrl.Assign(result);
-			if (!target.alt.inited)
+				break;
+			case MaskShift:
+				target.shift.Assign(result);
+				break;
+			case MaskAlt:
 				target.alt.Assign(result);
-			break;
-		}
+				break;
+			case MaskNone:
+				target.plain.Assign(result);
+				result.inited = false;
+
+				/* so we'll not get warnings when overwriting
+				 * these extra fields later: */
+				if (!target.shift.inited)
+					target.shift.Assign(result);
+
+				if (!target.ctrl.inited)
+					target.ctrl.Assign(result);
+
+				if (!target.alt.inited)
+					target.alt.Assign(result);
+
+				break;
 		}
 	}
-	void VerifySetup()
-	{
-		bool                             Defined[(unsigned) FUNC_LAST + 1] = { false };
-		map<int32_t, Keydata>::const_iterator i;
 
-		for (i = keydata.begin(); i != keydata.end(); ++i)
-		{
-			Defined[i->second.plain.func] = true;
-			Defined[i->second.shift.func] = true;
-			Defined[i->second.ctrl.func]  = true;
-			Defined[i->second.alt.func]   = true;
-		}
-
-		for (uint32_t a = 0; a < sizeof(Defined); ++a)
-			if (a != FUNC_NONE && !Defined[a])
-				fprintf(stderr, "[Input] Warning: No key assigned for %s\n", GetFuncName((functiontype) a));
-	}
-
-	private:
+private:
 	struct Key
 	{
-		int32_t      symbol;
+		int32_t  symbol;
 		masktype mask;
 
-		public:
+	public:
 		Key()
-		    : symbol(0)
-		    , mask(MaskNone)
-		{
-		}
+		: symbol(0)
+		, mask(MaskNone)
+		{}
+
 		Key(int32_t sym)
-		    : symbol(sym)
-		    , mask(MaskNone)
-		{
-		}
+		: symbol(sym)
+		, mask(MaskNone)
+		{}
+
 		Key(int32_t sym, masktype m)
-		    : symbol(sym)
-		    , mask(m)
-		{
-		}
+		: symbol(sym)
+		, mask(m)
+		{}
 	};
+
 	static Key Shift(int32_t symbol)
 	{
 		return Key(symbol, MaskShift);
 	}
+
 	static Key Ctrl(int32_t symbol)
 	{
 		return Key(symbol, MaskCtrl);
 	}
+
 	static Key Alt(int32_t symbol)
 	{
 		return Key(symbol, MaskAlt);
 	}
 
-	private:
-	void Define(functiontype func, uint32_t param, Key k1, Key k2 = Key(), Key k3 = Key(), Key k4 = Key())
+private:
+	void Define(uint32_t param, Key k1, Key k2 = Key(), Key k3 = Key(), Key k4 = Key())
 	{
 		if (k1.symbol)
-			Define(k1.symbol, k1.mask, func, param);
+			Define(k1.symbol, k1.mask, param);
+
 		if (k2.symbol)
-			Define(k2.symbol, k2.mask, func, param);
+			Define(k2.symbol, k2.mask, param);
+
 		if (k3.symbol)
-			Define(k3.symbol, k3.mask, func, param);
+			Define(k3.symbol, k3.mask, param);
+
 		if (k4.symbol)
-			Define(k4.symbol, k4.mask, func, param);
+			Define(k4.symbol, k4.mask, param);
 	}
 
-	public:
+public:
 	/* Contruct the keyboard setup upon program start. */
 	KeyboardSetup()
 	{
 		// player 1: tr,tl, x,a
-		Define(PLAYING_KEY, 0x00000010, XK_z, XK_w, XK_b);
-		Define(PLAYING_KEY, 0x00000020, XK_a, XK_q, XK_v);
-		Define(PLAYING_KEY, 0x00000040, XK_s, XK_e, XK_m);
-		Define(PLAYING_KEY, 0x00000080, XK_d, XK_t, XK_period);
+		Define(0x00000010, XK_z, XK_w, XK_b);
+		Define(0x00000020, XK_a, XK_q, XK_v);
+		Define(0x00000040, XK_s, XK_e, XK_m);
+		Define(0x00000080, XK_d, XK_t, XK_period);
 		// player 1: right,left,down,up
-		Define(PLAYING_KEY, 0x00000100, XK_k, XK_Right);
-		Define(PLAYING_KEY, 0x00000200, XK_h, XK_Left);
-		Define(PLAYING_KEY, 0x00000400, XK_j, XK_n, XK_Down);
-		Define(PLAYING_KEY, 0x00000800, XK_u, XK_Up);
+		Define(0x00000100, XK_k, XK_Right);
+		Define(0x00000200, XK_h, XK_Left);
+		Define(0x00000400, XK_j, XK_n, XK_Down);
+		Define(0x00000800, XK_u, XK_Up);
 		// player 1: start,select, y,b
-		Define(PLAYING_KEY, 0x00001000, XK_Return);
-		Define(PLAYING_KEY, 0x00002000, XK_space);
-		Define(PLAYING_KEY, 0x00004000, XK_x, XK_r, XK_comma);
-		Define(PLAYING_KEY, 0x00008000, XK_y, XK_c);
+		Define(0x00001000, XK_Return);
+		Define(0x00002000, XK_space);
+		Define(0x00004000, XK_x, XK_r, XK_comma);
+		Define(0x00008000, XK_y, XK_c);
 		// player 2: tr,tl, x,a
-		Define(PLAYING_KEY, 0x00100000, XK_Delete);
-		Define(PLAYING_KEY, 0x00200000, XK_Insert);
-		Define(PLAYING_KEY, 0x00400000, XK_Home);
-		Define(PLAYING_KEY, 0x00800000, XK_Prior);
+		Define(0x00100000, XK_Delete);
+		Define(0x00200000, XK_Insert);
+		Define(0x00400000, XK_Home);
+		Define(0x00800000, XK_Prior);
 		// player 2: right,left,down,up
-		Define(PLAYING_KEY, 0x01000000, XK_KP_4);
-		Define(PLAYING_KEY, 0x02000000, XK_KP_6);
-		Define(PLAYING_KEY, 0x04000000, XK_KP_2);
-		Define(PLAYING_KEY, 0x08000000, XK_KP_8);
+		Define(0x01000000, XK_KP_4);
+		Define(0x02000000, XK_KP_6);
+		Define(0x04000000, XK_KP_2);
+		Define(0x08000000, XK_KP_8);
 		// player 2: start,select,y,b
-		Define(PLAYING_KEY, 0x10000000, XK_KP_Enter);
-		Define(PLAYING_KEY, 0x20000000, XK_KP_Add);
-		Define(PLAYING_KEY, 0x40000000, XK_End);
-		Define(PLAYING_KEY, 0x80000000, XK_Next);
-		// timings
-		Define(FRAMETIME_INC, 0, Shift(XK_equal), Shift(XK_plus));
-		Define(FRAMETIME_DEC, 0, Shift(XK_minus));
-		// pause
-		Define(PAUSE, 0, XK_Pause, XK_Break, XK_Scroll_Lock);
-		// misc functions
-		Define(TOGGLE_CONTROLLER, 0, XK_7);
-		// escape from fullscreen, escape from emulator
-		Define(EXIT, 0, XK_Escape);
-
-		VerifySetup();
+		Define(0x10000000, XK_KP_Enter);
+		Define(0x20000000, XK_KP_Add);
+		Define(0x40000000, XK_End);
+		Define(0x80000000, XK_Next);
+		// specials
+		Define(SPECIAL_PAUSE,  XK_Pause, XK_Break, XK_Scroll_Lock);
+		Define(SPECIAL_TOGGLE, XK_7);
+		Define(SPECIAL_EXIT,   XK_Escape);
 	}
 
-	public:
+public:
 	const Keyfunction& GetKeyFunction(int32_t keycode, uint32_t keymask) const
 	{
-		static Keyfunction                notfound;
+		static Keyfunction notfound;
 		map<int32_t, Keydata>::const_iterator i = keydata.find(keycode);
-		// fprintf(stderr, "Pressed key %d (mask %X)\n", keycode, keymask);
+
 		if (i != keydata.end())
 		{
 			// ShiftMask: shift ($0001)
@@ -669,8 +611,10 @@ static class KeyboardSetup
 				return i->second.ctrl;
 			if (keymask & (ShiftMask))
 				return i->second.shift;
+
 			return i->second.plain;
 		}
+
 		return notfound;
 	}
 }
@@ -684,27 +628,45 @@ void ProcessEvents(bool block)
 	while (block || XPending(GUI.display))
 	{
 		XEvent event;
-
 		XNextEvent(GUI.display, &event);
 		block = false;
+		int32_t key = XKeycodeToKeysym(GUI.display, event.xkey.keycode, 0);
+		const KeyboardSetup::Keyfunction& func = KBSetup.GetKeyFunction(key, event.xkey.state);
+
 		switch (event.type)
 		{
-		case KeyPress:
-		case KeyRelease:
-		{
-			int32_t key = XKeycodeToKeysym(GUI.display, event.xkey.keycode, 0);
+			case KeyPress:
+				switch (func.param)
+				{
+					case SPECIAL_NONE:
+						return;
+					case SPECIAL_PAUSE:
+						Settings.Paused ^= 1;
+						return;
+					case SPECIAL_TOGGLE:
+						++Settings.ControllerOption %= SNES_MAX_CONTROLLER_OPTIONS;
+						ChangeInputDevice();
+						return;
+					case SPECIAL_EXIT:
+						Exit();
+						return;
+				}
 
-			const KeyboardSetup::Keyfunction& func = KBSetup.GetKeyFunction(key, event.xkey.state);
-			switch (func.func)
+				/* fall through */
+			case KeyRelease:
 			{
-			case KeyboardSetup::FUNC_NONE:
-			{
-				break;
-			}
-			case KeyboardSetup::PLAYING_KEY:
-			{
+				switch (func.param)
+				{
+					case SPECIAL_NONE:
+					case SPECIAL_PAUSE:
+					case SPECIAL_TOGGLE:
+					case SPECIAL_EXIT:
+						return;
+				}
+
 				uint16_t word1 = (func.param) & 0xFFFF;
 				uint16_t word2 = (func.param >> 16) & 0xFFFF;
+
 				if (event.type == KeyPress)
 				{
 					joypads[0] |= word1;
@@ -715,63 +677,29 @@ void ProcessEvents(bool block)
 					joypads[0] &= ~word1;
 					joypads[1] &= ~word2;
 				}
+
+				return;
+			}
+			case FocusOut:
+				XAutoRepeatOn(GUI.display);
+				/* fall through */
+			case FocusIn:
+				XFlush(GUI.display);
 				break;
-			}
-			case KeyboardSetup::PAUSE:
-			{
-				if (event.type != KeyPress)
-					break;
+			case ConfigureNotify:
+				if (event.xany.window != GUI.window || (GUI.window_width == event.xconfigure.width && GUI.window_height == event.xconfigure.height))
+					return;
 
-				Settings.Paused ^= 1;
-				break;
-			}
-			case KeyboardSetup::TOGGLE_CONTROLLER:
-			{
-				if (event.type != KeyPress)
-					break;
-
-				++Settings.ControllerOption %= SNES_MAX_CONTROLLER_OPTIONS;
-				ChangeInputDevice();
-				break;
-			}
-			case KeyboardSetup::EXIT:
-			{
-				if (event.type == KeyPress)
-					Exit();
-
-				break;
-			}
-
-				/* Do not put a "default" case here, or you'll
-				 * miss the compiler warning about unhandled
-				 * enumeration values
-				 */
-			}
-
-			break;
-		}
-		case FocusIn:
-			XFlush(GUI.display);
-			break;
-		case FocusOut:
-			XAutoRepeatOn(GUI.display);
-			XFlush(GUI.display);
-			break;
-		case ConfigureNotify:
-			if (event.xany.window == GUI.window && (GUI.window_width != event.xconfigure.width || GUI.window_height != event.xconfigure.height))
-			{
 				GUI.window_width     = event.xconfigure.width;
 				GUI.window_height    = event.xconfigure.height;
 				IPPU.RenderThisFrame = true;
 				SetupImage();
-			}
-			break;
+				return;
+			case ClientMessage:
+				if (event.xclient.message_type == XInternAtom(GUI.display, "WM_PROTOCOLS", True) && event.xclient.data.l[0] == XInternAtom(GUI.display, "WM_DELETE_WINDOW", True))
+					Exit();
 
-		case ClientMessage:
-			if (event.xclient.message_type == XInternAtom(GUI.display, "WM_PROTOCOLS", True) && event.xclient.data.l[0] == XInternAtom(GUI.display, "WM_DELETE_WINDOW", True))
-				Exit();
-
-			break;
+				return;
 		}
 	}
 }
@@ -832,7 +760,6 @@ void PutImage(int32_t snes_width, int32_t snes_height)
 	}
 
 	XPutImage(GUI.display, GUI.window, GUI.gc, GUI.image, 0, 0, GUI.box.x, GUI.box.y, GUI.box.width, GUI.box.height);
-
 	GUI.last_snes_width  = snes_width;
 	GUI.last_snes_height = snes_height;
 
@@ -842,15 +769,14 @@ void PutImage(int32_t snes_width, int32_t snes_height)
 		// screen that should now be border
 		Region old_box = XCreateRegion();
 		Region new_box = XCreateRegion();
-
 		XUnionRectWithRegion(&GUI.old_box, old_box, old_box);
 		XUnionRectWithRegion(&GUI.box, new_box, new_box);
 		XSubtractRegion(old_box, new_box, old_box);
+
 		if (!XEmptyRegion(old_box))
 		{
-			Window     window = GUI.window;
+			Window window = GUI.window;
 			XRectangle clip;
-
 			XClipBox(old_box, &clip);
 			XSetRegion(GUI.display, GUI.gc, old_box);
 			XSetForeground(GUI.display, GUI.gc, GUI.ScreenDepth == 8 ? 0 : BlackPixelOfScreen(GUI.screen));
@@ -863,9 +789,9 @@ void PutImage(int32_t snes_width, int32_t snes_height)
 		GUI.old_box = GUI.box;
 	}
 
-	Window   root, child;
-	int32_t      root_x, root_y;
-	int32_t      x, y;
+	Window root, child;
+	int32_t root_x, root_y;
+	int32_t x, y;
 	uint32_t mask;
 
 	// Use QueryPointer to sync X server and as a side effect also gets
@@ -889,10 +815,9 @@ void PutImage(int32_t snes_width, int32_t snes_height)
 	{
 		GUI.mouse_x = x * width / GUI.window_width; /* Scale to SNES's. */
 		GUI.mouse_y = y * height / GUI.window_height;
+
 		if (mask & Mod1Mask)
 		{
-			// IPPU.PrevMouseX[0] = IPPU.PrevMouseX[1] = GUI.mouse_x;
-			// IPPU.PrevMouseY[0] = IPPU.PrevMouseY[1] = GUI.mouse_y;
 			if (!GUI.mod1_pressed)
 			{
 				GUI.mod1_pressed = true;
@@ -902,11 +827,11 @@ void PutImage(int32_t snes_width, int32_t snes_height)
 		else if (GUI.mod1_pressed)
 		{
 			GUI.mod1_pressed = false;
+
 			if (!GUI.superscope)
-			{
 				XDefineCursor(GUI.display, GUI.window, GUI.point_cursor);
-			}
 		}
+
 		GUI.mouse_buttons = ((mask & 0x100) >> 8) | ((mask & 0x200) >> 7) | ((mask & 0x400) >> 9) | ((mask & 0x800) >> 8);
 	}
 }
@@ -941,54 +866,13 @@ void SetPalette()
 	}
 }
 
-void Scale8(int32_t width, int32_t height)
-{
-	uint32_t x_error;
-	uint32_t x_fraction;
-	uint32_t y_error = 0;
-	uint32_t y_fraction;
-	int32_t    yy = height - 1;
-
-	x_fraction = (width * 0x10000) / GUI.window_width;
-	y_fraction = (height * 0x10000) / GUI.window_height;
-
-	for (int32_t y = GUI.window_height - 1; y >= 0; y--)
-	{
-		uint8_t* d = (uint8_t*) GUI.image_date + y * GUI.bytes_per_line + GUI.window_width - 1;
-		uint8_t* s = GUI.output_screen + yy * GUI.output_pitch + width - 1;
-		y_error += y_fraction;
-
-		while (y_error >= 0x10000)
-		{
-			yy--;
-			y_error -= 0x10000;
-		}
-
-		x_error = 0;
-
-		for (int32_t x = GUI.window_width - 1; x >= 0; x--)
-		{
-			*d-- = *s;
-			x_error += x_fraction;
-
-			while (x_error >= 0x10000)
-			{
-				s--;
-				x_error -= 0x10000;
-			}
-		}
-	}
-}
-
 void Scale16(int32_t width, int32_t height)
 {
 	uint32_t x_error;
-	uint32_t x_fraction;
 	uint32_t y_error = 0;
-	uint32_t y_fraction;
-	int32_t    yy = height - 1;
-	x_fraction = (width * 0x10000) / GUI.window_width;
-	y_fraction = (height * 0x10000) / GUI.window_height;
+	int32_t  yy = height - 1;
+	uint32_t x_fraction = (width * 0x10000) / GUI.window_width;
+	uint32_t y_fraction = (height * 0x10000) / GUI.window_height;
 
 	for (int32_t y = GUI.window_height - 1; y >= 0; y--)
 	{
@@ -1018,66 +902,6 @@ void Scale16(int32_t width, int32_t height)
 	}
 }
 
-void Convert8To24(int32_t width, int32_t height)
-{
-	uint32_t brightness = IPPU.MaxBrightness >> 1;
-
-	if (!GUI.image_needs_scaling)
-	{
-		// Convert
-		for (int32_t y = 0; y < height; y++)
-		{
-			uint32_t* d = (uint32_t*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8_t*  s = GUI.output_screen + y * GUI.output_pitch;
-
-			for (int32_t x = 0; x < width; x++)
-			{
-				uint32_t pixel = PPU.CGDATA[*s++];
-				*d++         = (((pixel & 0x1f) * brightness) << GUI.RedShift) | ((((pixel >> 5) & 0x1f) * brightness) << GUI.GreenShift) | ((((pixel >> 10) & 0x1f) * brightness) << GUI.BlueShift);
-			}
-		}
-	}
-	else
-	{
-		// Scale and convert
-		uint32_t x_error;
-		uint32_t x_fraction;
-		uint32_t y_error = 0;
-		uint32_t y_fraction;
-		int32_t    yy = 0;
-		x_fraction = (width * 0x10000) / GUI.window_width;
-		y_fraction = (height * 0x10000) / GUI.window_height;
-
-		for (int32_t y = 0; y < GUI.window_height; y++)
-		{
-			uint32_t* d = (uint32_t*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8_t*  s = GUI.output_screen + yy * GUI.output_pitch;
-			y_error += y_fraction;
-
-			while (y_error >= 0x10000)
-			{
-				yy++;
-				y_error -= 0x10000;
-			}
-
-			x_error = 0;
-
-			for (int32_t x = 0; x < GUI.window_width; x++)
-			{
-				uint32_t pixel = PPU.CGDATA[*s];
-				*d++         = (((pixel & 0x1f) * brightness) << GUI.RedShift) | ((((pixel >> 5) & 0x1f) * brightness) << GUI.GreenShift) | ((((pixel >> 10) & 0x1f) * brightness) << GUI.BlueShift);
-				x_error += x_fraction;
-
-				while (x_error >= 0x10000)
-				{
-					s++;
-					x_error -= 0x10000;
-				}
-			}
-		}
-	}
-}
-
 void Convert16To24(int32_t width, int32_t height)
 {
 	if (!GUI.image_needs_scaling)
@@ -1091,7 +915,7 @@ void Convert16To24(int32_t width, int32_t height)
 			for (int32_t x = 0; x < width; x++)
 			{
 				uint32_t pixel = *s++;
-				*d++         = (((pixel >> 11) & 0x1f) << (GUI.RedShift + 3)) | (((pixel >> 6) & 0x1f) << (GUI.GreenShift + 3)) | ((pixel & 0x1f) << (GUI.BlueShift + 3));
+				*d++ = (((pixel >> 11) & 0x1f) << (GUI.RedShift + 3)) | (((pixel >> 6) & 0x1f) << (GUI.GreenShift + 3)) | ((pixel & 0x1f) << (GUI.BlueShift + 3));
 			}
 		}
 
@@ -1124,118 +948,13 @@ void Convert16To24(int32_t width, int32_t height)
 		for (int32_t x = 0; x < GUI.window_width; x++)
 		{
 			uint32_t pixel = *s;
-			*d++         = (((pixel >> 11) & 0x1f) << (GUI.RedShift + 3)) | (((pixel >> 6) & 0x1f) << (GUI.GreenShift + 3)) | ((pixel & 0x1f) << (GUI.BlueShift + 3));
+			*d++ = (((pixel >> 11) & 0x1f) << (GUI.RedShift + 3)) | (((pixel >> 6) & 0x1f) << (GUI.GreenShift + 3)) | ((pixel & 0x1f) << (GUI.BlueShift + 3));
 			x_error += x_fraction;
 
 			while (x_error >= 0x10000)
 			{
 				s++;
 				x_error -= 0x10000;
-			}
-		}
-	}
-}
-
-void Convert8To24Packed(int32_t width, int32_t height)
-{
-	uint32_t brightness = IPPU.MaxBrightness >> 1;
-	uint8_t  levels[32];
-
-	for (int32_t l = 0; l < 32; l++)
-		levels[l] = l * brightness;
-
-	if (!GUI.image_needs_scaling)
-	{
-		// Convert
-		for (int32_t y = 0; y < height; y++)
-		{
-			uint8_t* d = (uint8_t*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8_t* s = GUI.output_screen + y * GUI.output_pitch;
-
-			if (GUI.RedShift < GUI.BlueShift)
-			{
-				// Order is RGB
-				for (int32_t x = 0; x < width; x++)
-				{
-					uint16_t pixel = PPU.CGDATA[*s++];
-					*d++         = levels[(pixel & 0x1f)];
-					*d++         = levels[((pixel >> 5) & 0x1f)];
-					*d++         = levels[((pixel >> 10) & 0x1f)];
-				}
-			}
-			else
-			{
-				// Order is BGR
-				for (int32_t x = 0; x < width; x++)
-				{
-					uint16_t pixel = PPU.CGDATA[*s++];
-					*d++         = levels[((pixel >> 10) & 0x1f)];
-					*d++         = levels[((pixel >> 5) & 0x1f)];
-					*d++         = levels[(pixel & 0x1f)];
-				}
-			}
-		}
-	}
-	else
-	{
-		// Scale and convert
-		uint32_t x_error;
-		uint32_t x_fraction;
-		uint32_t y_error = 0;
-		uint32_t y_fraction;
-		int32_t    yy = 0;
-		x_fraction = (width * 0x10000) / GUI.window_width;
-		y_fraction = (height * 0x10000) / GUI.window_height;
-
-		for (int32_t y = 0; y < GUI.window_height; y++)
-		{
-			uint8_t* d = (uint8_t*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8_t* s = GUI.output_screen + yy * GUI.output_pitch;
-			y_error += y_fraction;
-
-			while (y_error >= 0x10000)
-			{
-				yy++;
-				y_error -= 0x10000;
-			}
-
-			x_error = 0;
-
-			if (GUI.RedShift < GUI.BlueShift)
-			{
-				// Order is RGB
-				for (int32_t x = 0; x < GUI.window_width; x++)
-				{
-					uint16_t pixel = PPU.CGDATA[*s];
-					*d++         = levels[(pixel & 0x1f)];
-					*d++         = levels[((pixel >> 5) & 0x1f)];
-					*d++         = levels[((pixel >> 10) & 0x1f)];
-					x_error += x_fraction;
-
-					while (x_error >= 0x10000)
-					{
-						s++;
-						x_error -= 0x10000;
-					}
-				}
-			}
-			else
-			{
-				// Order is BGR
-				for (int32_t x = 0; x < GUI.window_width; x++)
-				{
-					uint16_t pixel = PPU.CGDATA[*s];
-					*d++         = levels[((pixel >> 10) & 0x1f)];
-					*d++         = levels[((pixel >> 5) & 0x1f)];
-					*d++         = levels[(pixel & 0x1f)];
-					x_error += x_fraction;
-
-					while (x_error >= 0x10000)
-					{
-						s++;
-						x_error -= 0x10000;
-					}
-				}
 			}
 		}
 	}
@@ -1274,66 +993,63 @@ void Convert16To24Packed(int32_t width, int32_t height)
 				}
 			}
 		}
+
+		return;
 	}
-	else
+
+	// Scale and convert
+	uint32_t x_error;
+	uint32_t y_error = 0;
+	int32_t yy = 0;
+	uint32_t x_fraction = (width * 0x10000) / GUI.window_width;
+	uint32_t y_fraction = (height * 0x10000) / GUI.window_height;
+
+	for (int32_t y = 0; y < GUI.window_height; y++)
 	{
-		// Scale and convert
-		uint32_t x_error;
-		uint32_t x_fraction;
-		uint32_t y_error = 0;
-		uint32_t y_fraction;
-		int32_t    yy = 0;
-		x_fraction = (width * 0x10000) / GUI.window_width;
-		y_fraction = (height * 0x10000) / GUI.window_height;
+		uint8_t*  d = (uint8_t*) (GUI.image_date + y * GUI.bytes_per_line);
+		uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch);
+		y_error += y_fraction;
+		x_error = 0;
 
-		for (int32_t y = 0; y < GUI.window_height; y++)
+		while (y_error >= 0x10000)
 		{
-			uint8_t*  d = (uint8_t*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch);
-			y_error += y_fraction;
+			yy++;
+			y_error -= 0x10000;
+		}
 
-			while (y_error >= 0x10000)
+		if (GUI.RedShift < GUI.BlueShift)
+		{
+			// Order is RGB
+			for (int32_t x = 0; x < GUI.window_width; x++)
 			{
-				yy++;
-				y_error -= 0x10000;
-			}
+				uint32_t pixel = *s;
+				*d++ = (pixel >> (11 - 3)) & 0xf8;
+				*d++ = (pixel >> (6 - 3)) & 0xf8;
+				*d++ = (pixel & 0x1f) << 3;
+				x_error += x_fraction;
 
-			x_error = 0;
-
-			if (GUI.RedShift < GUI.BlueShift)
-			{
-				// Order is RGB
-				for (int32_t x = 0; x < GUI.window_width; x++)
+				while (x_error >= 0x10000)
 				{
-					uint32_t pixel = *s;
-					*d++         = (pixel >> (11 - 3)) & 0xf8;
-					*d++         = (pixel >> (6 - 3)) & 0xf8;
-					*d++         = (pixel & 0x1f) << 3;
-					x_error += x_fraction;
-
-					while (x_error >= 0x10000)
-					{
-						s++;
-						x_error -= 0x10000;
-					}
+					s++;
+					x_error -= 0x10000;
 				}
 			}
-			else
+		}
+		else
+		{
+			// Order is BGR
+			for (int32_t x = 0; x < GUI.window_width; x++)
 			{
-				// Order is BGR
-				for (int32_t x = 0; x < GUI.window_width; x++)
-				{
-					uint32_t pixel = *s;
-					*d++         = (pixel & 0x1f) << 3;
-					*d++         = (pixel >> (6 - 3)) & 0xf8;
-					*d++         = (pixel >> (11 - 3)) & 0xf8;
-					x_error += x_fraction;
+				uint32_t pixel = *s;
+				*d++ = (pixel & 0x1f) << 3;
+				*d++ = (pixel >> (6 - 3)) & 0xf8;
+				*d++ = (pixel >> (11 - 3)) & 0xf8;
+				x_error += x_fraction;
 
-					while (x_error >= 0x10000)
-					{
-						s++;
-						x_error -= 0x10000;
-					}
+				while (x_error >= 0x10000)
+				{
+					s++;
+					x_error -= 0x10000;
 				}
 			}
 		}
@@ -1353,105 +1069,39 @@ void Convert16To8(int32_t width, int32_t height)
 			for (int32_t x = 0; x < width; x++)
 				*d++ = GUI.palette[*s++];
 		}
+
+		return;
 	}
-	else
+
+	// Scale and convert
+	uint32_t x_error;
+	uint32_t y_error = 0;
+	int32_t  yy = 0;
+	uint32_t x_fraction = (width * 0x10000) / GUI.window_width;
+	uint32_t y_fraction = (height * 0x10000) / GUI.window_height;
+
+	for (int32_t y = 0; y < GUI.window_height; y++)
 	{
-		// Scale and convert
-		uint32_t x_error;
-		uint32_t x_fraction;
-		uint32_t y_error = 0;
-		uint32_t y_fraction;
-		int32_t    yy = 0;
-		x_fraction = (width * 0x10000) / GUI.window_width;
-		y_fraction = (height * 0x10000) / GUI.window_height;
+		uint8_t*  d = (uint8_t*) GUI.image_date + y * GUI.bytes_per_line;
+		uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch);
+		y_error += y_fraction;
+		x_error = 0;
 
-		for (int32_t y = 0; y < GUI.window_height; y++)
+		while (y_error >= 0x10000)
 		{
-			uint8_t*  d = (uint8_t*) GUI.image_date + y * GUI.bytes_per_line;
-			uint16_t* s = (uint16_t*) (GUI.output_screen + yy * GUI.output_pitch);
-			y_error += y_fraction;
-
-			while (y_error >= 0x10000)
-			{
-				yy++;
-				y_error -= 0x10000;
-			}
-
-			x_error = 0;
-
-			for (int32_t x = 0; x < GUI.window_width; x++)
-			{
-				*d++ = GUI.palette[*s];
-				x_error += x_fraction;
-
-				while (x_error >= 0x10000)
-				{
-					s++;
-					x_error -= 0x10000;
-				}
-			}
+			yy++;
+			y_error -= 0x10000;
 		}
-	}
-}
 
-void Convert8To16(int32_t width, int32_t height)
-{
-	uint32_t levels[32];
-
-	for (int32_t l = 0; l < 32; l++)
-		levels[l] = (l * IPPU.MaxBrightness) >> 4;
-
-	if (!GUI.image_needs_scaling)
-	{
-		// Convert
-		for (int32_t y = 0; y < height; y++)
+		for (int32_t x = 0; x < GUI.window_width; x++)
 		{
-			uint16_t* d = (uint16_t*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8_t*  s = GUI.output_screen + y * GUI.output_pitch;
+			*d++ = GUI.palette[*s];
+			x_error += x_fraction;
 
-			for (int32_t x = 0; x < width; x++)
+			while (x_error >= 0x10000)
 			{
-				uint32_t pixel = PPU.CGDATA[*s++];
-				*d++         = (levels[pixel & 0x1f] << GUI.RedShift) | (levels[(pixel >> 5) & 0x1f] << GUI.GreenShift) | (levels[(pixel >> 10) & 0x1f] << GUI.BlueShift);
-			}
-		}
-	}
-	else
-	{
-		// Scale and convert
-		uint32_t x_error;
-		uint32_t x_fraction;
-		uint32_t y_error = 0;
-		uint32_t y_fraction;
-		int32_t    yy = 0;
-		x_fraction = (width * 0x10000) / GUI.window_width;
-		y_fraction = (height * 0x10000) / GUI.window_height;
-
-		for (int32_t y = 0; y < GUI.window_height; y++)
-		{
-			uint16_t* d = (uint16_t*) (GUI.image_date + y * GUI.bytes_per_line);
-			uint8_t*  s = GUI.output_screen + yy * GUI.output_pitch;
-			y_error += y_fraction;
-
-			while (y_error >= 0x10000)
-			{
-				yy++;
-				y_error -= 0x10000;
-			}
-
-			x_error = 0;
-
-			for (int32_t x = 0; x < GUI.window_width; x++)
-			{
-				uint32_t pixel = PPU.CGDATA[*s];
-				*d++         = (levels[pixel & 0x1f] << GUI.RedShift) | (levels[(pixel >> 5) & 0x1f] << GUI.GreenShift) | (levels[(pixel >> 10) & 0x1f] << GUI.BlueShift);
-				x_error += x_fraction;
-
-				while (x_error >= 0x10000)
-				{
-					s++;
-					x_error -= 0x10000;
-				}
+				s++;
+				x_error -= 0x10000;
 			}
 		}
 	}
@@ -1460,65 +1110,5 @@ void Convert8To16(int32_t width, int32_t height)
 void TextMode()
 {
 	XAutoRepeatOn(GUI.display);
-}
-
-int32_t ParseDisplayArg(char** argv, int32_t ind, int32_t)
-{
-	if (strncasecmp(argv[ind], "-y", 2) == 0)
-	{
-		switch (argv[ind][2])
-		{
-		case 0:
-			GUI.interpolate = true;
-			break;
-		case '1':
-			GUI.interpolate = true;
-			break;
-		case '2':
-			GUI.interpolate = 2;
-			break;
-		case '3':
-			GUI.interpolate = 3;
-			break;
-		case '4':
-			GUI.interpolate = 4;
-			break;
-		case '5':
-			GUI.interpolate = 5;
-			break;
-		}
-	}
-	else if (strncasecmp(argv[ind], "-GUI.interpolate", 12) == 0)
-	{
-		switch (argv[ind][12])
-		{
-		case 0:
-			GUI.interpolate = true;
-			break;
-		case '1':
-			GUI.interpolate = true;
-			break;
-		case '2':
-			GUI.interpolate = 2;
-			break;
-		case '3':
-			GUI.interpolate = 3;
-			break;
-		case '4':
-			GUI.interpolate = 4;
-			break;
-		case '5':
-			GUI.interpolate = 5;
-			break;
-		}
-	}
-	else if (strcasecmp(argv[ind], "-scale") == 0 || strcasecmp(argv[ind], "-sc") == 0)
-	{
-		GUI.scale = true;
-	}
-	else
-		Usage();
-
-	return ind;
 }
 } // extern "C"

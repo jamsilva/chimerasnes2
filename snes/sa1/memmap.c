@@ -37,10 +37,8 @@ void SA1MapBWRAM(uint8_t val)
 	{
 		for (int32_t c = 0; c < 0x400; c += 16)
 		{
-			SA1Extra.Map     [c + 6] = SA1Extra.Map     [c + 0x806] = (uint8_t*) MAP_BWRAM_BITMAP2;
-			SA1Extra.Map     [c + 7] = SA1Extra.Map     [c + 0x807] = (uint8_t*) MAP_BWRAM_BITMAP2;
-			SA1Extra.WriteMap[c + 6] = SA1Extra.WriteMap[c + 0x806] = (uint8_t*) MAP_BWRAM_BITMAP2;
-			SA1Extra.WriteMap[c + 7] = SA1Extra.WriteMap[c + 0x807] = (uint8_t*) MAP_BWRAM_BITMAP2;
+			SA1Extra.Map[c + 6] = SA1Extra.Map[c + 0x806] = (uint8_t*) MAP_BWRAM_BITMAP2;
+			SA1Extra.Map[c + 7] = SA1Extra.Map[c + 0x807] = (uint8_t*) MAP_BWRAM_BITMAP2;
 		}
 
 		SA1Extra.BWRAM = Memory->SRAM + (val & 0x7f) * 0x2000 / 4;
@@ -49,10 +47,8 @@ void SA1MapBWRAM(uint8_t val)
 
 	for (int32_t c = 0; c < 0x400; c += 16)
 	{
-		SA1Extra.Map     [c + 6] = SA1Extra.Map     [c + 0x806] = (uint8_t*) MAP_BWRAM;
-		SA1Extra.Map     [c + 7] = SA1Extra.Map     [c + 0x807] = (uint8_t*) MAP_BWRAM;
-		SA1Extra.WriteMap[c + 6] = SA1Extra.WriteMap[c + 0x806] = (uint8_t*) MAP_BWRAM;
-		SA1Extra.WriteMap[c + 7] = SA1Extra.WriteMap[c + 0x807] = (uint8_t*) MAP_BWRAM;
+		SA1Extra.Map[c + 6] = SA1Extra.Map[c + 0x806] = (uint8_t*) MAP_BWRAM;
+		SA1Extra.Map[c + 7] = SA1Extra.Map[c + 0x807] = (uint8_t*) MAP_BWRAM;
 	}
 
 	SA1Extra.BWRAM = Memory->SRAM + (val & 0x1f) * 0x2000;
