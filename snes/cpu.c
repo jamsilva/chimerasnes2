@@ -10,11 +10,12 @@
 #include "srtc.h"
 #include "sdd1.h"
 #include "spc7110.h"
-#include "obc1.h"
 #include "bsx.h"
-#include "cx4.h"
 
+#include "new/cx4.h"
+#include "new/obc1.h"
 #include "new/sa1.h"
+#include "new/seta.h"
 
 void Reset(bool full)
 {
@@ -44,11 +45,15 @@ void Reset(bool full)
 	else if ((Settings.Chip & SPC7110) == SPC7110)
 		ResetSPC7110();
 	else if (Settings.Chip == CX_4)
-		InitCX4();
+		Cx4Reset();
 	else if (Settings.Chip == OBC_1)
-		ResetOBC1();
+		OBC1Reset();
 	else if (Settings.Chip == S_RTC)
 		ResetSRTC();
+	else if (Settings.Chip == ST_010)
+		ST010Reset();
+	else if (Settings.Chip == ST_011)
+		ST011Reset();
 
 	InitCheatData();
 }

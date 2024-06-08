@@ -1,7 +1,5 @@
 #include "new/apu.h"
 
-#include "utils/math.h"
-
 static struct
 {
 	uint32_t step;

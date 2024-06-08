@@ -1,50 +1,23 @@
 #ifndef CHISNES_SPC700_H_
 #define CHISNES_SPC700_H_
 
-#include "port.h"
+#include "utils/base.h"
 
 enum
 {
-	APU_CARRY       = 1 << 0,
-	APU_ZERO        = 1 << 1,
-	APU_INTERRUPT   = 1 << 2,
-	APU_HALF_CARRY  = 1 << 3,
-	APU_BREAK       = 1 << 4,
-	APU_DIRECT_PAGE = 1 << 5,
-	APU_OVERFLOW    = 1 << 6,
-	APU_NEGATIVE    = 1 << 7
+	APU_CARRY       = BIT_AT(0),
+	APU_ZERO        = BIT_AT(1),
+	APU_HALF_CARRY  = BIT_AT(3),
+	APU_DIRECT_PAGE = BIT_AT(5),
+	APU_OVERFLOW    = BIT_AT(6),
+	APU_NEGATIVE    = BIT_AT(7)
 };
-
-#define APUCheckZero()       (!IAPU.Zero)
-#define APUCheckNegative()   (IAPU.Zero & 0x80)
-#define APUCheckCarry()      (IAPU.Carry)
-#define APUClearCarry()      (IAPU.Carry = 0)
-#define APUSetCarry()        (IAPU.Carry = 1)
-#define APUCheckInterrupt()  (IAPU.Registers.P &   APU_INTERRUPT)
-#define APUSetInterrupt()    (IAPU.Registers.P |=  APU_INTERRUPT)
-#define APUClearInterrupt()  (IAPU.Registers.P &= ~APU_INTERRUPT)
-#define APUCheckHalfCarry()  (IAPU.Registers.P &   APU_HALF_CARRY)
-#define APUSetHalfCarry()    (IAPU.Registers.P |=  APU_HALF_CARRY)
-#define APUClearHalfCarry()  (IAPU.Registers.P &= ~APU_HALF_CARRY)
-#define APUCheckBreak()      (IAPU.Registers.P &   APU_BREAK)
-#define APUSetBreak()        (IAPU.Registers.P |=  APU_BREAK)
-#define APUClearBreak()      (IAPU.Registers.P &= ~APU_BREAK)
-#define APUCheckDirectPage() (IAPU.Registers.P &   APU_DIRECT_PAGE)
-#define APUSetDirectPage()   (IAPU.Registers.P |=  APU_DIRECT_PAGE)
-#define APUClearDirectPage() (IAPU.Registers.P &= ~APU_DIRECT_PAGE)
-#define APUCheckOverflow()   (IAPU.Overflow)
-#define APUSetOverflow()     (IAPU.Overflow = 1)
-#define APUClearOverflow()   (IAPU.Overflow = 0)
 
 typedef union
 {
 	struct
 	{
-#ifdef MSB_FIRST
-		uint8_t Y, A;
-#else
-		uint8_t A, Y;
-#endif
+		uint8_t ENDIAN_DECL2(A, Y);
 	} B;
 
 	uint16_t W;
@@ -58,4 +31,30 @@ typedef struct
 	uint16_t PC;
 	YAndA    YA;
 } SAPURegisters;
+
+typedef struct
+{
+	BIT(          Carry);
+	BIT(          Overflow);
+	uint8_t       Zero;
+	SAPURegisters Registers;
+	uint8_t*      RAM;
+} SIAPU;
+
+extern SIAPU IAPU;
+
+static inline bool APUCheckCarry     (void) { return    IAPU.Carry       ==  1; }
+static inline void APUSetCarry       (void) {           IAPU.Carry       =   1; }
+static inline void APUClearCarry     (void) {           IAPU.Carry       =   0; }
+static inline bool APUCheckZero      (void) { return    IAPU.Zero        ==  0; }
+static inline bool APUCheckNegative  (void) { return !!(IAPU.Zero        &   0x80); }
+static inline bool APUCheckOverflow  (void) { return    IAPU.Overflow    ==  1; }
+static inline void APUSetOverflow    (void) {           IAPU.Overflow    =   1; }
+static inline void APUClearOverflow  (void) {           IAPU.Overflow    =   0; }
+static inline bool APUCheckHalfCarry (void) { return    IAPU.Registers.P &   APU_HALF_CARRY; }
+static inline void APUSetHalfCarry   (void) {           IAPU.Registers.P |=  APU_HALF_CARRY; }
+static inline void APUClearHalfCarry (void) {           IAPU.Registers.P &= ~APU_HALF_CARRY; }
+static inline bool APUCheckDirectPage(void) { return    IAPU.Registers.P &   APU_DIRECT_PAGE; }
+static inline void APUSetDirectPage  (void) {           IAPU.Registers.P |=  APU_DIRECT_PAGE; }
+static inline void APUClearDirectPage(void) {           IAPU.Registers.P &= ~APU_DIRECT_PAGE; }
 #endif

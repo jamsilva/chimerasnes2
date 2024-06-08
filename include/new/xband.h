@@ -1,15 +1,20 @@
 #pragma once
 
-uint8_t XBandGet(uint32_t Address);
-void    XBandSet(uint8_t Byte, uint32_t Address);
+#include "utils/base.h"
 
-static inline uint8_t* XBandGetBasePointer(uint32_t Address)
+#include "memmap.h"
+
+static inline uint8_t* XBANDGetBasePointer(uint32_t address)
 {
-	(void) Address;
+	(void) address;
 	return Memory->SRAM;
 }
 
-static inline uint8_t* XBandGetMemPointer(uint32_t Address)
+static inline uint8_t* XBANDGetMemPointer(uint32_t address)
 {
-	return Memory->SRAM + (Address & 0xFFFF);
+	return Memory->SRAM + (address & 0xFFFF);
 }
+
+/* getset.c */
+uint8_t XBANDGet(uint32_t address);
+void    XBANDSet(uint8_t byte, uint32_t address);

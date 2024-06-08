@@ -11,8 +11,6 @@
 #include "cpuexec.h"
 #include "getset.h"
 
-void (*CPUMainLoop)(void);
-
 /* MainLoopSFX */
 #define SUFFIX SFX
 #define HEVENT_PROCESSING \

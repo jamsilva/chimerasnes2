@@ -12,7 +12,6 @@
 #include "srtc.h"
 #include "sdd1.h"
 #include "spc7110.h"
-#include "seta.h"
 #include "bsx.h"
 #include "cheats.h"
 #include "display.h"
@@ -23,6 +22,7 @@
 #include "new/config.h"
 #include "new/cpu.h"
 #include "new/sa1.h"
+#include "new/seta.h"
 
 static void DeinterleaveType1(int32_t size, uint8_t* base)
 {
@@ -194,12 +194,8 @@ static void MakeSafe(char* s)
 
 bool InitMemory(void)
 {
-	Memory          = calloc(1, sizeof(*Memory));
-	Memory->ROM     = Memory->FillRAM + 0x8000;
-	Memory->CX4RAM  = Memory->ROM + 0x400000 + 8192 * 8; /* CX4 */
-	Memory->OBC1RAM = Memory->ROM + 0x400000;            /* OBC1 */
-	Memory->BIOSROM = Memory->ROM + 0x300000;            /* BS-X */
-	Memory->PSRAM   = Memory->ROM + 0x400000;            /* BS-X */
+	Memory      = calloc(1, sizeof(*Memory));
+	Memory->ROM = Memory->FillRAM + 0x8000;
 	IPPU.TileCache[TILE_2BIT]  = (uint8_t*) calloc(MAX_2BIT_TILES, 128);
 	IPPU.TileCache[TILE_4BIT]  = (uint8_t*) calloc(MAX_4BIT_TILES, 128);
 	IPPU.TileCache[TILE_8BIT]  = (uint8_t*) calloc(MAX_8BIT_TILES, 128);
@@ -236,7 +232,7 @@ static void LoadSFTBIOS(void)
 	char path[PATH_MAX + 1];
 	const char* dir = "."; // FIXME: GetBIOSDir();
 	strcpy(path, dir);
-	strcat(path, SLASH_STR);
+	strcat(path, "/"); // FIXME: platform-specific separator
 	strcat(path, "STBIOS.bin");
 	fp = fopen(path, "rb");
 
@@ -631,7 +627,7 @@ static char* CartType(char* buf)
 		[SPC7110]    = "+SPC7110",
 		[SPC7110RTC] = "+SPC7110+RTC",
 		[SA_1]       = "+SA-1",
-		[CX_4]       = "+CX4",
+		[CX_4]       = "+Cx4",
 		[S_DD1]      = "+S-DD1",
 		[OBC_1]      = "+OBC-1"
 	};
@@ -825,7 +821,8 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 		memmove(Memory->ROM + 0x100000, Memory->ROM, Memory->CalculatedSize);
 		LoadSFTBIOS();
 	}
-	else if (match_lo_na("YUYU NO QUIZ DE GO!GO!") || match_hi_na("BATMAN--REVENGE JOKER"))
+	else if (match_lo_na("YUYU NO QUIZ DE GO!GO!") ||
+	         match_hi_na("BATMAN--REVENGE JOKER"))
 	{
 		Memory->LoROM = true;
 		interleaved = false;
@@ -1053,24 +1050,14 @@ void InitROM(void)
 			break;
 		case 0xF530:
 			Settings.Chip = ST_018;
-			SetSETA = &NullSet;
-			GetSETA = &NullGet;
 			Memory->SRAMSize = 2;
 			Settings.SRAMInitialValue = 0x00;
 			break;
 		case 0xF630:
 			if (Memory->ROM[0x7FD7] == 0x09)
-			{
 				Settings.Chip = ST_011;
-				SetSETA = &NullSet;
-				GetSETA = &NullGet;
-			}
 			else
-			{
 				Settings.Chip = ST_010;
-				SetSETA = &SetST010;
-				GetSETA = &GetST010;
-			}
 
 			Memory->SRAMSize = 2;
 			Settings.SRAMInitialValue = 0x00;
@@ -1098,13 +1085,13 @@ void InitROM(void)
 			Map_SDD1LoROMMap();
 		else if (Memory->ExtendedFormat != NOPE)
 			Map_JumboLoROMMap();
-		else if (strncmp(Memory->ROMName, "WANDERERS FROM YS", 17) == 0)
+		else if (match_na("WANDERERS FROM YS"))
 			Map_NoMAD1LoROMMap();
-		else if (strncmp(Memory->ROMName, "SOUND NOVEL-TCOOL", 17) == 0 ||
-		         strncmp(Memory->ROMName, "DERBY STALLION 96", 17) == 0)
+		else if (match_na("SOUND NOVEL-TCOOL") ||
+		         match_na("DERBY STALLION 96"))
 			Map_ROM24MBSLoROMMap();
-		else if (strncmp(Memory->ROMName, "THOROUGHBRED BREEDER3", 21) == 0 ||
-		         strncmp(Memory->ROMName, "RPG-TCOOL 2", 11) == 0)
+		else if (match_na("THOROUGHBRED BREEDER3") ||
+		         match_na("RPG-TCOOL 2"))
 			Map_SRAM512KLoROMMap();
 		else if (Settings.Chip == SFT)
 			Map_SufamiTurboPseudoLoROMMap();
@@ -1113,7 +1100,8 @@ void InitROM(void)
 	}
 	else
 	{
-		if (match_na("XBAND JAPANESE MODEM") || match_na("XBAND VIDEOGAME MODEM"))
+		if (match_na("XBAND JAPANESE MODEM") ||
+		    match_na("XBAND VIDEOGAME MODEM"))
 			Settings.Chip = XBAND;
 
 		if ((Settings.Chip & SPC7110) == SPC7110)
@@ -1152,9 +1140,9 @@ void InitROM(void)
 	Timings.SlowOneCycle = SLOW_ONE_CYCLE;
 	Timings.TwoCycles    = TWO_CYCLES;
 	/* From byuu: The total delay time for both the initial (H)DMA sync (to the DMA clock),
-	   and the end (H)DMA sync (back to the last CPU cycle's mcycle rate (6, 8, or 12)) always takes between 12-24 mcycles.
-	   Possible delays: { 12, 14, 16, 18, 20, 22, 24 }
-	   XXX: Snes9x can't emulate this timing :( so let's use the average value... */
+	 * and the end (H)DMA sync (back to the last CPU cycle's mcycle rate (6, 8, or 12)) always takes between 12-24 mcycles.
+	 * Possible delays: { 12, 14, 16, 18, 20, 22, 24 }
+	 * XXX: We can't emulate this timing :( so let's use the average value... */
 	Timings.DMACPUSync = 18;
 	Timings.IRQPendCount = 0;
 	Settings.BlockInvalidVRAMAccess = true;
@@ -1341,7 +1329,7 @@ void map_DSP(void)
 	}
 }
 
-void map_CX4(void)
+void map_Cx4(void)
 {
 	map_index(0x00, 0x3f, 0x6000, 0x7fff, MAP_CX4, MAP_TYPE_I_O);
 	map_index(0x80, 0xbf, 0x6000, 0x7fff, MAP_CX4, MAP_TYPE_I_O);
@@ -1355,9 +1343,8 @@ void map_OBC1(void)
 
 void map_SetaDSP(void)
 {
-	/* where does the SETA chip access, anyway? please confirm these? */
-	map_index(0x68, 0x6f, 0x0000, 0x7fff, MAP_SETA_DSP, MAP_TYPE_RAM);
 	map_index(0x60, 0x67, 0x0000, 0x3fff, MAP_SETA_DSP, MAP_TYPE_I_O);
+	map_index(0x68, 0x6f, 0x0000, 0x7fff, MAP_SETA_DSP, MAP_TYPE_RAM);
 }
 
 void map_LoROMExtra(void)
@@ -1368,13 +1355,7 @@ void map_LoROMExtra(void)
 
 void map_XBAND(void)
 {
-	int32_t c;
-
-	for (c = 0; c < 0x200; c++)
-	{
-		Memory->Map[c + 0xe00] = (uint8_t*) MAP_XBAND;
-		Memory->BlockMapType[c + 0xe00] = MAP_TYPE_RAM;
-	}
+	map_index(0xe0, 0xff, 0x0000, 0xffff, MAP_XBAND, MAP_TYPE_RAM);
 }
 
 void Map_Initialize(void)
@@ -1399,7 +1380,7 @@ void Map_LoROMMap(void)
 	if ((Settings.Chip & DSP) == DSP)
 		map_DSP();
 	else if (Settings.Chip == CX_4)
-		map_CX4();
+		map_Cx4();
 	else if (Settings.Chip == OBC_1)
 		map_OBC1();
 	else
@@ -1627,7 +1608,7 @@ void ApplyROMFixes(void)
 {
 	Settings.DisableOpcodeSpeedHack = match_na("Nested Emulator");
 
-	// The HC counter (CPUExtra.Cycles for snes9x) passes over the WRAM refresh point (HC~536)
+	// The HC counter (CPUExtra.Cycles) passes over the WRAM refresh point (HC~536)
 	// while preparing to jump to the IRQ vector address.
 	// That is to say, the WRAM refresh point is passed over in CPUOpcodeIRQ().
 	// Then, HDMA starts just after $210e is half updated, and it causes the flicker of the ground.
@@ -1638,7 +1619,7 @@ void ApplyROMFixes(void)
 		Timings.HBlankStart -= 10;
 	}
 
-	// Due to Snes9x's very inaccurate timings,
+	// Due to our very inaccurate timings,
 	// HDMA transfer to $210D-$2114 between the first and second writings to the same addresses.
 	if (match_na("POWER RANGERS FIGHT")) // Mighty Morphin Power Rangers - The Fighting Edition
 	{
@@ -1652,7 +1633,7 @@ void ApplyROMFixes(void)
 		Timings.HBlankStart += 20;
 	}
 
-	// The delay to sync CPU and DMA which Snes9x cannot emulate.
+	// The delay to sync CPU and DMA which we cannot emulate.
 	// Some games need really severe delay timing...
 	if (match_na("BATTLE GRANDPRIX")) // Battle Grandprix
 		Timings.DMACPUSync = 20;
@@ -1664,18 +1645,19 @@ void ApplyROMFixes(void)
 		Timings.IRQPendCount = 1;
 
 	// An infinite loop reads $4212 and waits V-blank end, whereas VIRQ is set V=0.
-	// If Snes9x succeeds to escape from the loop before jumping into the IRQ handler, the game goes further.
-	// If Snes9x jumps into the IRQ handler before escaping from the loop,
-	// Snes9x cannot escape from the loop permanently because the RTI is in the next V-blank.
+	// If we succeed to escape from the loop before jumping into the IRQ handler, the game goes further.
+	// If we jump into the IRQ handler before escaping from the loop,
+	// We cannot escape from the loop permanently because the RTI is in the next V-blank.
 	if (match_na("Aero the AcroBat 2"))
 		Timings.IRQPendCount = 2;
 
 	// XXX: What's happening?
-	if (match_na("X-MEN") || // Spider-Man and the X-Men
-	    match_na("SUPER MARIOWORLD"))
+	if (match_na("X-MEN") ||          // Spider-Man and the X-Men
+	    match_na("SUPER MARIOWORLD")) // Super Mario World - this hack is for old SMW rom hacks
 		Settings.BlockInvalidVRAMAccess = false;
 
 	APUSeparateEcho(match_na("SUPER MARIOWORLD"));
+	Settings.FastAPUCycleHack = match_na("ZENKI TENCHIMEIDOU");
 
 	if (Settings.Chip == SA_1)
 		SA1ShutdownAddressHacks();

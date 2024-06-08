@@ -2,31 +2,8 @@
 
 #include "utils/base.h"
 
-extern const int16_t atanTable[256];
 extern const int16_t mulTable[256];
 extern const int16_t sinTable[256];
-
-static inline int16_t Atan16s(int16_t x, int16_t y) /* Arc-tangent extracted from cx4.c */
-{
-	int32_t absAtan;
-	int32_t x1, y1;
-
-	if (x == 0)
-		return 0;
-
-	x1 = AbsN(x);
-	y1 = AbsN(y);
-
-	if (x1 > y1)
-		absAtan = atanTable[(uint8_t) (SignedShiftLeftN(y1, 8) / x1)];
-	else
-		absAtan = atanTable[(uint8_t) (SignedShiftLeftN(x1, 8) / y1)];
-
-	if ((x < 0) ^ (y < 0))
-		return -absAtan;
-
-	return absAtan;
-}
 
 static inline int16_t Cos16s(int16_t angle) /* Cosine extracted from dsp1.c */
 {
@@ -99,3 +76,4 @@ static inline int32_t Sqrt32s(int32_t val) /* Square root by Halleck's method, w
 
 	return root;
 }
+

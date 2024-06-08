@@ -20,17 +20,6 @@ static inline void DSP4Write16s(int16_t word)
 	DSP4.out_count += 2;
 }
 
-static inline void DSP4Write16Words(int16_t* words)
-{
-#if SAME_ENDIANNESS_AS_SNES /* The DSP4 has the opposite (big) endianness of the SNES */
-	for (int32_t p = 0; p < 16; p++)
-		DSP4Write16s(words[p]);
-#else
-	memcpy(DSP4.output + DSP4.out_count, words, 32);
-	DSP4.out_count += 32;
-#endif
-}
-
 static inline void DSP4Wait(int8_t x) /* Used to wait for DSP I/O */
 {
 	DSP4.in_index = 0;
@@ -61,25 +50,6 @@ static inline int32_t DSP4Read32s(void)
 	return out;
 }
 
-static int16_t DSP4Inverse(int16_t);
-static void    DSP4Multiply(int16_t, int16_t, int32_t*);
-static void    DSP4Op01(void);
-static void    DSP4Op03(void);
-static void    DSP4Op05(void);
-static void    DSP4Op06(void);
-static void    DSP4Op07(void);
-static void    DSP4Op08(void);
-static void    DSP4Op09(void);
-static void    DSP4Op0a(int16_t, int16_t*, int16_t*, int16_t*, int16_t*);
-static void    DSP4Op0b(bool*, int16_t, int16_t, int16_t, bool, bool);
-static void    DSP4Op0d(void);
-static void    DSP4Op0e(void);
-static void    DSP4Op0f(void);
-static void    DSP4Op10(void);
-static void    DSP4Op11(int16_t, int16_t, int16_t, int16_t, int16_t*);
-static void    DSP4SetByteInternal(void);
-static void    DSP4GetByteInternal(void);
-
 static int16_t DSP4Inverse(int16_t value)
 {
 	static const uint16_t div_lut[64] = /* Attention: This lookup table is not verified */
@@ -102,11 +72,6 @@ static int16_t DSP4Inverse(int16_t value)
 		value = 63;
 
 	return div_lut[value];
-}
-
-static void DSP4Multiply(int16_t Multiplicand, int16_t Multiplier, int32_t* Product)
-{
-	*Product = (Multiplicand * Multiplier << 1) >> 1;
 }
 
 static void DSP4Op01(void)
@@ -322,7 +287,9 @@ static void DSP4Op05(void)
 static void DSP4Op06(void)
 {
 	DSP4ClearOut();
-	DSP4Write16Words(DSP4.OAM_attr);
+
+	for (int32_t p = 0; p < 16; p++)
+		DSP4Write16s(DSP4.OAM_attr[p]);
 }
 
 static void DSP4Op07(void)
@@ -772,6 +739,66 @@ static void DSP4Op08(void)
 	DSP4.waiting4command = true;
 }
 
+static void DSP4Op0b(bool* draw, int16_t sp_x, int16_t sp_y, int16_t sp_attr, bool size, bool stop)
+{
+	/* align to nearest 8-pixel row */
+	int16_t Row1 = (sp_y >> 3) & 0x1f;
+	int16_t Row2 = (Row1 + 1) & 0x1f;
+
+	if (!((sp_y < 0) || ((sp_y & 0x01ff) < 0x00eb))) /* check boundaries */
+		*draw = 0;
+
+	if (size)
+	{
+		if (DSP4.OAM_Row[Row1] + 1 >= DSP4.OAM_RowMax)
+			*draw = 0;
+
+		if (DSP4.OAM_Row[Row2] + 1 >= DSP4.OAM_RowMax)
+			*draw = 0;
+	}
+	else if (DSP4.OAM_Row[Row1] >= DSP4.OAM_RowMax)
+		*draw = 0;
+
+	/* emulator fail-safe (unknown if this really exists) */
+	if (DSP4.sprite_count >= 128)
+		*draw = 0;
+
+	if (*draw)
+	{
+		if (size) /* Row tiles */
+		{
+			DSP4.OAM_Row[Row1] += 2;
+			DSP4.OAM_Row[Row2] += 2;
+		}
+		else
+			DSP4.OAM_Row[Row1]++;
+
+		/* yield OAM output */
+		DSP4Write16s(1);
+
+		/* pack OAM data: x, y, name, attr */
+		DSP4Write8s(sp_x);
+		DSP4Write8s(sp_y);
+		DSP4Write16s(sp_attr);
+		DSP4.sprite_count++;
+
+		/* OAM: size, msb data */
+		/* save post-oam table data for future retrieval */
+		DSP4.OAM_attr[DSP4.OAM_index] |= ((sp_x < 0 || sp_x > 255) << DSP4.OAM_bits);
+		DSP4.OAM_bits++;
+		DSP4.OAM_attr[DSP4.OAM_index] |= (size << DSP4.OAM_bits);
+		DSP4.OAM_bits++;
+
+		if (DSP4.OAM_bits == 16) /* move to next byte in buffer */
+		{
+			DSP4.OAM_bits = 0;
+			DSP4.OAM_index++;
+		}
+	}
+	else if (stop) /* yield no OAM output */
+		DSP4Write16s(0);
+}
+
 static void DSP4Op09(void)
 {
 	DSP4.waiting4command = false;
@@ -1026,66 +1053,6 @@ static void DSP4Op0a(int16_t n2, int16_t* o1, int16_t* o2, int16_t* o3, int16_t*
 	*o3 = op0aValues[(n2 & 0x00f0) >> 4];
 	*o2 = op0aValues[(n2 & 0x0f00) >> 8];
 	*o1 = op0aValues[(n2 & 0xf000) >> 12];
-}
-
-static void DSP4Op0b(bool* draw, int16_t sp_x, int16_t sp_y, int16_t sp_attr, bool size, bool stop)
-{
-	/* align to nearest 8-pixel row */
-	int16_t Row1 = (sp_y >> 3) & 0x1f;
-	int16_t Row2 = (Row1 + 1) & 0x1f;
-
-	if (!((sp_y < 0) || ((sp_y & 0x01ff) < 0x00eb))) /* check boundaries */
-		*draw = 0;
-
-	if (size)
-	{
-		if (DSP4.OAM_Row[Row1] + 1 >= DSP4.OAM_RowMax)
-			*draw = 0;
-
-		if (DSP4.OAM_Row[Row2] + 1 >= DSP4.OAM_RowMax)
-			*draw = 0;
-	}
-	else if (DSP4.OAM_Row[Row1] >= DSP4.OAM_RowMax)
-		*draw = 0;
-
-	/* emulator fail-safe (unknown if this really exists) */
-	if (DSP4.sprite_count >= 128)
-		*draw = 0;
-
-	if (*draw)
-	{
-		if (size) /* Row tiles */
-		{
-			DSP4.OAM_Row[Row1] += 2;
-			DSP4.OAM_Row[Row2] += 2;
-		}
-		else
-			DSP4.OAM_Row[Row1]++;
-
-		/* yield OAM output */
-		DSP4Write16s(1);
-
-		/* pack OAM data: x, y, name, attr */
-		DSP4Write8s(sp_x);
-		DSP4Write8s(sp_y);
-		DSP4Write16s(sp_attr);
-		DSP4.sprite_count++;
-
-		/* OAM: size, msb data */
-		/* save post-oam table data for future retrieval */
-		DSP4.OAM_attr[DSP4.OAM_index] |= ((sp_x < 0 || sp_x > 255) << DSP4.OAM_bits);
-		DSP4.OAM_bits++;
-		DSP4.OAM_attr[DSP4.OAM_index] |= (size << DSP4.OAM_bits);
-		DSP4.OAM_bits++;
-
-		if (DSP4.OAM_bits == 16) /* move to next byte in buffer */
-		{
-			DSP4.OAM_bits = 0;
-			DSP4.OAM_index++;
-		}
-	}
-	else if (stop) /* yield no OAM output */
-		DSP4Write16s(0);
 }
 
 static void DSP4Op0d(void)
@@ -1763,11 +1730,9 @@ static void DSP4SetByteInternal(void)
 	{
 		case 0x0000: /* 16-bit multiplication */
 		{
-			int16_t multiplier, multiplicand;
-			int32_t product;
-			multiplier = DSP4Read16s();
-			multiplicand = DSP4Read16s();
-			DSP4Multiply(multiplicand, multiplier, &product);
+			int16_t multiplier = DSP4Read16s();
+			int16_t multiplicand = DSP4Read16s();
+			int32_t product = SignedShiftRightN(SignedShiftLeftN(multiplicand * multiplier, 1), 1);
 			DSP4ClearOut();
 			DSP4Write16s(product);
 			DSP4Write16s(product >> 16);

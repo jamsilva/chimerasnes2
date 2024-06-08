@@ -92,23 +92,14 @@ snes/controls.cpp snes/controls2.c
 # BS-X peripheral
 snes/bsx.c
 
-# CX-4 enhancement chip
-snes/cx4.c
-
 # DSP{1,2,3,4} enhancement chips
 snes/dsp.c snes/dsp1.c snes/dsp2.c snes/dsp3.c snes/dsp4.c
 
 # SuperFX enhancement chip
 snes/fxinst.c snes/fxemu.c
 
-# OBC-1 enhancement chip
-snes/obc1.c
-
 # S-DD1 enhancement chip
 snes/sdd1.c
-
-# SETA ST-010 enhancement chip
-snes/seta010.c
 
 # SPC7110 and S-RTC enhancement chips
 snes/spc7110.c snes/spc7110dec.c snes/srtc.c
@@ -119,8 +110,17 @@ snes/spc7110.c snes/spc7110dec.c snes/srtc.c
 # CPU
 snes/cpu/exec.c snes/cpu/getset.c snes/cpu/opcodes.c snes/cpu/state.c
 
+# CX-4 enhancement chip
+snes/cx4/getset.c snes/cx4/state.c
+
+# OBC-1 enhancement chip
+snes/obc1/getset.c snes/obc1/state.c
+
 # SA1 enhancement chip
 snes/sa1/exec.c snes/sa1/getset.c snes/sa1/memmap.c snes/sa1/opcodes.c snes/sa1/state.c
+
+# SETA ST-010 and ST-011 enhancement chips
+snes/seta/st010.c snes/seta/st011.c snes/seta/state.c
 
 # XBAND peripheral
 snes/xband/getset.c)

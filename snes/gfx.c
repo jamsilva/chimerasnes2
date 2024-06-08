@@ -169,8 +169,8 @@ void DrawLargePixel16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, 
 bool GraphicsInit()
 {
 	uint32_t r, g, b;
-	uint32_t PixelOdd  = 1;
-	uint32_t PixelEven = 2;
+	uint32_t pixelOdd  = 1;
+	uint32_t pixelEven = 2;
 	uint8_t  bitshift;
 
 	for (bitshift = 0; bitshift < 4; bitshift++)
@@ -181,134 +181,84 @@ bool GraphicsInit()
 		{
 			uint32_t h = 0;
 			uint32_t l = 0;
-
-		#if defined(MSB_FIRST)
-			if (i & 8)
-				h |= (PixelOdd << 24);
-
-			if (i & 4)
-				h |= (PixelOdd << 16);
-
-			if (i & 2)
-				h |= (PixelOdd << 8);
-
-			if (i & 1)
-				h |= PixelOdd;
+			uint32_t snesPixelOdd  = Snes32u(pixelOdd);
+			uint32_t snesPixelEven = Snes32u(pixelEven);
 
 			if (i & 8)
-				l |= (PixelOdd << 24);
+				h |= snesPixelOdd;
 
 			if (i & 4)
-				l |= (PixelOdd << 16);
+				h |= snesPixelOdd << 8;
 
 			if (i & 2)
-				l |= (PixelOdd << 8);
+				h |= snesPixelOdd << 16;
 
 			if (i & 1)
-				l |= PixelOdd;
-		#else
-			if (i & 8)
-				h |= PixelOdd;
-
-			if (i & 4)
-				h |= PixelOdd << 8;
-
-			if (i & 2)
-				h |= PixelOdd << 16;
-
-			if (i & 1)
-				h |= PixelOdd << 24;
+				h |= snesPixelOdd << 24;
 
 			if (i & 8)
-				l |= PixelOdd;
+				l |= snesPixelOdd;
 
 			if (i & 4)
-				l |= PixelOdd << 8;
+				l |= snesPixelOdd << 8;
 
 			if (i & 2)
-				l |= PixelOdd << 16;
+				l |= snesPixelOdd << 16;
 
 			if (i & 1)
-				l |= PixelOdd << 24;
-		#endif
+				l |= snesPixelOdd << 24;
 
 			odd_high[bitshift][i] = h;
 			odd_low[bitshift][i]  = l;
 			h = l = 0;
 
-		#if defined(MSB_FIRST)
 			if (i & 8)
-				h |= (PixelEven << 24);
+				h |= snesPixelEven;
 
 			if (i & 4)
-				h |= (PixelEven << 16);
+				h |= snesPixelEven << 8;
 
 			if (i & 2)
-				h |= (PixelEven << 8);
+				h |= snesPixelEven << 16;
 
 			if (i & 1)
-				h |= PixelEven;
+				h |= snesPixelEven << 24;
 
 			if (i & 8)
-				l |= (PixelEven << 24);
+				l |= snesPixelEven;
 
 			if (i & 4)
-				l |= (PixelEven << 16);
+				l |= snesPixelEven << 8;
 
 			if (i & 2)
-				l |= (PixelEven << 8);
+				l |= snesPixelEven << 16;
 
 			if (i & 1)
-				l |= PixelEven;
-		#else
-			if (i & 8)
-				h |= PixelEven;
-
-			if (i & 4)
-				h |= PixelEven << 8;
-
-			if (i & 2)
-				h |= PixelEven << 16;
-
-			if (i & 1)
-				h |= PixelEven << 24;
-
-			if (i & 8)
-				l |= PixelEven;
-
-			if (i & 4)
-				l |= PixelEven << 8;
-
-			if (i & 2)
-				l |= PixelEven << 16;
-
-			if (i & 1)
-				l |= PixelEven << 24;
-		#endif
+				l |= snesPixelEven << 24;
 
 			even_high[bitshift][i] = h;
 			even_low[bitshift][i]  = l;
 		}
 
-		PixelEven <<= 2;
-		PixelOdd <<= 2;
+		pixelEven <<= 2;
+		pixelOdd <<= 2;
 	}
 
-	GFX.RealPPL                      =   GFX.Pitch;
-	GFX.ZPitch                       =   GFX.Pitch;
-	GFX.ZPitch                       >>= 1;
-	GFX.Delta                        =   (GFX.SubScreen - GFX.Screen) >> 1;
-	GFX.DepthDelta                   =   GFX.SubZBuffer - GFX.ZBuffer;
-	IPPU.OBJChanged                  =   true;
-	IPPU.DirectColourMapsNeedRebuild =   true;
-	GFX.PixSize                      =   1;
-	DrawTilePtr                      =   DrawTile16;
-	DrawClippedTilePtr               =   DrawClippedTile16;
-	DrawLargePixelPtr                =   DrawLargePixel16;
-	DrawHiResTilePtr                 =   DrawTile16;
-	DrawHiResClippedTilePtr          =   DrawClippedTile16;
-	GFX.PPL                          =   GFX.Pitch >> 1;
-	GFX.PPLx2                        =   GFX.Pitch;
+	GFX.RealPPL = GFX.Pitch;
+	GFX.ZPitch = GFX.Pitch;
+	GFX.ZPitch >>= 1;
+	GFX.Delta = (GFX.SubScreen - GFX.Screen) >> 1;
+	GFX.DepthDelta = GFX.SubZBuffer - GFX.ZBuffer;
+	IPPU.OBJChanged = true;
+	IPPU.DirectColourMapsNeedRebuild = true;
+	GFX.PixSize = 1;
+	DrawTilePtr = DrawTile16;
+	DrawClippedTilePtr = DrawClippedTile16;
+	DrawLargePixelPtr = DrawLargePixel16;
+	DrawHiResTilePtr = DrawTile16;
+	DrawHiResClippedTilePtr = DrawClippedTile16;
+	GFX.PPL = GFX.Pitch >> 1;
+	GFX.PPLx2 = GFX.Pitch;
 	FixColourBrightness();
 
 #if USE_RGB565

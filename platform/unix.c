@@ -40,6 +40,15 @@
 
 #include <locale.h>
 
+#define _MAX_DRIVE 1
+#define _MAX_DIR   PATH_MAX
+#define _MAX_FNAME PATH_MAX
+#define _MAX_EXT   PATH_MAX
+#define _MAX_PATH  PATH_MAX
+
+#define SLASH_STR  "/"
+#define SLASH_CHAR '/'
+
 static const char* rom_filename = NULL;
 
 static char default_dir[PATH_MAX + 1];
@@ -84,6 +93,67 @@ void ReadJoysticks();
 
 void  InitTimer();
 void* ProcessSound(void*);
+
+void _makepath(char* path, const char*, const char* dir, const char* fname, const char* ext)
+{
+	if (dir && *dir)
+	{
+		strcpy(path, dir);
+		strcat(path, "/");
+	}
+	else
+		*path = 0;
+
+	strcat(path, fname);
+
+	if (ext && *ext)
+	{
+		strcat(path, ".");
+		strcat(path, ext);
+	}
+}
+
+void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext)
+{
+	*drive = 0;
+	const char* slash = strrchr(path, '/');
+
+	if (!slash)
+		slash = strrchr(path, '\\');
+
+	const char* dot = strrchr(path, '.');
+
+	if (dot && slash && dot < slash)
+		dot = NULL;
+
+	if (!slash)
+	{
+		strcpy(dir, "");
+		strcpy(fname, path);
+
+		if (dot)
+		{
+			*(fname + (dot - path)) = 0;
+			strcpy(ext, dot + 1);
+		}
+		else
+			strcpy(ext, "");
+	}
+	else
+	{
+		strcpy(dir, path);
+		*(dir + (slash - path)) = 0;
+		strcpy(fname, slash + 1);
+
+		if (dot)
+		{
+			*(fname + (dot - slash) - 1) = 0;
+			strcpy(ext, dot + 1);
+		}
+		else
+			strcpy(ext, "");
+	}
+}
 
 #include "cheats.h"
 
@@ -411,67 +481,6 @@ const char* GetFilename(const char* ex, enum s9x_getdirtype dirtype)
 	_splitpath(ROMFilename, drive, dir, fname, ext);
 	snprintf(s, PATH_MAX + 1, "%s%s%s%s", GetDirectory(dirtype), SLASH_STR, fname, ex);
 	return s;
-}
-
-void _makepath(char* path, const char*, const char* dir, const char* fname, const char* ext)
-{
-	if (dir && *dir)
-	{
-		strcpy(path, dir);
-		strcat(path, "/");
-	}
-	else
-		*path = 0;
-
-	strcat(path, fname);
-
-	if (ext && *ext)
-	{
-		strcat(path, ".");
-		strcat(path, ext);
-	}
-}
-
-void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext)
-{
-	*drive = 0;
-	const char* slash = strrchr(path, '/');
-
-	if (!slash)
-		slash = strrchr(path, '\\');
-
-	const char* dot = strrchr(path, '.');
-
-	if (dot && slash && dot < slash)
-		dot = NULL;
-
-	if (!slash)
-	{
-		strcpy(dir, "");
-		strcpy(fname, path);
-
-		if (dot)
-		{
-			*(fname + (dot - path)) = 0;
-			strcpy(ext, dot + 1);
-		}
-		else
-			strcpy(ext, "");
-	}
-	else
-	{
-		strcpy(dir, path);
-		*(dir + (slash - path)) = 0;
-		strcpy(fname, slash + 1);
-
-		if (dot)
-		{
-			*(fname + (dot - slash) - 1) = 0;
-			strcpy(ext, dot + 1);
-		}
-		else
-			strcpy(ext, "");
-	}
 }
 
 static void SoundTrigger()

@@ -13,6 +13,41 @@ enum
 	BSXPPUBASE = 0x2180
 };
 
+typedef struct
+{
+	BIT(     first);
+	BIT(     pf_latch_enable);
+	BIT(     dt_latch_enable);
+	uint8_t  count;
+	uint16_t queue;
+	FILE*    file;
+} stream_t;
+
+typedef struct
+{
+	BIT(     dirty);        /* Changed register values */
+	BIT(     dirty2);       /* Changed register values */
+	BIT(     write_enable); /* ROM write protection */
+	BIT(     read_enable);  /* Allow card vendor reading */
+	BIT(     flash_csr);
+	BIT(     flash_gsr);
+	BIT(     flash_bsr);
+	BIT(     flash_mode);
+	uint8_t  out_index;
+	uint8_t  MMC[16];
+	uint8_t  prevMMC[16];
+	uint8_t  PPU[32];
+	uint32_t flash_command; /* Flash command */
+	uint32_t old_write;     /* Previous flash write address */
+	uint32_t new_write;     /* Current flash write address */
+	stream_t sat_stream1;
+	stream_t sat_stream2;
+	uint8_t* BIOSROM;
+	uint8_t* PSRAM;
+} SBSX;
+
+static SBSX BSX;
+
 static const uint8_t flashcard[20] = /* flash card vendor information */
 {
 	0x4D, 0x00, 0x50, 0x00, /* vendor id */
@@ -199,7 +234,7 @@ static void map_psram_mirror_sub(uint32_t bank)
 			{
 				for (i = c; i < c + 16; i++)
 				{
-					Memory->Map[i + bank] = Memory->PSRAM + ((c << 12) % SRAM_SIZE);
+					Memory->Map[i + bank] = BSX.PSRAM + ((c << 12) % SRAM_SIZE);
 					Memory->BlockMapType[i + bank] = MAP_TYPE_RAM;
 				}
 			}
@@ -207,7 +242,7 @@ static void map_psram_mirror_sub(uint32_t bank)
 			{
 				for (i = c + 8; i < c + 16; i++)
 				{
-					Memory->Map[i + bank] = Memory->PSRAM + ((c << 12) % SRAM_SIZE);
+					Memory->Map[i + bank] = BSX.PSRAM + ((c << 12) % SRAM_SIZE);
 					Memory->BlockMapType[i + bank] = MAP_TYPE_RAM;
 				}
 			}
@@ -221,14 +256,14 @@ static void map_psram_mirror_sub(uint32_t bank)
 			{
 				for (i = c; i < c + 8; i++)
 				{
-					Memory->Map[i + bank] = Memory->PSRAM + ((c << 11) % SRAM_SIZE);
+					Memory->Map[i + bank] = BSX.PSRAM + ((c << 11) % SRAM_SIZE);
 					Memory->BlockMapType[i + bank] = MAP_TYPE_RAM;
 				}
 			}
 
 			for (i = c + 8; i < c + 16; i++)
 			{
-				Memory->Map[i + bank] = Memory->PSRAM + ((c << 11) % SRAM_SIZE) - 0x8000;
+				Memory->Map[i + bank] = BSX.PSRAM + ((c << 11) % SRAM_SIZE) - 0x8000;
 				Memory->BlockMapType[i + bank] = MAP_TYPE_RAM;
 			}
 		}
@@ -241,7 +276,7 @@ static void BSX_Map_PSRAM(void)
 
 	if (BSX.prevMMC[0x02])  /* HiROM Mode */
 	{
-		if (!BSX.prevMMC[0x05] && !BSX.prevMMC[0x06]) /* Map Memory->PSRAM to 00-07/40-47 / 80-87/C0-C7 */
+		if (!BSX.prevMMC[0x05] && !BSX.prevMMC[0x06]) /* Map BSX.PSRAM to 00-07/40-47 / 80-87/C0-C7 */
 		{
 			if (BSX.prevMMC[0x03])
 			{
@@ -255,7 +290,7 @@ static void BSX_Map_PSRAM(void)
 				map_psram_mirror_sub(0xC0);
 			}
 		}
-		else if (BSX.prevMMC[0x05] && !BSX.prevMMC[0x06]) /* Map Memory->PSRAM to 10-17/50-57 / 90-97-D0-D7 */
+		else if (BSX.prevMMC[0x05] && !BSX.prevMMC[0x06]) /* Map BSX.PSRAM to 10-17/50-57 / 90-97-D0-D7 */
 		{
 			if (BSX.prevMMC[0x03])
 			{
@@ -269,7 +304,7 @@ static void BSX_Map_PSRAM(void)
 				map_psram_mirror_sub(0xD0);
 			}
 		}
-		else if (!BSX.prevMMC[0x05] && BSX.prevMMC[0x06]) /* Map Memory->PSRAM to 20-27/60-67 / A0-A7/E0-E7 */
+		else if (!BSX.prevMMC[0x05] && BSX.prevMMC[0x06]) /* Map BSX.PSRAM to 20-27/60-67 / A0-A7/E0-E7 */
 		{
 			if (BSX.prevMMC[0x03])
 			{
@@ -283,7 +318,7 @@ static void BSX_Map_PSRAM(void)
 				map_psram_mirror_sub(0xE0);
 			}
 		}
-		else /* Map Memory->PSRAM to 30-37/70-77 / B0-B7/F0-F7 */
+		else /* Map BSX.PSRAM to 30-37/70-77 / B0-B7/F0-F7 */
 		{
 			if (BSX.prevMMC[0x03])
 			{
@@ -298,29 +333,29 @@ static void BSX_Map_PSRAM(void)
 			}
 		}
 
-		if (BSX.prevMMC[0x03]) /* Map Memory->PSRAM to 20->3F:6000-7FFF */
+		if (BSX.prevMMC[0x03]) /* Map BSX.PSRAM to 20->3F:6000-7FFF */
 		{
 			for (c = 0x200; c < 0x400; c += 16)
 			{
-				Memory->Map[c + 6] = Memory->PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
-				Memory->Map[c + 7] = Memory->PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
+				Memory->Map[c + 6] = BSX.PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
+				Memory->Map[c + 7] = BSX.PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
 				Memory->BlockMapType[c + 6] = Memory->BlockMapType[c + 7] = MAP_TYPE_RAM;
 			}
 		}
 
-		if (BSX.prevMMC[0x04]) /* Map Memory->PSRAM to A0->BF:6000-7FFF */
+		if (BSX.prevMMC[0x04]) /* Map BSX.PSRAM to A0->BF:6000-7FFF */
 		{
 			for (c = 0xA00; c < 0xC00; c += 16)
 			{
-				Memory->Map[c + 6] = Memory->PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
-				Memory->Map[c + 7] = Memory->PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
+				Memory->Map[c + 6] = BSX.PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
+				Memory->Map[c + 7] = BSX.PSRAM + (((c & 0x70) << 12) % SRAM_SIZE);
 				Memory->BlockMapType[c + 6] = Memory->BlockMapType[c + 7] = MAP_TYPE_RAM;
 			}
 		}
 	}
 	else /* LoROM Mode */
 	{
-		if (!BSX.prevMMC[0x05] && !BSX.prevMMC[0x06]) /* Map Memory->PSRAM to 00-0F/80-8F */
+		if (!BSX.prevMMC[0x05] && !BSX.prevMMC[0x06]) /* Map BSX.PSRAM to 00-0F/80-8F */
 		{
 			if (BSX.prevMMC[0x03])
 				map_psram_mirror_sub(0x00);
@@ -328,7 +363,7 @@ static void BSX_Map_PSRAM(void)
 			if (BSX.prevMMC[0x04])
 				map_psram_mirror_sub(0x80);
 		}
-		else if (BSX.prevMMC[0x05] && !BSX.prevMMC[0x06]) /* Map Memory->PSRAM to 20-2F/A0-AF */
+		else if (BSX.prevMMC[0x05] && !BSX.prevMMC[0x06]) /* Map BSX.PSRAM to 20-2F/A0-AF */
 		{
 			if (BSX.prevMMC[0x03])
 				map_psram_mirror_sub(0x20);
@@ -336,7 +371,7 @@ static void BSX_Map_PSRAM(void)
 			if (BSX.prevMMC[0x04])
 				map_psram_mirror_sub(0xA0);
 		}
-		else if (!BSX.prevMMC[0x05] && BSX.prevMMC[0x06]) /* Map Memory->PSRAM to 40-4F/C0-CF */
+		else if (!BSX.prevMMC[0x05] && BSX.prevMMC[0x06]) /* Map BSX.PSRAM to 40-4F/C0-CF */
 		{
 			if (BSX.prevMMC[0x03])
 				map_psram_mirror_sub(0x40);
@@ -344,7 +379,7 @@ static void BSX_Map_PSRAM(void)
 			if (BSX.prevMMC[0x04])
 				map_psram_mirror_sub(0xC0);
 		}
-		else /* Map Memory->PSRAM to 60-6F/E0-EF */
+		else /* Map BSX.PSRAM to 60-6F/E0-EF */
 		{
 			if (BSX.prevMMC[0x03])
 				map_psram_mirror_sub(0x60);
@@ -353,7 +388,7 @@ static void BSX_Map_PSRAM(void)
 				map_psram_mirror_sub(0xE0);
 		}
 
-		/* Map Memory->PSRAM to 70-7D/F0-FF */
+		/* Map BSX.PSRAM to 70-7D/F0-FF */
 		if (BSX.prevMMC[0x03])
 			map_psram_mirror_sub(0x70);
 
@@ -372,7 +407,7 @@ static void BSX_Map_BIOS(void)
 		{
 			for (i = c + 8; i < c + 16; i++)
 			{
-				Memory->Map[i] = Memory->BIOSROM + ((c << 11) % BIOS_SIZE) - 0x8000;
+				Memory->Map[i] = BSX.BIOSROM + ((c << 11) % BIOS_SIZE) - 0x8000;
 				Memory->BlockMapType[i] = MAP_TYPE_ROM;
 			}
 		}
@@ -384,7 +419,7 @@ static void BSX_Map_BIOS(void)
 		{
 			for (i = c + 8; i < c + 16; i++)
 			{
-				Memory->Map[i + 0x800] = Memory->BIOSROM + ((c << 11) % BIOS_SIZE) - 0x8000;
+				Memory->Map[i + 0x800] = BSX.BIOSROM + ((c << 11) % BIOS_SIZE) - 0x8000;
 				Memory->BlockMapType[i + 0x800] = MAP_TYPE_ROM;
 			}
 		}
@@ -445,7 +480,7 @@ uint8_t GetBSX(uint32_t address)
 {
 	uint8_t  bank = (address >> 16) & 0xFF;
 	uint16_t offset = address & 0xFFFF;
-	uint8_t  t = 0;
+	uint8_t  t;
 
 	if ((bank >= 0x01 && bank <= 0x0E) && ((address & 0xF000) == 0x5000)) /* MMC */
 		return BSX.MMC[bank];
@@ -600,11 +635,11 @@ static void BSXSetStream(uint8_t count, stream_t* stream, uint32_t firstreg)
 	char*    pathp = path;
 	char*    directory = ""; //GetDirectory(SAT_DIR);
 	uint32_t dirlen = strlen(directory);
-	uint32_t slashlen = strlen(SLASH_STR);
+	uint32_t slashlen = strlen("/"); // FIXME: platform-specific separator
 	stream_close(stream);
 	memcpy(pathp, directory, dirlen);
 	pathp += dirlen;
-	memcpy(pathp, SLASH_STR, slashlen);
+	memcpy(pathp, "/", slashlen);  // FIXME: platform-specific separator
 	pathp += slashlen;
 	pathp += snprintf(pathp, sizeof(path) - dirlen - slashlen, "BSX%04X-%d.bin", (BSX.PPU[firstreg - BSXPPUBASE] | (BSX.PPU[firstreg + 1 - BSXPPUBASE] * 256)), count); /* BSXHHHH-DDD.bin */
 	stream_open(stream, path);
@@ -810,14 +845,14 @@ static bool BSX_LoadBIOS(void)
 	char* pathp = path;
 	const char* dir = "."; // FIXME: GetBIOSDir();
 	uint32_t dirlen = strlen(dir);
-	uint32_t slashlen = strlen(SLASH_STR);
+	uint32_t slashlen = strlen("/"); // FIXME: platform-specific separator
 
 	if (!Settings.LoadBSXBIOS)
 		return false;
 
 	memcpy(pathp, dir, dirlen);
 	pathp += dirlen;
-	memcpy(pathp, SLASH_STR, slashlen);
+	memcpy(pathp, "/", slashlen); // FIXME: platform-specific separator
 	pathp += slashlen;
 	strcpy(pathp, "BS-X.bin");
 	fp = fopen(path, "rb");
@@ -831,7 +866,7 @@ static bool BSX_LoadBIOS(void)
 	if (!fp)
 		return false;
 
-	size = fread(Memory->BIOSROM, 1, BIOS_SIZE, fp);
+	size = fread(BSX.BIOSROM, 1, BIOS_SIZE, fp);
 	fclose(fp);
 	return size == BIOS_SIZE;
 }
@@ -843,11 +878,14 @@ static bool is_BSX_BIOS(const uint8_t* data, uint32_t size)
 
 void InitBSX(void)
 {
+	BSX.BIOSROM = Memory->ROM + 0x300000;
+	BSX.PSRAM   = Memory->ROM + 0x400000;
+
 	if (is_BSX_BIOS(Memory->ROM, Memory->CalculatedSize)) /* BS-X itself */
 	{
 		Settings.Chip = BSFW;
 		Memory->LoROM = true;
-		memmove(Memory->BIOSROM, Memory->ROM, BIOS_SIZE);
+		memmove(BSX.BIOSROM, Memory->ROM, BIOS_SIZE);
 		BSX.flash_mode = false;
 	}
 	else
@@ -860,7 +898,6 @@ void InitBSX(void)
 			return;
 
 		header = Memory->ROM + (r1 ? 0x7FC0 : 0xFFC0);
-		Settings.Chip = BS;
 		Memory->LoROM = r1;
 		BSX.flash_mode = ((header[0x18] & 0xEF) != 0x20);
 
@@ -870,8 +907,10 @@ void InitBSX(void)
 		 * else the game will error out on BS-X) */
 		for (; ((header[0x10] & 1) == 0) && header[0x10] != 0; header[0x10] >>= 1);
 
-		if (!BSX_LoadBIOS() && !is_BSX_BIOS(Memory->BIOSROM, BIOS_SIZE))
-			memset(Memory->BIOSROM, 0, BIOS_SIZE);
+		if (!BSX_LoadBIOS() && !is_BSX_BIOS(BSX.BIOSROM, BIOS_SIZE))
+			memset(BSX.BIOSROM, 0, BIOS_SIZE);
+		else
+			Settings.Chip = BS;
 	}
 
 	memset(&BSX.sat_stream1, 0, sizeof(BSX.sat_stream1));

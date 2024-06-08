@@ -10,8 +10,6 @@
 #include "ppu.h"
 #include "cpuexec.h"
 #include "dsp.h"
-#include "seta.h"
-#include "obc1.h"
 #include "spc7110.h"
 #include "srtc.h"
 #include "bsx.h"
@@ -29,18 +27,13 @@ SDSP1            DSP1;
 SDSP2            DSP2;
 SDSP3            DSP3;
 SDSP4            DSP4;
-SOBC1            OBC1;
 SRTCData         RTCData;
-SBSX             BSX;
 SSettings        Settings;
 SCheatData       Cheat;
 Watch            watches[16];
 FXRegs_s FXRegs;
 FXInfo_s SuperFX;
 CMemory* Memory;
-
-void    (*SetSETA)(uint8_t, uint32_t);
-uint8_t (*GetSETA)(uint32_t);
 
 SEXTState     EXT;          // uosnes
 SAPU          APU;          // uosnes

@@ -23,19 +23,11 @@ typedef struct
 	int32_t  NextEvent;
 } SCPUExtra;
 
+extern void (*CPUMainLoop)(void);
+
 #define NAME CPU
 #include "65c816/defs.i"
 #undef NAME
-
-/* state.c */
-extern void CPUReset(bool full);
-
-/* exec.c */
-extern void (*CPUMainLoop)(void);
-
-void CPUSetMainLoop(void);
-void SetIRQSource  (uint8_t source);
-void ClearIRQSource(uint8_t source);
 
 static inline void CPUAddCycles(int32_t cycles)
 {
@@ -47,3 +39,11 @@ static inline void CPUResetWait(void)
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
 }
+
+/* state.c */
+extern void CPUReset(bool full);
+
+/* exec.c */
+void CPUSetMainLoop(void);
+void SetIRQSource  (uint8_t source);
+void ClearIRQSource(uint8_t source);

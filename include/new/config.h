@@ -27,7 +27,7 @@ enum
 
 	GSU        = GSU_SETA | V0,
 	ST_010     = GSU_SETA | V1,
-	ST_011     = GSU_SETA | V2, /* Unsupported */
+	ST_011     = GSU_SETA | V2,
 	ST_018     = GSU_SETA | V3, /* Unsupported */
 
 	SFT        = PERIPHERAL | V0,
@@ -85,6 +85,7 @@ typedef struct
 	BIT(         BlockInvalidVRAMAccess);
 	BIT(         JoystickEnabled);
 	BIT(         DisableOpcodeSpeedHack);
+	BIT(         FastAPUCycleHack);
 	BITS(7,      Chip); /* Bitmask, see the related enum above */
 	BIT_ARRAY(8, JoystickConnected);
 	uint8_t      SRAMInitialValue;

@@ -7,12 +7,12 @@
 #include "gfx.h"
 #include "tile.h"
 
-#ifdef MSB_FIRST
-	#define RIGHT_BYTES_EXCEPT(Count) ((1 << ((4 - (Count)) * 8)) - 1)
-	#define LEFT_BYTES(Count)         (0xFFFFFFFFU << ((4 - (Count)) * 8))
-#else
+#if SAME_ENDIANNESS_AS_SNES
 	#define RIGHT_BYTES_EXCEPT(Count) (0xFFFFFFFFU << ((Count) * 8))
 	#define LEFT_BYTES(Count)         ((1 << ((Count) * 8)) - 1)
+#else
+	#define RIGHT_BYTES_EXCEPT(Count) ((1 << ((4 - (Count)) * 8)) - 1)
+	#define LEFT_BYTES(Count)         (0xFFFFFFFFU << ((4 - (Count)) * 8))
 #endif
 
 #define TILE_PREAMBLE_VARS() \

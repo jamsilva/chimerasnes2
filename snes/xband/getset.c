@@ -1,32 +1,40 @@
-#include "utils/base.h"
-#include "memmap.h"
 #include "new/xband.h"
 
-uint8_t XBandGet(uint32_t Address)
+#include "memmap.h"
+
+uint8_t XBANDGet(uint32_t address)
 {
-	switch (Address & 0xF0FFFF)
+	uint8_t bank = (address >> 16) & 0xff;
+	uint16_t offset = address & 0xffff;
+
+	if (bank != 0xfb || offset < 0xc000)
+		return Memory->SRAM[offset];
+
+	if ((offset >= 0xca00 && offset < 0xfa00) || offset >= 0xfc00)
+		return 0xff;
+
+	switch (address & 0x1ff)
 	{
-		case 0xF0C1B2:
+		case 0x108: /* CARD! bit 0: XBAND Card check */
+			return 0x01;
+		case 0x192:
+		case 0x1b0: /* ?? */
+			return 0xff;
+		case 0x196: /* d53896: DIAL-UP! */
+			return 0x80;
+		case 0x1b2: /* For running XBAND */
 			return 0x46;
-		case 0xF0C1B6:
-		case 0xF0C1BA:
-			return Memory->SRAM[Address & 0xFFFF] & 0x7F;
-		case 0xF0C1BE:
-			return Memory->SRAM[Address & 0xFFFF] & 0xFE;
+		case 0x1bc:
+			return 0x08;
 		default:
-			return Memory->SRAM[Address & 0xFFFF];
+			return 0x00;
 	}
 }
 
-void XBandSet(uint8_t Byte, uint32_t Address)
+void XBANDSet(uint8_t byte, uint32_t address)
 {
-	switch (Address & 0xF0FFFF)
-	{
-		case 0xF0FC02:
-		case 0xF0FE00:
-			return;
-		default:
-			Memory->SRAM[Address & 0xFFFF] = Byte;
-			return;
-	}
+	uint8_t bank = (address >> 16) & 0xff;
+
+	if (bank >= 0xe0 && bank <= 0xfa)
+		Memory->SRAM[address & 0xffff] = byte;
 }

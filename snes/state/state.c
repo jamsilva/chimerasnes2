@@ -1,6 +1,4 @@
 #include "utils/state.h"
-#include "cpu/state.h"
-#include "sa1/state.h"
 
 static uint32_t saveVersion = 0;
 

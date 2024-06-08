@@ -1,9 +1,12 @@
+#include "new/cpu.h"
+
 #include "utils/state.h"
 
-#include "new/cpu.h"
 #include "new/config.h"
 
 #include "chisnes.h"
+
+void (*CPUMainLoop)(void);
 
 void CPUReset(bool full)
 {

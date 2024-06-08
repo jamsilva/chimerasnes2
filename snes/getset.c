@@ -1,13 +1,15 @@
+#include "utils/base.h"
+
 #include "getset.h"
 #include "cpuexec.h"
 #include "dsp.h"
 #include "spc7110.h"
-#include "cx4.h"
-#include "obc1.h"
-#include "seta.h"
 #include "bsx.h"
+
+#include "new/cx4.h"
+#include "new/obc1.h"
+#include "new/seta.h"
 #include "new/xband.h"
-#include "utils/base.h"
 
 static uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
 {
@@ -35,11 +37,11 @@ static uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
 		case MAP_SPC7110_ROM:
 			return GetBasePointerSPC7110(address);
 		case MAP_CX4:
-			return GetBasePointerCX4(address & 0xffff);
+			return Cx4GetBasePointer(address & 0xffff);
 		case MAP_OBC_RAM:
-			return GetBasePointerOBC1(address & 0xffff);
+			return OBC1GetBasePointer(address & 0xffff);
 		case MAP_XBAND:
-			return XBandGetBasePointer(address);
+			return XBANDGetBasePointer(address);
 		case MAP_BSX:
 			if (includeBSX)
 				return GetBasePointerBSX(address);
@@ -86,11 +88,11 @@ uint8_t* GetMemPointer(uint32_t address)
 		case MAP_SPC7110_ROM:
 			return GetBasePointerSPC7110(address) + (address & 0xffff);
 		case MAP_CX4:
-			return GetMemPointerCX4(address & 0xffff);
+			return Cx4GetMemPointer(address & 0xffff);
 		case MAP_OBC_RAM:
-			return GetMemPointerOBC1(address & 0xffff);
+			return OBC1GetMemPointer(address & 0xffff);
 		case MAP_XBAND:
-			return XBandGetMemPointer(address);
+			return XBANDGetMemPointer(address);
 		default:
 			return NULL;
 	}

@@ -1,6 +1,10 @@
-#include "new/config.h"
 #include "new/cpu.h"
+
+#include "new/config.h"
+#include "new/cx4.h"
+#include "new/obc1.h"
 #include "new/sa1.h"
+#include "new/seta.h"
 #include "new/xband.h"
 
 #include "dma.h"
@@ -10,9 +14,6 @@
 #include "spc7110.h"
 #include "sdd1.h"
 #include "dsp.h"
-#include "cx4.h"
-#include "obc1.h"
-#include "seta.h"
 #include "bsx.h"
 #include "getset.h"
 
@@ -397,16 +398,14 @@ uint8_t CPUGetByte(uint32_t address)
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_CPU:
-			byte = CPUGet(address & 0xffff);
 			AddCyclesInMemAccess(address);
-			return byte;
+			return CPUGet(address & 0xffff);
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
 				return CPU.OpenBus;
 
-			byte = GetPPU(address & 0xffff);
 			AddCyclesInMemAccess(address);
-			return byte;
+			return GetPPU(address & 0xffff);
 		case MAP_LOROM_SRAM:
 		case MAP_SA1RAM:
 			byte = Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask];
@@ -434,15 +433,15 @@ uint8_t CPUGetByte(uint32_t address)
 			AddCyclesInMemAccess(address);
 			return byte;
 		case MAP_CX4:
-			byte = GetCX4(address & 0xffff);
+			byte = Cx4Get(address & 0xffff);
 			AddCyclesInMemAccess(address);
 			return byte;
 		case MAP_OBC_RAM:
-			byte = GetOBC1(address & 0xffff);
+			byte = OBC1Get(address & 0xffff);
 			AddCyclesInMemAccess(address);
 			return byte;
 		case MAP_SETA_DSP:
-			byte = GetSETA(address);
+			byte = SETAGet(address);
 			AddCyclesInMemAccess(address);
 			return byte;
 		case MAP_BSX:
@@ -450,7 +449,7 @@ uint8_t CPUGetByte(uint32_t address)
 			AddCyclesInMemAccess(address);
 			return byte;
 		case MAP_XBAND:
-			byte = XBandGet(address);
+			byte = XBANDGet(address);
 			AddCyclesInMemAccess(address);
 			return byte;
 		default:
@@ -504,10 +503,9 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_CPU:
+			AddCyclesX2InMemAccess(address);
 			word  = CPUGet(address & 0xffff);
-			AddCyclesInMemAccess(address);
 			word |= CPUGet((address + 1) & 0xffff) << 8;
-			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA)
@@ -516,10 +514,9 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 				return word | (CPUGetByte(address + 1) << 8);
 			}
 
+			AddCyclesX2InMemAccess(address);
 			word  = GetPPU(address & 0xffff);
-			AddCyclesInMemAccess(address);
 			word |= GetPPU((address + 1) & 0xffff) << 8;
-			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_LOROM_SRAM:
 		case MAP_SA1RAM:
@@ -562,21 +559,21 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_CX4:
-			word  = GetCX4(address & 0xffff);
+			word  = Cx4Get(address & 0xffff);
 			AddCyclesInMemAccess(address);
-			word |= GetCX4((address + 1) & 0xffff) << 8;
+			word |= Cx4Get((address + 1) & 0xffff) << 8;
 			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_OBC_RAM:
-			word  = GetOBC1(address & 0xffff);
+			word  = OBC1Get(address & 0xffff);
 			AddCyclesInMemAccess(address);
-			word |= GetOBC1((address + 1) & 0xffff) << 8;
+			word |= OBC1Get((address + 1) & 0xffff) << 8;
 			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_SETA_DSP:
-			word  = GetSETA(address);
+			word  = SETAGet(address);
 			AddCyclesInMemAccess(address);
-			word |= GetSETA(address + 1) << 8;
+			word |= SETAGet(address + 1) << 8;
 			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_BSX:
@@ -586,9 +583,9 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_XBAND:
-			word  = XBandGet(address);
+			word  = XBANDGet(address);
 			AddCyclesInMemAccess(address);
-			word |= XBandGet(address + 1) << 8;
+			word |= XBANDGet(address + 1) << 8;
 			AddCyclesInMemAccess(address);
 			return word;
 		default:
@@ -630,15 +627,15 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 	switch ((intptr_t) setAddress)
 	{
 		case MAP_CPU:
-			CPUSet(byte, address & 0xffff);
 			AddCyclesInMemAccess(address);
+			CPUSet(byte, address & 0xffff);
 			return;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
 				return;
 
-			SetPPU(byte, address & 0xffff);
 			AddCyclesInMemAccess(address);
+			SetPPU(byte, address & 0xffff);
 			return;
 		case MAP_LOROM_SRAM:
 			if (Memory->SRAMMask)
@@ -673,15 +670,15 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_CX4:
-			SetCX4(byte, address & 0xffff);
+			Cx4Set(byte, address & 0xffff);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_OBC_RAM:
-			SetOBC1(byte, address & 0xffff);
+			OBC1Set(byte, address & 0xffff);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_SETA_DSP:
-			SetSETA(byte, address);
+			SETASet(byte, address);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_BSX:
@@ -689,7 +686,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_XBAND:
-			XBandSet(byte, address);
+			XBANDSet(byte, address);
 			AddCyclesInMemAccess(address);
 			return;
 		default:
@@ -764,20 +761,19 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 	switch ((intptr_t) setAddress)
 	{
 		case MAP_CPU:
+			AddCyclesX2InMemAccess(address);
+
 			if (o)
 			{
 				CPUSet(word >> 8, (address + 1) & 0xffff);
-				AddCyclesInMemAccess(address);
 				CPUSet((uint8_t) word, address & 0xffff);
 			}
 			else
 			{
-				AddCyclesInMemAccess(address);
 				CPUSet((uint8_t) word, address & 0xffff);
 				CPUSet(word >> 8, (address + 1) & 0xffff);
 			}
 
-			AddCyclesInMemAccess(address);
 			return;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA)
@@ -791,20 +787,19 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 				return;
 			}
 
+			AddCyclesX2InMemAccess(address);
+
 			if (o)
 			{
 				SetPPU(word >> 8, (address + 1) & 0xffff);
-				AddCyclesInMemAccess(address);
 				SetPPU((uint8_t) word, address & 0xffff);
 			}
 			else
 			{
 				SetPPU((uint8_t) word, address & 0xffff);
-				AddCyclesInMemAccess(address);
 				SetPPU(word >> 8, (address + 1) & 0xffff);
 			}
 
-			AddCyclesInMemAccess(address);
 			return;
 		case MAP_LOROM_SRAM:
 			if (Memory->SRAMMask)
@@ -867,15 +862,15 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 		case MAP_CX4:
 			if (o)
 			{
-				SetCX4(word >> 8, (address + 1) & 0xffff);
+				Cx4Set(word >> 8, (address + 1) & 0xffff);
 				AddCyclesInMemAccess(address);
-				SetCX4((uint8_t) word, address & 0xffff);
+				Cx4Set((uint8_t) word, address & 0xffff);
 			}
 			else
 			{
-				SetCX4((uint8_t) word, address & 0xffff);
+				Cx4Set((uint8_t) word, address & 0xffff);
 				AddCyclesInMemAccess(address);
-				SetCX4(word >> 8, (address + 1) & 0xffff);
+				Cx4Set(word >> 8, (address + 1) & 0xffff);
 			}
 
 			AddCyclesInMemAccess(address);
@@ -883,15 +878,15 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 		case MAP_OBC_RAM:
 			if (o)
 			{
-				SetOBC1(word >> 8, (address + 1) & 0xffff);
+				OBC1Set(word >> 8, (address + 1) & 0xffff);
 				AddCyclesInMemAccess(address);
-				SetOBC1((uint8_t) word, address & 0xffff);
+				OBC1Set((uint8_t) word, address & 0xffff);
 			}
 			else
 			{
-				SetOBC1((uint8_t) word, address & 0xffff);
+				OBC1Set((uint8_t) word, address & 0xffff);
 				AddCyclesInMemAccess(address);
-				SetOBC1(word >> 8, (address + 1) & 0xffff);
+				OBC1Set(word >> 8, (address + 1) & 0xffff);
 			}
 
 			AddCyclesInMemAccess(address);
@@ -899,15 +894,15 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 		case MAP_SETA_DSP:
 			if (o)
 			{
-				SetSETA(word >> 8, address + 1);
+				SETASet(word >> 8, address + 1);
 				AddCyclesInMemAccess(address);
-				SetSETA((uint8_t) word, address);
+				SETASet((uint8_t) word, address);
 			}
 			else
 			{
-				SetSETA((uint8_t) word, address);
+				SETASet((uint8_t) word, address);
 				AddCyclesInMemAccess(address);
-				SetSETA(word >> 8, address + 1);
+				SETASet(word >> 8, address + 1);
 			}
 
 			AddCyclesInMemAccess(address);
@@ -931,15 +926,15 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 		case MAP_XBAND:
 			if (o)
 			{
-				XBandSet((uint8_t) (word >> 8), address + 1);
+				XBANDSet((uint8_t) (word >> 8), address + 1);
 				AddCyclesInMemAccess(address);
-				XBandSet((uint8_t) word, address);
+				XBANDSet((uint8_t) word, address);
 			}
 			else
 			{
-				XBandSet((uint8_t) word, address);
+				XBANDSet((uint8_t) word, address);
 				AddCyclesInMemAccess(address);
-				XBandSet((uint8_t) (word >> 8), address + 1);
+				XBANDSet((uint8_t) (word >> 8), address + 1);
 			}
 
 			AddCyclesInMemAccess(address);

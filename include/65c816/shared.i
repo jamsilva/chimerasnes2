@@ -67,11 +67,7 @@ typedef union
 {
 	struct
 	{
-	#ifdef LSB_FIRST
-		uint8_t l, h;
-	#else
-		uint8_t h, l;
-	#endif
+		uint8_t ENDIAN_DECL2(l, h);
 	} B;
 
 	uint16_t W;
@@ -81,20 +77,12 @@ typedef union
 {
 	struct
 	{
-	#ifdef LSB_FIRST
-		uint8_t xPCl, xPCh, xPB, z;
-	#else
-		uint8_t z, xPB, xPCh, xPCl;
-	#endif
+		uint8_t ENDIAN_DECL4(xPCl, xPCh, xPB, z);
 	} B;
 
 	struct
 	{
-	#ifdef LSB_FIRST
-		uint16_t xPC, d;
-	#else
-		uint16_t d, xPC;
-	#endif
+		uint16_t ENDIAN_DECL2(xPC, d);
 	} W;
 
 	uint32_t xPBPC;

@@ -1,4 +1,5 @@
 #include "new/cpu.h"
+
 #include "new/config.h"
 
 #include "apu.h"

@@ -68,15 +68,6 @@ enum
 
 typedef struct
 {
-	BIT(          Carry);
-	BIT(          Overflow);
-	uint8_t       Zero;
-	uint8_t*      RAM;
-	SAPURegisters Registers;
-} SIAPU;
-
-typedef struct
-{
 	BIT(     ShowROM);
 	BITS(3,  t_stage1_ticks);
 	BITS(3,  t_current_line);
@@ -96,7 +87,6 @@ typedef struct
 } SAPU;
 
 extern SAPU    APU;
-extern SIAPU   IAPU;
 extern uint8_t APUROM[64];
 extern int32_t APUCycleLengths[256];
 extern void  (*ApuOpcodes[256])();
@@ -115,8 +105,8 @@ void    t_sync_stage1(int32_t t);
 static inline void APUUnpackStatus()
 {
 	IAPU.Zero     = (!(IAPU.Registers.P & APU_ZERO)) | (IAPU.Registers.P & APU_NEGATIVE);
-	IAPU.Carry    = (IAPU.Registers.P & APU_CARRY);
-	IAPU.Overflow = (IAPU.Registers.P & APU_OVERFLOW) >> 6;
+	IAPU.Carry    =   (IAPU.Registers.P & APU_CARRY);
+	IAPU.Overflow =   (IAPU.Registers.P & APU_OVERFLOW) >> 6;
 }
 
 static inline void APUPackStatus()

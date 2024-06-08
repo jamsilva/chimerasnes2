@@ -685,49 +685,44 @@ SetPPU(CPUGetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (R
 					switch (p->TransferMode)
 					{
 						case 0:
-							DOBYTE(IAddr, 0);
 							CPUAddCycles(Timings.SlowOneCycle);
+							DOBYTE(IAddr, 0);
 							break;
 						case 5:
+							CPUAddCycles(Timings.SlowOneCycle << 2);
+
 							for (i = 0; i < 4; i++)
-							{
 								DOBYTE(IAddr + i, i & 1);
-								CPUAddCycles(Timings.SlowOneCycle);
-							}
 
 							break;
 						case 1:
+							CPUAddCycles(Timings.SlowOneCycle << 1);
+
 							for (i = 0; i < 2; i++)
-							{
 								DOBYTE(IAddr + i, i);
-								CPUAddCycles(Timings.SlowOneCycle);
-							}
 
 							break;
 						case 2:
 						case 6:
+							CPUAddCycles(Timings.SlowOneCycle << 1);
+
 							for (i = 0; i < 2; i++)
-							{
 								DOBYTE(IAddr + i, 0);
-								CPUAddCycles(Timings.SlowOneCycle);
-							}
 
 							break;
 						case 3:
 						case 7:
+							CPUAddCycles(Timings.SlowOneCycle << 2);
+
 							for (i = 0; i < 4; i++)
-							{
 								DOBYTE(IAddr + i, i >> 1);
-								CPUAddCycles(Timings.SlowOneCycle);
-							}
 
 							break;
 						case 4:
+							CPUAddCycles(Timings.SlowOneCycle << 2);
+
 							for (i = 0; i < 4; i++)
-							{
 								DOBYTE(IAddr + i, i);
-								CPUAddCycles(Timings.SlowOneCycle);
-							}
 
 							break;
 					}
@@ -744,49 +739,44 @@ SetPPU(CPUGetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (R
 						switch (p->TransferMode)
 						{
 							case 0:
-								SetPPU(CPUGetByte(Addr), 0x2100 + p->BAddress);
 								CPUAddCycles(Timings.SlowOneCycle);
+								SetPPU(CPUGetByte(Addr), 0x2100 + p->BAddress);
 								break;
 							case 5:
+								CPUAddCycles(Timings.SlowOneCycle << 2);
+
 								for (i = 0; i < 4; i++)
-								{
 									SetPPU(CPUGetByte(Addr + i), (0x2100 | (i & 1)) + p->BAddress);
-									CPUAddCycles(Timings.SlowOneCycle);
-								}
 
 								break;
 							case 1:
+								CPUAddCycles(Timings.SlowOneCycle << 1);
+
 								for (i = 0; i < 2; i++)
-								{
 									SetPPU(CPUGetByte(Addr + i), (0x2100 | i) + p->BAddress);
-									CPUAddCycles(Timings.SlowOneCycle);
-								}
 
 								break;
 							case 2:
 							case 6:
+								CPUAddCycles(Timings.SlowOneCycle << 1);
+
 								for (i = 0; i < 2; i++)
-								{
 									SetPPU(CPUGetByte(Addr + i), 0x2100 + p->BAddress);
-									CPUAddCycles(Timings.SlowOneCycle);
-								}
 
 								break;
 							case 3:
 							case 7:
+								CPUAddCycles(Timings.SlowOneCycle << 2);
+
 								for (i = 0; i < 4; i++)
-								{
 									SetPPU(CPUGetByte(Addr + i), (0x2100 | (i >> 1)) + p->BAddress);
-									CPUAddCycles(Timings.SlowOneCycle);
-								}
 
 								break;
 							case 4:
+								CPUAddCycles(Timings.SlowOneCycle << 2);
+
 								for (i = 0; i < 4; i++)
-								{
 									SetPPU(CPUGetByte(Addr + i), (0x2100 | i) + p->BAddress);
-									CPUAddCycles(Timings.SlowOneCycle);
-								}
 
 								break;
 						}
@@ -796,15 +786,14 @@ SetPPU(CPUGetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (R
 						switch (p->TransferMode)
 						{
 							case 0:
-								SetPPU(*HDMAMemPointers[d]++, 0x2100 + p->BAddress);
 								CPUAddCycles(Timings.SlowOneCycle);
+								SetPPU(*HDMAMemPointers[d]++, 0x2100 + p->BAddress);
 								break;
 							case 5:
+								CPUAddCycles(Timings.SlowOneCycle << 2);
+
 								for (i = 0; i < 4; i++)
-								{
 									SetPPU(HDMAMemPointers[d][i], (0x2100 | (i & 1)) + p->BAddress);
-									CPUAddCycles(Timings.SlowOneCycle);
-								}
 
 								HDMAMemPointers[d] += 4;
 								break;
@@ -818,30 +807,27 @@ SetPPU(CPUGetByte(ShiftedIBank + ((uint16_t) (Addr))), 0x2100 + p->BAddress + (R
 								break;
 							case 2:
 							case 6:
+								CPUAddCycles(Timings.SlowOneCycle << 1);
+
 								for (i = 0; i < 2; i++)
-								{
 									SetPPU(HDMAMemPointers[d][i], 0x2100 + p->BAddress);
-									CPUAddCycles(Timings.SlowOneCycle);
-								}
 
 								HDMAMemPointers[d] += 2;
 								break;
 							case 3:
 							case 7:
+								CPUAddCycles(Timings.SlowOneCycle << 2);
+
 								for (i = 0; i < 4; i++)
-								{
 									SetPPU(HDMAMemPointers[d][i], (0x2100 | (i >> 1)) + p->BAddress);
-									CPUAddCycles(Timings.SlowOneCycle);
-								}
 
 								HDMAMemPointers[d] += 4;
 								break;
 							case 4:
+								CPUAddCycles(Timings.SlowOneCycle << 2);
+
 								for (i = 0; i < 4; i++)
-								{
 									SetPPU(HDMAMemPointers[d][i], (0x2100 | i) + p->BAddress);
-									CPUAddCycles(Timings.SlowOneCycle);
-								}
 
 								HDMAMemPointers[d] += 4;
 								break;
@@ -862,49 +848,44 @@ CPUSetByte(GetPPU(0x2100 + p->BAddress + (RegOff)), ShiftedIBank + ((uint16_t) (
 				switch (p->TransferMode)
 				{
 					case 0:
-						DOBYTE(IAddr, 0);
 						CPUAddCycles(Timings.SlowOneCycle);
+						DOBYTE(IAddr, 0);
 						break;
 					case 5:
+						CPUAddCycles(Timings.SlowOneCycle << 2);
+
 						for (i = 0; i < 4; i++)
-						{
 							DOBYTE(IAddr + i, i & 1);
-							CPUAddCycles(Timings.SlowOneCycle);
-						}
 
 						break;
 					case 1:
+						CPUAddCycles(Timings.SlowOneCycle << 1);
+
 						for (i = 0; i < 2; i++)
-						{
 							DOBYTE(IAddr + i, i);
-							CPUAddCycles(Timings.SlowOneCycle);
-						}
 
 						break;
 					case 2:
 					case 6:
+						CPUAddCycles(Timings.SlowOneCycle << 1);
+
 						for (i = 0; i < 2; i++)
-						{
 							DOBYTE(IAddr + i, 0);
-							CPUAddCycles(Timings.SlowOneCycle);
-						}
 
 						break;
 					case 3:
 					case 7:
+						CPUAddCycles(Timings.SlowOneCycle << 2);
+
 						for (i = 0; i < 4; i++)
-						{
 							DOBYTE(IAddr + i, i >> 1);
-							CPUAddCycles(Timings.SlowOneCycle);
-						}
 
 						break;
 					case 4:
+						CPUAddCycles(Timings.SlowOneCycle << 2);
+
 						for (i = 0; i < 4; i++)
-						{
 							DOBYTE(IAddr + i, i);
-							CPUAddCycles(Timings.SlowOneCycle);
-						}
 
 						break;
 				}

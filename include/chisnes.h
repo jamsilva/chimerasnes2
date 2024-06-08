@@ -57,7 +57,7 @@
 // 0.000063509 second
 #define SNES_SCANLINE_TIME (SNES_CYCLES_PER_SCANLINE / NTSC_MASTER_CLOCK)
 
-// SPC700 Mater Clock, defined by bsnes
+// SPC700 Master Clock, defined by bsnes
 // 32040.5 * 768
 #define SMP_MASTER_CLOCK 24607104
 #define SMP_ONE_CYCLE    24

@@ -1,12 +1,10 @@
-#include "utils/base.h"
+#include "new/seta.h"
+
 #include "utils/math.h"
 
 #include "memmap.h"
-#include "seta.h"
 
-SST010 ST010;
-
-static const int16_t ST010_M7Scale[176] = /* Mode 7 scaling constants for all raster lines */
+static const int16_t M7Scale[176] = /* Mode 7 scaling constants for all raster lines */
 {
 	0x0380, 0x0325, 0x02da, 0x029c, 0x0268, 0x023b, 0x0215, 0x01f3,
 	0x01d5, 0x01bb, 0x01a3, 0x018e, 0x017b, 0x016a, 0x015a, 0x014b,
@@ -32,21 +30,7 @@ static const int16_t ST010_M7Scale[176] = /* Mode 7 scaling constants for all ra
 	0x002d, 0x002c, 0x002c, 0x002c, 0x002c, 0x002b, 0x002b, 0x002b
 };
 
-uint8_t GetST010(uint32_t Address)
-{
-	if (!(Address & 0x80000))
-		return 0x80;
-
-	if ((Address & 0xFFF) == 0x20)
-		return ST010.op_reg;
-
-	if ((Address & 0xFFF) == 0x21)
-		return ST010.execute;
-
-	return Memory->SRAM[Address & Memory->SRAMMask];
-}
-
-static const uint8_t ST010_ArcTan[32][32] =
+static const uint8_t ST010AtanTable[32][32] =
 {
 	{0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,
 	 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80},
@@ -114,31 +98,31 @@ static const uint8_t ST010_ArcTan[32][32] =
 	 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0x9c, 0x9d, 0x9e, 0x9f, 0x9f, 0xa0}
 };
 
-void ST010_OP01(int16_t x0, int16_t y0, int16_t* x1, int16_t* y1, int16_t* Quadrant, int16_t* Theta)
+static void ST010Op01(int16_t x0, int16_t y0, int16_t* x1, int16_t* y1, int16_t* quadrant, int16_t* theta)
 {
 	if ((x0 < 0) && (y0 < 0))
 	{
 		*x1 = -x0;
 		*y1 = -y0;
-		*Quadrant = -0x8000;
+		*quadrant = -0x8000;
 	}
 	else if (x0 < 0)
 	{
 		*x1 = y0;
 		*y1 = -x0;
-		*Quadrant = -0x4000;
+		*quadrant = -0x4000;
 	}
 	else if (y0 < 0)
 	{
 		*x1 = -y0;
 		*y1 = x0;
-		*Quadrant = 0x4000;
+		*quadrant = 0x4000;
 	}
 	else
 	{
 		*x1 = x0;
 		*y1 = y0;
-		*Quadrant = 0x0000;
+		*quadrant = 0x0000;
 	}
 
 	while ((*x1 > 0x1f) || (*y1 > 0x1f))
@@ -151,207 +135,165 @@ void ST010_OP01(int16_t x0, int16_t y0, int16_t* x1, int16_t* y1, int16_t* Quadr
 	}
 
 	if (*y1 == 0)
-		*Quadrant += 0x4000;
+		*quadrant += 0x4000;
 
-	*Theta = (ST010_ArcTan[*y1][*x1] << 8) ^ *Quadrant;
+	*theta = (ST010AtanTable[*y1][*x1] << 8) ^ *quadrant;
 }
 
-void ST010_Scale(int16_t Multiplier, int16_t X0, int16_t Y0, int32_t* X1, int32_t* Y1)
+static void ST010Scale(int16_t multiplier, int16_t x0, int16_t y0, int32_t* x1, int32_t* y1)
 {
-	*X1 = X0 * Multiplier << 1;
-	*Y1 = Y0 * Multiplier << 1;
+	*x1 = x0 * multiplier << 1;
+	*y1 = y0 * multiplier << 1;
 }
 
-void ST010_Multiply(int16_t Multiplicand, int16_t Multiplier, int32_t* Product)
+static void ST010Rotate(int16_t theta, int16_t x0, int16_t y0, int16_t* x1, int16_t* y1)
 {
-	*Product = Multiplicand * Multiplier << 1;
+	*x1 = (y0 * Sin16s(theta) >> 15) + (x0 * Cos16s(theta) >> 15);
+	*y1 = (y0 * Cos16s(theta) >> 15) - (x0 * Sin16s(theta) >> 15);
 }
 
-void ST010_Rotate(int16_t Theta, int16_t X0, int16_t Y0, int16_t* X1, int16_t* Y1)
+static void ST010SortDrivers(uint16_t positions, uint16_t* places, uint16_t* drivers)
 {
-	*X1 = (Y0 * Sin16s(Theta) >> 15) + (X0 * Cos16s(Theta) >> 15);
-	*Y1 = (Y0 * Cos16s(Theta) >> 15) - (X0 * Sin16s(Theta) >> 15);
-}
+	bool sorted;
 
-void ST010_SortDrivers(uint16_t Positions, uint16_t* Places, uint16_t* Drivers)
-{
-	bool Sorted;
-	uint16_t Temp;
-
-	if (Positions <= 1)
+	if (positions <= 1)
 		return;
 
 	do
 	{
 		int32_t i;
-		Sorted = true;
+		uint16_t temp;
+		sorted = true;
 
-		for (i = 0; i < Positions - 1; i++)
+		for (i = 0; i < positions - 1; i++)
 		{
-			if (Places[i] >= Places[i + 1])
+			if (places[i] >= places[i + 1])
 				continue;
 
-			Temp = Places[i + 1];
-			Places[i + 1] = Places[i];
-			Places[i] = Temp;
-			Temp = Drivers[i + 1];
-			Drivers[i + 1] = Drivers[i];
-			Drivers[i] = Temp;
-			Sorted = false;
+			temp = places[i + 1];
+			places[i + 1] = places[i];
+			places[i] = temp;
+			temp = drivers[i + 1];
+			drivers[i + 1] = drivers[i];
+			drivers[i] = temp;
+			sorted = false;
 		}
 
-		Positions--;
-	} while (!Sorted);
+		positions--;
+	} while (!sorted);
 }
 
-#define ST010_WORD(offset) \
-	(Memory->SRAM[offset + 1] << 8) | Memory->SRAM[offset]
-
-void SetST010(uint8_t Byte, uint32_t Address)
+uint8_t ST010Get(uint32_t address)
 {
-	if (!(Address & 0x80000))
+	if (!(address & 0x80000))
+		return 0x80;
+
+	if ((address & 0xFFF) == 0x20)
+		return ST010.opReg;
+
+	if ((address & 0xFFF) == 0x21)
+		return ST010.execute;
+
+	return Memory->SRAM[address & Memory->SRAMMask];
+}
+
+void ST010Set(uint8_t byte, uint32_t address)
+{
+	if (!(address & 0x80000))
 	{
-		ST010.control_enable = true;
+		ST010.controlEnable = true;
 		return;
 	}
 
-	if ((Address & 0xFFF) == 0x20 && ST010.control_enable)
-		ST010.op_reg = Byte;
+	if ((address & 0xFFF) == 0x20 && ST010.controlEnable)
+		ST010.opReg = byte;
 
-	if ((Address & 0xFFF) == 0x21 && ST010.control_enable)
-		ST010.execute = Byte;
+	if ((address & 0xFFF) == 0x21 && ST010.controlEnable)
+		ST010.execute = byte;
 	else
-		Memory->SRAM[Address & Memory->SRAMMask] = Byte;
+		Memory->SRAM[address & Memory->SRAMMask] = byte;
 
 	if (!(ST010.execute & 0x80))
 		return;
 
-	switch (ST010.op_reg)
+	switch (ST010.opReg)
 	{
 		case 0x02:
 		{
-		/* Sorts Driver Placements
-		 * Input
-		 *   0x0024-0x0025 : Positions
-		 *   0x0040-0x007f : Places
-		 *   0x0080-0x00ff : Drivers
-		 * Output
-		 *   0x0040-0x007f : Places
-		 *   0x0080-0x00ff : Drivers */
-		#ifdef MSB_FIRST
-			uint16_t Places[32];
-			uint16_t Positions = ST010_WORD(0x0024);
-			int32_t Pos, Offset = 0;
+			/* Sorts Driver Placements
+			 * Input
+			 *   0x0024-0x0025 : Positions
+			 *   0x0040-0x007f : Places
+			 *   0x0080-0x00ff : Drivers
+			 * Output
+			 *   0x0040-0x007f : Places
+			 *   0x0080-0x00ff : Drivers */
+			int32_t pos, offset;
+			uint16_t positions = Read16u(Memory->SRAM + 0x24);
+			uint16_t places[32];
 
-			for (Pos = 0; Pos < Positions; Pos++)
-			{
-				Places[Pos] = ST010_WORD(0x0040 + Offset);
-				Offset += 2;
-			}
+			for (pos = 0, offset = 0; pos < positions; pos++, offset += 2)
+				places[pos] = Read16u(Memory->SRAM + 0x40 + offset);
 
-			ST010_SortDrivers(Positions, Places, (uint16_t*) (Memory->SRAM + 0x0080));
-			Offset = 0;
+			ST010SortDrivers(positions, places, (uint16_t*) (Memory->SRAM + 0x80));
 
-			for (Pos = 0; Pos < Positions; Pos++)
-			{
-				Memory->SRAM[0x0040 + Offset] = (uint8_t)  Places[Pos];
-				Memory->SRAM[0x0041 + Offset] = (uint8_t) (Places[Pos] >> 8);
-				Offset += 2;
-			}
-		#else
-			ST010_SortDrivers(*(uint16_t*) (Memory->SRAM + 0x0024), (uint16_t*) (Memory->SRAM + 0x0040), (uint16_t*) (Memory->SRAM + 0x0080));
-		#endif
+			for (pos = 0, offset = 0; pos < positions; pos++, offset += 2)
+				Write16u(Memory->SRAM + 0x40 + offset, places[pos]);
 
 			break;
 		}
 		case 0x03:
 		{
-		/* Two Dimensional Coordinate Scale
-		 * Input
-		 *   0x0000-0x0001 : X0 (signed)
-		 *   0x0002-0x0003 : Y0 (signed)
-		 *   0x0004-0x0005 : Multiplier (signed)
-		 * Output
-		 *   0x0010-0x0013 : X1 (signed)
-		 *   0x0014-0x0017 : Y1 (signed) */
-		#ifdef MSB_FIRST
-			int32_t x1, y1;
-			ST010_Scale(ST010_WORD(0x0004), ST010_WORD(0x0000), ST010_WORD(0x0002), &x1, &y1);
-			Memory->SRAM[0x0010] = (uint8_t)  x1;
-			Memory->SRAM[0x0011] = (uint8_t) (x1 >> 8);
-			Memory->SRAM[0x0012] = (uint8_t) (x1 >> 16);
-			Memory->SRAM[0x0013] = (uint8_t) (x1 >> 24);
-			Memory->SRAM[0x0014] = (uint8_t)  y1;
-			Memory->SRAM[0x0015] = (uint8_t) (y1 >> 8);
-			Memory->SRAM[0x0016] = (uint8_t) (y1 >> 16);
-			Memory->SRAM[0x0017] = (uint8_t) (y1 >> 24);
-		#else
-			ST010_Scale(*(int16_t*) (Memory->SRAM + 0x04),
-			            *(int16_t*)  Memory->SRAM,
-			            *(int16_t*) (Memory->SRAM + 0x02),
-			             (int32_t*) (Memory->SRAM + 0x10),
-			             (int32_t*) (Memory->SRAM + 0x14));
-		#endif
-
+			/* Two Dimensional Coordinate Scale
+			 * Input
+			 *   0x0000-0x0001 : X0 (signed)
+			 *   0x0002-0x0003 : Y0 (signed)
+			 *   0x0004-0x0005 : Multiplier (signed)
+			 * Output
+			 *   0x0010-0x0013 : X1 (signed)
+			 *   0x0014-0x0017 : Y1 (signed) */
+			int32_t x, y;
+			ST010Scale(Read16s(Memory->SRAM + 0x04), Read16s(Memory->SRAM), Read16s(Memory->SRAM + 0x02), &x, &y);
+			Write32s(Memory->SRAM + 0x10, x);
+			Write32s(Memory->SRAM + 0x14, y);
 			break;
 		}
 		case 0x06:
 		{
-		/* 16-bit Multiplication
-		 * Input
-		 *   0x0000-0x0001 : Multiplcand (signed)
-		 *   0x0002-0x0003 : Multiplier (signed)
-		 * Output
-		 *   0x0010-0x0013 : Product (signed) */
-		#ifdef MSB_FIRST
-			int32_t Product;
-			ST010_Multiply(ST010_WORD(0x0000), ST010_WORD(0x0002), &Product);
-			Memory->SRAM[0x0010] = (uint8_t)  Product;
-			Memory->SRAM[0x0011] = (uint8_t) (Product >> 8);
-			Memory->SRAM[0x0012] = (uint8_t) (Product >> 16);
-			Memory->SRAM[0x0013] = (uint8_t) (Product >> 24);
-		#else
-			ST010_Multiply(*(int16_t*)  Memory->SRAM,
-			               *(int16_t*) (Memory->SRAM + 0x02),
-			                (int32_t*) (Memory->SRAM + 0x10));
-		#endif
-
+			/* 16-bit Multiplication
+			 * Input
+			 *   0x0000-0x0001 : Multiplcand (signed)
+			 *   0x0002-0x0003 : Multiplier (signed)
+			 * Output
+			 *   0x0010-0x0013 : Product (signed) */
+			int32_t product = Read16s(Memory->SRAM) * Read16s(Memory->SRAM + 0x02);
+			Write32s(Memory->SRAM + 0x10, product << 1);
 			break;
 		}
 		case 0x07:
 		{
-		/* Mode 7 Raster Data Calculation
-		 * Input
-		 *   0x0000-0x0001 : Angle (signed)
-		 * Output
-		 *   0x00f0-0x024f : Mode 7 Matrix A
-		 *   0x0250-0x03af : Mode 7 Matrix B
-		 *   0x03b0-0x050f : Mode 7 Matrix C
-		 *   0x0510-0x066f : Mode 7 Matrix D */
-			int16_t data;
-			int32_t offset = 0;
-			int16_t Theta = ST010_WORD(0x0000);
-			int32_t line;
+			/* Mode 7 Raster Data Calculation
+			 * Input
+			 *   0x0000-0x0001 : Angle (signed)
+			 * Output
+			 *   0x00f0-0x024f : Mode 7 Matrix A
+			 *   0x0250-0x03af : Mode 7 Matrix B
+			 *   0x03b0-0x050f : Mode 7 Matrix C
+			 *   0x0510-0x066f : Mode 7 Matrix D */
+			int32_t line, offset = 0;
+			int16_t theta = Read16s(Memory->SRAM);
 
 			for (line = 0; line < 176; line++, offset += 2)
 			{
 				/* Calculate Mode 7 Matrix A/D data */
-				data = ST010_M7Scale[line] * Cos16s(Theta) >> 15;
-				Memory->SRAM[0x00f0 + offset] = (uint8_t)  data;
-				Memory->SRAM[0x00f1 + offset] = (uint8_t) (data >> 8);
-				Memory->SRAM[0x0510 + offset] = (uint8_t)  data;
-				Memory->SRAM[0x0511 + offset] = (uint8_t) (data >> 8);
+				int16_t data = M7Scale[line] * Cos16s(theta) >> 15;
+				Write16s(Memory->SRAM + 0x0f0 + offset, data);
+				Write16s(Memory->SRAM + 0x510 + offset, data);
 
 				/* Calculate Mode 7 Matrix B/C data */
-				data = ST010_M7Scale[line] * Sin16s(Theta) >> 15;
-				Memory->SRAM[0x0250 + offset] = (uint8_t)  data;
-				Memory->SRAM[0x0251 + offset] = (uint8_t) (data >> 8);
-
-				if (data)
-					data = ~data;
-
-				Memory->SRAM[0x03b0 + offset] = (uint8_t)  data;
-				Memory->SRAM[0x03b1 + offset] = (uint8_t) (data >> 8);
+				data = M7Scale[line] * Sin16s(theta) >> 15;
+				Write16s(Memory->SRAM + 0x250  + offset, data);
+				Write16s(Memory->SRAM + 0x3b0  + offset, data ? ~data : 0);
 			}
 
 			/* Shift Angle for use with Lookup table */
@@ -361,87 +303,43 @@ void SetST010(uint8_t Byte, uint32_t Address)
 		}
 		case 0x08:
 		{
-		/* Two dimensional Coordinate Rotation
-		 * Input
-		 *   0x0000-0x0001 : X0 (signed)
-		 *   0x0002-0x0003 : Y0 (signed)
-		 *   0x0004-0x0005 : Angle (signed)
-		 * Output
-		 *   0x0010-0x0011 : X1 (signed)
-		 *   0x0012-0x0013 : Y1 (signed) */
-		#ifdef MSB_FIRST
-			int16_t x1, y1;
-			ST010_Rotate(ST010_WORD(0x0004), ST010_WORD(0x0000), ST010_WORD(0x0002), &x1, &y1);
-			Memory->SRAM[0x0010] = (uint8_t)  x1;
-			Memory->SRAM[0x0011] = (uint8_t) (x1 >> 8);
-			Memory->SRAM[0x0012] = (uint8_t)  y1;
-			Memory->SRAM[0x0013] = (uint8_t) (y1 >> 8);
-		#else
-			ST010_Rotate(*(int16_t*) (Memory->SRAM + 0x04),
-			             *(int16_t*)  Memory->SRAM,
-			             *(int16_t*) (Memory->SRAM + 0x02),
-			              (int16_t*) (Memory->SRAM + 0x10),
-			              (int16_t*) (Memory->SRAM + 0x12));
-		#endif
-
+			/* Two dimensional Coordinate Rotation
+			 * Input
+			 *   0x0000-0x0001 : X0 (signed)
+			 *   0x0002-0x0003 : Y0 (signed)
+			 *   0x0004-0x0005 : Angle (signed)
+			 * Output
+			 *   0x0010-0x0011 : X1 (signed)
+			 *   0x0012-0x0013 : Y1 (signed) */
+			int16_t x, y;
+			ST010Rotate(Read16s(Memory->SRAM + 0x04), Read16s(Memory->SRAM), Read16s(Memory->SRAM + 0x02), &x, &y);
+			Write16s(Memory->SRAM + 0x10, x);
+			Write16s(Memory->SRAM + 0x12, y);
 			break;
 		}
 		case 0x01:
 		{
-		/* Input
-		 *   0x0000-0x0001 : DX (signed)
-		 *   0x0002-0x0003 : DY (signed)
-		 * Output
-		 *   0x0010-0x0011 : Angle (signed) */
-		#ifdef MSB_FIRST
-			int16_t x1, y1, Quadrant, Theta;
-		#endif
-
+			/* Input
+			 *   0x0000-0x0001 : DX (signed)
+			 *   0x0002-0x0003 : DY (signed)
+			 * Output
+			 *   0x0010-0x0011 : Angle (signed) */
+			int16_t x, y, quadrant, theta;
 			Memory->SRAM[0x0006] = Memory->SRAM[0x0002];
 			Memory->SRAM[0x0007] = Memory->SRAM[0x0003];
-
-		#ifdef MSB_FIRST
-			ST010_OP01(ST010_WORD(0x0000), ST010_WORD(0x0002), &x1, &y1, &Quadrant, &Theta);
-			Memory->SRAM[0x0000] = (uint8_t)  x1;
-			Memory->SRAM[0x0001] = (uint8_t) (x1 >> 8);
-			Memory->SRAM[0x0002] = (uint8_t)  y1;
-			Memory->SRAM[0x0003] = (uint8_t) (y1 >> 8);
-			Memory->SRAM[0x0004] = (uint8_t)  Quadrant;
-			Memory->SRAM[0x0005] = (uint8_t) (Quadrant >> 8);
-			Memory->SRAM[0x0010] = (uint8_t)  Theta;
-			Memory->SRAM[0x0011] = (uint8_t) (Theta >> 8);
-		#else
-			ST010_OP01(*(int16_t*)  Memory->SRAM,
-			           *(int16_t*) (Memory->SRAM + 0x02),
-			            (int16_t*)  Memory->SRAM,
-			            (int16_t*) (Memory->SRAM + 0x02),
-			            (int16_t*) (Memory->SRAM + 0x04),
-			            (int16_t*) (Memory->SRAM + 0x10));
-		#endif
-
+			ST010Op01(Read16s(Memory->SRAM), Read16s(Memory->SRAM + 0x02), &x, &y, &quadrant, &theta);
+			Write16s(Memory->SRAM,        x);
+			Write16s(Memory->SRAM + 0x02, y);
+			Write16s(Memory->SRAM + 0x04, quadrant);
+			Write16s(Memory->SRAM + 0x10, theta);
 			break;
 		}
 		case 0x04: /* calculate the vector length of (x,y) */
 		{
-			int16_t square, x, y;
-
-		#ifdef MSB_FIRST
-			x = Memory->SRAM[0] | (Memory->SRAM[1] << 8);
-			y = Memory->SRAM[2] | (Memory->SRAM[3] << 8);
-		#else
-			x = *(int16_t*)  Memory->SRAM;
-			y = *(int16_t*) (Memory->SRAM + 0x02);
-		#endif
-
-			square = (int16_t) Sqrt32s((int32_t) x * x + (int32_t) y * y);
-
-		#ifdef MSB_FIRST
-			Memory->SRAM[0x10] = (uint8_t)  square;
-			Memory->SRAM[0x11] = (uint8_t) (square >> 8);
-		#else
-			*(int16_t*) (Memory->SRAM + 0x10) = square;
-		#endif
-
+			int16_t x = Read16s(Memory->SRAM);
+			int16_t y = Read16s(Memory->SRAM + 0x02);
+			int16_t square = (int16_t) Sqrt32s((int32_t) x * x + (int32_t) y * y);
+			Write16s(Memory->SRAM + 0x10, square);
 			break;
 		}
 		case 0x05: /* calculate AI orientation based on specific guidelines */
@@ -452,42 +350,39 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			bool wrap = false;
 
 			/* target (x,y) coordinates */
-			int16_t ypos_max = ST010_WORD(0x00C0);
-			int16_t xpos_max = ST010_WORD(0x00C2);
+			int16_t ypos_max = Read16s(Memory->SRAM + 0xc0);
+			int16_t xpos_max = Read16s(Memory->SRAM + 0xc2);
 
 			/* current coordinates and direction */
-			int32_t ypos = Memory->SRAM[0xC4] | (Memory->SRAM[0xC5] << 8) | (Memory->SRAM[0xC6] << 16) | (Memory->SRAM[0xC7] << 24);
-			int32_t xpos = Memory->SRAM[0xC8] | (Memory->SRAM[0xC9] << 8) | (Memory->SRAM[0xCA] << 16) | (Memory->SRAM[0xCB] << 24);
-			uint16_t rot = Memory->SRAM[0xCC] | (Memory->SRAM[0xCD] << 8);
+			int32_t ypos = Read32s(Memory->SRAM + 0xc4);
+			int32_t xpos = Read32s(Memory->SRAM + 0xc8);
+			uint16_t rot = Read16u(Memory->SRAM + 0xcc);
 
 			/* physics */
-			uint16_t speed     = ST010_WORD(0x00D4);
-			uint16_t accel     = ST010_WORD(0x00D6);
-			uint16_t speed_max = ST010_WORD(0x00D8);
+			uint16_t speed     = Read16u(Memory->SRAM + 0xd4);
+			uint16_t accel     = Read16u(Memory->SRAM + 0xd6);
+			uint16_t speed_max = Read16u(Memory->SRAM + 0xd8);
 
 			/* special condition acknowledgment */
-			int16_t system = ST010_WORD(0x00DA);
-			int16_t flags  = ST010_WORD(0x00DC);
+			int16_t system = Read16s(Memory->SRAM + 0xda);
+			int16_t flags  = Read16s(Memory->SRAM + 0xdc);
 
 			/* new target coordinates */
-			int16_t ypos_new = ST010_WORD(0x00DE);
-			int16_t xpos_new = ST010_WORD(0x00E0);
+			int16_t ypos_new = Read16s(Memory->SRAM + 0xde);
+			int16_t xpos_new = Read16s(Memory->SRAM + 0xe0);
 
 			/* mask upper bit */
-			xpos_new &= 0x7FFF;
+			xpos_new &= 0x7fff;
 
 			/* get the current distance */
 			dx = xpos_max - (xpos >> 16);
 			dy = ypos_max - (ypos >> 16);
 
 			/* quirk: clear and move in9 */
-			Memory->SRAM[0xD2] = 0xFF;
-			Memory->SRAM[0xD3] = 0xFF;
-			Memory->SRAM[0xDA] = 0;
-			Memory->SRAM[0xDB] = 0;
+			Write32u(Memory->SRAM + 0xd2, 0xffff);
 
 			/* grab the target angle */
-			ST010_OP01(dy, dx, &a1, &b1, &c1, (int16_t*) &o1);
+			ST010Op01(dy, dx, &a1, &b1, &c1, (int16_t*) &o1);
 
 			if (AbsN(o1 - rot) > 0x8000) /* check for wrapping */
 			{
@@ -499,7 +394,9 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			old_speed = speed;
 
 			if (AbsN(o1 - rot) == 0x8000) /* special case */
+			{
 				speed = 0x100;
+			}
 			else if (AbsN(o1 - rot) >= 0x1000) /* slow down for sharp curves */
 			{
 				uint32_t slow = AbsN(o1 - rot);
@@ -542,7 +439,7 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			if ((system && (dy <= 6 && dy >= -8) && (dx <= 126 && dx >= -128)) || (!system && (dx <= 6 && dx >= -8) && (dy <= 126 && dy >= -128))) /* if we're in so many units of the target, signal it */
 			{
 				/* announce our new destination and flag it */
-				xpos_max = xpos_new & 0x7FFF;
+				xpos_max = xpos_new & 0x7fff;
 				ypos_max = ypos_new;
 				flags |= 0x08;
 			}
@@ -550,45 +447,18 @@ void SetST010(uint8_t Byte, uint32_t Address)
 			/* update position */
 			xpos -= (Cos16s(rot) * 0x400 >> 15) * (speed >> 8) << 1;
 			ypos -= (Sin16s(rot) * 0x400 >> 15) * (speed >> 8) << 1;
-
-			/* quirk: mask upper byte */
-			xpos &= 0x1FFFFFFF;
-			ypos &= 0x1FFFFFFF;
-			Memory->SRAM[0x00C0] = (uint8_t)  ypos_max;
-			Memory->SRAM[0x00C1] = (uint8_t) (ypos_max >> 8);
-			Memory->SRAM[0x00C2] = (uint8_t)  xpos_max;
-			Memory->SRAM[0x00C3] = (uint8_t) (xpos_max >> 8);
-			Memory->SRAM[0x00C4] = (uint8_t)  ypos;
-			Memory->SRAM[0x00C5] = (uint8_t) (ypos >> 8);
-			Memory->SRAM[0x00C6] = (uint8_t) (ypos >> 16);
-			Memory->SRAM[0x00C7] = (uint8_t) (ypos >> 24);
-			Memory->SRAM[0x00C8] = (uint8_t)  xpos;
-			Memory->SRAM[0x00C9] = (uint8_t) (xpos >> 8);
-			Memory->SRAM[0x00CA] = (uint8_t) (xpos >> 16);
-			Memory->SRAM[0x00CB] = (uint8_t) (xpos >> 24);
-			Memory->SRAM[0x00CC] = (uint8_t)  rot;
-			Memory->SRAM[0x00CD] = (uint8_t) (rot >> 8);
-			Memory->SRAM[0x00D4] = (uint8_t)  speed;
-			Memory->SRAM[0x00D5] = (uint8_t) (speed >> 8);
-			Memory->SRAM[0x00DC] = (uint8_t)  flags;
-			Memory->SRAM[0x00DD] = (uint8_t) (flags >> 8);
+			Write16s(Memory->SRAM + 0xc0, ypos_max);
+			Write16s(Memory->SRAM + 0xc2, xpos_max);
+			Write32s(Memory->SRAM + 0xc4, ypos & 0x1fffffff); /* quirk: mask upper byte */
+			Write32s(Memory->SRAM + 0xc8, xpos & 0x1fffffff); /* quirk: mask upper byte */
+			Write16u(Memory->SRAM + 0xcc, rot);
+			Write16u(Memory->SRAM + 0xd4, speed);
+			Write16s(Memory->SRAM + 0xdc, flags);
 			break;
 		}
 	}
 
 	/* lower signal: op processed */
-	ST010.op_reg = 0;
+	ST010.opReg = 0;
 	ST010.execute = 0;
-}
-
-uint8_t NullGet(uint32_t _1)
-{
-	(void) _1;
-	return 0;
-}
-
-void NullSet(uint8_t _1, uint32_t _2)
-{
-	(void) _1;
-	(void) _2;
 }

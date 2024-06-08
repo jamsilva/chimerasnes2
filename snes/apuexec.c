@@ -84,7 +84,7 @@ void smp_add_clocks(int32_t clocks)
 {
 	int64_t x, y;
 	int32_t c, step, speed, addc, tc;
-	int32_t b = SMP_ONE_CYCLE * SNES_CYCLES_PER_SCANLINE;
+	int32_t b = (SMP_ONE_CYCLE >> Settings.FastAPUCycleHack) * SNES_CYCLES_PER_SCANLINE;
 	int32_t a = clocks * b;
 	int32_t t_ticks = (a + APU.t_ticks_err) / b;
 	APU.t_ticks_err = (a + APU.t_ticks_err) % b;
@@ -110,7 +110,7 @@ void smp_add_clocks(int32_t clocks)
 			break;
 	}
 
-	addc = SMP_ONE_CYCLE * clocks * speed;
+	addc = (SMP_ONE_CYCLE >> Settings.FastAPUCycleHack) * clocks * speed;
 	x = (int64_t) SNES_CYCLES_PER_SECOND * addc;
 	y = (int64_t) SMP_MASTER_CLOCK;
 	APU.Cycles += (x + APU.Cycles_err) / y;

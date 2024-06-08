@@ -122,15 +122,12 @@
 #endif
 
 #if SAME_ENDIANNESS_AS_SNES
-	#define LSB_FIRST
+	#define ENDIAN_DECL4(a, b, c, d) a, b, c, d
+	#define ENDIAN_DECL2(a, b)       a, b
 #else
-	#define MSB_FIRST
+	#define ENDIAN_DECL4(a, b, c, d) d, c, b, a
+	#define ENDIAN_DECL2(a, b)       b, a
 #endif
-
-static inline uint32_t Swap24u(uint32_t v)
-{
-	return Swap32u(v) >> 8;
-}
 
 static inline uint16_t Snes16u(uint16_t v)
 {
@@ -148,11 +145,6 @@ static inline uint32_t Snes32u(uint32_t v)
 #else
 	return Swap32u(v);
 #endif
-}
-
-static inline uint32_t Snes24u(uint32_t v)
-{
-	return Snes32u(v);
 }
 
 static inline uint16_t Read16u(void* mem)
@@ -183,7 +175,7 @@ static inline uint32_t Read24u(void* mem)
 {
 	uint32_t v = 0;
 	memcpy(&v, mem, 3);
-	return Snes24u(v);
+	return Snes32u(v);
 }
 
 static inline int32_t Read24s(void* mem)
@@ -215,7 +207,7 @@ static inline void Write32s(void* mem, int32_t v)
 
 static inline void Write24u(void* mem, uint32_t v)
 {
-	v = Snes24u(v);
+	v = Snes32u(v);
 	memcpy(mem, &v, 3);
 }
 
