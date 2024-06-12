@@ -49,19 +49,3 @@ void OBC1Set(uint8_t Byte, uint16_t address)
 
 	OBC1.RAM[address & 0x1fff] = Byte;
 }
-
-uint8_t* OBC1GetBasePointer(uint16_t address)
-{
-	if (address >= 0x7ff0 && address <= 0x7ff6)
-		return NULL;
-
-	return OBC1.RAM - 0x6000;
-}
-
-uint8_t* OBC1GetMemPointer(uint16_t address)
-{
-	if (address >= 0x7ff0 && address <= 0x7ff6)
-		return NULL;
-
-	return OBC1.RAM + address - 0x6000;
-}

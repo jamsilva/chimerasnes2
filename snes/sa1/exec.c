@@ -3,11 +3,12 @@
 void SA1MainLoop()
 {
 	int32_t i;
-	uint8_t SA1Op;
-	SOpcode* SA1Opcodes;
 
 	for (i = 0; i < 3 && SA1.Executing; i++)
 	{
+		uint8_t SA1Op;
+		const SOpcode* SA1Opcodes;
+
 		if (SA1.Flags & IRQ_FLAG)
 		{
 			if (SA1.IRQActive)

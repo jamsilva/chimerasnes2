@@ -11,7 +11,7 @@
 #include "new/seta.h"
 #include "new/xband.h"
 
-static uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
+uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
 {
 	uint8_t* getAddress = Memory->Map[(address & 0xffffff) >> MEMMAP_SHIFT];
 
@@ -50,16 +50,6 @@ static uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
 		default:
 			return NULL;
 	}
-}
-
-uint8_t* GetBasePointer(uint32_t address)
-{
-	return GetBasePointerInternal(address, false);
-}
-
-uint8_t* GetPCBasePointer(uint32_t address)
-{
-	return GetBasePointerInternal(address, true);
 }
 
 uint8_t* GetMemPointer(uint32_t address)

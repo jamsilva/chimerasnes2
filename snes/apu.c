@@ -107,9 +107,7 @@ void SetAPUControl(uint8_t byte)
 			APU.TimerTarget[i] = 0x100;
 	}
 
-	SET_VALUE_OF_BIT_AT(APU.TimerEnabled, 0,  byte & 1);
-	SET_VALUE_OF_BIT_AT(APU.TimerEnabled, 1, (byte & 2) >> 1);
-	SET_VALUE_OF_BIT_AT(APU.TimerEnabled, 2, (byte & 4) >> 2);
+	APU.TimerEnabled = byte & 0x7;
 
 	if (byte & 0x10)
 		IAPU.RAM[0xf4] = IAPU.RAM[0xf5] = 0;

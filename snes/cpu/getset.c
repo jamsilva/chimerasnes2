@@ -89,8 +89,8 @@ uint8_t CPUGet(uint16_t address)
 			Memory->FillRAM[0x4210] = CPU_VER;
 			return (byte & 0x80) | (CPU.OpenBus & 0x70) | CPU_VER;
 		case 0x4211: /* TIMEUP */
-			byte = (CPU.IRQActive & PPU_IRQ_SOURCE) ? 0x80 : 0;
-			ClearIRQSource(PPU_IRQ_SOURCE);
+			byte = CPUCheckIRQSource(PPU_IRQ_SOURCE) ? 0x80 : 0;
+			CPUClearIRQSource(PPU_IRQ_SOURCE);
 			return byte | (CPU.OpenBus & 0x7f);
 		case 0x4212: /* HVBJOY */
 			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
@@ -227,7 +227,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 			CheckMissingHTimerRange(CPUExtra.PrevCycles, CPUExtra.Cycles - CPUExtra.PrevCycles);
 
 			if (!(byte & 0x30))
-				ClearIRQSource(PPU_IRQ_SOURCE);
+				CPUClearIRQSource(PPU_IRQ_SOURCE);
 
 			/* NMI can trigger immediately during VBlank as long as NMIRead ($4210) wasn't cleared. */
 			if ((byte & 0x80) && !(Memory->FillRAM[address] & 0x80) && (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory->FillRAM[0x4210] & 0x80))

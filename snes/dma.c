@@ -26,12 +26,12 @@ static inline void HEventProcessingLoop(void)
 	if (Settings.Chip == GSU)
 	{
 		while (CPUExtra.Cycles >= CPUExtra.NextEvent)
-			DoHEventProcessingSFX();
+			DoHEventProcessingFX();
 	}
 	else
 	{
 		while (CPUExtra.Cycles >= CPUExtra.NextEvent)
-			DoHEventProcessingNoSFX();
+			DoHEventProcessingNoFX();
 	}
 }
 

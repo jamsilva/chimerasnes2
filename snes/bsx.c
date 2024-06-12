@@ -876,7 +876,7 @@ static bool is_BSX_BIOS(const uint8_t* data, uint32_t size)
 	return size == BIOS_SIZE && !strncmp((char*) (data + 0x7FC0), "Satellaview BS-X     ", 21);
 }
 
-void InitBSX(void)
+bool InitBSX(void)
 {
 	BSX.BIOSROM = Memory->ROM + 0x300000;
 	BSX.PSRAM   = Memory->ROM + 0x400000;
@@ -895,7 +895,7 @@ void InitBSX(void)
 		int32_t r2 = is_bsx(Memory->ROM + 0xFFC0);
 
 		if (!(r1 | r2)) /* BS games */
-			return;
+			return false;
 
 		header = Memory->ROM + (r1 ? 0x7FC0 : 0xFFC0);
 		Memory->LoROM = r1;
@@ -916,6 +916,7 @@ void InitBSX(void)
 	memset(&BSX.sat_stream1, 0, sizeof(BSX.sat_stream1));
 	memset(&BSX.sat_stream2, 0, sizeof(BSX.sat_stream2));
 	Settings.SRAMInitialValue = 0x00;
+	return true;
 }
 
 void ResetBSX(void)

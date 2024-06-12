@@ -63,7 +63,7 @@ void t_sync_stage1(int32_t t)
 		newLine = false;
 
 	oldLine = !!(APU.t_current_line & BIT_AT(t));
-	SET_VALUE_OF_BIT_AT(APU.t_current_line, t, newLine);
+	SET_VALUE_OF_BITS(APU.t_current_line, newLine, BIT_AT(t));
 
 	if (oldLine != 1 || newLine != 0) /* only pulse on 1->0 transition */
 		return;

@@ -2,6 +2,21 @@
 #include "fxinst.h"
 #include "fxemu.h"
 
+static inline int32_t FXIsZero(uint16_t s)
+{
+	return !!s;
+}
+
+static inline bool FXSignOf(uint16_t s)
+{
+	return !!(s & 0x8000);
+}
+
+static inline bool FXOverflowed(int32_t s)
+{
+	return s < -0x8000 || s >= 0x8000;
+}
+
 /* Codes used:
  * rn   = a GSU register (r0 - r15)
  * #n   = 4 bit immediate value
@@ -11,3976 +26,4080 @@
  * (xx) = 16 bit address (0x0000 - 0xffff)
  */
 
-static inline void fxClearFlags(void)
+static void FXOp00(void) /* 00 - stop - stop GSU execution (and maybe generate an IRQ) */
 {
-	FXRegs.vStatusReg &= ~(FLG_ALT1 | FLG_ALT2 | FLG_B);
-	FXRegs.pvDreg = FXRegs.pvSreg = &R0;
+	FX.StatusReg &= ~FLG_G;
+
+	if (!(FX.RegMemory[GSU_CFGR] & 0x80)) /* Check if we need to generate an IRQ */
+		FX.StatusReg |= FLG_IRQ;
+
+	FX.PlotOptionReg = 0;
+	FX.Pipe = 1;
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_stop() /* 00 - stop - stop GSU execution (and maybe generate an IRQ) */
+static void FXOp01(void) /* 01 - nop - no operation */
 {
-	CF(G);
-
-	if (!(FXRegs.pvRegisters[GSU_CFGR] & 0x80)) /* Check if we need to generate an IRQ */
-		SF(IRQ);
-
-	FXRegs.vPlotOptionReg = 0;
-	FXRegs.vPipe = 1;
-	fxClearFlags();
-	R15++;
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_nop() /* 01 - nop - no operation */
+static void FXOp02(void) /* 02 - cache - reintialize GSU cache */
 {
-	fxClearFlags();
-	R15++;
+	FX.CacheBaseReg = FX.R[15] & 0xfff0;
+	FX.CacheActive = true;
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_cache() /* 02 - cache - reintialize GSU cache */
+static void FXOp03(void) /* 03 - lsr - logic shift right */
 {
-	FXRegs.vCacheBaseReg = R15 & 0xfff0;
-	FXRegs.bCacheActive = true;
-	fxClearFlags();
-	R15++;
+	uint16_t v = *FX.S >> 1;
+	FX.Carry = !!(*FX.S & 1);
+	FX.Sign  = FXSignOf(v);
+	FX.Zero  = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_lsr() /* 03 - lsr - logic shift right */
+static void FXOp04(void) /* 04 - rol - rotate left */
 {
-	uint32_t v;
-	FXRegs.vCarry = SREG & 1;
-	v = USEX16(SREG) >> 1;
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	TESTR14;
-	fxClearFlags();
+	uint16_t v = (*FX.S << 1) | FX.Carry;
+	FX.Carry = !!(*FX.S & 0x8000);
+	FX.Sign  = FXSignOf(v);
+	FX.Zero  = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_rol() /* 04 - rol - rotate left */
+static void FXOp05(void) /* 05 - bra - branch always */
 {
-	uint32_t v = USEX16((SREG << 1) + FXRegs.vCarry);
-	FXRegs.vCarry = (SREG >> 15) & 1;
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	TESTR14;
-	fxClearFlags();
-}
-
-static void fx_bra() /* 05 - bra - branch always */
-{
-	uint8_t v = FXRegs.vPipe;
-	R15++;
-	FETCHPIPE;
-	R15 += SEX8(v);
+	uint8_t v = FX.Pipe;
+	FX.R[15]++;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	FX.R[15] += SignExtend8s(v);
 }
 
 /* Branch on condition */
-#define BRA_COND(cond)        \
-	uint8_t v = FXRegs.vPipe; \
-	R15++;                    \
-	FETCHPIPE;                \
-	                          \
-	if (cond)                 \
-		R15 += SEX8(v);       \
-	else                      \
-		R15++
-
-#define TEST_S \
-	(FXRegs.vSign & 0x8000)
-
-#define TEST_Z \
-	(USEX16(FXRegs.vZero) == 0)
-
-#define TEST_OV \
-	(FXRegs.vOverflow >= 0x8000 || FXRegs.vOverflow < -0x8000)
-
-#define TEST_CY \
-	(FXRegs.vCarry & 1)
-
-static void fx_blt() /* 06 - blt - branch on less than */
+static inline void FXBranchOnCondition(bool cond)
 {
-	BRA_COND((TEST_S != 0) != (TEST_OV != 0));
+	uint8_t v = FX.Pipe;
+	FX.R[15]++;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+
+	if (cond)
+		FX.R[15] += SignExtend8s(v);
+	else
+		FX.R[15]++;
 }
 
-static void fx_bge() /* 07 - bge - branch on greater or equals */
+static void FXOp07(void) /* 06 - blt - branch on less than */
 {
-	BRA_COND((TEST_S != 0) == (TEST_OV != 0));
+	FXBranchOnCondition(FX.Sign != FX.Overflow);
 }
 
-static void fx_bne() /* 08 - bne - branch on not equal */
+static void FXOp06(void) /* 07 - bge - branch on greater or equals */
 {
-	BRA_COND(!TEST_Z);
+	FXBranchOnCondition(FX.Sign == FX.Overflow);
 }
 
-static void fx_beq() /* 09 - beq - branch on equal */
+static void FXOp08(void) /* 08 - bne - branch on not equal */
 {
-	BRA_COND(TEST_Z);
+	FXBranchOnCondition(FX.Zero);
 }
 
-static void fx_bpl() /* 0a - bpl - branch on plus */
+static void FXOp09(void) /* 09 - beq - branch on equal */
 {
-	BRA_COND(!TEST_S);
+	FXBranchOnCondition(!FX.Zero);
 }
 
-static void fx_bmi() /* 0b - bmi - branch on minus */
+static void FXOp0A(void) /* 0a - bpl - branch on plus */
 {
-	BRA_COND(TEST_S);
+	FXBranchOnCondition(!FX.Sign);
 }
 
-static void fx_bcc() /* 0c - bcc - branch on carry clear */
+static void FXOp0B(void) /* 0b - bmi - branch on minus */
 {
-	BRA_COND(!TEST_CY);
+	FXBranchOnCondition(FX.Sign);
 }
 
-static void fx_bcs() /* 0d - bcs - branch on carry set */
+static void FXOp0C(void) /* 0c - bcc - branch on carry clear */
 {
-	BRA_COND(TEST_CY);
+	FXBranchOnCondition(!FX.Carry);
 }
 
-static void fx_bvc() /* 0e - bvc - branch on overflow clear */
+static void FXOp0D(void) /* 0d - bcs - branch on carry set */
 {
-	BRA_COND(!TEST_OV);
+	FXBranchOnCondition(FX.Carry);
 }
 
-static void fx_bvs() /* 0f - bvs - branch on overflow set */
+static void FXOp0E(void) /* 0e - bvc - branch on overflow clear */
 {
-	BRA_COND(TEST_OV);
+	FXBranchOnCondition(!FX.Overflow);
+}
+
+static void FXOp0F(void) /* 0f - bvs - branch on overflow set */
+{
+	FXBranchOnCondition(FX.Overflow);
 }
 
 /* 10-1f - to rn - set register n as destination register */
 /* 10-1f(B) - move rn - move one register to another (if B flag is set) */
-#define FX_TO(reg)                          \
-	if (TF(B))                              \
-	{                                       \
-		FXRegs.avReg[(reg)] = SREG;         \
-		fxClearFlags();                     \
-	}                                       \
-	else                                    \
-		FXRegs.pvDreg = &FXRegs.avReg[reg]; \
-	                                        \
-	R15++
+static inline void FXToMove(uint8_t reg)
+{
+	if (FX.StatusReg & FLG_B)
+	{
+		FX.R[reg] = *FX.S;
+		FXClearFlags();
 
-#define FX_TO_R14(reg)                      \
-	if (TF(B))                              \
-	{                                       \
-		FXRegs.avReg[(reg)] = SREG;         \
-		fxClearFlags();                     \
-		READR14;                            \
-	}                                       \
-	else                                    \
-		FXRegs.pvDreg = &FXRegs.avReg[reg]; \
-	                                        \
-	R15++
-
-#define FX_TO_R15(reg)                      \
-	if (TF(B))                              \
-	{                                       \
-		FXRegs.avReg[(reg)] = SREG;         \
-		fxClearFlags();                     \
-	}                                       \
-	else                                    \
-	{                                       \
-		FXRegs.pvDreg = &FXRegs.avReg[reg]; \
-		R15++;                              \
+		if (reg == 14)
+			FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+		
+		if (reg != 15)
+			FX.R[15]++;
 	}
-
-static void fx_to_r0()
-{
-	FX_TO(0);
+	else
+	{
+		FX.D = FX.R + reg;
+		FX.R[15]++;
+	}
 }
 
-static void fx_to_r1()
+static void FXOp10(void)
 {
-	FX_TO(1);
+	FXToMove(0);
 }
 
-static void fx_to_r2()
+static void FXOp11(void)
 {
-	FX_TO(2);
+	FXToMove(1);
 }
 
-static void fx_to_r3()
+static void FXOp12(void)
 {
-	FX_TO(3);
+	FXToMove(2);
 }
 
-static void fx_to_r4()
+static void FXOp13(void)
 {
-	FX_TO(4);
+	FXToMove(3);
 }
 
-static void fx_to_r5()
+static void FXOp14(void)
 {
-	FX_TO(5);
+	FXToMove(4);
 }
 
-static void fx_to_r6()
+static void FXOp15(void)
 {
-	FX_TO(6);
+	FXToMove(5);
 }
 
-static void fx_to_r7()
+static void FXOp16(void)
 {
-	FX_TO(7);
+	FXToMove(6);
 }
 
-static void fx_to_r8()
+static void FXOp17(void)
 {
-	FX_TO(8);
+	FXToMove(7);
 }
 
-static void fx_to_r9()
+static void FXOp18(void)
 {
-	FX_TO(9);
+	FXToMove(8);
 }
 
-static void fx_to_r10()
+static void FXOp19(void)
 {
-	FX_TO(10);
+	FXToMove(9);
 }
 
-static void fx_to_r11()
+static void FXOp1A(void)
 {
-	FX_TO(11);
+	FXToMove(10);
 }
 
-static void fx_to_r12()
+static void FXOp1B(void)
 {
-	FX_TO(12);
+	FXToMove(11);
 }
 
-static void fx_to_r13()
+static void FXOp1C(void)
 {
-	FX_TO(13);
+	FXToMove(12);
 }
 
-static void fx_to_r14()
+static void FXOp1D(void)
 {
-	FX_TO_R14(14);
+	FXToMove(13);
 }
 
-static void fx_to_r15()
+static void FXOp1E(void)
 {
-	FX_TO_R15(15);
+	FXToMove(14);
+}
+
+static void FXOp1F(void)
+{
+	FXToMove(15);
 }
 
 /* 20-2f - to rn - set register n as source and destination register */
-#define FX_WITH(reg)                                    \
-	SF(B);                                              \
-	FXRegs.pvSreg = FXRegs.pvDreg = &FXRegs.avReg[reg]; \
-	R15++
-
-static void fx_with_r0()
+static inline void FXWith(uint8_t reg)
 {
-	FX_WITH(0);
+	FX.StatusReg |= FLG_B;
+	FX.S = FX.D = FX.R + reg;
+	FX.R[15]++;
 }
 
-static void fx_with_r1()
+static void FXOp20(void)
 {
-	FX_WITH(1);
+	FXWith(0);
 }
 
-static void fx_with_r2()
+static void FXOp21(void)
 {
-	FX_WITH(2);
+	FXWith(1);
 }
 
-static void fx_with_r3()
+static void FXOp22(void)
 {
-	FX_WITH(3);
+	FXWith(2);
 }
 
-static void fx_with_r4()
+static void FXOp23(void)
 {
-	FX_WITH(4);
+	FXWith(3);
 }
 
-static void fx_with_r5()
+static void FXOp24(void)
 {
-	FX_WITH(5);
+	FXWith(4);
 }
 
-static void fx_with_r6()
+static void FXOp25(void)
 {
-	FX_WITH(6);
+	FXWith(5);
 }
 
-static void fx_with_r7()
+static void FXOp26(void)
 {
-	FX_WITH(7);
+	FXWith(6);
 }
 
-static void fx_with_r8()
+static void FXOp27(void)
 {
-	FX_WITH(8);
+	FXWith(7);
 }
 
-static void fx_with_r9()
+static void FXOp28(void)
 {
-	FX_WITH(9);
+	FXWith(8);
 }
 
-static void fx_with_r10()
+static void FXOp29(void)
 {
-	FX_WITH(10);
+	FXWith(9);
 }
 
-static void fx_with_r11()
+static void FXOp2A(void)
 {
-	FX_WITH(11);
+	FXWith(10);
 }
 
-static void fx_with_r12()
+static void FXOp2B(void)
 {
-	FX_WITH(12);
+	FXWith(11);
 }
 
-static void fx_with_r13()
+static void FXOp2C(void)
 {
-	FX_WITH(13);
+	FXWith(12);
 }
 
-static void fx_with_r14()
+static void FXOp2D(void)
 {
-	FX_WITH(14);
+	FXWith(13);
 }
 
-static void fx_with_r15()
+static void FXOp2E(void)
 {
-	FX_WITH(15);
+	FXWith(14);
+}
+
+static void FXOp2F(void)
+{
+	FXWith(15);
 }
 
 /* 30-3b - stw (rn) - store word */
-#define FX_STW(reg)                                     \
-	FXRegs.vLastRamAdr = FXRegs.avReg[reg];             \
-	RAM(FXRegs.avReg[reg]) = (uint8_t) SREG;            \
-	RAM(FXRegs.avReg[reg] ^ 1) = (uint8_t) (SREG >> 8); \
-	fxClearFlags();                                     \
-	R15++
-
-static void fx_stw_r0()
+static inline void FXStoreWord(uint8_t reg)
 {
-	FX_STW(0);
+	FX.LastRAMAddress = FX.R[reg];
+	FX.RAMBank[FX.R[reg]]     = (uint8_t)  *FX.S;
+	FX.RAMBank[FX.R[reg] ^ 1] = (uint8_t) (*FX.S >> 8);
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_stw_r1()
+static void FXOp30A02(void)
 {
-	FX_STW(1);
+	FXStoreWord(0);
 }
 
-static void fx_stw_r2()
+static void FXOp31A02(void)
 {
-	FX_STW(2);
+	FXStoreWord(1);
 }
 
-static void fx_stw_r3()
+static void FXOp32A02(void)
 {
-	FX_STW(3);
+	FXStoreWord(2);
 }
 
-static void fx_stw_r4()
+static void FXOp33A02(void)
 {
-	FX_STW(4);
+	FXStoreWord(3);
 }
 
-static void fx_stw_r5()
+static void FXOp34A02(void)
 {
-	FX_STW(5);
+	FXStoreWord(4);
 }
 
-static void fx_stw_r6()
+static void FXOp35A02(void)
 {
-	FX_STW(6);
+	FXStoreWord(5);
 }
 
-static void fx_stw_r7()
+static void FXOp36A02(void)
 {
-	FX_STW(7);
+	FXStoreWord(6);
 }
 
-static void fx_stw_r8()
+static void FXOp37A02(void)
 {
-	FX_STW(8);
+	FXStoreWord(7);
 }
 
-static void fx_stw_r9()
+static void FXOp38A02(void)
 {
-	FX_STW(9);
+	FXStoreWord(8);
 }
 
-static void fx_stw_r10()
+static void FXOp39A02(void)
 {
-	FX_STW(10);
+	FXStoreWord(9);
 }
 
-static void fx_stw_r11()
+static void FXOp3AA02(void)
 {
-	FX_STW(11);
+	FXStoreWord(10);
+}
+
+static void FXOp3BA02(void)
+{
+	FXStoreWord(11);
 }
 
 /* 30-3b(ALT1) - stb (rn) - store byte */
-#define FX_STB(reg)                          \
-	FXRegs.vLastRamAdr = FXRegs.avReg[reg];  \
-	RAM(FXRegs.avReg[reg]) = (uint8_t) SREG; \
-	fxClearFlags();                          \
-	R15++
-
-static void fx_stb_r0()
+static inline void FXStoreByte(uint8_t reg)
 {
-	FX_STB(0);
+	FX.LastRAMAddress = FX.R[reg];
+	FX.RAMBank[FX.R[reg]] = (uint8_t) *FX.S;
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_stb_r1()
+static void FXOp30A13(void)
 {
-	FX_STB(1);
+	FXStoreByte(0);
 }
 
-static void fx_stb_r2()
+static void FXOp31A13(void)
 {
-	FX_STB(2);
+	FXStoreByte(1);
 }
 
-static void fx_stb_r3()
+static void FXOp32A13(void)
 {
-	FX_STB(3);
+	FXStoreByte(2);
 }
 
-static void fx_stb_r4()
+static void FXOp33A13(void)
 {
-	FX_STB(4);
+	FXStoreByte(3);
 }
 
-static void fx_stb_r5()
+static void FXOp34A13(void)
 {
-	FX_STB(5);
+	FXStoreByte(4);
 }
 
-static void fx_stb_r6()
+static void FXOp35A13(void)
 {
-	FX_STB(6);
+	FXStoreByte(5);
 }
 
-static void fx_stb_r7()
+static void FXOp36A13(void)
 {
-	FX_STB(7);
+	FXStoreByte(6);
 }
 
-static void fx_stb_r8()
+static void FXOp37A13(void)
 {
-	FX_STB(8);
+	FXStoreByte(7);
 }
 
-static void fx_stb_r9()
+static void FXOp38A13(void)
 {
-	FX_STB(9);
+	FXStoreByte(8);
 }
 
-static void fx_stb_r10()
+static void FXOp39A13(void)
 {
-	FX_STB(10);
+	FXStoreByte(9);
 }
 
-static void fx_stb_r11()
+static void FXOp3AA13(void)
 {
-	FX_STB(11);
+	FXStoreByte(10);
 }
 
-static void fx_loop() /* 3c - loop - decrement loop counter, and branch on not zero */
+static void FXOp3BA13(void)
 {
-	FXRegs.vSign = FXRegs.vZero = --R12;
+	FXStoreByte(11);
+}
 
-	if ((uint16_t) R12 != 0)
-		R15 = R13;
+static void FXOp3C(void) /* 3c - loop - decrement loop counter, and branch on not zero */
+{
+	uint16_t v = --FX.R[12];
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+
+	if (FX.Zero)
+		FX.R[15] = FX.R[13];
 	else
-		R15++;
+		FX.R[15]++;
 
-	fxClearFlags();
+	FXClearFlags();
 }
 
-static void fx_alt1() /* 3d - alt1 - set alt1 mode */
+static void FXOp3D(void) /* 3d - alt1 - set alt1 mode */
 {
-	SF(ALT1);
-	CF(B);
-	R15++;
+	FX.Opcodes = FXOpcodesA1;
+	FX.StatusReg |=           FLG_ALT1;
+	FX.StatusReg &= ~(FLG_B | FLG_ALT2);
+	FX.R[15]++;
 }
 
-static void fx_alt2() /* 3e - alt2 - set alt2 mode */
+static void FXOp3E(void) /* 3e - alt2 - set alt2 mode */
 {
-	SF(ALT2);
-	CF(B);
-	R15++;
+	FX.Opcodes = FXOpcodesA2;
+	FX.StatusReg |=           FLG_ALT2;
+	FX.StatusReg &= ~(FLG_B | FLG_ALT1);
+	FX.R[15]++;
 }
 
-static void fx_alt3() /* 3f - alt3 - set alt3 mode */
+static void FXOp3F(void) /* 3f - alt3 - set alt3 mode */
 {
-	SF(ALT1);
-	SF(ALT2);
-	CF(B);
-	R15++;
+	FX.Opcodes = FXOpcodesA3;
+	FX.StatusReg |= (FLG_ALT1 | FLG_ALT2);
+	FX.StatusReg &= ~FLG_B;
+	FX.R[15]++;
 }
 
 /* 40-4b - ldw (rn) - load word from RAM */
-#define FX_LDW(reg)                                    \
-	uint32_t v;                                        \
-	FXRegs.vLastRamAdr = FXRegs.avReg[reg];            \
-	v = (uint32_t) RAM(FXRegs.avReg[reg]);             \
-	v |= ((uint32_t) RAM(FXRegs.avReg[reg] ^ 1)) << 8; \
-	R15++;                                             \
-	DREG = v;                                          \
-	TESTR14;                                           \
-	fxClearFlags()
-
-static void fx_ldw_r0()
+static inline void FXLoadWord(uint8_t reg)
 {
-	FX_LDW(0);
+	uint16_t v;
+	FX.LastRAMAddress = FX.R[reg];
+	v  =  (uint16_t) FX.RAMBank[FX.R[reg]];
+	v |= ((uint16_t) FX.RAMBank[FX.R[reg] ^ 1]) << 8;
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_ldw_r1()
+static void FXOp40A02(void)
 {
-	FX_LDW(1);
+	FXLoadWord(0);
 }
 
-static void fx_ldw_r2()
+static void FXOp41A02(void)
 {
-	FX_LDW(2);
+	FXLoadWord(1);
 }
 
-static void fx_ldw_r3()
+static void FXOp42A02(void)
 {
-	FX_LDW(3);
+	FXLoadWord(2);
 }
 
-static void fx_ldw_r4()
+static void FXOp43A02(void)
 {
-	FX_LDW(4);
+	FXLoadWord(3);
 }
 
-static void fx_ldw_r5()
+static void FXOp44A02(void)
 {
-	FX_LDW(5);
+	FXLoadWord(4);
 }
 
-static void fx_ldw_r6()
+static void FXOp45A02(void)
 {
-	FX_LDW(6);
+	FXLoadWord(5);
 }
 
-static void fx_ldw_r7()
+static void FXOp46A02(void)
 {
-	FX_LDW(7);
+	FXLoadWord(6);
 }
 
-static void fx_ldw_r8()
+static void FXOp47A02(void)
 {
-	FX_LDW(8);
+	FXLoadWord(7);
 }
 
-static void fx_ldw_r9()
+static void FXOp48A02(void)
 {
-	FX_LDW(9);
+	FXLoadWord(8);
 }
 
-static void fx_ldw_r10()
+static void FXOp49A02(void)
 {
-	FX_LDW(10);
+	FXLoadWord(9);
 }
 
-static void fx_ldw_r11()
+static void FXOp4AA02(void)
 {
-	FX_LDW(11);
+	FXLoadWord(10);
+}
+
+static void FXOp4BA02(void)
+{
+	FXLoadWord(11);
+}
+
+static void FXObj(void)
+{
+}
+
+static void FXPlot2Bit(void) /* 4c - plot - plot pixel with FX.R[1],FX.R[2] as x,y and the color register as the color */
+{
+	uint8_t x = (uint8_t) FX.R[1];
+	uint8_t y = (uint8_t) FX.R[2];
+	uint8_t* a;
+	uint8_t v, c;
+	FX.R[15]++;
+	FXClearFlags();
+	FX.R[1]++;
+
+	if (!(FX.PlotOptionReg & 0x01) && !(FX.ColorReg & 0xf))
+		return;
+
+	if (FX.PlotOptionReg & 0x02)
+		c = (x ^ y) & 1 ? (FX.ColorReg >> 4) : FX.ColorReg;
+	else
+		c = FX.ColorReg;
+
+	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
+	v = 128 >> (x & 7);
+	SET_VALUE_OF_BITS(a[0x00], c & 0x01, v);
+	SET_VALUE_OF_BITS(a[0x01], c & 0x02, v);
+}
+
+static void FXPlot4Bit(void) /* 4c - plot - plot pixel with FX.R[1],FX.R[2] as x,y and the color register as the color */
+{
+	uint8_t x = (uint8_t) FX.R[1];
+	uint8_t y = (uint8_t) FX.R[2];
+	uint8_t* a;
+	uint8_t v, c;
+	FX.R[15]++;
+	FXClearFlags();
+	FX.R[1]++;
+
+	if (!(FX.PlotOptionReg & 0x01) && !(FX.ColorReg & 0xf))
+		return;
+
+	if (FX.PlotOptionReg & 0x02)
+		c = (x ^ y) & 1 ? (FX.ColorReg >> 4) : FX.ColorReg;
+	else
+		c = FX.ColorReg;
+
+	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
+	v = 128 >> (x & 7);
+	SET_VALUE_OF_BITS(a[0x00], c & 0x01, v);
+	SET_VALUE_OF_BITS(a[0x01], c & 0x02, v);
+	SET_VALUE_OF_BITS(a[0x10], c & 0x04, v);
+	SET_VALUE_OF_BITS(a[0x11], c & 0x08, v);
+}
+
+static void FXPlot8Bit(void) /* 8c - plot - plot pixel with FX.R[1],FX.R[2] as x,y and the color register as the color */
+{
+	uint8_t x = (uint8_t) FX.R[1];
+	uint8_t y = (uint8_t) FX.R[2];
+	uint8_t* a;
+	uint8_t v, c;
+	FX.R[15]++;
+	FXClearFlags();
+	FX.R[1]++;
+	c = FX.ColorReg;
+
+	if (!(FX.PlotOptionReg & 0x10))
+	{
+		if (!(FX.PlotOptionReg & 0x01) && !(c & 0xf))
+			return;
+	}
+	else if (!(FX.PlotOptionReg & 0x01) && !c)
+		return;
+
+	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
+	v = 128 >> (x & 7);
+	SET_VALUE_OF_BITS(a[0x00], c & 0x01, v);
+	SET_VALUE_OF_BITS(a[0x01], c & 0x02, v);
+	SET_VALUE_OF_BITS(a[0x10], c & 0x04, v);
+	SET_VALUE_OF_BITS(a[0x11], c & 0x08, v);
+	SET_VALUE_OF_BITS(a[0x20], c & 0x10, v);
+	SET_VALUE_OF_BITS(a[0x21], c & 0x20, v);
+	SET_VALUE_OF_BITS(a[0x30], c & 0x40, v);
+	SET_VALUE_OF_BITS(a[0x31], c & 0x80, v);
+}
+
+static void FXOp4CA02(void)
+{
+	static const SOpcode plot[] = {&FXPlot2Bit, &FXPlot4Bit, &FXPlot4Bit, &FXPlot8Bit, &FXObj};
+	plot[FX.Mode]();
 }
 
 /* 40-4b(ALT1) - ldb (rn) - load byte */
-#define FX_LDB(reg)                         \
-	uint32_t v;                             \
-	FXRegs.vLastRamAdr = FXRegs.avReg[reg]; \
-	v = (uint32_t) RAM(FXRegs.avReg[reg]);  \
-	R15++;                                  \
-	DREG = v;                               \
-	TESTR14;                                \
-	fxClearFlags()
-
-static void fx_ldb_r0()
+static inline void FXLoadByte(uint8_t reg)
 {
-	FX_LDB(0);
+	uint8_t v;
+	FX.LastRAMAddress = FX.R[reg];
+	v =   FX.RAMBank[FX.R[reg]];
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_ldb_r1()
+static void FXOp40A13(void)
 {
-	FX_LDB(1);
+	FXLoadByte(0);
 }
 
-static void fx_ldb_r2()
+static void FXOp41A13(void)
 {
-	FX_LDB(2);
+	FXLoadByte(1);
 }
 
-static void fx_ldb_r3()
+static void FXOp42A13(void)
 {
-	FX_LDB(3);
+	FXLoadByte(2);
 }
 
-static void fx_ldb_r4()
+static void FXOp43A13(void)
 {
-	FX_LDB(4);
+	FXLoadByte(3);
 }
 
-static void fx_ldb_r5()
+static void FXOp44A13(void)
 {
-	FX_LDB(5);
+	FXLoadByte(4);
 }
 
-static void fx_ldb_r6()
+static void FXOp45A13(void)
 {
-	FX_LDB(6);
+	FXLoadByte(5);
 }
 
-static void fx_ldb_r7()
+static void FXOp46A13(void)
 {
-	FX_LDB(7);
+	FXLoadByte(6);
 }
 
-static void fx_ldb_r8()
+static void FXOp47A13(void)
 {
-	FX_LDB(8);
+	FXLoadByte(7);
 }
 
-static void fx_ldb_r9()
+static void FXOp48A13(void)
 {
-	FX_LDB(9);
+	FXLoadByte(8);
 }
 
-static void fx_ldb_r10()
+static void FXOp49A13(void)
 {
-	FX_LDB(10);
+	FXLoadByte(9);
 }
 
-static void fx_ldb_r11()
+static void FXOp4AA13(void)
 {
-	FX_LDB(11);
+	FXLoadByte(10);
 }
 
-static void fx_plot_2bit() /* 4c - plot - plot pixel with R1,R2 as x,y and the color register as the color */
+static void FXOp4BA13(void)
 {
-	uint32_t x = USEX8(R1);
-	uint32_t y = USEX8(R2);
-	uint8_t* a;
-	uint8_t v, c;
-	R15++;
-	fxClearFlags();
-	R1++;
-
-	if (!(FXRegs.vPlotOptionReg & 0x01) && !(FXRegs.vColorReg & 0xf))
-		return;
-
-	if (FXRegs.vPlotOptionReg & 0x02)
-		c = (x ^ y) & 1 ? (uint8_t) (FXRegs.vColorReg >> 4) : (uint8_t) FXRegs.vColorReg;
-	else
-		c = (uint8_t) FXRegs.vColorReg;
-
-	a = FXRegs.apvScreen[y >> 3] + FXRegs.x[x >> 3] + ((y & 7) << 1);
-	v = 128 >> (x & 7);
-
-	if (c & 0x01)
-		a[0] |= v;
-	else
-		a[0] &= ~v;
-
-	if (c & 0x02)
-		a[1] |= v;
-	else
-		a[1] &= ~v;
+	FXLoadByte(11);
 }
 
-static void fx_rpix_2bit() /* 2c(ALT1) - rpix - read color of the pixel with R1,R2 as x,y */
+static void FXRpix2Bit(void) /* 2c(ALT1) - rpix - read color of the pixel with FX.R[1],FX.R[2] as x,y */
 {
-	uint32_t x = USEX8(R1);
-	uint32_t y = USEX8(R2);
+	uint8_t x = (uint8_t) FX.R[1];
+	uint8_t y = (uint8_t) FX.R[2];
 	uint8_t* a;
 	uint8_t v;
-	R15++;
-	fxClearFlags();
-	a = FXRegs.apvScreen[y >> 3] + FXRegs.x[x >> 3] + ((y & 7) << 1);
+	FX.R[15]++;
+	FXClearFlags();
+	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
-	DREG = 0;
-	DREG |= ((uint32_t) ((a[0] & v) != 0)) << 0;
-	DREG |= ((uint32_t) ((a[1] & v) != 0)) << 1;
-	TESTR14;
+	*FX.D = 0;
+	*FX.D |= (!!(a[0] & v)) << 0;
+	*FX.D |= (!!(a[1] & v)) << 1;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
 }
 
-static void fx_plot_4bit() /* 4c - plot - plot pixel with R1,R2 as x,y and the color register as the color */
+static void FXRpix4Bit(void) /* 4c(ALT1) - rpix - read color of the pixel with FX.R[1],FX.R[2] as x,y */
 {
-	uint32_t x = USEX8(R1);
-	uint32_t y = USEX8(R2);
-	uint8_t* a;
-	uint8_t v, c;
-	R15++;
-	fxClearFlags();
-	R1++;
-
-	if (!(FXRegs.vPlotOptionReg & 0x01) && !(FXRegs.vColorReg & 0xf))
-		return;
-
-	if (FXRegs.vPlotOptionReg & 0x02)
-		c = (x ^ y) & 1 ? (uint8_t) (FXRegs.vColorReg >> 4) : (uint8_t) FXRegs.vColorReg;
-	else
-		c = (uint8_t) FXRegs.vColorReg;
-
-	a = FXRegs.apvScreen[y >> 3] + FXRegs.x[x >> 3] + ((y & 7) << 1);
-	v = 128 >> (x & 7);
-
-	if (c & 0x01)
-		a[0x00] |= v;
-	else
-		a[0x00] &= ~v;
-
-	if (c & 0x02)
-		a[0x01] |= v;
-	else
-		a[0x01] &= ~v;
-
-	if (c & 0x04)
-		a[0x10] |= v;
-	else
-		a[0x10] &= ~v;
-
-	if (c & 0x08)
-		a[0x11] |= v;
-	else
-		a[0x11] &= ~v;
-}
-
-static void fx_rpix_4bit() /* 4c(ALT1) - rpix - read color of the pixel with R1,R2 as x,y */
-{
-	uint32_t x = USEX8(R1);
-	uint32_t y = USEX8(R2);
+	uint8_t x = (uint8_t) FX.R[1];
+	uint8_t y = (uint8_t) FX.R[2];
 	uint8_t* a;
 	uint8_t v;
-	R15++;
-	fxClearFlags();
-	a = FXRegs.apvScreen[y >> 3] + FXRegs.x[x >> 3] + ((y & 7) << 1);
+	FX.R[15]++;
+	FXClearFlags();
+	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
-	DREG = 0;
-	DREG |= ((uint32_t) ((a[0x00] & v) != 0)) << 0;
-	DREG |= ((uint32_t) ((a[0x01] & v) != 0)) << 1;
-	DREG |= ((uint32_t) ((a[0x10] & v) != 0)) << 2;
-	DREG |= ((uint32_t) ((a[0x11] & v) != 0)) << 3;
-	TESTR14;
+	*FX.D = 0;
+	*FX.D |= (!!(a[0x00] & v)) << 0;
+	*FX.D |= (!!(a[0x01] & v)) << 1;
+	*FX.D |= (!!(a[0x10] & v)) << 2;
+	*FX.D |= (!!(a[0x11] & v)) << 3;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
 }
 
-static void fx_plot_8bit() /* 8c - plot - plot pixel with R1,R2 as x,y and the color register as the color */
+static void FXRpix8Bit(void) /* 4c(ALT1) - rpix - read color of the pixel with FX.R[1],FX.R[2] as x,y */
 {
-	uint32_t x = USEX8(R1);
-	uint32_t y = USEX8(R2);
-	uint8_t* a;
-	uint8_t v, c;
-	R15++;
-	fxClearFlags();
-	R1++;
-	c = (uint8_t) FXRegs.vColorReg;
-
-	if (!(FXRegs.vPlotOptionReg & 0x10))
-	{
-		if (!(FXRegs.vPlotOptionReg & 0x01) && !(c & 0xf))
-			return;
-	}
-	else if (!(FXRegs.vPlotOptionReg & 0x01) && !c)
-		return;
-
-	a = FXRegs.apvScreen[y >> 3] + FXRegs.x[x >> 3] + ((y & 7) << 1);
-	v = 128 >> (x & 7);
-
-	if (c & 0x01)
-		a[0x00] |= v;
-	else
-		a[0x00] &= ~v;
-
-	if (c & 0x02)
-		a[0x01] |= v;
-	else
-		a[0x01] &= ~v;
-
-	if (c & 0x04)
-		a[0x10] |= v;
-	else
-		a[0x10] &= ~v;
-
-	if (c & 0x08)
-		a[0x11] |= v;
-	else
-		a[0x11] &= ~v;
-
-	if (c & 0x10)
-		a[0x20] |= v;
-	else
-		a[0x20] &= ~v;
-
-	if (c & 0x20)
-		a[0x21] |= v;
-	else
-		a[0x21] &= ~v;
-
-	if (c & 0x40)
-		a[0x30] |= v;
-	else
-		a[0x30] &= ~v;
-
-	if (c & 0x80)
-		a[0x31] |= v;
-	else
-		a[0x31] &= ~v;
-}
-
-static void fx_rpix_8bit() /* 4c(ALT1) - rpix - read color of the pixel with R1,R2 as x,y */
-{
-	uint32_t x = USEX8(R1);
-	uint32_t y = USEX8(R2);
+	uint8_t x = (uint8_t) FX.R[1];
+	uint8_t y = (uint8_t) FX.R[2];
 	uint8_t* a;
 	uint8_t v;
-	R15++;
-	fxClearFlags();
-	a = FXRegs.apvScreen[y >> 3] + FXRegs.x[x >> 3] + ((y & 7) << 1);
+	FX.R[15]++;
+	FXClearFlags();
+	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
-	DREG = 0;
-	DREG |= ((uint32_t) ((a[0x00] & v) != 0)) << 0;
-	DREG |= ((uint32_t) ((a[0x01] & v) != 0)) << 1;
-	DREG |= ((uint32_t) ((a[0x10] & v) != 0)) << 2;
-	DREG |= ((uint32_t) ((a[0x11] & v) != 0)) << 3;
-	DREG |= ((uint32_t) ((a[0x20] & v) != 0)) << 4;
-	DREG |= ((uint32_t) ((a[0x21] & v) != 0)) << 5;
-	DREG |= ((uint32_t) ((a[0x30] & v) != 0)) << 6;
-	DREG |= ((uint32_t) ((a[0x31] & v) != 0)) << 7;
-	FXRegs.vZero = DREG;
-	TESTR14;
+	*FX.D = 0;
+	*FX.D |= (!!(a[0x00] & v)) << 0;
+	*FX.D |= (!!(a[0x01] & v)) << 1;
+	*FX.D |= (!!(a[0x10] & v)) << 2;
+	*FX.D |= (!!(a[0x11] & v)) << 3;
+	*FX.D |= (!!(a[0x20] & v)) << 4;
+	*FX.D |= (!!(a[0x21] & v)) << 5;
+	*FX.D |= (!!(a[0x30] & v)) << 6;
+	*FX.D |= (!!(a[0x31] & v)) << 7;
+	FX.Zero = FXIsZero(*FX.D);
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
 }
 
-static void fx_obj_func()
+static void FXOp4CA13(void)
 {
+	static const SOpcode rpix[] = {&FXRpix2Bit, &FXRpix4Bit, &FXRpix4Bit, &FXRpix8Bit, &FXObj};
+	rpix[FX.Mode]();
 }
 
-static void fx_swap() /* 4d - swap - swap upper and lower byte of a register */
+static void FXOp4D(void) /* 4d - swap - swap upper and lower byte of a register */
 {
-	uint8_t c = (uint8_t)  SREG;
-	uint8_t d = (uint8_t) (SREG >> 8);
-	uint32_t v = (((uint32_t) c) << 8) | ((uint32_t) d);
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	TESTR14;
-	fxClearFlags();
+	uint16_t v = Swap16u(Read16u(FX.S));
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_color() /* 4e - color - copy source register to color register */
+static void FXOp4EA02(void) /* 4e - color - copy source register to color register */
 {
-	uint8_t c = (uint8_t) SREG;
+	uint8_t c = (uint8_t) *FX.S;
 
-	if (FXRegs.vPlotOptionReg & 0x04)
+	if (FX.PlotOptionReg & 0x04)
 		c = (c & 0xf0) | (c >> 4);
 
-	if (FXRegs.vPlotOptionReg & 0x08)
+	if (FX.PlotOptionReg & 0x08)
 	{
-		FXRegs.vColorReg &= 0xf0;
-		FXRegs.vColorReg |= c & 0x0f;
+		FX.ColorReg &= 0xf0;
+		FX.ColorReg |= c & 0x0f;
 	}
 	else
-		FXRegs.vColorReg = USEX8(c);
+		FX.ColorReg = c;
 
-	fxClearFlags();
-	R15++;
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_cmode() /* 4e(ALT1) - cmode - set plot option register */
+static void FXOp4EA13(void) /* 4e(ALT1) - cmode - set plot option register */
 {
-	FXRegs.vPlotOptionReg = SREG;
+	FX.PlotOptionReg = *FX.S;
 
-	if (FXRegs.vPlotOptionReg & 0x10)
-		FXRegs.vScreenHeight = 256; /* OBJ Mode (for drawing into sprites) */
+	if (FX.PlotOptionReg & 0x10)
+		FX.ScreenHeight = 256; /* OBJ Mode (for drawing into sprites) */
 	else
-		FXRegs.vScreenHeight = FXRegs.vScreenRealHeight;
+		FX.ScreenHeight = FX.ScreenRealHeight;
 
-	fx_computeScreenPointers();
-	fxClearFlags();
-	R15++;
+	FXComputeScreenPointers();
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_not() /* 4f - not - perform xor with 1 on all bits */
+static void FXOp4F(void) /* 4f - not - perform xor with 1 on all bits */
 {
-	uint32_t v = ~SREG;
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	TESTR14;
-	fxClearFlags();
+	uint16_t v = ~*FX.S;
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
 /* 50-5f - add rn - add, register + register */
-#define FX_ADD(reg)                                                                    \
-	int32_t s = SUSEX16(SREG) + SUSEX16(FXRegs.avReg[reg]);                            \
-	FXRegs.vCarry = s >= 0x10000;                                                      \
-	FXRegs.vOverflow = ~(SREG ^ FXRegs.avReg[reg]) & (FXRegs.avReg[reg] ^ s) & 0x8000; \
-	FXRegs.vSign = s;                                                                  \
-	FXRegs.vZero = s;                                                                  \
-	R15++;                                                                             \
-	DREG = s;                                                                          \
-	TESTR14;                                                                           \
-	fxClearFlags()
-
-static void fx_add_r0()
+static inline void FXAdd(uint8_t reg)
 {
-	FX_ADD(0);
+	int32_t s = SignExtend16u(*FX.S) + SignExtend16u(FX.R[reg]);
+	FX.Carry    = (s >= 0x10000);
+	FX.Overflow = FXOverflowed(~(*FX.S ^ FX.R[reg]) & (FX.R[reg] ^ s) & 0x8000);
+	FX.Sign     = FXSignOf((uint16_t) s);
+	FX.Zero     = FXIsZero((uint16_t) s);
+	FX.R[15]++;
+	*FX.D = s;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_add_r1()
+static void FXOp50A0(void)
 {
-	FX_ADD(1);
+	FXAdd(0);
 }
 
-static void fx_add_r2()
+static void FXOp51A0(void)
 {
-	FX_ADD(2);
+	FXAdd(1);
 }
 
-static void fx_add_r3()
+static void FXOp52A0(void)
 {
-	FX_ADD(3);
+	FXAdd(2);
 }
 
-static void fx_add_r4()
+static void FXOp53A0(void)
 {
-	FX_ADD(4);
+	FXAdd(3);
 }
 
-static void fx_add_r5()
+static void FXOp54A0(void)
 {
-	FX_ADD(5);
+	FXAdd(4);
 }
 
-static void fx_add_r6()
+static void FXOp55A0(void)
 {
-	FX_ADD(6);
+	FXAdd(5);
 }
 
-static void fx_add_r7()
+static void FXOp56A0(void)
 {
-	FX_ADD(7);
+	FXAdd(6);
 }
 
-static void fx_add_r8()
+static void FXOp57A0(void)
 {
-	FX_ADD(8);
+	FXAdd(7);
 }
 
-static void fx_add_r9()
+static void FXOp58A0(void)
 {
-	FX_ADD(9);
+	FXAdd(8);
 }
 
-static void fx_add_r10()
+static void FXOp59A0(void)
 {
-	FX_ADD(10);
+	FXAdd(9);
 }
 
-static void fx_add_r11()
+static void FXOp5AA0(void)
 {
-	FX_ADD(11);
+	FXAdd(10);
 }
 
-static void fx_add_r12()
+static void FXOp5BA0(void)
 {
-	FX_ADD(12);
+	FXAdd(11);
 }
 
-static void fx_add_r13()
+static void FXOp5CA0(void)
 {
-	FX_ADD(13);
+	FXAdd(12);
 }
 
-static void fx_add_r14()
+static void FXOp5DA0(void)
 {
-	FX_ADD(14);
+	FXAdd(13);
 }
 
-static void fx_add_r15()
+static void FXOp5EA0(void)
 {
-	FX_ADD(15);
+	FXAdd(14);
+}
+
+static void FXOp5FA0(void)
+{
+	FXAdd(15);
 }
 
 /* 50-5f(ALT1) - adc rn - add with carry, register + register */
-#define FX_ADC(reg)                                                                    \
-	int32_t s = SUSEX16(SREG) + SUSEX16(FXRegs.avReg[reg]) + SEX16(FXRegs.vCarry);     \
-	FXRegs.vCarry = s >= 0x10000;                                                      \
-	FXRegs.vOverflow = ~(SREG ^ FXRegs.avReg[reg]) & (FXRegs.avReg[reg] ^ s) & 0x8000; \
-	FXRegs.vSign = s;                                                                  \
-	FXRegs.vZero = s;                                                                  \
-	R15++;                                                                             \
-	DREG = s;                                                                          \
-	TESTR14;                                                                           \
-	fxClearFlags()
-
-static void fx_adc_r0()
+static inline void FXAddWithCarry(uint8_t reg)
 {
-	FX_ADC(0);
+	int32_t s = SignExtend16u(*FX.S) + SignExtend16u(FX.R[reg]) + FX.Carry;
+	FX.Carry    = (s >= 0x10000);
+	FX.Overflow = FXOverflowed(~(*FX.S ^ FX.R[reg]) & (FX.R[reg] ^ s) & 0x8000);
+	FX.Sign     = FXSignOf((uint16_t) s);
+	FX.Zero     = FXIsZero((uint16_t) s);
+	FX.R[15]++;
+	*FX.D = s;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_adc_r1()
+static void FXOp50A1(void)
 {
-	FX_ADC(1);
+	FXAddWithCarry(0);
 }
 
-static void fx_adc_r2()
+static void FXOp51A1(void)
 {
-	FX_ADC(2);
+	FXAddWithCarry(1);
 }
 
-static void fx_adc_r3()
+static void FXOp52A1(void)
 {
-	FX_ADC(3);
+	FXAddWithCarry(2);
 }
 
-static void fx_adc_r4()
+static void FXOp53A1(void)
 {
-	FX_ADC(4);
+	FXAddWithCarry(3);
 }
 
-static void fx_adc_r5()
+static void FXOp54A1(void)
 {
-	FX_ADC(5);
+	FXAddWithCarry(4);
 }
 
-static void fx_adc_r6()
+static void FXOp55A1(void)
 {
-	FX_ADC(6);
+	FXAddWithCarry(5);
 }
 
-static void fx_adc_r7()
+static void FXOp56A1(void)
 {
-	FX_ADC(7);
+	FXAddWithCarry(6);
 }
 
-static void fx_adc_r8()
+static void FXOp57A1(void)
 {
-	FX_ADC(8);
+	FXAddWithCarry(7);
 }
 
-static void fx_adc_r9()
+static void FXOp58A1(void)
 {
-	FX_ADC(9);
+	FXAddWithCarry(8);
 }
 
-static void fx_adc_r10()
+static void FXOp59A1(void)
 {
-	FX_ADC(10);
+	FXAddWithCarry(9);
 }
 
-static void fx_adc_r11()
+static void FXOp5AA1(void)
 {
-	FX_ADC(11);
+	FXAddWithCarry(10);
 }
 
-static void fx_adc_r12()
+static void FXOp5BA1(void)
 {
-	FX_ADC(12);
+	FXAddWithCarry(11);
 }
 
-static void fx_adc_r13()
+static void FXOp5CA1(void)
 {
-	FX_ADC(13);
+	FXAddWithCarry(12);
 }
 
-static void fx_adc_r14()
+static void FXOp5DA1(void)
 {
-	FX_ADC(14);
+	FXAddWithCarry(13);
 }
 
-static void fx_adc_r15()
+static void FXOp5EA1(void)
 {
-	FX_ADC(15);
+	FXAddWithCarry(14);
+}
+
+static void FXOp5FA1(void)
+{
+	FXAddWithCarry(15);
 }
 
 /* 50-5f(ALT2) - add #n - add, register + immediate */
-#define FX_ADD_I(imm)                                      \
-	int32_t s = SUSEX16(SREG) + imm;                       \
-	FXRegs.vCarry = s >= 0x10000;                          \
-	FXRegs.vOverflow = ~(SREG ^ imm) & (imm ^ s) & 0x8000; \
-	FXRegs.vSign = s;                                      \
-	FXRegs.vZero = s;                                      \
-	R15++;                                                 \
-	DREG = s;                                              \
-	TESTR14;                                               \
-	fxClearFlags()
-
-static void fx_add_i0()
+static inline void FXAddImmediate(uint8_t imm)
 {
-	FX_ADD_I(0);
+	int32_t s = SignExtend16u(*FX.S) + imm;
+	FX.Carry    = (s >= 0x10000);
+	FX.Overflow = FXOverflowed(~(*FX.S ^ imm) & (imm ^ s) & 0x8000);
+	FX.Sign     = FXSignOf((uint16_t) s);
+	FX.Zero     = FXIsZero((uint16_t) s);
+	FX.R[15]++;
+	*FX.D = s;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_add_i1()
+static void FXOp50A2(void)
 {
-	FX_ADD_I(1);
+	FXAddImmediate(0);
 }
 
-static void fx_add_i2()
+static void FXOp51A2(void)
 {
-	FX_ADD_I(2);
+	FXAddImmediate(1);
 }
 
-static void fx_add_i3()
+static void FXOp52A2(void)
 {
-	FX_ADD_I(3);
+	FXAddImmediate(2);
 }
 
-static void fx_add_i4()
+static void FXOp53A2(void)
 {
-	FX_ADD_I(4);
+	FXAddImmediate(3);
 }
 
-static void fx_add_i5()
+static void FXOp54A2(void)
 {
-	FX_ADD_I(5);
+	FXAddImmediate(4);
 }
 
-static void fx_add_i6()
+static void FXOp55A2(void)
 {
-	FX_ADD_I(6);
+	FXAddImmediate(5);
 }
 
-static void fx_add_i7()
+static void FXOp56A2(void)
 {
-	FX_ADD_I(7);
+	FXAddImmediate(6);
 }
 
-static void fx_add_i8()
+static void FXOp57A2(void)
 {
-	FX_ADD_I(8);
+	FXAddImmediate(7);
 }
 
-static void fx_add_i9()
+static void FXOp58A2(void)
 {
-	FX_ADD_I(9);
+	FXAddImmediate(8);
 }
 
-static void fx_add_i10()
+static void FXOp59A2(void)
 {
-	FX_ADD_I(10);
+	FXAddImmediate(9);
 }
 
-static void fx_add_i11()
+static void FXOp5AA2(void)
 {
-	FX_ADD_I(11);
+	FXAddImmediate(10);
 }
 
-static void fx_add_i12()
+static void FXOp5BA2(void)
 {
-	FX_ADD_I(12);
+	FXAddImmediate(11);
 }
 
-static void fx_add_i13()
+static void FXOp5CA2(void)
 {
-	FX_ADD_I(13);
+	FXAddImmediate(12);
 }
 
-static void fx_add_i14()
+static void FXOp5DA2(void)
 {
-	FX_ADD_I(14);
+	FXAddImmediate(13);
 }
 
-static void fx_add_i15()
+static void FXOp5EA2(void)
 {
-	FX_ADD_I(15);
+	FXAddImmediate(14);
+}
+
+static void FXOp5FA2(void)
+{
+	FXAddImmediate(15);
 }
 
 /* 50-5f(ALT3) - adc #n - add with carry, register + immediate */
-#define FX_ADC_I(imm)                                         \
-	int32_t s = SUSEX16(SREG) + imm + SUSEX16(FXRegs.vCarry); \
-	FXRegs.vCarry = s >= 0x10000;                             \
-	FXRegs.vOverflow = ~(SREG ^ imm) & (imm ^ s) & 0x8000;    \
-	FXRegs.vSign = s;                                         \
-	FXRegs.vZero = s;                                         \
-	R15++;                                                    \
-	DREG = s;                                                 \
-	TESTR14;                                                  \
-	fxClearFlags()
-
-static void fx_adc_i0()
+static inline void FXAddImmediateWithCarry(uint8_t imm)
 {
-	FX_ADC_I(0);
+	int32_t s = SignExtend16u(*FX.S) + imm + FX.Carry;
+	FX.Carry    = (s >= 0x10000);
+	FX.Overflow = FXOverflowed(~(*FX.S ^ imm) & (imm ^ s) & 0x8000);
+	FX.Sign     = FXSignOf((uint16_t) s);
+	FX.Zero     = FXIsZero((uint16_t) s);
+	FX.R[15]++;
+	*FX.D = s;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_adc_i1()
+static void FXOp50A3(void)
 {
-	FX_ADC_I(1);
+	FXAddImmediateWithCarry(0);
 }
 
-static void fx_adc_i2()
+static void FXOp51A3(void)
 {
-	FX_ADC_I(2);
+	FXAddImmediateWithCarry(1);
 }
 
-static void fx_adc_i3()
+static void FXOp52A3(void)
 {
-	FX_ADC_I(3);
+	FXAddImmediateWithCarry(2);
 }
 
-static void fx_adc_i4()
+static void FXOp53A3(void)
 {
-	FX_ADC_I(4);
+	FXAddImmediateWithCarry(3);
 }
 
-static void fx_adc_i5()
+static void FXOp54A3(void)
 {
-	FX_ADC_I(5);
+	FXAddImmediateWithCarry(4);
 }
 
-static void fx_adc_i6()
+static void FXOp55A3(void)
 {
-	FX_ADC_I(6);
+	FXAddImmediateWithCarry(5);
 }
 
-static void fx_adc_i7()
+static void FXOp56A3(void)
 {
-	FX_ADC_I(7);
+	FXAddImmediateWithCarry(6);
 }
 
-static void fx_adc_i8()
+static void FXOp57A3(void)
 {
-	FX_ADC_I(8);
+	FXAddImmediateWithCarry(7);
 }
 
-static void fx_adc_i9()
+static void FXOp58A3(void)
 {
-	FX_ADC_I(9);
+	FXAddImmediateWithCarry(8);
 }
 
-static void fx_adc_i10()
+static void FXOp59A3(void)
 {
-	FX_ADC_I(10);
+	FXAddImmediateWithCarry(9);
 }
 
-static void fx_adc_i11()
+static void FXOp5AA3(void)
 {
-	FX_ADC_I(11);
+	FXAddImmediateWithCarry(10);
 }
 
-static void fx_adc_i12()
+static void FXOp5BA3(void)
 {
-	FX_ADC_I(12);
+	FXAddImmediateWithCarry(11);
 }
 
-static void fx_adc_i13()
+static void FXOp5CA3(void)
 {
-	FX_ADC_I(13);
+	FXAddImmediateWithCarry(12);
 }
 
-static void fx_adc_i14()
+static void FXOp5DA3(void)
 {
-	FX_ADC_I(14);
+	FXAddImmediateWithCarry(13);
 }
 
-static void fx_adc_i15()
+static void FXOp5EA3(void)
 {
-	FX_ADC_I(15);
+	FXAddImmediateWithCarry(14);
+}
+
+static void FXOp5FA3(void)
+{
+	FXAddImmediateWithCarry(15);
 }
 
 /* 60-6f - sub rn - subtract, register - register */
-#define FX_SUB(reg)                                                      \
-	int32_t s = SUSEX16(SREG) - SUSEX16(FXRegs.avReg[reg]);              \
-	FXRegs.vCarry = s >= 0;                                              \
-	FXRegs.vOverflow = (SREG ^ FXRegs.avReg[reg]) & (SREG ^ s) & 0x8000; \
-	FXRegs.vSign = s;                                                    \
-	FXRegs.vZero = s;                                                    \
-	R15++;                                                               \
-	DREG = s;                                                            \
-	TESTR14;                                                             \
-	fxClearFlags()
-
-static void fx_sub_r0()
+static inline void FXSubtract(uint8_t reg)
 {
-	FX_SUB(0);
+	int32_t s = SignExtend16u(*FX.S) - SignExtend16u(FX.R[reg]);
+	FX.Carry    = (s >= 0);
+	FX.Overflow = FXOverflowed((*FX.S ^ FX.R[reg]) & (*FX.S ^ s) & 0x8000);
+	FX.Sign     = FXSignOf((uint16_t) s);
+	FX.Zero     = FXIsZero((uint16_t) s);
+	FX.R[15]++;
+	*FX.D = s;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_sub_r1()
+static void FXOp60A0(void)
 {
-	FX_SUB(1);
+	FXSubtract(0);
 }
 
-static void fx_sub_r2()
+static void FXOp61A0(void)
 {
-	FX_SUB(2);
+	FXSubtract(1);
 }
 
-static void fx_sub_r3()
+static void FXOp62A0(void)
 {
-	FX_SUB(3);
+	FXSubtract(2);
 }
 
-static void fx_sub_r4()
+static void FXOp63A0(void)
 {
-	FX_SUB(4);
+	FXSubtract(3);
 }
 
-static void fx_sub_r5()
+static void FXOp64A0(void)
 {
-	FX_SUB(5);
+	FXSubtract(4);
 }
 
-static void fx_sub_r6()
+static void FXOp65A0(void)
 {
-	FX_SUB(6);
+	FXSubtract(5);
 }
 
-static void fx_sub_r7()
+static void FXOp66A0(void)
 {
-	FX_SUB(7);
+	FXSubtract(6);
 }
 
-static void fx_sub_r8()
+static void FXOp67A0(void)
 {
-	FX_SUB(8);
+	FXSubtract(7);
 }
 
-static void fx_sub_r9()
+static void FXOp68A0(void)
 {
-	FX_SUB(9);
+	FXSubtract(8);
 }
 
-static void fx_sub_r10()
+static void FXOp69A0(void)
 {
-	FX_SUB(10);
+	FXSubtract(9);
 }
 
-static void fx_sub_r11()
+static void FXOp6AA0(void)
 {
-	FX_SUB(11);
+	FXSubtract(10);
 }
 
-static void fx_sub_r12()
+static void FXOp6BA0(void)
 {
-	FX_SUB(12);
+	FXSubtract(11);
 }
 
-static void fx_sub_r13()
+static void FXOp6CA0(void)
 {
-	FX_SUB(13);
+	FXSubtract(12);
 }
 
-static void fx_sub_r14()
+static void FXOp6DA0(void)
 {
-	FX_SUB(14);
+	FXSubtract(13);
 }
 
-static void fx_sub_r15()
+static void FXOp6EA0(void)
 {
-	FX_SUB(15);
+	FXSubtract(14);
+}
+
+static void FXOp6FA0(void)
+{
+	FXSubtract(15);
 }
 
 /* 60-6f(ALT1) - sbc rn - subtract with carry, register - register */
-#define FX_SBC(reg)                                                                        \
-	int32_t s = SUSEX16(SREG) - SUSEX16(FXRegs.avReg[reg]) - (SUSEX16(FXRegs.vCarry ^ 1)); \
-	FXRegs.vCarry = s >= 0;                                                                \
-	FXRegs.vOverflow = (SREG ^ FXRegs.avReg[reg]) & (SREG ^ s) & 0x8000;                   \
-	FXRegs.vSign = s;                                                                      \
-	FXRegs.vZero = s;                                                                      \
-	R15++;                                                                                 \
-	DREG = s;                                                                              \
-	TESTR14;                                                                               \
-	fxClearFlags()
-
-static void fx_sbc_r0()
+static inline void FXSubtractWithCarry(uint8_t reg)
 {
-	FX_SBC(0);
+	int32_t s = SignExtend16u(*FX.S) - SignExtend16u(FX.R[reg]) - !FX.Carry;
+	FX.Carry    = (s >= 0);
+	FX.Overflow = FXOverflowed((*FX.S ^ FX.R[reg]) & (*FX.S ^ s) & 0x8000);
+	FX.Sign     = FXSignOf((uint16_t) s);
+	FX.Zero     = FXIsZero((uint16_t) s);
+	FX.R[15]++;
+	*FX.D = s;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_sbc_r1()
+static void FXOp60A1(void)
 {
-	FX_SBC(1);
+	FXSubtractWithCarry(0);
 }
 
-static void fx_sbc_r2()
+static void FXOp61A1(void)
 {
-	FX_SBC(2);
+	FXSubtractWithCarry(1);
 }
 
-static void fx_sbc_r3()
+static void FXOp62A1(void)
 {
-	FX_SBC(3);
+	FXSubtractWithCarry(2);
 }
 
-static void fx_sbc_r4()
+static void FXOp63A1(void)
 {
-	FX_SBC(4);
+	FXSubtractWithCarry(3);
 }
 
-static void fx_sbc_r5()
+static void FXOp64A1(void)
 {
-	FX_SBC(5);
+	FXSubtractWithCarry(4);
 }
 
-static void fx_sbc_r6()
+static void FXOp65A1(void)
 {
-	FX_SBC(6);
+	FXSubtractWithCarry(5);
 }
 
-static void fx_sbc_r7()
+static void FXOp66A1(void)
 {
-	FX_SBC(7);
+	FXSubtractWithCarry(6);
 }
 
-static void fx_sbc_r8()
+static void FXOp67A1(void)
 {
-	FX_SBC(8);
+	FXSubtractWithCarry(7);
 }
 
-static void fx_sbc_r9()
+static void FXOp68A1(void)
 {
-	FX_SBC(9);
+	FXSubtractWithCarry(8);
 }
 
-static void fx_sbc_r10()
+static void FXOp69A1(void)
 {
-	FX_SBC(10);
+	FXSubtractWithCarry(9);
 }
 
-static void fx_sbc_r11()
+static void FXOp6AA1(void)
 {
-	FX_SBC(11);
+	FXSubtractWithCarry(10);
 }
 
-static void fx_sbc_r12()
+static void FXOp6BA1(void)
 {
-	FX_SBC(12);
+	FXSubtractWithCarry(11);
 }
 
-static void fx_sbc_r13()
+static void FXOp6CA1(void)
 {
-	FX_SBC(13);
+	FXSubtractWithCarry(12);
 }
 
-static void fx_sbc_r14()
+static void FXOp6DA1(void)
 {
-	FX_SBC(14);
+	FXSubtractWithCarry(13);
 }
 
-static void fx_sbc_r15()
+static void FXOp6EA1(void)
 {
-	FX_SBC(15);
+	FXSubtractWithCarry(14);
+}
+
+static void FXOp6FA1(void)
+{
+	FXSubtractWithCarry(15);
 }
 
 /* 60-6f(ALT2) - sub #n - subtract, register - immediate */
-#define FX_SUB_I(imm)                                      \
-	int32_t s = SUSEX16(SREG) - imm;                       \
-	FXRegs.vCarry = s >= 0;                                \
-	FXRegs.vOverflow = (SREG ^ imm) & (SREG ^ s) & 0x8000; \
-	FXRegs.vSign = s;                                      \
-	FXRegs.vZero = s;                                      \
-	R15++;                                                 \
-	DREG = s;                                              \
-	TESTR14;                                               \
-	fxClearFlags()
-
-static void fx_sub_i0()
+static inline void FXSubtractImmediate(uint8_t imm)
 {
-	FX_SUB_I(0);
+	int32_t s = SignExtend16u(*FX.S) - imm;
+	FX.Carry    = (s >= 0);
+	FX.Overflow = FXOverflowed((*FX.S ^ imm) & (*FX.S ^ s) & 0x8000);
+	FX.Sign     = FXSignOf((uint16_t) s);
+	FX.Zero     = FXIsZero((uint16_t) s);
+	FX.R[15]++;
+	*FX.D = s;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_sub_i1()
+static void FXOp60A2(void)
 {
-	FX_SUB_I(1);
+	FXSubtractImmediate(0);
 }
 
-static void fx_sub_i2()
+static void FXOp61A2(void)
 {
-	FX_SUB_I(2);
+	FXSubtractImmediate(1);
 }
 
-static void fx_sub_i3()
+static void FXOp62A2(void)
 {
-	FX_SUB_I(3);
+	FXSubtractImmediate(2);
 }
 
-static void fx_sub_i4()
+static void FXOp63A2(void)
 {
-	FX_SUB_I(4);
+	FXSubtractImmediate(3);
 }
 
-static void fx_sub_i5()
+static void FXOp64A2(void)
 {
-	FX_SUB_I(5);
+	FXSubtractImmediate(4);
 }
 
-static void fx_sub_i6()
+static void FXOp65A2(void)
 {
-	FX_SUB_I(6);
+	FXSubtractImmediate(5);
 }
 
-static void fx_sub_i7()
+static void FXOp66A2(void)
 {
-	FX_SUB_I(7);
+	FXSubtractImmediate(6);
 }
 
-static void fx_sub_i8()
+static void FXOp67A2(void)
 {
-	FX_SUB_I(8);
+	FXSubtractImmediate(7);
 }
 
-static void fx_sub_i9()
+static void FXOp68A2(void)
 {
-	FX_SUB_I(9);
+	FXSubtractImmediate(8);
 }
 
-static void fx_sub_i10()
+static void FXOp69A2(void)
 {
-	FX_SUB_I(10);
+	FXSubtractImmediate(9);
 }
 
-static void fx_sub_i11()
+static void FXOp6AA2(void)
 {
-	FX_SUB_I(11);
+	FXSubtractImmediate(10);
 }
 
-static void fx_sub_i12()
+static void FXOp6BA2(void)
 {
-	FX_SUB_I(12);
+	FXSubtractImmediate(11);
 }
 
-static void fx_sub_i13()
+static void FXOp6CA2(void)
 {
-	FX_SUB_I(13);
+	FXSubtractImmediate(12);
 }
 
-static void fx_sub_i14()
+static void FXOp6DA2(void)
 {
-	FX_SUB_I(14);
+	FXSubtractImmediate(13);
 }
 
-static void fx_sub_i15()
+static void FXOp6EA2(void)
 {
-	FX_SUB_I(15);
+	FXSubtractImmediate(14);
+}
+
+static void FXOp6FA2(void)
+{
+	FXSubtractImmediate(15);
 }
 
 /* 60-6f(ALT3) - cmp rn - compare, register, register */
-#define FX_CMP(reg)                                                      \
-	int32_t s = SUSEX16(SREG) - SUSEX16(FXRegs.avReg[reg]);              \
-	FXRegs.vCarry = s >= 0;                                              \
-	FXRegs.vOverflow = (SREG ^ FXRegs.avReg[reg]) & (SREG ^ s) & 0x8000; \
-	FXRegs.vSign = s;                                                    \
-	FXRegs.vZero = s;                                                    \
-	R15++;                                                               \
-	fxClearFlags()
-
-static void fx_cmp_r0()
+static inline void FXCompare(uint8_t reg)
 {
-	FX_CMP(0);
+	int32_t s = SignExtend16u(*FX.S) - SignExtend16u(FX.R[reg]);
+	FX.Carry    = (s >= 0);
+	FX.Overflow = FXOverflowed((*FX.S ^ FX.R[reg]) & (*FX.S ^ s) & 0x8000);
+	FX.Sign     = FXSignOf((uint16_t) s);
+	FX.Zero     = FXIsZero((uint16_t) s);
+	FX.R[15]++;
+	FXClearFlags();
 }
 
-static void fx_cmp_r1()
+static void FXOp60A3(void)
 {
-	FX_CMP(1);
+	FXCompare(0);
 }
 
-static void fx_cmp_r2()
+static void FXOp61A3(void)
 {
-	FX_CMP(2);
+	FXCompare(1);
 }
 
-static void fx_cmp_r3()
+static void FXOp62A3(void)
 {
-	FX_CMP(3);
+	FXCompare(2);
 }
 
-static void fx_cmp_r4()
+static void FXOp63A3(void)
 {
-	FX_CMP(4);
+	FXCompare(3);
 }
 
-static void fx_cmp_r5()
+static void FXOp64A3(void)
 {
-	FX_CMP(5);
+	FXCompare(4);
 }
 
-static void fx_cmp_r6()
+static void FXOp65A3(void)
 {
-	FX_CMP(6);
+	FXCompare(5);
 }
 
-static void fx_cmp_r7()
+static void FXOp66A3(void)
 {
-	FX_CMP(7);
+	FXCompare(6);
 }
 
-static void fx_cmp_r8()
+static void FXOp67A3(void)
 {
-	FX_CMP(8);
+	FXCompare(7);
 }
 
-static void fx_cmp_r9()
+static void FXOp68A3(void)
 {
-	FX_CMP(9);
+	FXCompare(8);
 }
 
-static void fx_cmp_r10()
+static void FXOp69A3(void)
 {
-	FX_CMP(10);
+	FXCompare(9);
 }
 
-static void fx_cmp_r11()
+static void FXOp6AA3(void)
 {
-	FX_CMP(11);
+	FXCompare(10);
 }
 
-static void fx_cmp_r12()
+static void FXOp6BA3(void)
 {
-	FX_CMP(12);
+	FXCompare(11);
 }
 
-static void fx_cmp_r13()
+static void FXOp6CA3(void)
 {
-	FX_CMP(13);
+	FXCompare(12);
 }
 
-static void fx_cmp_r14()
+static void FXOp6DA3(void)
 {
-	FX_CMP(14);
+	FXCompare(13);
 }
 
-static void fx_cmp_r15()
+static void FXOp6EA3(void)
 {
-	FX_CMP(15);
+	FXCompare(14);
 }
 
-static void fx_merge() /* 70 - merge - R7 as upper byte, R8 as lower byte (used for texture-mapping) */
+static void FXOp6FA3(void)
 {
-	uint32_t v = (R7 & 0xff00) | ((R8 & 0xff00) >> 8);
-	R15++;
-	DREG = v;
-	FXRegs.vOverflow = (v & 0xc0c0) << 16;
-	FXRegs.vZero = !(v & 0xf0f0);
-	FXRegs.vSign = ((v | (v << 8)) & 0x8000);
-	FXRegs.vCarry = (v & 0xe0e0) != 0;
-	TESTR14;
-	fxClearFlags();
+	FXCompare(15);
+}
+
+static void FXOp70(void) /* 70 - merge - FX.R[7] as upper byte, FX.R[8] as lower byte (used for texture-mapping) */
+{
+	uint16_t v = (FX.R[7] & 0xff00) | ((FX.R[8] & 0xff00) >> 8);
+	FX.Carry    = !!(v & 0xe0e0);
+	FX.Overflow = FXOverflowed((v & 0xc0c0) << 16);
+	FX.Sign     = FXSignOf(v | (v << 8));
+	FX.Zero     = FXIsZero(!(v & 0xf0f0));
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
 /* 71-7f - and rn - register & register */
-#define FX_AND(reg)                        \
-	uint32_t v = SREG & FXRegs.avReg[reg]; \
-	R15++;                                 \
-	DREG = v;                              \
-	FXRegs.vSign = v;                      \
-	FXRegs.vZero = v;                      \
-	TESTR14;                               \
-	fxClearFlags()
-
-static void fx_and_r1()
+static inline void FXAnd(uint8_t reg)
 {
-	FX_AND(1);
+	uint16_t v = *FX.S & FX.R[reg];
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_and_r2()
+static void FXOp71A0(void)
 {
-	FX_AND(2);
+	FXAnd(1);
 }
 
-static void fx_and_r3()
+static void FXOp72A0(void)
 {
-	FX_AND(3);
+	FXAnd(2);
 }
 
-static void fx_and_r4()
+static void FXOp73A0(void)
 {
-	FX_AND(4);
+	FXAnd(3);
 }
 
-static void fx_and_r5()
+static void FXOp74A0(void)
 {
-	FX_AND(5);
+	FXAnd(4);
 }
 
-static void fx_and_r6()
+static void FXOp75A0(void)
 {
-	FX_AND(6);
+	FXAnd(5);
 }
 
-static void fx_and_r7()
+static void FXOp76A0(void)
 {
-	FX_AND(7);
+	FXAnd(6);
 }
 
-static void fx_and_r8()
+static void FXOp77A0(void)
 {
-	FX_AND(8);
+	FXAnd(7);
 }
 
-static void fx_and_r9()
+static void FXOp78A0(void)
 {
-	FX_AND(9);
+	FXAnd(8);
 }
 
-static void fx_and_r10()
+static void FXOp79A0(void)
 {
-	FX_AND(10);
+	FXAnd(9);
 }
 
-static void fx_and_r11()
+static void FXOp7AA0(void)
 {
-	FX_AND(11);
+	FXAnd(10);
 }
 
-static void fx_and_r12()
+static void FXOp7BA0(void)
 {
-	FX_AND(12);
+	FXAnd(11);
 }
 
-static void fx_and_r13()
+static void FXOp7CA0(void)
 {
-	FX_AND(13);
+	FXAnd(12);
 }
 
-static void fx_and_r14()
+static void FXOp7DA0(void)
 {
-	FX_AND(14);
+	FXAnd(13);
 }
 
-static void fx_and_r15()
+static void FXOp7EA0(void)
 {
-	FX_AND(15);
+	FXAnd(14);
+}
+
+static void FXOp7FA0(void)
+{
+	FXAnd(15);
 }
 
 /* 71-7f(ALT1) - bic rn - register & ~register */
-#define FX_BIC(reg)                         \
-	uint32_t v = SREG & ~FXRegs.avReg[reg]; \
-	R15++;                                  \
-	DREG = v;                               \
-	FXRegs.vSign = v;                       \
-	FXRegs.vZero = v;                       \
-	TESTR14;                                \
-	fxClearFlags()
-
-static void fx_bic_r1()
+static inline void FXBitClearMask(uint8_t reg)
 {
-	FX_BIC(1);
+	uint16_t v = *FX.S & ~FX.R[reg];
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_bic_r2()
+static void FXOp71A1(void)
 {
-	FX_BIC(2);
+	FXBitClearMask(1);
 }
 
-static void fx_bic_r3()
+static void FXOp72A1(void)
 {
-	FX_BIC(3);
+	FXBitClearMask(2);
 }
 
-static void fx_bic_r4()
+static void FXOp73A1(void)
 {
-	FX_BIC(4);
+	FXBitClearMask(3);
 }
 
-static void fx_bic_r5()
+static void FXOp74A1(void)
 {
-	FX_BIC(5);
+	FXBitClearMask(4);
 }
 
-static void fx_bic_r6()
+static void FXOp75A1(void)
 {
-	FX_BIC(6);
+	FXBitClearMask(5);
 }
 
-static void fx_bic_r7()
+static void FXOp76A1(void)
 {
-	FX_BIC(7);
+	FXBitClearMask(6);
 }
 
-static void fx_bic_r8()
+static void FXOp77A1(void)
 {
-	FX_BIC(8);
+	FXBitClearMask(7);
 }
 
-static void fx_bic_r9()
+static void FXOp78A1(void)
 {
-	FX_BIC(9);
+	FXBitClearMask(8);
 }
 
-static void fx_bic_r10()
+static void FXOp79A1(void)
 {
-	FX_BIC(10);
+	FXBitClearMask(9);
 }
 
-static void fx_bic_r11()
+static void FXOp7AA1(void)
 {
-	FX_BIC(11);
+	FXBitClearMask(10);
 }
 
-static void fx_bic_r12()
+static void FXOp7BA1(void)
 {
-	FX_BIC(12);
+	FXBitClearMask(11);
 }
 
-static void fx_bic_r13()
+static void FXOp7CA1(void)
 {
-	FX_BIC(13);
+	FXBitClearMask(12);
 }
 
-static void fx_bic_r14()
+static void FXOp7DA1(void)
 {
-	FX_BIC(14);
+	FXBitClearMask(13);
 }
 
-static void fx_bic_r15()
+static void FXOp7EA1(void)
 {
-	FX_BIC(15);
+	FXBitClearMask(14);
+}
+
+static void FXOp7FA1(void)
+{
+	FXBitClearMask(15);
 }
 
 /* 71-7f(ALT2) - and #n - register & immediate */
-#define FX_AND_I(imm)        \
-	uint32_t v = SREG & imm; \
-	R15++;                   \
-	DREG = v;                \
-	FXRegs.vSign = v;        \
-	FXRegs.vZero = v;        \
-	TESTR14;                 \
-	fxClearFlags()
-
-static void fx_and_i1()
+static inline void FXAndImmediate(uint8_t imm)
 {
-	FX_AND_I(1);
+	uint16_t v = *FX.S & imm;
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_and_i2()
+static void FXOp71A2(void)
 {
-	FX_AND_I(2);
+	FXAndImmediate(1);
 }
 
-static void fx_and_i3()
+static void FXOp72A2(void)
 {
-	FX_AND_I(3);
+	FXAndImmediate(2);
 }
 
-static void fx_and_i4()
+static void FXOp73A2(void)
 {
-	FX_AND_I(4);
+	FXAndImmediate(3);
 }
 
-static void fx_and_i5()
+static void FXOp74A2(void)
 {
-	FX_AND_I(5);
+	FXAndImmediate(4);
 }
 
-static void fx_and_i6()
+static void FXOp75A2(void)
 {
-	FX_AND_I(6);
+	FXAndImmediate(5);
 }
 
-static void fx_and_i7()
+static void FXOp76A2(void)
 {
-	FX_AND_I(7);
+	FXAndImmediate(6);
 }
 
-static void fx_and_i8()
+static void FXOp77A2(void)
 {
-	FX_AND_I(8);
+	FXAndImmediate(7);
 }
 
-static void fx_and_i9()
+static void FXOp78A2(void)
 {
-	FX_AND_I(9);
+	FXAndImmediate(8);
 }
 
-static void fx_and_i10()
+static void FXOp79A2(void)
 {
-	FX_AND_I(10);
+	FXAndImmediate(9);
 }
 
-static void fx_and_i11()
+static void FXOp7AA2(void)
 {
-	FX_AND_I(11);
+	FXAndImmediate(10);
 }
 
-static void fx_and_i12()
+static void FXOp7BA2(void)
 {
-	FX_AND_I(12);
+	FXAndImmediate(11);
 }
 
-static void fx_and_i13()
+static void FXOp7CA2(void)
 {
-	FX_AND_I(13);
+	FXAndImmediate(12);
 }
 
-static void fx_and_i14()
+static void FXOp7DA2(void)
 {
-	FX_AND_I(14);
+	FXAndImmediate(13);
 }
 
-static void fx_and_i15()
+static void FXOp7EA2(void)
 {
-	FX_AND_I(15);
+	FXAndImmediate(14);
+}
+
+static void FXOp7FA2(void)
+{
+	FXAndImmediate(15);
 }
 
 /* 71-7f(ALT3) - bic #n - register & ~immediate */
-#define FX_BIC_I(imm)         \
-	uint32_t v = SREG & ~imm; \
-	R15++;                    \
-	DREG = v;                 \
-	FXRegs.vSign = v;         \
-	FXRegs.vZero = v;         \
-	TESTR14;                  \
-	fxClearFlags()
-
-static void fx_bic_i1()
+static inline void FXBitClearMaskImmediate(uint8_t imm)
 {
-	FX_BIC_I(1);
+	uint16_t v = *FX.S & ~imm;
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_bic_i2()
+static void FXOp71A3(void)
 {
-	FX_BIC_I(2);
+	FXBitClearMaskImmediate(1);
 }
 
-static void fx_bic_i3()
+static void FXOp72A3(void)
 {
-	FX_BIC_I(3);
+	FXBitClearMaskImmediate(2);
 }
 
-static void fx_bic_i4()
+static void FXOp73A3(void)
 {
-	FX_BIC_I(4);
+	FXBitClearMaskImmediate(3);
 }
 
-static void fx_bic_i5()
+static void FXOp74A3(void)
 {
-	FX_BIC_I(5);
+	FXBitClearMaskImmediate(4);
 }
 
-static void fx_bic_i6()
+static void FXOp75A3(void)
 {
-	FX_BIC_I(6);
+	FXBitClearMaskImmediate(5);
 }
 
-static void fx_bic_i7()
+static void FXOp76A3(void)
 {
-	FX_BIC_I(7);
+	FXBitClearMaskImmediate(6);
 }
 
-static void fx_bic_i8()
+static void FXOp77A3(void)
 {
-	FX_BIC_I(8);
+	FXBitClearMaskImmediate(7);
 }
 
-static void fx_bic_i9()
+static void FXOp78A3(void)
 {
-	FX_BIC_I(9);
+	FXBitClearMaskImmediate(8);
 }
 
-static void fx_bic_i10()
+static void FXOp79A3(void)
 {
-	FX_BIC_I(10);
+	FXBitClearMaskImmediate(9);
 }
 
-static void fx_bic_i11()
+static void FXOp7AA3(void)
 {
-	FX_BIC_I(11);
+	FXBitClearMaskImmediate(10);
 }
 
-static void fx_bic_i12()
+static void FXOp7BA3(void)
 {
-	FX_BIC_I(12);
+	FXBitClearMaskImmediate(11);
 }
 
-static void fx_bic_i13()
+static void FXOp7CA3(void)
 {
-	FX_BIC_I(13);
+	FXBitClearMaskImmediate(12);
 }
 
-static void fx_bic_i14()
+static void FXOp7DA3(void)
 {
-	FX_BIC_I(14);
+	FXBitClearMaskImmediate(13);
 }
 
-static void fx_bic_i15()
+static void FXOp7EA3(void)
 {
-	FX_BIC_I(15);
+	FXBitClearMaskImmediate(14);
+}
+
+static void FXOp7FA3(void)
+{
+	FXBitClearMaskImmediate(15);
 }
 
 /* 80-8f - mult rn - 8 bit to 16 bit signed multiply, register * register */
-#define FX_MULT(reg)                                                \
-	uint32_t v = (uint32_t) (SEX8(SREG) * SEX8(FXRegs.avReg[reg])); \
-	R15++;                                                          \
-	DREG = v;                                                       \
-	FXRegs.vSign = v;                                               \
-	FXRegs.vZero = v;                                               \
-	TESTR14;                                                        \
-	fxClearFlags()
-
-static void fx_mult_r0()
+static inline void FXMultiply(uint8_t reg)
 {
-	FX_MULT(0);
+	uint16_t v = (uint16_t) (SignExtend8s(*FX.S) * SignExtend8s(FX.R[reg]));
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_mult_r1()
+static void FXOp80A0(void)
 {
-	FX_MULT(1);
+	FXMultiply(0);
 }
 
-static void fx_mult_r2()
+static void FXOp81A0(void)
 {
-	FX_MULT(2);
+	FXMultiply(1);
 }
 
-static void fx_mult_r3()
+static void FXOp82A0(void)
 {
-	FX_MULT(3);
+	FXMultiply(2);
 }
 
-static void fx_mult_r4()
+static void FXOp83A0(void)
 {
-	FX_MULT(4);
+	FXMultiply(3);
 }
 
-static void fx_mult_r5()
+static void FXOp84A0(void)
 {
-	FX_MULT(5);
+	FXMultiply(4);
 }
 
-static void fx_mult_r6()
+static void FXOp85A0(void)
 {
-	FX_MULT(6);
+	FXMultiply(5);
 }
 
-static void fx_mult_r7()
+static void FXOp86A0(void)
 {
-	FX_MULT(7);
+	FXMultiply(6);
 }
 
-static void fx_mult_r8()
+static void FXOp87A0(void)
 {
-	FX_MULT(8);
+	FXMultiply(7);
 }
 
-static void fx_mult_r9()
+static void FXOp88A0(void)
 {
-	FX_MULT(9);
+	FXMultiply(8);
 }
 
-static void fx_mult_r10()
+static void FXOp89A0(void)
 {
-	FX_MULT(10);
+	FXMultiply(9);
 }
 
-static void fx_mult_r11()
+static void FXOp8AA0(void)
 {
-	FX_MULT(11);
+	FXMultiply(10);
 }
 
-static void fx_mult_r12()
+static void FXOp8BA0(void)
 {
-	FX_MULT(12);
+	FXMultiply(11);
 }
 
-static void fx_mult_r13()
+static void FXOp8CA0(void)
 {
-	FX_MULT(13);
+	FXMultiply(12);
 }
 
-static void fx_mult_r14()
+static void FXOp8DA0(void)
 {
-	FX_MULT(14);
+	FXMultiply(13);
 }
 
-static void fx_mult_r15()
+static void FXOp8EA0(void)
 {
-	FX_MULT(15);
+	FXMultiply(14);
+}
+
+static void FXOp8FA0(void)
+{
+	FXMultiply(15);
 }
 
 /* 80-8f(ALT1) - umult rn - 8 bit to 16 bit unsigned multiply, register * register */
-#define FX_UMULT(reg)                                    \
-	uint32_t v = USEX8(SREG) * USEX8(FXRegs.avReg[reg]); \
-	R15++;                                               \
-	DREG = v;                                            \
-	FXRegs.vSign = v;                                    \
-	FXRegs.vZero = v;                                    \
-	TESTR14;                                             \
-	fxClearFlags()
-
-static void fx_umult_r0()
+static inline void FXUnsignedMultiply(uint8_t reg)
 {
-	FX_UMULT(0);
+	uint16_t v = (*FX.S & 0xff) * (FX.R[reg] & 0xff);
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_umult_r1()
+static void FXOp80A1(void)
 {
-	FX_UMULT(1);
+	FXUnsignedMultiply(0);
 }
 
-static void fx_umult_r2()
+static void FXOp81A1(void)
 {
-	FX_UMULT(2);
+	FXUnsignedMultiply(1);
 }
 
-static void fx_umult_r3()
+static void FXOp82A1(void)
 {
-	FX_UMULT(3);
+	FXUnsignedMultiply(2);
 }
 
-static void fx_umult_r4()
+static void FXOp83A1(void)
 {
-	FX_UMULT(4);
+	FXUnsignedMultiply(3);
 }
 
-static void fx_umult_r5()
+static void FXOp84A1(void)
 {
-	FX_UMULT(5);
+	FXUnsignedMultiply(4);
 }
 
-static void fx_umult_r6()
+static void FXOp85A1(void)
 {
-	FX_UMULT(6);
+	FXUnsignedMultiply(5);
 }
 
-static void fx_umult_r7()
+static void FXOp86A1(void)
 {
-	FX_UMULT(7);
+	FXUnsignedMultiply(6);
 }
 
-static void fx_umult_r8()
+static void FXOp87A1(void)
 {
-	FX_UMULT(8);
+	FXUnsignedMultiply(7);
 }
 
-static void fx_umult_r9()
+static void FXOp88A1(void)
 {
-	FX_UMULT(9);
+	FXUnsignedMultiply(8);
 }
 
-static void fx_umult_r10()
+static void FXOp89A1(void)
 {
-	FX_UMULT(10);
+	FXUnsignedMultiply(9);
 }
 
-static void fx_umult_r11()
+static void FXOp8AA1(void)
 {
-	FX_UMULT(11);
+	FXUnsignedMultiply(10);
 }
 
-static void fx_umult_r12()
+static void FXOp8BA1(void)
 {
-	FX_UMULT(12);
+	FXUnsignedMultiply(11);
 }
 
-static void fx_umult_r13()
+static void FXOp8CA1(void)
 {
-	FX_UMULT(13);
+	FXUnsignedMultiply(12);
 }
 
-static void fx_umult_r14()
+static void FXOp8DA1(void)
 {
-	FX_UMULT(14);
+	FXUnsignedMultiply(13);
 }
 
-static void fx_umult_r15()
+static void FXOp8EA1(void)
 {
-	FX_UMULT(15);
+	FXUnsignedMultiply(14);
+}
+
+static void FXOp8FA1(void)
+{
+	FXUnsignedMultiply(15);
 }
 
 /* 80-8f(ALT2) - mult #n - 8 bit to 16 bit signed multiply, register * immediate */
-#define FX_MULT_I(imm)                                      \
-	uint32_t v = (uint32_t) (SEX8(SREG) * ((int32_t) imm)); \
-	R15++;                                                  \
-	DREG = v;                                               \
-	FXRegs.vSign = v;                                       \
-	FXRegs.vZero = v;                                       \
-	TESTR14;                                                \
-	fxClearFlags()
-
-static void fx_mult_i0()
+static inline void FXMultiplyImmediate(uint8_t imm)
 {
-	FX_MULT_I(0);
+	uint16_t v = (uint16_t) (SignExtend8s(*FX.S) * imm);
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_mult_i1()
+static void FXOp80A2(void)
 {
-	FX_MULT_I(1);
+	FXMultiplyImmediate(0);
 }
 
-static void fx_mult_i2()
+static void FXOp81A2(void)
 {
-	FX_MULT_I(2);
+	FXMultiplyImmediate(1);
 }
 
-static void fx_mult_i3()
+static void FXOp82A2(void)
 {
-	FX_MULT_I(3);
+	FXMultiplyImmediate(2);
 }
 
-static void fx_mult_i4()
+static void FXOp83A2(void)
 {
-	FX_MULT_I(4);
+	FXMultiplyImmediate(3);
 }
 
-static void fx_mult_i5()
+static void FXOp84A2(void)
 {
-	FX_MULT_I(5);
+	FXMultiplyImmediate(4);
 }
 
-static void fx_mult_i6()
+static void FXOp85A2(void)
 {
-	FX_MULT_I(6);
+	FXMultiplyImmediate(5);
 }
 
-static void fx_mult_i7()
+static void FXOp86A2(void)
 {
-	FX_MULT_I(7);
+	FXMultiplyImmediate(6);
 }
 
-static void fx_mult_i8()
+static void FXOp87A2(void)
 {
-	FX_MULT_I(8);
+	FXMultiplyImmediate(7);
 }
 
-static void fx_mult_i9()
+static void FXOp88A2(void)
 {
-	FX_MULT_I(9);
+	FXMultiplyImmediate(8);
 }
 
-static void fx_mult_i10()
+static void FXOp89A2(void)
 {
-	FX_MULT_I(10);
+	FXMultiplyImmediate(9);
 }
 
-static void fx_mult_i11()
+static void FXOp8AA2(void)
 {
-	FX_MULT_I(11);
+	FXMultiplyImmediate(10);
 }
 
-static void fx_mult_i12()
+static void FXOp8BA2(void)
 {
-	FX_MULT_I(12);
+	FXMultiplyImmediate(11);
 }
 
-static void fx_mult_i13()
+static void FXOp8CA2(void)
 {
-	FX_MULT_I(13);
+	FXMultiplyImmediate(12);
 }
 
-static void fx_mult_i14()
+static void FXOp8DA2(void)
 {
-	FX_MULT_I(14);
+	FXMultiplyImmediate(13);
 }
 
-static void fx_mult_i15()
+static void FXOp8EA2(void)
 {
-	FX_MULT_I(15);
+	FXMultiplyImmediate(14);
+}
+
+static void FXOp8FA2(void)
+{
+	FXMultiplyImmediate(15);
 }
 
 /* 80-8f(ALT3) - umult #n - 8 bit to 16 bit unsigned multiply, register * immediate */
-#define FX_UMULT_I(imm)                          \
-	uint32_t v = USEX8(SREG) * ((uint32_t) imm); \
-	R15++;                                       \
-	DREG = v;                                    \
-	FXRegs.vSign = v;                            \
-	FXRegs.vZero = v;                            \
-	TESTR14;                                     \
-	fxClearFlags()
-
-static void fx_umult_i0()
+static inline void FXUnsignedMultiplyImmediate(uint8_t imm)
 {
-	FX_UMULT_I(0);
+	uint16_t v = (*FX.S & 0xff) * imm;
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_umult_i1()
+static void FXOp80A3(void)
 {
-	FX_UMULT_I(1);
+	FXUnsignedMultiplyImmediate(0);
 }
 
-static void fx_umult_i2()
+static void FXOp81A3(void)
 {
-	FX_UMULT_I(2);
+	FXUnsignedMultiplyImmediate(1);
 }
 
-static void fx_umult_i3()
+static void FXOp82A3(void)
 {
-	FX_UMULT_I(3);
+	FXUnsignedMultiplyImmediate(2);
 }
 
-static void fx_umult_i4()
+static void FXOp83A3(void)
 {
-	FX_UMULT_I(4);
+	FXUnsignedMultiplyImmediate(3);
 }
 
-static void fx_umult_i5()
+static void FXOp84A3(void)
 {
-	FX_UMULT_I(5);
+	FXUnsignedMultiplyImmediate(4);
 }
 
-static void fx_umult_i6()
+static void FXOp85A3(void)
 {
-	FX_UMULT_I(6);
+	FXUnsignedMultiplyImmediate(5);
 }
 
-static void fx_umult_i7()
+static void FXOp86A3(void)
 {
-	FX_UMULT_I(7);
+	FXUnsignedMultiplyImmediate(6);
 }
 
-static void fx_umult_i8()
+static void FXOp87A3(void)
 {
-	FX_UMULT_I(8);
+	FXUnsignedMultiplyImmediate(7);
 }
 
-static void fx_umult_i9()
+static void FXOp88A3(void)
 {
-	FX_UMULT_I(9);
+	FXUnsignedMultiplyImmediate(8);
 }
 
-static void fx_umult_i10()
+static void FXOp89A3(void)
 {
-	FX_UMULT_I(10);
+	FXUnsignedMultiplyImmediate(9);
 }
 
-static void fx_umult_i11()
+static void FXOp8AA3(void)
 {
-	FX_UMULT_I(11);
+	FXUnsignedMultiplyImmediate(10);
 }
 
-static void fx_umult_i12()
+static void FXOp8BA3(void)
 {
-	FX_UMULT_I(12);
+	FXUnsignedMultiplyImmediate(11);
 }
 
-static void fx_umult_i13()
+static void FXOp8CA3(void)
 {
-	FX_UMULT_I(13);
+	FXUnsignedMultiplyImmediate(12);
 }
 
-static void fx_umult_i14()
+static void FXOp8DA3(void)
 {
-	FX_UMULT_I(14);
+	FXUnsignedMultiplyImmediate(13);
 }
 
-static void fx_umult_i15()
+static void FXOp8EA3(void)
 {
-	FX_UMULT_I(15);
+	FXUnsignedMultiplyImmediate(14);
 }
 
-static void fx_sbk() /* 90 - sbk - store word to last accessed RAM address */
+static void FXOp8FA3(void)
 {
-	RAM(FXRegs.vLastRamAdr) = (uint8_t) SREG;
-	RAM(FXRegs.vLastRamAdr ^ 1) = (uint8_t) (SREG >> 8);
-	fxClearFlags();
-	R15++;
+	FXUnsignedMultiplyImmediate(15);
 }
 
-/* 91-94 - link #n - R11 = R15 + immediate */
-#define FX_LINK_I(lkn) \
-	R11 = R15 + lkn;   \
-	fxClearFlags();    \
-	R15++
-
-static void fx_link_i1()
+static void FXOp90(void) /* 90 - sbk - store word to last accessed RAM address */
 {
-	FX_LINK_I(1);
+	FX.RAMBank[FX.LastRAMAddress]     = (uint8_t)  *FX.S;
+	FX.RAMBank[FX.LastRAMAddress ^ 1] = (uint8_t) (*FX.S >> 8);
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_link_i2()
+/* 91-94 - link #n - FX.R[11] = FX.R[15] + immediate */
+static inline void FXLinkImmediate(uint8_t imm)
 {
-	FX_LINK_I(2);
+	FX.R[11] = FX.R[15] + imm;
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_link_i3()
+static void FXOp91(void)
 {
-	FX_LINK_I(3);
+	FXLinkImmediate(1);
 }
 
-static void fx_link_i4()
+static void FXOp92(void)
 {
-	FX_LINK_I(4);
+	FXLinkImmediate(2);
 }
 
-static void fx_sex() /* 95 - sex - sign extend 8 bit to 16 bit */
+static void FXOp93(void)
 {
-	uint32_t v = (uint32_t) SEX8(SREG);
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	TESTR14;
-	fxClearFlags();
+	FXLinkImmediate(3);
 }
 
-static void fx_asr() /* 96 - asr - aritmetric shift right by one */
+static void FXOp94(void)
 {
-	uint32_t v;
-	FXRegs.vCarry = SREG & 1;
-	v = (uint32_t) (SEX16(SREG) >> 1);
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	TESTR14;
-	fxClearFlags();
+	FXLinkImmediate(4);
 }
 
-static void fx_div2() /* 96(ALT1) - div2 - aritmetric shift right by one */
+static void FXOp95(void) /* 95 - sex - sign extend 8 bit to 16 bit */
 {
-	uint32_t v;
-	int32_t s = SEX16(SREG);
-	FXRegs.vCarry = s & 1;
+	uint16_t v = (uint16_t) SignExtend8s(*FX.S);
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
+}
+
+static void FXOp96A02(void) /* 96 - asr - aritmetric shift right by one */
+{
+	uint16_t v = (uint16_t) (SignExtend16s(*FX.S) >> 1);
+	FX.Carry = !!(*FX.S & 1);
+	FX.Sign  = FXSignOf(v);
+	FX.Zero  = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
+}
+
+static void FXOp96A13(void) /* 96(ALT1) - div2 - aritmetric shift right by one */
+{
+	int32_t s = SignExtend16s(*FX.S);
+	uint16_t v;
 
 	if (s == -1)
 		v = 0;
 	else
-		v = (uint32_t) (s >> 1);
+		v = (uint16_t) (s >> 1);
 
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	TESTR14;
-	fxClearFlags();
+	FX.Carry = !!(s & 1);
+	FX.Sign  = FXSignOf(v);
+	FX.Zero  = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_ror() /* 97 - ror - rotate right by one */
+static void FXOp97(void) /* 97 - ror - rotate right by one */
 {
-	uint32_t v = (USEX16(SREG) >> 1) | (FXRegs.vCarry << 15);
-	FXRegs.vCarry = SREG & 1;
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	TESTR14;
-	fxClearFlags();
+	uint16_t v = (*FX.S >> 1) | (FX.Carry << 15);
+	FX.Carry = !!(*FX.S & 1);
+	FX.Sign  = FXSignOf(v);
+	FX.Zero  = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
 /* 98-9d - jmp rn - jump to address of register */
-#define FX_JMP(reg)          \
-	R15 = FXRegs.avReg[reg]; \
-	fxClearFlags()
-
-static void fx_jmp_r8()
+static inline void FXJump(uint8_t reg)
 {
-	FX_JMP(8);
+	FX.R[15] = FX.R[reg];
+	FXClearFlags();
 }
 
-static void fx_jmp_r9()
+static void FXOp98A02(void)
 {
-	FX_JMP(9);
+	FXJump(8);
 }
 
-static void fx_jmp_r10()
+static void FXOp99A02(void)
 {
-	FX_JMP(10);
+	FXJump(9);
 }
 
-static void fx_jmp_r11()
+static void FXOp9AA02(void)
 {
-	FX_JMP(11);
+	FXJump(10);
 }
 
-static void fx_jmp_r12()
+static void FXOp9BA02(void)
 {
-	FX_JMP(12);
+	FXJump(11);
 }
 
-static void fx_jmp_r13()
+static void FXOp9CA02(void)
 {
-	FX_JMP(13);
+	FXJump(12);
+}
+
+static void FXOp9DA02(void)
+{
+	FXJump(13);
 }
 
 /* 98-9d(ALT1) - ljmp rn - set program bank to source register and jump to address of register */
-#define FX_LJMP(reg)                                          \
-	FXRegs.vPrgBankReg = FXRegs.avReg[reg] & 0x7f;            \
-	FXRegs.pvPrgBank = FXRegs.apvRomBank[FXRegs.vPrgBankReg]; \
-	R15 = SREG;                                               \
-	FXRegs.bCacheActive = false;                              \
-	fx_cache();                                               \
-	R15--
-
-static void fx_ljmp_r8()
+static inline void FXLongJump(uint8_t reg)
 {
-	FX_LJMP(8);
+	FX.ProgramBankReg = FX.R[reg] & 0x7f;
+	FX.ProgramBank = FX.ROMBanks[FX.ProgramBankReg];
+	FX.R[15] = *FX.S;
+	FX.CacheActive = false;
+	FXOp02();
+	FX.R[15]--;
 }
 
-static void fx_ljmp_r9()
+static void FXOp98A13(void)
 {
-	FX_LJMP(9);
+	FXLongJump(8);
 }
 
-static void fx_ljmp_r10()
+static void FXOp99A13(void)
 {
-	FX_LJMP(10);
+	FXLongJump(9);
 }
 
-static void fx_ljmp_r11()
+static void FXOp9AA13(void)
 {
-	FX_LJMP(11);
+	FXLongJump(10);
 }
 
-static void fx_ljmp_r12()
+static void FXOp9BA13(void)
 {
-	FX_LJMP(12);
+	FXLongJump(11);
 }
 
-static void fx_ljmp_r13()
+static void FXOp9CA13(void)
 {
-	FX_LJMP(13);
+	FXLongJump(12);
 }
 
-static void fx_lob() /* 9e - lob - set upper byte to zero (keep low byte) */
+static void FXOp9DA13(void)
 {
-	uint32_t v = USEX8(SREG);
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v << 8;
-	FXRegs.vZero = v << 8;
-	TESTR14;
-	fxClearFlags();
+	FXLongJump(13);
 }
 
-static void fx_fmult() /* 9f - fmult - 16 bit to 32 bit signed multiplication, upper 16 bits only */
+static void FXOp9E(void) /* 9e - lob - set upper byte to zero (keep low byte) */
 {
-	uint32_t v;
-	uint32_t c = (uint32_t) (SEX16(SREG) * SEX16(R6));
-	v = c >> 16;
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	FXRegs.vCarry = (c >> 15) & 1;
-	TESTR14;
-	fxClearFlags();
+	uint16_t v = *FX.S & 0x00ff;
+	FX.Sign = FXSignOf(v << 8);
+	FX.Zero = FXIsZero(v << 8);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
+}
+
+static void FXOp9FA02(void) /* 9f - fmult - 16 bit to 32 bit signed multiplication, upper 16 bits only */
+{
+	uint32_t c = (uint32_t) (SignExtend16s(*FX.S) * SignExtend16s(FX.R[6]));
+	uint16_t v = c >> 16;
+	FX.Carry = !!(c & 0x8000);
+	FX.Sign  = FXSignOf(v);
+	FX.Zero  = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
 /* 9f(ALT1) - lmult - 16 bit to 32 bit signed multiplication */
-static void fx_lmult()
+static void FXOp9FA13(void)
 {
-	uint32_t v;
-	uint32_t c = (uint32_t) (SEX16(SREG) * SEX16(R6));
-	R4 = c;
-	v = c >> 16;
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v;
-	FXRegs.vZero = v;
-	/* XXX R6 or R4? */
-	FXRegs.vCarry = (R4 >> 15) & 1; /* should it be bit 15 of R4 instead? */
-	TESTR14;
-	fxClearFlags();
+	uint32_t c = (uint32_t) (SignExtend16s(*FX.S) * SignExtend16s(FX.R[6]));
+	uint16_t v = c >> 16;
+	FX.Carry = !!(c & 0x8000); /* should it be bit 15 of FX.R[4] instead? */
+	FX.Sign  = FXSignOf(v);
+	FX.Zero  = FXIsZero(v);
+	FX.R[4] = c;
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
 /* a0-af - ibt rn,#pp - immediate byte transfer */
-#define FX_IBT(reg)              \
-	uint8_t v = FXRegs.vPipe;    \
-	R15++;                       \
-	FETCHPIPE;                   \
-	R15++;                       \
-	FXRegs.avReg[reg] = SEX8(v); \
-	fxClearFlags()
-
-static void fx_ibt_r0()
+static inline void FXImmediateByteTransfer(uint8_t reg)
 {
-	FX_IBT(0);
+	uint8_t v = FX.Pipe;
+	FX.R[15]++;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	FX.R[15]++;
+	FX.R[reg] = (uint16_t) SignExtend8s(v);
+	FXClearFlags();
 }
 
-static void fx_ibt_r1()
+static void FXOpA0A0(void)
 {
-	FX_IBT(1);
+	FXImmediateByteTransfer(0);
 }
 
-static void fx_ibt_r2()
+static void FXOpA1A0(void)
 {
-	FX_IBT(2);
+	FXImmediateByteTransfer(1);
 }
 
-static void fx_ibt_r3()
+static void FXOpA2A0(void)
 {
-	FX_IBT(3);
+	FXImmediateByteTransfer(2);
 }
 
-static void fx_ibt_r4()
+static void FXOpA3A0(void)
 {
-	FX_IBT(4);
+	FXImmediateByteTransfer(3);
 }
 
-static void fx_ibt_r5()
+static void FXOpA4A0(void)
 {
-	FX_IBT(5);
+	FXImmediateByteTransfer(4);
 }
 
-static void fx_ibt_r6()
+static void FXOpA5A0(void)
 {
-	FX_IBT(6);
+	FXImmediateByteTransfer(5);
 }
 
-static void fx_ibt_r7()
+static void FXOpA6A0(void)
 {
-	FX_IBT(7);
+	FXImmediateByteTransfer(6);
 }
 
-static void fx_ibt_r8()
+static void FXOpA7A0(void)
 {
-	FX_IBT(8);
+	FXImmediateByteTransfer(7);
 }
 
-static void fx_ibt_r9()
+static void FXOpA8A0(void)
 {
-	FX_IBT(9);
+	FXImmediateByteTransfer(8);
 }
 
-static void fx_ibt_r10()
+static void FXOpA9A0(void)
 {
-	FX_IBT(10);
+	FXImmediateByteTransfer(9);
 }
 
-static void fx_ibt_r11()
+static void FXOpAAA0(void)
 {
-	FX_IBT(11);
+	FXImmediateByteTransfer(10);
 }
 
-static void fx_ibt_r12()
+static void FXOpABA0(void)
 {
-	FX_IBT(12);
+	FXImmediateByteTransfer(11);
 }
 
-static void fx_ibt_r13()
+static void FXOpACA0(void)
 {
-	FX_IBT(13);
+	FXImmediateByteTransfer(12);
 }
 
-static void fx_ibt_r14()
+static void FXOpADA0(void)
 {
-	FX_IBT(14);
-	READR14;
+	FXImmediateByteTransfer(13);
 }
 
-static void fx_ibt_r15()
+static void FXOpAEA0(void)
 {
-	FX_IBT(15);
+	FXImmediateByteTransfer(14);
+	FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+}
+
+static void FXOpAFA0(void)
+{
+	FXImmediateByteTransfer(15);
 }
 
 /* a0-af(ALT1) - lms rn,(yy) - load word from RAM (short address) */
-#define FX_LMS(reg)                                                     \
-	FXRegs.vLastRamAdr = ((uint32_t) FXRegs.vPipe) << 1;                \
-	R15++;                                                              \
-	FETCHPIPE;                                                          \
-	R15++;                                                              \
-	FXRegs.avReg[reg] = (uint32_t) RAM(FXRegs.vLastRamAdr);             \
-	FXRegs.avReg[reg] |= ((uint32_t) RAM(FXRegs.vLastRamAdr + 1)) << 8; \
-	fxClearFlags()
-
-static void fx_lms_r0()
+static inline void FXLoadWordShort(uint8_t reg)
 {
-	FX_LMS(0);
+	FX.LastRAMAddress = ((uint16_t) FX.Pipe) << 1;
+	FX.R[15]++;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	FX.R[15]++;
+	FX.R[reg] = Read16u(FX.RAMBank + FX.LastRAMAddress);
+	FXClearFlags();
 }
 
-static void fx_lms_r1()
+static void FXOpA0A13(void)
 {
-	FX_LMS(1);
+	FXLoadWordShort(0);
 }
 
-static void fx_lms_r2()
+static void FXOpA1A13(void)
 {
-	FX_LMS(2);
+	FXLoadWordShort(1);
 }
 
-static void fx_lms_r3()
+static void FXOpA2A13(void)
 {
-	FX_LMS(3);
+	FXLoadWordShort(2);
 }
 
-static void fx_lms_r4()
+static void FXOpA3A13(void)
 {
-	FX_LMS(4);
+	FXLoadWordShort(3);
 }
 
-static void fx_lms_r5()
+static void FXOpA4A13(void)
 {
-	FX_LMS(5);
+	FXLoadWordShort(4);
 }
 
-static void fx_lms_r6()
+static void FXOpA5A13(void)
 {
-	FX_LMS(6);
+	FXLoadWordShort(5);
 }
 
-static void fx_lms_r7()
+static void FXOpA6A13(void)
 {
-	FX_LMS(7);
+	FXLoadWordShort(6);
 }
 
-static void fx_lms_r8()
+static void FXOpA7A13(void)
 {
-	FX_LMS(8);
+	FXLoadWordShort(7);
 }
 
-static void fx_lms_r9()
+static void FXOpA8A13(void)
 {
-	FX_LMS(9);
+	FXLoadWordShort(8);
 }
 
-static void fx_lms_r10()
+static void FXOpA9A13(void)
 {
-	FX_LMS(10);
+	FXLoadWordShort(9);
 }
 
-static void fx_lms_r11()
+static void FXOpAAA13(void)
 {
-	FX_LMS(11);
+	FXLoadWordShort(10);
 }
 
-static void fx_lms_r12()
+static void FXOpABA13(void)
 {
-	FX_LMS(12);
+	FXLoadWordShort(11);
 }
 
-static void fx_lms_r13()
+static void FXOpACA13(void)
 {
-	FX_LMS(13);
+	FXLoadWordShort(12);
 }
 
-static void fx_lms_r14()
+static void FXOpADA13(void)
 {
-	FX_LMS(14);
-	READR14;
+	FXLoadWordShort(13);
 }
 
-static void fx_lms_r15()
+static void FXOpAEA13(void)
 {
-	FX_LMS(15);
+	FXLoadWordShort(14);
+	FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+}
+
+static void FXOpAFA13(void)
+{
+	FXLoadWordShort(15);
 }
 
 /* a0-af(ALT2) - sms (yy),rn - store word in RAM (short address) */
 /* If rn == r15, is the value of r15 before or after the extra byte is read? */
-#define FX_SMS(reg)                                      \
-	uint32_t v = FXRegs.avReg[reg];                      \
-	FXRegs.vLastRamAdr = ((uint32_t) FXRegs.vPipe) << 1; \
-	R15++;                                               \
-	FETCHPIPE;                                           \
-	RAM(FXRegs.vLastRamAdr) = (uint8_t) v;               \
-	RAM(FXRegs.vLastRamAdr + 1) = (uint8_t) (v >> 8);    \
-	fxClearFlags();                                      \
-	R15++
-
-static void fx_sms_r0()
+static inline void FXStoreWordShort(uint8_t reg)
 {
-	FX_SMS(0);
+	uint16_t v = FX.R[reg];
+	FX.LastRAMAddress = ((uint16_t) FX.Pipe) << 1;
+	FX.R[15]++;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	Write16u(FX.RAMBank + FX.LastRAMAddress, v);
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_sms_r1()
+static void FXOpA0A2(void)
 {
-	FX_SMS(1);
+	FXStoreWordShort(0);
 }
 
-static void fx_sms_r2()
+static void FXOpA1A2(void)
 {
-	FX_SMS(2);
+	FXStoreWordShort(1);
 }
 
-static void fx_sms_r3()
+static void FXOpA2A2(void)
 {
-	FX_SMS(3);
+	FXStoreWordShort(2);
 }
 
-static void fx_sms_r4()
+static void FXOpA3A2(void)
 {
-	FX_SMS(4);
+	FXStoreWordShort(3);
 }
 
-static void fx_sms_r5()
+static void FXOpA4A2(void)
 {
-	FX_SMS(5);
+	FXStoreWordShort(4);
 }
 
-static void fx_sms_r6()
+static void FXOpA5A2(void)
 {
-	FX_SMS(6);
+	FXStoreWordShort(5);
 }
 
-static void fx_sms_r7()
+static void FXOpA6A2(void)
 {
-	FX_SMS(7);
+	FXStoreWordShort(6);
 }
 
-static void fx_sms_r8()
+static void FXOpA7A2(void)
 {
-	FX_SMS(8);
+	FXStoreWordShort(7);
 }
 
-static void fx_sms_r9()
+static void FXOpA8A2(void)
 {
-	FX_SMS(9);
+	FXStoreWordShort(8);
 }
 
-static void fx_sms_r10()
+static void FXOpA9A2(void)
 {
-	FX_SMS(10);
+	FXStoreWordShort(9);
 }
 
-static void fx_sms_r11()
+static void FXOpAAA2(void)
 {
-	FX_SMS(11);
+	FXStoreWordShort(10);
 }
 
-static void fx_sms_r12()
+static void FXOpABA2(void)
 {
-	FX_SMS(12);
+	FXStoreWordShort(11);
 }
 
-static void fx_sms_r13()
+static void FXOpACA2(void)
 {
-	FX_SMS(13);
+	FXStoreWordShort(12);
 }
 
-static void fx_sms_r14()
+static void FXOpADA2(void)
 {
-	FX_SMS(14);
+	FXStoreWordShort(13);
 }
 
-static void fx_sms_r15()
+static void FXOpAEA2(void)
 {
-	FX_SMS(15);
+	FXStoreWordShort(14);
+}
+
+static void FXOpAFA2(void)
+{
+	FXStoreWordShort(15);
 }
 
 /* b0-bf - from rn - set source register */
 /* b0-bf(B) - moves rn - move register to register, and set flags, (if B flag is set) */
-#define FX_FROM(reg)                         \
-	if (TF(B))                               \
-	{                                        \
-		uint32_t v = FXRegs.avReg[reg];      \
-		R15++;                               \
-		DREG = v;                            \
-		FXRegs.vOverflow = (v & 0x80) << 16; \
-		FXRegs.vSign = v;                    \
-		FXRegs.vZero = v;                    \
-		TESTR14;                             \
-		fxClearFlags();                      \
-	}                                        \
-	else                                     \
-	{                                        \
-		FXRegs.pvSreg = &FXRegs.avReg[reg];  \
-		R15++;                               \
+static inline void FXFromMove(uint8_t reg)
+{
+	if (FX.StatusReg & FLG_B)
+	{
+		uint16_t v = FX.R[reg];
+		FX.Overflow = FXOverflowed((v & 0x80) << 16);
+		FX.Sign     = FXSignOf(v);
+		FX.Zero     = FXIsZero(v);
+		FX.R[15]++;
+		*FX.D = v;
+
+		if (FX.D == FX.R + 14)
+			FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+		FXClearFlags();
 	}
-
-static void fx_from_r0()
-{
-	FX_FROM(0);
+	else
+	{
+		FX.S = FX.R + reg;
+		FX.R[15]++;
+	}
 }
 
-static void fx_from_r1()
+static void FXOpB0(void)
 {
-	FX_FROM(1);
+	FXFromMove(0);
 }
 
-static void fx_from_r2()
+static void FXOpB1(void)
 {
-	FX_FROM(2);
+	FXFromMove(1);
 }
 
-static void fx_from_r3()
+static void FXOpB2(void)
 {
-	FX_FROM(3);
+	FXFromMove(2);
 }
 
-static void fx_from_r4()
+static void FXOpB3(void)
 {
-	FX_FROM(4);
+	FXFromMove(3);
 }
 
-static void fx_from_r5()
+static void FXOpB4(void)
 {
-	FX_FROM(5);
+	FXFromMove(4);
 }
 
-static void fx_from_r6()
+static void FXOpB5(void)
 {
-	FX_FROM(6);
+	FXFromMove(5);
 }
 
-static void fx_from_r7()
+static void FXOpB6(void)
 {
-	FX_FROM(7);
+	FXFromMove(6);
 }
 
-static void fx_from_r8()
+static void FXOpB7(void)
 {
-	FX_FROM(8);
+	FXFromMove(7);
 }
 
-static void fx_from_r9()
+static void FXOpB8(void)
 {
-	FX_FROM(9);
+	FXFromMove(8);
 }
 
-static void fx_from_r10()
+static void FXOpB9(void)
 {
-	FX_FROM(10);
+	FXFromMove(9);
 }
 
-static void fx_from_r11()
+static void FXOpBA(void)
 {
-	FX_FROM(11);
+	FXFromMove(10);
 }
 
-static void fx_from_r12()
+static void FXOpBB(void)
 {
-	FX_FROM(12);
+	FXFromMove(11);
 }
 
-static void fx_from_r13()
+static void FXOpBC(void)
 {
-	FX_FROM(13);
+	FXFromMove(12);
 }
 
-static void fx_from_r14()
+static void FXOpBD(void)
 {
-	FX_FROM(14);
+	FXFromMove(13);
 }
 
-static void fx_from_r15()
+static void FXOpBE(void)
 {
-	FX_FROM(15);
+	FXFromMove(14);
 }
 
-static void fx_hib() /* c0 - hib - move high-byte to low-byte */
+static void FXOpBF(void)
 {
-	uint32_t v = USEX8(SREG >> 8);
-	R15++;
-	DREG = v;
-	FXRegs.vSign = v << 8;
-	FXRegs.vZero = v << 8;
-	TESTR14;
-	fxClearFlags();
+	FXFromMove(15);
+}
+
+static void FXOpC0(void) /* c0 - hib - move high-byte to low-byte */
+{
+	uint16_t v = *FX.S & 0xff00;
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v >> 8;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
 /* c1-cf - or rn */
-#define FX_OR(reg)                         \
-	uint32_t v = SREG | FXRegs.avReg[reg]; \
-	R15++;                                 \
-	DREG = v;                              \
-	FXRegs.vSign = v;                      \
-	FXRegs.vZero = v;                      \
-	TESTR14;                               \
-	fxClearFlags()
-
-static void fx_or_r1()
+static inline void FXOr(uint8_t reg)
 {
-	FX_OR(1);
+	uint16_t v = *FX.S | FX.R[reg];
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_or_r2()
+static void FXOpC1A0(void)
 {
-	FX_OR(2);
+	FXOr(1);
 }
 
-static void fx_or_r3()
+static void FXOpC2A0(void)
 {
-	FX_OR(3);
+	FXOr(2);
 }
 
-static void fx_or_r4()
+static void FXOpC3A0(void)
 {
-	FX_OR(4);
+	FXOr(3);
 }
 
-static void fx_or_r5()
+static void FXOpC4A0(void)
 {
-	FX_OR(5);
+	FXOr(4);
 }
 
-static void fx_or_r6()
+static void FXOpC5A0(void)
 {
-	FX_OR(6);
+	FXOr(5);
 }
 
-static void fx_or_r7()
+static void FXOpC6A0(void)
 {
-	FX_OR(7);
+	FXOr(6);
 }
 
-static void fx_or_r8()
+static void FXOpC7A0(void)
 {
-	FX_OR(8);
+	FXOr(7);
 }
 
-static void fx_or_r9()
+static void FXOpC8A0(void)
 {
-	FX_OR(9);
+	FXOr(8);
 }
 
-static void fx_or_r10()
+static void FXOpC9A0(void)
 {
-	FX_OR(10);
+	FXOr(9);
 }
 
-static void fx_or_r11()
+static void FXOpCAA0(void)
 {
-	FX_OR(11);
+	FXOr(10);
 }
 
-static void fx_or_r12()
+static void FXOpCBA0(void)
 {
-	FX_OR(12);
+	FXOr(11);
 }
 
-static void fx_or_r13()
+static void FXOpCCA0(void)
 {
-	FX_OR(13);
+	FXOr(12);
 }
 
-static void fx_or_r14()
+static void FXOpCDA0(void)
 {
-	FX_OR(14);
+	FXOr(13);
 }
 
-static void fx_or_r15()
+static void FXOpCEA0(void)
 {
-	FX_OR(15);
+	FXOr(14);
+}
+
+static void FXOpCFA0(void)
+{
+	FXOr(15);
 }
 
 /* c1-cf(ALT1) - xor rn */
-#define FX_XOR(reg)                        \
-	uint32_t v = SREG ^ FXRegs.avReg[reg]; \
-	R15++;                                 \
-	DREG = v;                              \
-	FXRegs.vSign = v;                      \
-	FXRegs.vZero = v;                      \
-	TESTR14;                               \
-	fxClearFlags()
-
-static void fx_xor_r1()
+static inline void FXXor(uint8_t reg)
 {
-	FX_XOR(1);
+	uint16_t v = *FX.S ^ FX.R[reg];
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_xor_r2()
+static void FXOpC1A1(void)
 {
-	FX_XOR(2);
+	FXXor(1);
 }
 
-static void fx_xor_r3()
+static void FXOpC2A1(void)
 {
-	FX_XOR(3);
+	FXXor(2);
 }
 
-static void fx_xor_r4()
+static void FXOpC3A1(void)
 {
-	FX_XOR(4);
+	FXXor(3);
 }
 
-static void fx_xor_r5()
+static void FXOpC4A1(void)
 {
-	FX_XOR(5);
+	FXXor(4);
 }
 
-static void fx_xor_r6()
+static void FXOpC5A1(void)
 {
-	FX_XOR(6);
+	FXXor(5);
 }
 
-static void fx_xor_r7()
+static void FXOpC6A1(void)
 {
-	FX_XOR(7);
+	FXXor(6);
 }
 
-static void fx_xor_r8()
+static void FXOpC7A1(void)
 {
-	FX_XOR(8);
+	FXXor(7);
 }
 
-static void fx_xor_r9()
+static void FXOpC8A1(void)
 {
-	FX_XOR(9);
+	FXXor(8);
 }
 
-static void fx_xor_r10()
+static void FXOpC9A1(void)
 {
-	FX_XOR(10);
+	FXXor(9);
 }
 
-static void fx_xor_r11()
+static void FXOpCAA1(void)
 {
-	FX_XOR(11);
+	FXXor(10);
 }
 
-static void fx_xor_r12()
+static void FXOpCBA1(void)
 {
-	FX_XOR(12);
+	FXXor(11);
 }
 
-static void fx_xor_r13()
+static void FXOpCCA1(void)
 {
-	FX_XOR(13);
+	FXXor(12);
 }
 
-static void fx_xor_r14()
+static void FXOpCDA1(void)
 {
-	FX_XOR(14);
+	FXXor(13);
 }
 
-static void fx_xor_r15()
+static void FXOpCEA1(void)
 {
-	FX_XOR(15);
+	FXXor(14);
+}
+
+static void FXOpCFA1(void)
+{
+	FXXor(15);
 }
 
 /* c1-cf(ALT2) - or #n */
-#define FX_OR_I(imm)         \
-	uint32_t v = SREG | imm; \
-	R15++;                   \
-	DREG = v;                \
-	FXRegs.vSign = v;        \
-	FXRegs.vZero = v;        \
-	TESTR14;                 \
-	fxClearFlags()
-
-static void fx_or_i1()
+static inline void FXOrImmediate(uint8_t imm)
 {
-	FX_OR_I(1);
+	uint16_t v = *FX.S | imm;
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_or_i2()
+static void FXOpC1A2(void)
 {
-	FX_OR_I(2);
+	FXOrImmediate(1);
 }
 
-static void fx_or_i3()
+static void FXOpC2A2(void)
 {
-	FX_OR_I(3);
+	FXOrImmediate(2);
 }
 
-static void fx_or_i4()
+static void FXOpC3A2(void)
 {
-	FX_OR_I(4);
+	FXOrImmediate(3);
 }
 
-static void fx_or_i5()
+static void FXOpC4A2(void)
 {
-	FX_OR_I(5);
+	FXOrImmediate(4);
 }
 
-static void fx_or_i6()
+static void FXOpC5A2(void)
 {
-	FX_OR_I(6);
+	FXOrImmediate(5);
 }
 
-static void fx_or_i7()
+static void FXOpC6A2(void)
 {
-	FX_OR_I(7);
+	FXOrImmediate(6);
 }
 
-static void fx_or_i8()
+static void FXOpC7A2(void)
 {
-	FX_OR_I(8);
+	FXOrImmediate(7);
 }
 
-static void fx_or_i9()
+static void FXOpC8A2(void)
 {
-	FX_OR_I(9);
+	FXOrImmediate(8);
 }
 
-static void fx_or_i10()
+static void FXOpC9A2(void)
 {
-	FX_OR_I(10);
+	FXOrImmediate(9);
 }
 
-static void fx_or_i11()
+static void FXOpCAA2(void)
 {
-	FX_OR_I(11);
+	FXOrImmediate(10);
 }
 
-static void fx_or_i12()
+static void FXOpCBA2(void)
 {
-	FX_OR_I(12);
+	FXOrImmediate(11);
 }
 
-static void fx_or_i13()
+static void FXOpCCA2(void)
 {
-	FX_OR_I(13);
+	FXOrImmediate(12);
 }
 
-static void fx_or_i14()
+static void FXOpCDA2(void)
 {
-	FX_OR_I(14);
+	FXOrImmediate(13);
 }
 
-static void fx_or_i15()
+static void FXOpCEA2(void)
 {
-	FX_OR_I(15);
+	FXOrImmediate(14);
+}
+
+static void FXOpCFA2(void)
+{
+	FXOrImmediate(15);
 }
 
 /* c1-cf(ALT3) - xor #n */
-#define FX_XOR_I(imm)        \
-	uint32_t v = SREG ^ imm; \
-	R15++;                   \
-	DREG = v;                \
-	FXRegs.vSign = v;        \
-	FXRegs.vZero = v;        \
-	TESTR14;                 \
-	fxClearFlags()
-
-static void fx_xor_i1()
+static inline void FXXorImmediate(uint8_t imm)
 {
-	FX_XOR_I(1);
+	uint16_t v = *FX.S ^ imm;
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_xor_i2()
+static void FXOpC1A3(void)
 {
-	FX_XOR_I(2);
+	FXXorImmediate(1);
 }
 
-static void fx_xor_i3()
+static void FXOpC2A3(void)
 {
-	FX_XOR_I(3);
+	FXXorImmediate(2);
 }
 
-static void fx_xor_i4()
+static void FXOpC3A3(void)
 {
-	FX_XOR_I(4);
+	FXXorImmediate(3);
 }
 
-static void fx_xor_i5()
+static void FXOpC4A3(void)
 {
-	FX_XOR_I(5);
+	FXXorImmediate(4);
 }
 
-static void fx_xor_i6()
+static void FXOpC5A3(void)
 {
-	FX_XOR_I(6);
+	FXXorImmediate(5);
 }
 
-static void fx_xor_i7()
+static void FXOpC6A3(void)
 {
-	FX_XOR_I(7);
+	FXXorImmediate(6);
 }
 
-static void fx_xor_i8()
+static void FXOpC7A3(void)
 {
-	FX_XOR_I(8);
+	FXXorImmediate(7);
 }
 
-static void fx_xor_i9()
+static void FXOpC8A3(void)
 {
-	FX_XOR_I(9);
+	FXXorImmediate(8);
 }
 
-static void fx_xor_i10()
+static void FXOpC9A3(void)
 {
-	FX_XOR_I(10);
+	FXXorImmediate(9);
 }
 
-static void fx_xor_i11()
+static void FXOpCAA3(void)
 {
-	FX_XOR_I(11);
+	FXXorImmediate(10);
 }
 
-static void fx_xor_i12()
+static void FXOpCBA3(void)
 {
-	FX_XOR_I(12);
+	FXXorImmediate(11);
 }
 
-static void fx_xor_i13()
+static void FXOpCCA3(void)
 {
-	FX_XOR_I(13);
+	FXXorImmediate(12);
 }
 
-static void fx_xor_i14()
+static void FXOpCDA3(void)
 {
-	FX_XOR_I(14);
+	FXXorImmediate(13);
 }
 
-static void fx_xor_i15()
+static void FXOpCEA3(void)
 {
-	FX_XOR_I(15);
+	FXXorImmediate(14);
+}
+
+static void FXOpCFA3(void)
+{
+	FXXorImmediate(15);
 }
 
 /* d0-de - inc rn - increase by one */
-#define FX_INC(reg)                   \
-	FXRegs.avReg[reg] += 1;           \
-	FXRegs.vSign = FXRegs.avReg[reg]; \
-	FXRegs.vZero = FXRegs.avReg[reg]; \
-	fxClearFlags();                   \
-	R15++
-
-static void fx_inc_r0()
+static inline void FXIncrement(uint8_t reg)
 {
-	FX_INC(0);
+	uint16_t v = ++FX.R[reg];
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_inc_r1()
+static void FXOpD0(void)
 {
-	FX_INC(1);
+	FXIncrement(0);
 }
 
-static void fx_inc_r2()
+static void FXOpD1(void)
 {
-	FX_INC(2);
+	FXIncrement(1);
 }
 
-static void fx_inc_r3()
+static void FXOpD2(void)
 {
-	FX_INC(3);
+	FXIncrement(2);
 }
 
-static void fx_inc_r4()
+static void FXOpD3(void)
 {
-	FX_INC(4);
+	FXIncrement(3);
 }
 
-static void fx_inc_r5()
+static void FXOpD4(void)
 {
-	FX_INC(5);
+	FXIncrement(4);
 }
 
-static void fx_inc_r6()
+static void FXOpD5(void)
 {
-	FX_INC(6);
+	FXIncrement(5);
 }
 
-static void fx_inc_r7()
+static void FXOpD6(void)
 {
-	FX_INC(7);
+	FXIncrement(6);
 }
 
-static void fx_inc_r8()
+static void FXOpD7(void)
 {
-	FX_INC(8);
+	FXIncrement(7);
 }
 
-static void fx_inc_r9()
+static void FXOpD8(void)
 {
-	FX_INC(9);
+	FXIncrement(8);
 }
 
-static void fx_inc_r10()
+static void FXOpD9(void)
 {
-	FX_INC(10);
+	FXIncrement(9);
 }
 
-static void fx_inc_r11()
+static void FXOpDA(void)
 {
-	FX_INC(11);
+	FXIncrement(10);
 }
 
-static void fx_inc_r12()
+static void FXOpDB(void)
 {
-	FX_INC(12);
+	FXIncrement(11);
 }
 
-static void fx_inc_r13()
+static void FXOpDC(void)
 {
-	FX_INC(13);
+	FXIncrement(12);
 }
 
-static void fx_inc_r14()
+static void FXOpDD(void)
 {
-	FX_INC(14);
-	READR14;
+	FXIncrement(13);
 }
 
-static void fx_getc() /* df - getc - transfer ROM buffer to color register */
+static void FXOpDE(void)
 {
-	uint8_t c = FXRegs.vRomBuffer;
+	FXIncrement(14);
+	FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+}
 
-	if (FXRegs.vPlotOptionReg & 0x04)
+static void FXOpDFA01(void) /* df - getc - transfer ROM buffer to color register */
+{
+	uint8_t c = FX.ROMBuffer;
+
+	if (FX.PlotOptionReg & 0x04)
 		c = (c & 0xf0) | (c >> 4);
 
-	if (FXRegs.vPlotOptionReg & 0x08)
+	if (FX.PlotOptionReg & 0x08)
 	{
-		FXRegs.vColorReg &= 0xf0;
-		FXRegs.vColorReg |= c & 0x0f;
+		FX.ColorReg &= 0xf0;
+		FX.ColorReg |= c & 0x0f;
 	}
 	else
-		FXRegs.vColorReg = USEX8(c);
+		FX.ColorReg = c;
 
-	fxClearFlags();
-	R15++;
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_ramb() /* df(ALT2) - ramb - set current RAM bank */
+static void FXOpDFA2(void) /* df(ALT2) - ramb - set current RAM bank */
 {
-	FXRegs.vRamBankReg = SREG & (FX_RAM_BANKS - 1);
-	FXRegs.pvRamBank = FXRegs.apvRamBank[FXRegs.vRamBankReg & 0x3];
-	fxClearFlags();
-	R15++;
+	FX.RAMBankReg = *FX.S & (FX_RAM_BANKS - 1);
+	FX.RAMBank = FX.RAMBanks[FX.RAMBankReg & 0x3];
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_romb() /* df(ALT3) - romb - set current ROM bank */
+static void FXOpDFA3(void) /* df(ALT3) - romb - set current ROM bank */
 {
-	FXRegs.vRomBankReg = USEX8(SREG) & 0x7f;
-	FXRegs.pvRomBank = FXRegs.apvRomBank[FXRegs.vRomBankReg];
-	fxClearFlags();
-	R15++;
+	FX.ROMBankReg = *FX.S & 0x7f;
+	FX.ROMBank = FX.ROMBanks[FX.ROMBankReg];
+	FXClearFlags();
+	FX.R[15]++;
 }
 
 /* e0-ee - dec rn - decrement by one */
-#define FX_DEC(reg)                   \
-	FXRegs.avReg[reg] -= 1;           \
-	FXRegs.vSign = FXRegs.avReg[reg]; \
-	FXRegs.vZero = FXRegs.avReg[reg]; \
-	fxClearFlags();                   \
-	R15++
-
-static void fx_dec_r0()
+static inline void FXDecrement(uint8_t reg)
 {
-	FX_DEC(0);
+	uint16_t v = --FX.R[reg];
+	FX.Sign = FXSignOf(v);
+	FX.Zero = FXIsZero(v);
+	FXClearFlags();
+	FX.R[15]++;
 }
 
-static void fx_dec_r1()
+static void FXOpE0(void)
 {
-	FX_DEC(1);
+	FXDecrement(0);
 }
 
-static void fx_dec_r2()
+static void FXOpE1(void)
 {
-	FX_DEC(2);
+	FXDecrement(1);
 }
 
-static void fx_dec_r3()
+static void FXOpE2(void)
 {
-	FX_DEC(3);
+	FXDecrement(2);
 }
 
-static void fx_dec_r4()
+static void FXOpE3(void)
 {
-	FX_DEC(4);
+	FXDecrement(3);
 }
 
-static void fx_dec_r5()
+static void FXOpE4(void)
 {
-	FX_DEC(5);
+	FXDecrement(4);
 }
 
-static void fx_dec_r6()
+static void FXOpE5(void)
 {
-	FX_DEC(6);
+	FXDecrement(5);
 }
 
-static void fx_dec_r7()
+static void FXOpE6(void)
 {
-	FX_DEC(7);
+	FXDecrement(6);
 }
 
-static void fx_dec_r8()
+static void FXOpE7(void)
 {
-	FX_DEC(8);
+	FXDecrement(7);
 }
 
-static void fx_dec_r9()
+static void FXOpE8(void)
 {
-	FX_DEC(9);
+	FXDecrement(8);
 }
 
-static void fx_dec_r10()
+static void FXOpE9(void)
 {
-	FX_DEC(10);
+	FXDecrement(9);
 }
 
-static void fx_dec_r11()
+static void FXOpEA(void)
 {
-	FX_DEC(11);
+	FXDecrement(10);
 }
 
-static void fx_dec_r12()
+static void FXOpEB(void)
 {
-	FX_DEC(12);
+	FXDecrement(11);
 }
 
-static void fx_dec_r13()
+static void FXOpEC(void)
 {
-	FX_DEC(13);
+	FXDecrement(12);
 }
 
-static void fx_dec_r14()
+static void FXOpED(void)
 {
-	FX_DEC(14);
-	READR14;
+	FXDecrement(13);
 }
 
-static void fx_getb() /* ef - getb - get byte from ROM at address R14 */
+static void FXOpEE(void)
 {
-	uint32_t v = (uint32_t) FXRegs.vRomBuffer;
-	R15++;
-	DREG = v;
-	TESTR14;
-	fxClearFlags();
+	FXDecrement(14);
+	FX.ROMBuffer = FX.ROMBank[FX.R[14]];
 }
 
-static void fx_getbh() /* ef(ALT1) - getbh - get high-byte from ROM at address R14 */
+static void FXOpEFA0(void) /* ef - getb - get byte from ROM at address FX.R[14] */
 {
-	uint32_t c = USEX8(FXRegs.vRomBuffer);
-	uint32_t v = USEX8(SREG) | (c << 8);
-	R15++;
-	DREG = v;
-	TESTR14;
-	fxClearFlags();
+	uint16_t v = (uint16_t) FX.ROMBuffer;
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_getbl() /* ef(ALT2) - getbl - get low-byte from ROM at address R14 */
+static void FXOpEFA1(void) /* ef(ALT1) - getbh - get high-byte from ROM at address FX.R[14] */
 {
-	uint32_t c = USEX8(FXRegs.vRomBuffer);
-	uint32_t v = (SREG & 0xff00) | c;
-	R15++;
-	DREG = v;
-	TESTR14;
-	fxClearFlags();
+	uint16_t c = FX.ROMBuffer;
+	uint16_t v = ((uint8_t) *FX.S) | (c << 8);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
-static void fx_getbs() /* ef(ALT3) - getbs - get sign extended byte from ROM at address R14 */
+static void FXOpEFA2(void) /* ef(ALT2) - getbl - get low-byte from ROM at address FX.R[14] */
 {
-	uint32_t v = SEX8(FXRegs.vRomBuffer);
-	R15++;
-	DREG = v;
-	TESTR14;
-	fxClearFlags();
+	uint16_t c = FX.ROMBuffer;
+	uint16_t v = (*FX.S & 0xff00) | c;
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
+}
+
+static void FXOpEFA3(void) /* ef(ALT3) - getbs - get sign extended byte from ROM at address FX.R[14] */
+{
+	uint16_t v = (uint16_t) SignExtend8s(FX.ROMBuffer);
+	FX.R[15]++;
+	*FX.D = v;
+
+	if (FX.D == FX.R + 14)
+		FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+
+	FXClearFlags();
 }
 
 /* f0-ff - iwt rn,#xx - immediate word transfer to register */
-#define FX_IWT(reg)                \
-	uint32_t v = FXRegs.vPipe;     \
-	R15++;                         \
-	FETCHPIPE;                     \
-	R15++;                         \
-	v |= USEX8(FXRegs.vPipe) << 8; \
-	FETCHPIPE;                     \
-	R15++;                         \
-	FXRegs.avReg[reg] = v;         \
-	fxClearFlags()
-
-static void fx_iwt_r0()
+static inline void FXImmediateWordTransfer(uint8_t reg)
 {
-	FX_IWT(0);
+	uint16_t v = FX.Pipe;
+	FX.R[15]++;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	FX.R[15]++;
+	v |= FX.Pipe << 8;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	FX.R[15]++;
+	FX.R[reg] = v;
+	FXClearFlags();
 }
 
-static void fx_iwt_r1()
+static void FXOpF0A0(void)
 {
-	FX_IWT(1);
+	FXImmediateWordTransfer(0);
 }
 
-static void fx_iwt_r2()
+static void FXOpF1A0(void)
 {
-	FX_IWT(2);
+	FXImmediateWordTransfer(1);
 }
 
-static void fx_iwt_r3()
+static void FXOpF2A0(void)
 {
-	FX_IWT(3);
+	FXImmediateWordTransfer(2);
 }
 
-static void fx_iwt_r4()
+static void FXOpF3A0(void)
 {
-	FX_IWT(4);
+	FXImmediateWordTransfer(3);
 }
 
-static void fx_iwt_r5()
+static void FXOpF4A0(void)
 {
-	FX_IWT(5);
+	FXImmediateWordTransfer(4);
 }
 
-static void fx_iwt_r6()
+static void FXOpF5A0(void)
 {
-	FX_IWT(6);
+	FXImmediateWordTransfer(5);
 }
 
-static void fx_iwt_r7()
+static void FXOpF6A0(void)
 {
-	FX_IWT(7);
+	FXImmediateWordTransfer(6);
 }
 
-static void fx_iwt_r8()
+static void FXOpF7A0(void)
 {
-	FX_IWT(8);
+	FXImmediateWordTransfer(7);
 }
 
-static void fx_iwt_r9()
+static void FXOpF8A0(void)
 {
-	FX_IWT(9);
+	FXImmediateWordTransfer(8);
 }
 
-static void fx_iwt_r10()
+static void FXOpF9A0(void)
 {
-	FX_IWT(10);
+	FXImmediateWordTransfer(9);
 }
 
-static void fx_iwt_r11()
+static void FXOpFAA0(void)
 {
-	FX_IWT(11);
+	FXImmediateWordTransfer(10);
 }
 
-static void fx_iwt_r12()
+static void FXOpFBA0(void)
 {
-	FX_IWT(12);
+	FXImmediateWordTransfer(11);
 }
 
-static void fx_iwt_r13()
+static void FXOpFCA0(void)
 {
-	FX_IWT(13);
+	FXImmediateWordTransfer(12);
 }
 
-static void fx_iwt_r14()
+static void FXOpFDA0(void)
 {
-	FX_IWT(14);
-	READR14;
+	FXImmediateWordTransfer(13);
 }
 
-static void fx_iwt_r15()
+static void FXOpFEA0(void)
 {
-	FX_IWT(15);
+	FXImmediateWordTransfer(14);
+	FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+}
+
+static void FXOpFFA0(void)
+{
+	FXImmediateWordTransfer(15);
 }
 
 /* f0-ff(ALT1) - lm rn,(xx) - load word from RAM */
-#define FX_LM(reg)                                                \
-	FXRegs.vLastRamAdr = FXRegs.vPipe;                            \
-	R15++;                                                        \
-	FETCHPIPE;                                                    \
-	R15++;                                                        \
-	FXRegs.vLastRamAdr |= USEX8(FXRegs.vPipe) << 8;               \
-	FETCHPIPE;                                                    \
-	R15++;                                                        \
-	FXRegs.avReg[reg] = RAM(FXRegs.vLastRamAdr);                  \
-	FXRegs.avReg[reg] |= USEX8(RAM(FXRegs.vLastRamAdr ^ 1)) << 8; \
-	fxClearFlags()
-
-static void fx_lm_r0()
+static inline void FXLoadWordLong(uint8_t reg)
 {
-	FX_LM(0);
+	FX.LastRAMAddress = FX.Pipe;
+	FX.R[15]++;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	FX.R[15]++;
+	FX.LastRAMAddress |= FX.Pipe << 8;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	FX.R[15]++;
+	FX.R[reg]  = FX.RAMBank[FX.LastRAMAddress];
+	FX.R[reg] |= FX.RAMBank[FX.LastRAMAddress ^ 1] << 8;
+	FXClearFlags();
 }
 
-static void fx_lm_r1()
+static void FXOpF0A13(void)
 {
-	FX_LM(1);
+	FXLoadWordLong(0);
 }
 
-static void fx_lm_r2()
+static void FXOpF1A13(void)
 {
-	FX_LM(2);
+	FXLoadWordLong(1);
 }
 
-static void fx_lm_r3()
+static void FXOpF2A13(void)
 {
-	FX_LM(3);
+	FXLoadWordLong(2);
 }
 
-static void fx_lm_r4()
+static void FXOpF3A13(void)
 {
-	FX_LM(4);
+	FXLoadWordLong(3);
 }
 
-static void fx_lm_r5()
+static void FXOpF4A13(void)
 {
-	FX_LM(5);
+	FXLoadWordLong(4);
 }
 
-static void fx_lm_r6()
+static void FXOpF5A13(void)
 {
-	FX_LM(6);
+	FXLoadWordLong(5);
 }
 
-static void fx_lm_r7()
+static void FXOpF6A13(void)
 {
-	FX_LM(7);
+	FXLoadWordLong(6);
 }
 
-static void fx_lm_r8()
+static void FXOpF7A13(void)
 {
-	FX_LM(8);
+	FXLoadWordLong(7);
 }
 
-static void fx_lm_r9()
+static void FXOpF8A13(void)
 {
-	FX_LM(9);
+	FXLoadWordLong(8);
 }
 
-static void fx_lm_r10()
+static void FXOpF9A13(void)
 {
-	FX_LM(10);
+	FXLoadWordLong(9);
 }
 
-static void fx_lm_r11()
+static void FXOpFAA13(void)
 {
-	FX_LM(11);
+	FXLoadWordLong(10);
 }
 
-static void fx_lm_r12()
+static void FXOpFBA13(void)
 {
-	FX_LM(12);
+	FXLoadWordLong(11);
 }
 
-static void fx_lm_r13()
+static void FXOpFCA13(void)
 {
-	FX_LM(13);
+	FXLoadWordLong(12);
 }
 
-static void fx_lm_r14()
+static void FXOpFDA13(void)
 {
-	FX_LM(14);
-	READR14;
+	FXLoadWordLong(13);
 }
 
-static void fx_lm_r15()
+static void FXOpFEA13(void)
 {
-	FX_LM(15);
+	FXLoadWordLong(14);
+	FX.ROMBuffer = FX.ROMBank[FX.R[14]];
+}
+
+static void FXOpFFA13(void)
+{
+	FXLoadWordLong(15);
 }
 
 /* f0-ff(ALT2) - sm (xx),rn - store word in RAM */
 /* If rn == r15, is the value of r15 before or after the extra bytes are read? */
-#define FX_SM(reg)                                    \
-	uint32_t v = FXRegs.avReg[reg];                   \
-	FXRegs.vLastRamAdr = FXRegs.vPipe;                \
-	R15++;                                            \
-	FETCHPIPE;                                        \
-	R15++;                                            \
-	FXRegs.vLastRamAdr |= USEX8(FXRegs.vPipe) << 8;   \
-	FETCHPIPE;                                        \
-	RAM(FXRegs.vLastRamAdr) = (uint8_t) v;            \
-	RAM(FXRegs.vLastRamAdr ^ 1) = (uint8_t) (v >> 8); \
-	fxClearFlags(); \
-	R15++
-
-static void fx_sm_r0()
+static inline void FXStoreWordLong(uint8_t reg)
 {
-	FX_SM(0);
+	uint16_t v = FX.R[reg];
+	FX.LastRAMAddress = FX.Pipe;
+	FX.R[15]++;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	FX.R[15]++;
+	FX.LastRAMAddress |= FX.Pipe << 8;
+	FX.Pipe = FX.ProgramBank[FX.R[15]];
+	FX.RAMBank[FX.LastRAMAddress]     = (uint8_t)  v;
+	FX.RAMBank[FX.LastRAMAddress ^ 1] = (uint8_t) (v >> 8);
+	FXClearFlags(); \
+	FX.R[15]++;
 }
 
-static void fx_sm_r1()
+static void FXOpF0A2(void)
 {
-	FX_SM(1);
+	FXStoreWordLong(0);
 }
 
-static void fx_sm_r2()
+static void FXOpF1A2(void)
 {
-	FX_SM(2);
+	FXStoreWordLong(1);
 }
 
-static void fx_sm_r3()
+static void FXOpF2A2(void)
 {
-	FX_SM(3);
+	FXStoreWordLong(2);
 }
 
-static void fx_sm_r4()
+static void FXOpF3A2(void)
 {
-	FX_SM(4);
+	FXStoreWordLong(3);
 }
 
-static void fx_sm_r5()
+static void FXOpF4A2(void)
 {
-	FX_SM(5);
+	FXStoreWordLong(4);
 }
 
-static void fx_sm_r6()
+static void FXOpF5A2(void)
 {
-	FX_SM(6);
+	FXStoreWordLong(5);
 }
 
-static void fx_sm_r7()
+static void FXOpF6A2(void)
 {
-	FX_SM(7);
+	FXStoreWordLong(6);
 }
 
-static void fx_sm_r8()
+static void FXOpF7A2(void)
 {
-	FX_SM(8);
+	FXStoreWordLong(7);
 }
 
-static void fx_sm_r9()
+static void FXOpF8A2(void)
 {
-	FX_SM(9);
+	FXStoreWordLong(8);
 }
 
-static void fx_sm_r10()
+static void FXOpF9A2(void)
 {
-	FX_SM(10);
+	FXStoreWordLong(9);
 }
 
-static void fx_sm_r11()
+static void FXOpFAA2(void)
 {
-	FX_SM(11);
+	FXStoreWordLong(10);
 }
 
-static void fx_sm_r12()
+static void FXOpFBA2(void)
 {
-	FX_SM(12);
+	FXStoreWordLong(11);
 }
 
-static void fx_sm_r13()
+static void FXOpFCA2(void)
 {
-	FX_SM(13);
+	FXStoreWordLong(12);
 }
 
-static void fx_sm_r14()
+static void FXOpFDA2(void)
 {
-	FX_SM(14);
+	FXStoreWordLong(13);
 }
 
-static void fx_sm_r15()
+static void FXOpFEA2(void)
 {
-	FX_SM(15);
+	FXStoreWordLong(14);
 }
 
-/* GSU executions functions */
-
-void fx_run(uint32_t nInstructions)
+static void FXOpFFA2(void)
 {
-	while (TF(G) && (nInstructions-- > 0))
+	FXStoreWordLong(15);
+}
+
+void FXRun(uint32_t nInstructions) /* GSU execution */
+{
+	while ((FX.StatusReg & FLG_G) && (nInstructions-- > 0))
 	{
 		/* Execute instruction from the pipe, and fetch next byte to the pipe */
-		uint32_t vOpcode = (uint32_t) FXRegs.vPipe;
-		FETCHPIPE;
-		(*fx_OpcodeTable[(FXRegs.vStatusReg & 0x300) | vOpcode])();
+		uint32_t opcode = (uint32_t) FX.Pipe;
+		FX.Pipe = FX.ProgramBank[FX.R[15]];
+		FX.Opcodes[opcode]();
 
-		if (vOpcode == 0) /* fx_stop opcode, all alternatives */
+		if (opcode == 0) /* FXOp00 opcode, all alternatives */
 			return;
 	}
 }
 
-/* Special table for the different plot configurations */
-void (*fx_PlotTable[])() =
-{
-	&fx_plot_2bit, &fx_plot_4bit, &fx_plot_4bit, &fx_plot_8bit, &fx_obj_func,
-	&fx_rpix_2bit, &fx_rpix_4bit, &fx_rpix_4bit, &fx_rpix_8bit, &fx_obj_func
+/* FX Opcode Table Definitions */
+const SOpcode FXOpcodesA0[256] = {
+	&FXOp00,    &FXOp01,    &FXOp02,    &FXOp03,    &FXOp04,    &FXOp05,    &FXOp06,    &FXOp07,
+	&FXOp08,    &FXOp09,    &FXOp0A,    &FXOp0B,    &FXOp0C,    &FXOp0D,    &FXOp0E,    &FXOp0F,
+	&FXOp10,    &FXOp11,    &FXOp12,    &FXOp13,    &FXOp14,    &FXOp15,    &FXOp16,    &FXOp17,
+	&FXOp18,    &FXOp19,    &FXOp1A,    &FXOp1B,    &FXOp1C,    &FXOp1D,    &FXOp1E,    &FXOp1F,
+	&FXOp20,    &FXOp21,    &FXOp22,    &FXOp23,    &FXOp24,    &FXOp25,    &FXOp26,    &FXOp27,
+	&FXOp28,    &FXOp29,    &FXOp2A,    &FXOp2B,    &FXOp2C,    &FXOp2D,    &FXOp2E,    &FXOp2F,
+	&FXOp30A02, &FXOp31A02, &FXOp32A02, &FXOp33A02, &FXOp34A02, &FXOp35A02, &FXOp36A02, &FXOp37A02,
+	&FXOp38A02, &FXOp39A02, &FXOp3AA02, &FXOp3BA02, &FXOp3C,    &FXOp3D,    &FXOp3E,    &FXOp3F,
+	&FXOp40A02, &FXOp41A02, &FXOp42A02, &FXOp43A02, &FXOp44A02, &FXOp45A02, &FXOp46A02, &FXOp47A02,
+	&FXOp48A02, &FXOp49A02, &FXOp4AA02, &FXOp4BA02, &FXOp4CA02, &FXOp4D,    &FXOp4EA02, &FXOp4F,
+	&FXOp50A0,  &FXOp51A0,  &FXOp52A0,  &FXOp53A0,  &FXOp54A0,  &FXOp55A0,  &FXOp56A0,  &FXOp57A0,
+	&FXOp58A0,  &FXOp59A0,  &FXOp5AA0,  &FXOp5BA0,  &FXOp5CA0,  &FXOp5DA0,  &FXOp5EA0,  &FXOp5FA0,
+	&FXOp60A0,  &FXOp61A0,  &FXOp62A0,  &FXOp63A0,  &FXOp64A0,  &FXOp65A0,  &FXOp66A0,  &FXOp67A0,
+	&FXOp68A0,  &FXOp69A0,  &FXOp6AA0,  &FXOp6BA0,  &FXOp6CA0,  &FXOp6DA0,  &FXOp6EA0,  &FXOp6FA0,
+	&FXOp70,    &FXOp71A0,  &FXOp72A0,  &FXOp73A0,  &FXOp74A0,  &FXOp75A0,  &FXOp76A0,  &FXOp77A0,
+	&FXOp78A0,  &FXOp79A0,  &FXOp7AA0,  &FXOp7BA0,  &FXOp7CA0,  &FXOp7DA0,  &FXOp7EA0,  &FXOp7FA0,
+	&FXOp80A0,  &FXOp81A0,  &FXOp82A0,  &FXOp83A0,  &FXOp84A0,  &FXOp85A0,  &FXOp86A0,  &FXOp87A0,
+	&FXOp88A0,  &FXOp89A0,  &FXOp8AA0,  &FXOp8BA0,  &FXOp8CA0,  &FXOp8DA0,  &FXOp8EA0,  &FXOp8FA0,
+	&FXOp90,    &FXOp91,    &FXOp92,    &FXOp93,    &FXOp94,    &FXOp95,    &FXOp96A02, &FXOp97,
+	&FXOp98A02, &FXOp99A02, &FXOp9AA02, &FXOp9BA02, &FXOp9CA02, &FXOp9DA02, &FXOp9E,    &FXOp9FA02,
+	&FXOpA0A0 , &FXOpA1A0,  &FXOpA2A0,  &FXOpA3A0,  &FXOpA4A0,  &FXOpA5A0,  &FXOpA6A0,  &FXOpA7A0,
+	&FXOpA8A0,  &FXOpA9A0,  &FXOpAAA0,  &FXOpABA0,  &FXOpACA0,  &FXOpADA0,  &FXOpAEA0,  &FXOpAFA0,
+	&FXOpB0,    &FXOpB1,    &FXOpB2,    &FXOpB3,    &FXOpB4,    &FXOpB5,    &FXOpB6,    &FXOpB7,
+	&FXOpB8,    &FXOpB9,    &FXOpBA,    &FXOpBB,    &FXOpBC,    &FXOpBD,    &FXOpBE,    &FXOpBF,
+	&FXOpC0,    &FXOpC1A0,  &FXOpC2A0,  &FXOpC3A0,  &FXOpC4A0,  &FXOpC5A0,  &FXOpC6A0,  &FXOpC7A0,
+	&FXOpC8A0,  &FXOpC9A0,  &FXOpCAA0,  &FXOpCBA0,  &FXOpCCA0,  &FXOpCDA0,  &FXOpCEA0,  &FXOpCFA0,
+	&FXOpD0,    &FXOpD1,    &FXOpD2,    &FXOpD3,    &FXOpD4,    &FXOpD5,    &FXOpD6,    &FXOpD7,
+	&FXOpD8,    &FXOpD9,    &FXOpDA,    &FXOpDB,    &FXOpDC,    &FXOpDD,    &FXOpDE,    &FXOpDFA01,
+	&FXOpE0,    &FXOpE1,    &FXOpE2,    &FXOpE3,    &FXOpE4,    &FXOpE5,    &FXOpE6,    &FXOpE7,
+	&FXOpE8,    &FXOpE9,    &FXOpEA,    &FXOpEB,    &FXOpEC,    &FXOpED,    &FXOpEE,    &FXOpEFA0,
+	&FXOpF0A0,  &FXOpF1A0,  &FXOpF2A0,  &FXOpF3A0,  &FXOpF4A0,  &FXOpF5A0,  &FXOpF6A0,  &FXOpF7A0,
+	&FXOpF8A0,  &FXOpF9A0,  &FXOpFAA0,  &FXOpFBA0,  &FXOpFCA0,  &FXOpFDA0,  &FXOpFEA0,  &FXOpFFA0
 };
 
-/* Opcode table */
-void (*fx_OpcodeTable[])() =
-{
-	/*
-	 * ALT0 Table
-	 */
-	/* 00 - 0f */
-	&fx_stop, &fx_nop, &fx_cache, &fx_lsr, &fx_rol, &fx_bra, &fx_bge, &fx_blt, &fx_bne, &fx_beq, &fx_bpl, &fx_bmi, &fx_bcc, &fx_bcs, &fx_bvc, &fx_bvs,
-	/* 10 - 1f */
-	&fx_to_r0, &fx_to_r1, &fx_to_r2, &fx_to_r3, &fx_to_r4, &fx_to_r5, &fx_to_r6, &fx_to_r7, &fx_to_r8, &fx_to_r9, &fx_to_r10, &fx_to_r11, &fx_to_r12, &fx_to_r13, &fx_to_r14, &fx_to_r15,
-	/* 20 - 2f */
-	&fx_with_r0, &fx_with_r1, &fx_with_r2, &fx_with_r3, &fx_with_r4, &fx_with_r5, &fx_with_r6, &fx_with_r7, &fx_with_r8, &fx_with_r9, &fx_with_r10, &fx_with_r11, &fx_with_r12, &fx_with_r13, &fx_with_r14, &fx_with_r15,
-	/* 30 - 3f */
-	&fx_stw_r0, &fx_stw_r1, &fx_stw_r2, &fx_stw_r3, &fx_stw_r4, &fx_stw_r5, &fx_stw_r6, &fx_stw_r7, &fx_stw_r8, &fx_stw_r9, &fx_stw_r10, &fx_stw_r11, &fx_loop, &fx_alt1, &fx_alt2, &fx_alt3,
-	/* 40 - 4f */
-	&fx_ldw_r0, &fx_ldw_r1, &fx_ldw_r2, &fx_ldw_r3, &fx_ldw_r4, &fx_ldw_r5, &fx_ldw_r6, &fx_ldw_r7, &fx_ldw_r8, &fx_ldw_r9, &fx_ldw_r10, &fx_ldw_r11, &fx_plot_2bit, &fx_swap, &fx_color, &fx_not,
-	/* 50 - 5f */
-	&fx_add_r0, &fx_add_r1, &fx_add_r2, &fx_add_r3, &fx_add_r4, &fx_add_r5, &fx_add_r6, &fx_add_r7, &fx_add_r8, &fx_add_r9, &fx_add_r10, &fx_add_r11, &fx_add_r12, &fx_add_r13, &fx_add_r14, &fx_add_r15,
-	/* 60 - 6f */
-	&fx_sub_r0, &fx_sub_r1, &fx_sub_r2, &fx_sub_r3, &fx_sub_r4, &fx_sub_r5, &fx_sub_r6, &fx_sub_r7, &fx_sub_r8, &fx_sub_r9, &fx_sub_r10, &fx_sub_r11, &fx_sub_r12, &fx_sub_r13, &fx_sub_r14, &fx_sub_r15,
-	/* 70 - 7f */
-	&fx_merge, &fx_and_r1, &fx_and_r2, &fx_and_r3, &fx_and_r4, &fx_and_r5, &fx_and_r6, &fx_and_r7, &fx_and_r8, &fx_and_r9, &fx_and_r10, &fx_and_r11, &fx_and_r12, &fx_and_r13, &fx_and_r14, &fx_and_r15,
-	/* 80 - 8f */
-	&fx_mult_r0, &fx_mult_r1, &fx_mult_r2, &fx_mult_r3, &fx_mult_r4, &fx_mult_r5, &fx_mult_r6, &fx_mult_r7, &fx_mult_r8, &fx_mult_r9, &fx_mult_r10, &fx_mult_r11, &fx_mult_r12, &fx_mult_r13, &fx_mult_r14, &fx_mult_r15,
-	/* 90 - 9f */
-	&fx_sbk, &fx_link_i1, &fx_link_i2, &fx_link_i3, &fx_link_i4, &fx_sex, &fx_asr, &fx_ror, &fx_jmp_r8, &fx_jmp_r9, &fx_jmp_r10, &fx_jmp_r11, &fx_jmp_r12, &fx_jmp_r13, &fx_lob, &fx_fmult,
-	/* a0 - af */
-	&fx_ibt_r0, &fx_ibt_r1, &fx_ibt_r2, &fx_ibt_r3, &fx_ibt_r4, &fx_ibt_r5, &fx_ibt_r6, &fx_ibt_r7, &fx_ibt_r8, &fx_ibt_r9, &fx_ibt_r10, &fx_ibt_r11, &fx_ibt_r12, &fx_ibt_r13, &fx_ibt_r14, &fx_ibt_r15,
-	/* b0 - bf */
-	&fx_from_r0, &fx_from_r1, &fx_from_r2, &fx_from_r3, &fx_from_r4, &fx_from_r5, &fx_from_r6, &fx_from_r7, &fx_from_r8, &fx_from_r9, &fx_from_r10, &fx_from_r11, &fx_from_r12, &fx_from_r13, &fx_from_r14, &fx_from_r15,
-	/* c0 - cf */
-	&fx_hib, &fx_or_r1, &fx_or_r2, &fx_or_r3, &fx_or_r4, &fx_or_r5, &fx_or_r6, &fx_or_r7, &fx_or_r8, &fx_or_r9, &fx_or_r10, &fx_or_r11, &fx_or_r12, &fx_or_r13, &fx_or_r14, &fx_or_r15,
-	/* d0 - df */
-	&fx_inc_r0, &fx_inc_r1, &fx_inc_r2, &fx_inc_r3, &fx_inc_r4, &fx_inc_r5, &fx_inc_r6, &fx_inc_r7, &fx_inc_r8, &fx_inc_r9, &fx_inc_r10, &fx_inc_r11, &fx_inc_r12, &fx_inc_r13, &fx_inc_r14, &fx_getc,
-	/* e0 - ef */
-	&fx_dec_r0, &fx_dec_r1, &fx_dec_r2, &fx_dec_r3, &fx_dec_r4, &fx_dec_r5, &fx_dec_r6, &fx_dec_r7, &fx_dec_r8, &fx_dec_r9, &fx_dec_r10, &fx_dec_r11, &fx_dec_r12, &fx_dec_r13, &fx_dec_r14, &fx_getb,
-	/* f0 - ff */
-	&fx_iwt_r0, &fx_iwt_r1, &fx_iwt_r2, &fx_iwt_r3, &fx_iwt_r4, &fx_iwt_r5, &fx_iwt_r6, &fx_iwt_r7, &fx_iwt_r8, &fx_iwt_r9, &fx_iwt_r10, &fx_iwt_r11, &fx_iwt_r12, &fx_iwt_r13, &fx_iwt_r14, &fx_iwt_r15,
-	/*
-	 * ALT1 Table
-	 */
-	/* 00 - 0f */
-	&fx_stop, &fx_nop, &fx_cache, &fx_lsr, &fx_rol, &fx_bra, &fx_bge, &fx_blt, &fx_bne, &fx_beq, &fx_bpl, &fx_bmi, &fx_bcc, &fx_bcs, &fx_bvc, &fx_bvs,
-	/* 10 - 1f */
-	&fx_to_r0, &fx_to_r1, &fx_to_r2, &fx_to_r3, &fx_to_r4, &fx_to_r5, &fx_to_r6, &fx_to_r7, &fx_to_r8, &fx_to_r9, &fx_to_r10, &fx_to_r11, &fx_to_r12, &fx_to_r13, &fx_to_r14, &fx_to_r15,
-	/* 20 - 2f */
-	&fx_with_r0, &fx_with_r1, &fx_with_r2, &fx_with_r3, &fx_with_r4, &fx_with_r5, &fx_with_r6, &fx_with_r7, &fx_with_r8, &fx_with_r9, &fx_with_r10, &fx_with_r11, &fx_with_r12, &fx_with_r13, &fx_with_r14, &fx_with_r15,
-	/* 30 - 3f */
-	&fx_stb_r0, &fx_stb_r1, &fx_stb_r2, &fx_stb_r3, &fx_stb_r4, &fx_stb_r5, &fx_stb_r6, &fx_stb_r7, &fx_stb_r8, &fx_stb_r9, &fx_stb_r10, &fx_stb_r11, &fx_loop, &fx_alt1, &fx_alt2, &fx_alt3,
-	/* 40 - 4f */
-	&fx_ldb_r0, &fx_ldb_r1, &fx_ldb_r2, &fx_ldb_r3, &fx_ldb_r4, &fx_ldb_r5, &fx_ldb_r6, &fx_ldb_r7, &fx_ldb_r8, &fx_ldb_r9, &fx_ldb_r10, &fx_ldb_r11, &fx_rpix_2bit, &fx_swap, &fx_cmode, &fx_not,
-	/* 50 - 5f */
-	&fx_adc_r0, &fx_adc_r1, &fx_adc_r2, &fx_adc_r3, &fx_adc_r4, &fx_adc_r5, &fx_adc_r6, &fx_adc_r7, &fx_adc_r8, &fx_adc_r9, &fx_adc_r10, &fx_adc_r11, &fx_adc_r12, &fx_adc_r13, &fx_adc_r14, &fx_adc_r15,
-	/* 60 - 6f */
-	&fx_sbc_r0, &fx_sbc_r1, &fx_sbc_r2, &fx_sbc_r3, &fx_sbc_r4, &fx_sbc_r5, &fx_sbc_r6, &fx_sbc_r7, &fx_sbc_r8, &fx_sbc_r9, &fx_sbc_r10, &fx_sbc_r11, &fx_sbc_r12, &fx_sbc_r13, &fx_sbc_r14, &fx_sbc_r15,
-	/* 70 - 7f */
-	&fx_merge, &fx_bic_r1, &fx_bic_r2, &fx_bic_r3, &fx_bic_r4, &fx_bic_r5, &fx_bic_r6, &fx_bic_r7, &fx_bic_r8, &fx_bic_r9, &fx_bic_r10, &fx_bic_r11, &fx_bic_r12, &fx_bic_r13, &fx_bic_r14, &fx_bic_r15,
-	/* 80 - 8f */
-	&fx_umult_r0, &fx_umult_r1, &fx_umult_r2, &fx_umult_r3, &fx_umult_r4, &fx_umult_r5, &fx_umult_r6, &fx_umult_r7, &fx_umult_r8, &fx_umult_r9, &fx_umult_r10, &fx_umult_r11, &fx_umult_r12, &fx_umult_r13, &fx_umult_r14, &fx_umult_r15,
-	/* 90 - 9f */
-	&fx_sbk, &fx_link_i1, &fx_link_i2, &fx_link_i3, &fx_link_i4, &fx_sex, &fx_div2, &fx_ror, &fx_ljmp_r8, &fx_ljmp_r9, &fx_ljmp_r10, &fx_ljmp_r11, &fx_ljmp_r12, &fx_ljmp_r13, &fx_lob, &fx_lmult,
-	/* a0 - af */
-	&fx_lms_r0, &fx_lms_r1, &fx_lms_r2, &fx_lms_r3, &fx_lms_r4, &fx_lms_r5, &fx_lms_r6, &fx_lms_r7, &fx_lms_r8, &fx_lms_r9, &fx_lms_r10, &fx_lms_r11, &fx_lms_r12, &fx_lms_r13, &fx_lms_r14, &fx_lms_r15,
-	/* b0 - bf */
-	&fx_from_r0, &fx_from_r1, &fx_from_r2, &fx_from_r3, &fx_from_r4, &fx_from_r5, &fx_from_r6, &fx_from_r7, &fx_from_r8, &fx_from_r9, &fx_from_r10, &fx_from_r11, &fx_from_r12, &fx_from_r13, &fx_from_r14, &fx_from_r15,
-	/* c0 - cf */
-	&fx_hib, &fx_xor_r1, &fx_xor_r2, &fx_xor_r3, &fx_xor_r4, &fx_xor_r5, &fx_xor_r6, &fx_xor_r7, &fx_xor_r8, &fx_xor_r9, &fx_xor_r10, &fx_xor_r11, &fx_xor_r12, &fx_xor_r13, &fx_xor_r14, &fx_xor_r15,
-	/* d0 - df */
-	&fx_inc_r0, &fx_inc_r1, &fx_inc_r2, &fx_inc_r3, &fx_inc_r4, &fx_inc_r5, &fx_inc_r6, &fx_inc_r7, &fx_inc_r8, &fx_inc_r9, &fx_inc_r10, &fx_inc_r11, &fx_inc_r12, &fx_inc_r13, &fx_inc_r14, &fx_getc,
-	/* e0 - ef */
-	&fx_dec_r0, &fx_dec_r1, &fx_dec_r2, &fx_dec_r3, &fx_dec_r4, &fx_dec_r5, &fx_dec_r6, &fx_dec_r7, &fx_dec_r8, &fx_dec_r9, &fx_dec_r10, &fx_dec_r11, &fx_dec_r12, &fx_dec_r13, &fx_dec_r14, &fx_getbh,
-	/* f0 - ff */
-	&fx_lm_r0, &fx_lm_r1, &fx_lm_r2, &fx_lm_r3, &fx_lm_r4, &fx_lm_r5, &fx_lm_r6, &fx_lm_r7, &fx_lm_r8, &fx_lm_r9, &fx_lm_r10, &fx_lm_r11, &fx_lm_r12, &fx_lm_r13, &fx_lm_r14, &fx_lm_r15,
-	/*
-	 * ALT2 Table
-	 */
-	/* 00 - 0f */
-	&fx_stop, &fx_nop, &fx_cache, &fx_lsr, &fx_rol, &fx_bra, &fx_bge, &fx_blt, &fx_bne, &fx_beq, &fx_bpl, &fx_bmi, &fx_bcc, &fx_bcs, &fx_bvc, &fx_bvs,
-	/* 10 - 1f */
-	&fx_to_r0, &fx_to_r1, &fx_to_r2, &fx_to_r3, &fx_to_r4, &fx_to_r5, &fx_to_r6, &fx_to_r7, &fx_to_r8, &fx_to_r9, &fx_to_r10, &fx_to_r11, &fx_to_r12, &fx_to_r13, &fx_to_r14, &fx_to_r15,
-	/* 20 - 2f */
-	&fx_with_r0, &fx_with_r1, &fx_with_r2, &fx_with_r3, &fx_with_r4, &fx_with_r5, &fx_with_r6, &fx_with_r7, &fx_with_r8, &fx_with_r9, &fx_with_r10, &fx_with_r11, &fx_with_r12, &fx_with_r13, &fx_with_r14, &fx_with_r15,
-	/* 30 - 3f */
-	&fx_stw_r0, &fx_stw_r1, &fx_stw_r2, &fx_stw_r3, &fx_stw_r4, &fx_stw_r5, &fx_stw_r6, &fx_stw_r7, &fx_stw_r8, &fx_stw_r9, &fx_stw_r10, &fx_stw_r11, &fx_loop, &fx_alt1, &fx_alt2, &fx_alt3,
-	/* 40 - 4f */
-	&fx_ldw_r0, &fx_ldw_r1, &fx_ldw_r2, &fx_ldw_r3, &fx_ldw_r4, &fx_ldw_r5, &fx_ldw_r6, &fx_ldw_r7, &fx_ldw_r8, &fx_ldw_r9, &fx_ldw_r10, &fx_ldw_r11, &fx_plot_2bit, &fx_swap, &fx_color, &fx_not,
-	/* 50 - 5f */
-	&fx_add_i0, &fx_add_i1, &fx_add_i2, &fx_add_i3, &fx_add_i4, &fx_add_i5, &fx_add_i6, &fx_add_i7, &fx_add_i8, &fx_add_i9, &fx_add_i10, &fx_add_i11, &fx_add_i12, &fx_add_i13, &fx_add_i14, &fx_add_i15,
-	/* 60 - 6f */
-	&fx_sub_i0, &fx_sub_i1, &fx_sub_i2, &fx_sub_i3, &fx_sub_i4, &fx_sub_i5, &fx_sub_i6, &fx_sub_i7, &fx_sub_i8, &fx_sub_i9, &fx_sub_i10, &fx_sub_i11, &fx_sub_i12, &fx_sub_i13, &fx_sub_i14, &fx_sub_i15,
-	/* 70 - 7f */
-	&fx_merge, &fx_and_i1, &fx_and_i2, &fx_and_i3, &fx_and_i4, &fx_and_i5, &fx_and_i6, &fx_and_i7, &fx_and_i8, &fx_and_i9, &fx_and_i10, &fx_and_i11, &fx_and_i12, &fx_and_i13, &fx_and_i14, &fx_and_i15,
-	/* 80 - 8f */
-	&fx_mult_i0, &fx_mult_i1, &fx_mult_i2, &fx_mult_i3, &fx_mult_i4, &fx_mult_i5, &fx_mult_i6, &fx_mult_i7, &fx_mult_i8, &fx_mult_i9, &fx_mult_i10, &fx_mult_i11, &fx_mult_i12, &fx_mult_i13, &fx_mult_i14, &fx_mult_i15,
-	/* 90 - 9f */
-	&fx_sbk, &fx_link_i1, &fx_link_i2, &fx_link_i3, &fx_link_i4, &fx_sex, &fx_asr, &fx_ror, &fx_jmp_r8, &fx_jmp_r9, &fx_jmp_r10, &fx_jmp_r11, &fx_jmp_r12, &fx_jmp_r13, &fx_lob, &fx_fmult,
-	/* a0 - af */
-	&fx_sms_r0, &fx_sms_r1, &fx_sms_r2, &fx_sms_r3, &fx_sms_r4, &fx_sms_r5, &fx_sms_r6, &fx_sms_r7, &fx_sms_r8, &fx_sms_r9, &fx_sms_r10, &fx_sms_r11, &fx_sms_r12, &fx_sms_r13, &fx_sms_r14, &fx_sms_r15,
-	/* b0 - bf */
-	&fx_from_r0, &fx_from_r1, &fx_from_r2, &fx_from_r3, &fx_from_r4, &fx_from_r5, &fx_from_r6, &fx_from_r7, &fx_from_r8, &fx_from_r9, &fx_from_r10, &fx_from_r11, &fx_from_r12, &fx_from_r13, &fx_from_r14, &fx_from_r15,
-	/* c0 - cf */
-	&fx_hib, &fx_or_i1, &fx_or_i2, &fx_or_i3, &fx_or_i4, &fx_or_i5, &fx_or_i6, &fx_or_i7, &fx_or_i8, &fx_or_i9, &fx_or_i10, &fx_or_i11, &fx_or_i12, &fx_or_i13, &fx_or_i14, &fx_or_i15,
-	/* d0 - df */
-	&fx_inc_r0, &fx_inc_r1, &fx_inc_r2, &fx_inc_r3, &fx_inc_r4, &fx_inc_r5, &fx_inc_r6, &fx_inc_r7, &fx_inc_r8, &fx_inc_r9, &fx_inc_r10, &fx_inc_r11, &fx_inc_r12, &fx_inc_r13, &fx_inc_r14, &fx_ramb,
-	/* e0 - ef */
-	&fx_dec_r0, &fx_dec_r1, &fx_dec_r2, &fx_dec_r3, &fx_dec_r4, &fx_dec_r5, &fx_dec_r6, &fx_dec_r7, &fx_dec_r8, &fx_dec_r9, &fx_dec_r10, &fx_dec_r11, &fx_dec_r12, &fx_dec_r13, &fx_dec_r14, &fx_getbl,
-	/* f0 - ff */
-	&fx_sm_r0, &fx_sm_r1, &fx_sm_r2, &fx_sm_r3, &fx_sm_r4, &fx_sm_r5, &fx_sm_r6, &fx_sm_r7, &fx_sm_r8, &fx_sm_r9, &fx_sm_r10, &fx_sm_r11, &fx_sm_r12, &fx_sm_r13, &fx_sm_r14, &fx_sm_r15,
-	/*
-	 * ALT3 Table
-	 */
-	/* 00 - 0f */
-	&fx_stop, &fx_nop, &fx_cache, &fx_lsr, &fx_rol, &fx_bra, &fx_bge, &fx_blt, &fx_bne, &fx_beq, &fx_bpl, &fx_bmi, &fx_bcc, &fx_bcs, &fx_bvc, &fx_bvs,
-	/* 10 - 1f */
-	&fx_to_r0, &fx_to_r1, &fx_to_r2, &fx_to_r3, &fx_to_r4, &fx_to_r5, &fx_to_r6, &fx_to_r7, &fx_to_r8, &fx_to_r9, &fx_to_r10, &fx_to_r11, &fx_to_r12, &fx_to_r13, &fx_to_r14, &fx_to_r15,
-	/* 20 - 2f */
-	&fx_with_r0, &fx_with_r1, &fx_with_r2, &fx_with_r3, &fx_with_r4, &fx_with_r5, &fx_with_r6, &fx_with_r7, &fx_with_r8, &fx_with_r9, &fx_with_r10, &fx_with_r11, &fx_with_r12, &fx_with_r13, &fx_with_r14, &fx_with_r15,
-	/* 30 - 3f */
-	&fx_stb_r0, &fx_stb_r1, &fx_stb_r2, &fx_stb_r3, &fx_stb_r4, &fx_stb_r5, &fx_stb_r6, &fx_stb_r7, &fx_stb_r8, &fx_stb_r9, &fx_stb_r10, &fx_stb_r11, &fx_loop, &fx_alt1, &fx_alt2, &fx_alt3,
-	/* 40 - 4f */
-	&fx_ldb_r0, &fx_ldb_r1, &fx_ldb_r2, &fx_ldb_r3, &fx_ldb_r4, &fx_ldb_r5, &fx_ldb_r6, &fx_ldb_r7, &fx_ldb_r8, &fx_ldb_r9, &fx_ldb_r10, &fx_ldb_r11, &fx_rpix_2bit, &fx_swap, &fx_cmode, &fx_not,
-	/* 50 - 5f */
-	&fx_adc_i0, &fx_adc_i1, &fx_adc_i2, &fx_adc_i3, &fx_adc_i4, &fx_adc_i5, &fx_adc_i6, &fx_adc_i7, &fx_adc_i8, &fx_adc_i9, &fx_adc_i10, &fx_adc_i11, &fx_adc_i12, &fx_adc_i13, &fx_adc_i14, &fx_adc_i15,
-	/* 60 - 6f */
-	&fx_cmp_r0, &fx_cmp_r1, &fx_cmp_r2, &fx_cmp_r3, &fx_cmp_r4, &fx_cmp_r5, &fx_cmp_r6, &fx_cmp_r7, &fx_cmp_r8, &fx_cmp_r9, &fx_cmp_r10, &fx_cmp_r11, &fx_cmp_r12, &fx_cmp_r13, &fx_cmp_r14, &fx_cmp_r15,
-	/* 70 - 7f */
-	&fx_merge, &fx_bic_i1, &fx_bic_i2, &fx_bic_i3, &fx_bic_i4, &fx_bic_i5, &fx_bic_i6, &fx_bic_i7, &fx_bic_i8, &fx_bic_i9, &fx_bic_i10, &fx_bic_i11, &fx_bic_i12, &fx_bic_i13, &fx_bic_i14, &fx_bic_i15,
-	/* 80 - 8f */
-	&fx_umult_i0, &fx_umult_i1, &fx_umult_i2, &fx_umult_i3, &fx_umult_i4, &fx_umult_i5, &fx_umult_i6, &fx_umult_i7, &fx_umult_i8, &fx_umult_i9, &fx_umult_i10, &fx_umult_i11, &fx_umult_i12, &fx_umult_i13, &fx_umult_i14, &fx_umult_i15,
-	/* 90 - 9f */
-	&fx_sbk, &fx_link_i1, &fx_link_i2, &fx_link_i3, &fx_link_i4, &fx_sex, &fx_div2, &fx_ror, &fx_ljmp_r8, &fx_ljmp_r9, &fx_ljmp_r10, &fx_ljmp_r11, &fx_ljmp_r12, &fx_ljmp_r13, &fx_lob, &fx_lmult,
-	/* a0 - af */
-	&fx_lms_r0, &fx_lms_r1, &fx_lms_r2, &fx_lms_r3, &fx_lms_r4, &fx_lms_r5, &fx_lms_r6, &fx_lms_r7, &fx_lms_r8, &fx_lms_r9, &fx_lms_r10, &fx_lms_r11, &fx_lms_r12, &fx_lms_r13, &fx_lms_r14, &fx_lms_r15,
-	/* b0 - bf */
-	&fx_from_r0, &fx_from_r1, &fx_from_r2, &fx_from_r3, &fx_from_r4, &fx_from_r5, &fx_from_r6, &fx_from_r7, &fx_from_r8, &fx_from_r9, &fx_from_r10, &fx_from_r11, &fx_from_r12, &fx_from_r13, &fx_from_r14, &fx_from_r15,
-	/* c0 - cf */
-	&fx_hib, &fx_xor_i1, &fx_xor_i2, &fx_xor_i3, &fx_xor_i4, &fx_xor_i5, &fx_xor_i6, &fx_xor_i7, &fx_xor_i8, &fx_xor_i9, &fx_xor_i10, &fx_xor_i11, &fx_xor_i12, &fx_xor_i13, &fx_xor_i14, &fx_xor_i15,
-	/* d0 - df */
-	&fx_inc_r0, &fx_inc_r1, &fx_inc_r2, &fx_inc_r3, &fx_inc_r4, &fx_inc_r5, &fx_inc_r6, &fx_inc_r7, &fx_inc_r8, &fx_inc_r9, &fx_inc_r10, &fx_inc_r11, &fx_inc_r12, &fx_inc_r13, &fx_inc_r14, &fx_romb,
-	/* e0 - ef */
-	&fx_dec_r0, &fx_dec_r1, &fx_dec_r2, &fx_dec_r3, &fx_dec_r4, &fx_dec_r5, &fx_dec_r6, &fx_dec_r7, &fx_dec_r8, &fx_dec_r9, &fx_dec_r10, &fx_dec_r11, &fx_dec_r12, &fx_dec_r13, &fx_dec_r14, &fx_getbs,
-	/* f0 - ff */
-	&fx_lm_r0, &fx_lm_r1, &fx_lm_r2, &fx_lm_r3, &fx_lm_r4, &fx_lm_r5, &fx_lm_r6, &fx_lm_r7, &fx_lm_r8, &fx_lm_r9, &fx_lm_r10, &fx_lm_r11, &fx_lm_r12, &fx_lm_r13, &fx_lm_r14, &fx_lm_r15,
+const SOpcode FXOpcodesA1[256] = {
+	&FXOp00,    &FXOp01,    &FXOp02,    &FXOp03,    &FXOp04,    &FXOp05,    &FXOp06,    &FXOp07,
+	&FXOp08,    &FXOp09,    &FXOp0A,    &FXOp0B,    &FXOp0C,    &FXOp0D,    &FXOp0E,    &FXOp0F,
+	&FXOp10,    &FXOp11,    &FXOp12,    &FXOp13,    &FXOp14,    &FXOp15,    &FXOp16,    &FXOp17,
+	&FXOp18,    &FXOp19,    &FXOp1A,    &FXOp1B,    &FXOp1C,    &FXOp1D,    &FXOp1E,    &FXOp1F,
+	&FXOp20,    &FXOp21,    &FXOp22,    &FXOp23,    &FXOp24,    &FXOp25,    &FXOp26,    &FXOp27,
+	&FXOp28,    &FXOp29,    &FXOp2A,    &FXOp2B,    &FXOp2C,    &FXOp2D,    &FXOp2E,    &FXOp2F,
+	&FXOp30A13, &FXOp31A13, &FXOp32A13, &FXOp33A13, &FXOp34A13, &FXOp35A13, &FXOp36A13, &FXOp37A13,
+	&FXOp38A13, &FXOp39A13, &FXOp3AA13, &FXOp3BA13, &FXOp3C,    &FXOp3D,    &FXOp3E,    &FXOp3F,
+	&FXOp40A13, &FXOp41A13, &FXOp42A13, &FXOp43A13, &FXOp44A13, &FXOp45A13, &FXOp46A13, &FXOp47A13,
+	&FXOp48A13, &FXOp49A13, &FXOp4AA13, &FXOp4BA13, &FXOp4CA13, &FXOp4D,    &FXOp4EA13, &FXOp4F,
+	&FXOp50A1,  &FXOp51A1,  &FXOp52A1,  &FXOp53A1,  &FXOp54A1,  &FXOp55A1,  &FXOp56A1,  &FXOp57A1,
+	&FXOp58A1,  &FXOp59A1,  &FXOp5AA1,  &FXOp5BA1,  &FXOp5CA1,  &FXOp5DA1,  &FXOp5EA1,  &FXOp5FA1,
+	&FXOp60A1,  &FXOp61A1,  &FXOp62A1,  &FXOp63A1,  &FXOp64A1,  &FXOp65A1,  &FXOp66A1,  &FXOp67A1,
+	&FXOp68A1,  &FXOp69A1,  &FXOp6AA1,  &FXOp6BA1,  &FXOp6CA1,  &FXOp6DA1,  &FXOp6EA1,  &FXOp6FA1,
+	&FXOp70,    &FXOp71A1,  &FXOp72A1,  &FXOp73A1,  &FXOp74A1,  &FXOp75A1,  &FXOp76A1,  &FXOp77A1,
+	&FXOp78A1,  &FXOp79A1,  &FXOp7AA1,  &FXOp7BA1,  &FXOp7CA1,  &FXOp7DA1,  &FXOp7EA1,  &FXOp7FA1,
+	&FXOp80A1,  &FXOp81A1,  &FXOp82A1,  &FXOp83A1,  &FXOp84A1,  &FXOp85A1,  &FXOp86A1,  &FXOp87A1,
+	&FXOp88A1,  &FXOp89A1,  &FXOp8AA1,  &FXOp8BA1,  &FXOp8CA1,  &FXOp8DA1,  &FXOp8EA1,  &FXOp8FA1,
+	&FXOp90,    &FXOp91,    &FXOp92,    &FXOp93,    &FXOp94,    &FXOp95,    &FXOp96A13, &FXOp97,
+	&FXOp98A13, &FXOp99A13, &FXOp9AA13, &FXOp9BA13, &FXOp9CA13, &FXOp9DA13, &FXOp9E,    &FXOp9FA13,
+	&FXOpA0A13, &FXOpA1A13, &FXOpA2A13, &FXOpA3A13, &FXOpA4A13, &FXOpA5A13, &FXOpA6A13, &FXOpA7A13,
+	&FXOpA8A13, &FXOpA9A13, &FXOpAAA13, &FXOpABA13, &FXOpACA13, &FXOpADA13, &FXOpAEA13, &FXOpAFA13,
+	&FXOpB0,    &FXOpB1,    &FXOpB2,    &FXOpB3,    &FXOpB4,    &FXOpB5,    &FXOpB6,    &FXOpB7,
+	&FXOpB8,    &FXOpB9,    &FXOpBA,    &FXOpBB,    &FXOpBC,    &FXOpBD,    &FXOpBE,    &FXOpBF,
+	&FXOpC0,    &FXOpC1A1,  &FXOpC2A1,  &FXOpC3A1,  &FXOpC4A1,  &FXOpC5A1,  &FXOpC6A1,  &FXOpC7A1,
+	&FXOpC8A1,  &FXOpC9A1,  &FXOpCAA1,  &FXOpCBA1,  &FXOpCCA1,  &FXOpCDA1,  &FXOpCEA1,  &FXOpCFA1,
+	&FXOpD0,    &FXOpD1,    &FXOpD2,    &FXOpD3,    &FXOpD4,    &FXOpD5,    &FXOpD6,    &FXOpD7,
+	&FXOpD8,    &FXOpD9,    &FXOpDA,    &FXOpDB,    &FXOpDC,    &FXOpDD,    &FXOpDE,    &FXOpDFA01,
+	&FXOpE0,    &FXOpE1,    &FXOpE2,    &FXOpE3,    &FXOpE4,    &FXOpE5,    &FXOpE6,    &FXOpE7,
+	&FXOpE8,    &FXOpE9,    &FXOpEA,    &FXOpEB,    &FXOpEC,    &FXOpED,    &FXOpEE,    &FXOpEFA1,
+	&FXOpF0A13, &FXOpF1A13, &FXOpF2A13, &FXOpF3A13, &FXOpF4A13, &FXOpF5A13, &FXOpF6A13, &FXOpF7A13,
+	&FXOpF8A13, &FXOpF9A13, &FXOpFAA13, &FXOpFBA13, &FXOpFCA13, &FXOpFDA13, &FXOpFEA13, &FXOpFFA13
+};
+
+const SOpcode FXOpcodesA2[256] = {
+	&FXOp00,    &FXOp01,    &FXOp02,    &FXOp03,    &FXOp04,    &FXOp05,    &FXOp06,    &FXOp07,
+	&FXOp08,    &FXOp09,    &FXOp0A,    &FXOp0B,    &FXOp0C,    &FXOp0D,    &FXOp0E,    &FXOp0F,
+	&FXOp10,    &FXOp11,    &FXOp12,    &FXOp13,    &FXOp14,    &FXOp15,    &FXOp16,    &FXOp17,
+	&FXOp18,    &FXOp19,    &FXOp1A,    &FXOp1B,    &FXOp1C,    &FXOp1D,    &FXOp1E,    &FXOp1F,
+	&FXOp20,    &FXOp21,    &FXOp22,    &FXOp23,    &FXOp24,    &FXOp25,    &FXOp26,    &FXOp27,
+	&FXOp28,    &FXOp29,    &FXOp2A,    &FXOp2B,    &FXOp2C,    &FXOp2D,    &FXOp2E,    &FXOp2F,
+	&FXOp30A02, &FXOp31A02, &FXOp32A02, &FXOp33A02, &FXOp34A02, &FXOp35A02, &FXOp36A02, &FXOp37A02,
+	&FXOp38A02, &FXOp39A02, &FXOp3AA02, &FXOp3BA02, &FXOp3C,    &FXOp3D,    &FXOp3E,    &FXOp3F,
+	&FXOp40A02, &FXOp41A02, &FXOp42A02, &FXOp43A02, &FXOp44A02, &FXOp45A02, &FXOp46A02, &FXOp47A02,
+	&FXOp48A02, &FXOp49A02, &FXOp4AA02, &FXOp4BA02, &FXOp4CA02, &FXOp4D,    &FXOp4EA02, &FXOp4F,
+	&FXOp50A2,  &FXOp51A2,  &FXOp52A2,  &FXOp53A2,  &FXOp54A2,  &FXOp55A2,  &FXOp56A2,  &FXOp57A2,
+	&FXOp58A2,  &FXOp59A2,  &FXOp5AA2,  &FXOp5BA2,  &FXOp5CA2,  &FXOp5DA2,  &FXOp5EA2,  &FXOp5FA2,
+	&FXOp60A2,  &FXOp61A2,  &FXOp62A2,  &FXOp63A2,  &FXOp64A2,  &FXOp65A2,  &FXOp66A2,  &FXOp67A2,
+	&FXOp68A2,  &FXOp69A2,  &FXOp6AA2,  &FXOp6BA2,  &FXOp6CA2,  &FXOp6DA2,  &FXOp6EA2,  &FXOp6FA2,
+	&FXOp70,    &FXOp71A2,  &FXOp72A2,  &FXOp73A2,  &FXOp74A2,  &FXOp75A2,  &FXOp76A2,  &FXOp77A2,
+	&FXOp78A2,  &FXOp79A2,  &FXOp7AA2,  &FXOp7BA2,  &FXOp7CA2,  &FXOp7DA2,  &FXOp7EA2,  &FXOp7FA2,
+	&FXOp80A2,  &FXOp81A2,  &FXOp82A2,  &FXOp83A2,  &FXOp84A2,  &FXOp85A2,  &FXOp86A2,  &FXOp87A2,
+	&FXOp88A2,  &FXOp89A2,  &FXOp8AA2,  &FXOp8BA2,  &FXOp8CA2,  &FXOp8DA2,  &FXOp8EA2,  &FXOp8FA2,
+	&FXOp90,    &FXOp91,    &FXOp92,    &FXOp93,    &FXOp94,    &FXOp95,    &FXOp96A02, &FXOp97,
+	&FXOp98A02, &FXOp99A02, &FXOp9AA02, &FXOp9BA02, &FXOp9CA02, &FXOp9DA02, &FXOp9E,    &FXOp9FA02,
+	&FXOpA0A2,  &FXOpA1A2,  &FXOpA2A2,  &FXOpA3A2,  &FXOpA4A2,  &FXOpA5A2,  &FXOpA6A2,  &FXOpA7A2,
+	&FXOpA8A2,  &FXOpA9A2,  &FXOpAAA2,  &FXOpABA2,  &FXOpACA2,  &FXOpADA2,  &FXOpAEA2,  &FXOpAFA2,
+	&FXOpB0,    &FXOpB1,    &FXOpB2,    &FXOpB3,    &FXOpB4,    &FXOpB5,    &FXOpB6,    &FXOpB7,
+	&FXOpB8,    &FXOpB9,    &FXOpBA,    &FXOpBB,    &FXOpBC,    &FXOpBD,    &FXOpBE,    &FXOpBF,
+	&FXOpC0,    &FXOpC1A2,  &FXOpC2A2,  &FXOpC3A2,  &FXOpC4A2,  &FXOpC5A2,  &FXOpC6A2,  &FXOpC7A2,
+	&FXOpC8A2,  &FXOpC9A2,  &FXOpCAA2,  &FXOpCBA2,  &FXOpCCA2,  &FXOpCDA2,  &FXOpCEA2,  &FXOpCFA2,
+	&FXOpD0,    &FXOpD1,    &FXOpD2,    &FXOpD3,    &FXOpD4,    &FXOpD5,    &FXOpD6,    &FXOpD7,
+	&FXOpD8,    &FXOpD9,    &FXOpDA,    &FXOpDB,    &FXOpDC,    &FXOpDD,    &FXOpDE,    &FXOpDFA2,
+	&FXOpE0,    &FXOpE1,    &FXOpE2,    &FXOpE3,    &FXOpE4,    &FXOpE5,    &FXOpE6,    &FXOpE7,
+	&FXOpE8,    &FXOpE9,    &FXOpEA,    &FXOpEB,    &FXOpEC,    &FXOpED,    &FXOpEE,    &FXOpEFA2,
+	&FXOpF0A2,  &FXOpF1A2,  &FXOpF2A2,  &FXOpF3A2,  &FXOpF4A2,  &FXOpF5A2,  &FXOpF6A2,  &FXOpF7A2,
+	&FXOpF8A2,  &FXOpF9A2,  &FXOpFAA2,  &FXOpFBA2,  &FXOpFCA2,  &FXOpFDA2,  &FXOpFEA2,  &FXOpFFA2
+};
+
+const SOpcode FXOpcodesA3[256] = {
+	&FXOp00,    &FXOp01,    &FXOp02,    &FXOp03,    &FXOp04,    &FXOp05,    &FXOp06,    &FXOp07,
+	&FXOp08,    &FXOp09,    &FXOp0A,    &FXOp0B,    &FXOp0C,    &FXOp0D,    &FXOp0E,    &FXOp0F,
+	&FXOp10,    &FXOp11,    &FXOp12,    &FXOp13,    &FXOp14,    &FXOp15,    &FXOp16,    &FXOp17,
+	&FXOp18,    &FXOp19,    &FXOp1A,    &FXOp1B,    &FXOp1C,    &FXOp1D,    &FXOp1E,    &FXOp1F,
+	&FXOp20,    &FXOp21,    &FXOp22,    &FXOp23,    &FXOp24,    &FXOp25,    &FXOp26,    &FXOp27,
+	&FXOp28,    &FXOp29,    &FXOp2A,    &FXOp2B,    &FXOp2C,    &FXOp2D,    &FXOp2E,    &FXOp2F,
+	&FXOp30A13, &FXOp31A13, &FXOp32A13, &FXOp33A13, &FXOp34A13, &FXOp35A13, &FXOp36A13, &FXOp37A13,
+	&FXOp38A13, &FXOp39A13, &FXOp3AA13, &FXOp3BA13, &FXOp3C,    &FXOp3D,    &FXOp3E,    &FXOp3F,
+	&FXOp40A13, &FXOp41A13, &FXOp42A13, &FXOp43A13, &FXOp44A13, &FXOp45A13, &FXOp46A13, &FXOp47A13,
+	&FXOp48A13, &FXOp49A13, &FXOp4AA13, &FXOp4BA13, &FXOp4CA13, &FXOp4D,    &FXOp4EA13, &FXOp4F,
+	&FXOp50A3,  &FXOp51A3,  &FXOp52A3,  &FXOp53A3,  &FXOp54A3,  &FXOp55A3,  &FXOp56A3,  &FXOp57A3,
+	&FXOp58A3,  &FXOp59A3,  &FXOp5AA3,  &FXOp5BA3,  &FXOp5CA3,  &FXOp5DA3,  &FXOp5EA3,  &FXOp5FA3,
+	&FXOp60A3,  &FXOp61A3,  &FXOp62A3,  &FXOp63A3,  &FXOp64A3,  &FXOp65A3,  &FXOp66A3,  &FXOp67A3,
+	&FXOp68A3,  &FXOp69A3,  &FXOp6AA3,  &FXOp6BA3,  &FXOp6CA3,  &FXOp6DA3,  &FXOp6EA3,  &FXOp6FA3,
+	&FXOp70,    &FXOp71A3,  &FXOp72A3,  &FXOp73A3,  &FXOp74A3,  &FXOp75A3,  &FXOp76A3,  &FXOp77A3,
+	&FXOp78A3,  &FXOp79A3,  &FXOp7AA3,  &FXOp7BA3,  &FXOp7CA3,  &FXOp7DA3,  &FXOp7EA3,  &FXOp7FA3,
+	&FXOp80A3,  &FXOp81A3,  &FXOp82A3,  &FXOp83A3,  &FXOp84A3,  &FXOp85A3,  &FXOp86A3,  &FXOp87A3,
+	&FXOp88A3,  &FXOp89A3,  &FXOp8AA3,  &FXOp8BA3,  &FXOp8CA3,  &FXOp8DA3,  &FXOp8EA3,  &FXOp8FA3,
+	&FXOp90,    &FXOp91,    &FXOp92,    &FXOp93,    &FXOp94,    &FXOp95,    &FXOp96A13, &FXOp97,
+	&FXOp98A13, &FXOp99A13, &FXOp9AA13, &FXOp9BA13, &FXOp9CA13, &FXOp9DA13, &FXOp9E,    &FXOp9FA13,
+	&FXOpA0A13, &FXOpA1A13, &FXOpA2A13, &FXOpA3A13, &FXOpA4A13, &FXOpA5A13, &FXOpA6A13, &FXOpA7A13,
+	&FXOpA8A13, &FXOpA9A13, &FXOpAAA13, &FXOpABA13, &FXOpACA13, &FXOpADA13, &FXOpAEA13, &FXOpAFA13,
+	&FXOpB0,    &FXOpB1,    &FXOpB2,    &FXOpB3,    &FXOpB4,    &FXOpB5,    &FXOpB6,    &FXOpB7,
+	&FXOpB8,    &FXOpB9,    &FXOpBA,    &FXOpBB,    &FXOpBC,    &FXOpBD,    &FXOpBE,    &FXOpBF,
+	&FXOpC0,    &FXOpC1A3,  &FXOpC2A3,  &FXOpC3A3,  &FXOpC4A3,  &FXOpC5A3,  &FXOpC6A3,  &FXOpC7A3,
+	&FXOpC8A3,  &FXOpC9A3,  &FXOpCAA3,  &FXOpCBA3,  &FXOpCCA3,  &FXOpCDA3,  &FXOpCEA3,  &FXOpCFA3,
+	&FXOpD0,    &FXOpD1,    &FXOpD2,    &FXOpD3,    &FXOpD4,    &FXOpD5,    &FXOpD6,    &FXOpD7,
+	&FXOpD8,    &FXOpD9,    &FXOpDA,    &FXOpDB,    &FXOpDC,    &FXOpDD,    &FXOpDE,    &FXOpDFA3,
+	&FXOpE0,    &FXOpE1,    &FXOpE2,    &FXOpE3,    &FXOpE4,    &FXOpE5,    &FXOpE6,    &FXOpE7,
+	&FXOpE8,    &FXOpE9,    &FXOpEA,    &FXOpEB,    &FXOpEC,    &FXOpED,    &FXOpEE,    &FXOpEFA3,
+	&FXOpF0A13, &FXOpF1A13, &FXOpF2A13, &FXOpF3A13, &FXOpF4A13, &FXOpF5A13, &FXOpF6A13, &FXOpF7A13,
+	&FXOpF8A13, &FXOpF9A13, &FXOpFAA13, &FXOpFBA13, &FXOpFCA13, &FXOpFDA13, &FXOpFEA13, &FXOpFFA13
 };

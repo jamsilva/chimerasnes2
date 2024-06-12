@@ -21,10 +21,6 @@ typedef struct
 	uint8_t* Map[MEMMAP_NUM_BLOCKS];
 } SSA1Extra;
 
-#define NAME SA1
-#include "65c816/defs.i"
-#undef NAME
-
 /* exec.c */
 void SA1MainLoop(void);
 
@@ -35,3 +31,9 @@ void SA1MapBWRAM(uint8_t val);
 /* state.c */
 void SA1Reset(void);
 void SA1Init (void);
+
+static inline void SA1SetIRQSourceExtra(void) {}
+
+#define NAME SA1
+#include "65c816/defs.i"
+#undef NAME

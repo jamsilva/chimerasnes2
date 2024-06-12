@@ -31,13 +31,8 @@ static inline bool SA1BranchCheck(uint16_t opAddress)
 	return false;
 }
 
-static inline void SA1SetWaitCounter(void)
-{
-}
-
-static inline void SA1ResetWait(void)
-{
-}
+static inline void SA1SetWaitCounter(void) {}
+static inline void SA1ResetWait(void)      {}
 
 static inline void SA1OpcodeIRQExtra(bool emulation)
 {
@@ -58,9 +53,7 @@ static inline void SA1Op4CExtra(void)
 	SA1Shutdown();
 }
 
-static inline void SA1OpCBExtra(void)
-{
-}
+static inline void SA1OpCBExtra(void) {}
 
 #define NAME SA1
 #include "../65c816/opcodes.i"

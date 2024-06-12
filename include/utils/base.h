@@ -12,11 +12,11 @@
 	#pragma intrinsic(_BitScanReverse)
 #endif
 
-#define BITS(n, name)                         uint8_t name : n
-#define BIT(name)                             bool    name : 1
-#define BIT_ARRAY(bits, name)                 uint##bits##_t name
-#define BIT_AT(index)                         (1 << (index))
-#define SET_VALUE_OF_BIT_AT(name, index, val) ((val) ? ((name) |= BIT_AT(index)) : ((name) &= ~BIT_AT(index)))
+#define BITS(n, name)                      uint8_t name : n
+#define BIT(name)                          bool    name : 1
+#define BIT_ARRAY(bits, name)              uint##bits##_t name
+#define BIT_AT(index)                      (1 << (index))
+#define SET_VALUE_OF_BITS(var, cond, bits) ((cond) ? ((var) |= (bits)) : ((var) &= ~(bits)))
 
 #define CONCAT_(a, b) a##b
 #define CONCAT(a, b)  CONCAT_(a, b)
@@ -229,12 +229,12 @@ static inline int16_t Clamp16s(int32_t x)
 
 static inline int32_t SignExtend8s(int32_t v)
 {
-	return (int32_t) ((int8_t) ((uint32_t) v));
+	return (int32_t) ((int8_t) v);
 }
 
 static inline int32_t SignExtend16s(int32_t v)
 {
-	return (int32_t) ((int16_t) ((uint32_t) v));
+	return (int32_t) ((int16_t) v);
 }
 
 static inline int32_t SignExtend8u(int32_t v)

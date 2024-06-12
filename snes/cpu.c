@@ -37,7 +37,7 @@ void Reset(bool full)
 	else if ((Settings.Chip & DSP) == DSP)
 		ResetDSP();
 	else if (Settings.Chip == GSU)
-		FxReset();
+		FXReset();
 	else if (Settings.Chip == SA_1)
 		SA1Init();
 	else if (Settings.Chip == S_DD1)

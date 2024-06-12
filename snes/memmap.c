@@ -863,7 +863,9 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 
 void ParseSNESHeader(uint8_t* RomHeader)
 {
-	if ((Settings.Chip & BS) == BS)
+	bool isBSXROM = InitBSX(); /* Set BS-X header before parsing */
+
+	if (isBSXROM)
 	{
 		uint32_t size_count;
 		snprintf(Memory->ROMName, 0x12, "%s", (char*) (RomHeader + 0x10));
@@ -939,7 +941,6 @@ void InitROM(void)
 	Memory->ROMId[ROM_ID_LEN - 1] = '\0';
 	Memory->CompanyId = 0;
 	Settings.LoadBSXBIOS = true;
-	InitBSX(); /* Set BS-X header before parsing */
 	ParseSNESHeader(RomHeader);
 
 	/* Detect and initialize chips - detection codes are compatible with NSRT */
@@ -1673,30 +1674,6 @@ void ApplyROMFixes(void)
 		Settings.SRAMInitialValue = 0x00;
 }
 
-bool LoadSRTC(void)
-{
-	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "rb");
-
-	if (!fp)
-		return false;
-
-	(void) fread(RTCData.reg, 1, 20, fp);
-	fclose(fp);
-	return true;
-}
-
-bool SaveSRTC(void)
-{
-	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "wb");
-
-	if (!fp)
-		return false;
-
-	(void) fwrite(RTCData.reg, 1, 20, fp);
-	fclose(fp);
-	return true;
-}
-
 int32_t GetSRAMSize(void)
 {
 	int32_t size = Memory->SRAMSize ? BIT_AT(Memory->SRAMSize + 3) * 128 : 0;
@@ -1714,77 +1691,97 @@ int32_t GetSRAMSize(void)
 	return size;
 }
 
-bool LoadSRAMInternal(const char* filename, int32_t size, size_t offset)
+bool LoadSRTC(void)
 {
-	FILE* file;
-	int32_t len;
-	uint8_t* offsetSRAM = Memory->SRAM + offset;
+	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "rb");
 
-	if (size <= 0)
-		return true;
-
-	file = fopen(filename, "rb");
-
-	if (!file)
+	if (!fp)
 		return false;
 
-	len = fread((char*) offsetSRAM, 1, size, file);
-	fclose(file);
+	(void) fread(RTCData.reg, 1, 20, fp);
+	fclose(fp);
+	return true;
+}
 
-	if (len - size == 512)
-		memmove(offsetSRAM, offsetSRAM + 512, size);
+bool LoadBSXData(void)
+{
+	FILE* fp = fopen("BS-X.bsr", "rb"); /* FIXME use the saves dir */
 
-	memset(offsetSRAM + size, Settings.SRAMInitialValue, SRAM_SIZE - size);
+	if (!fp)
+		return false;
 
-	if ((Settings.Chip & S_RTC) == S_RTC)
-		LoadSRTC();
-
+	(void) fread(Memory->SRAM,         1, 0x20,  fp);
+	(void) fread(Memory->SRAM + 0x96a, 1, 0x538, fp);
+	memcpy(Memory->SRAM + 0x3000, Memory->SRAM,         0x20);
+	memcpy(Memory->SRAM + 0x396a, Memory->SRAM + 0x96a, 0x538);
+	fclose(fp);
 	return true;
 }
 
 bool LoadSRAM(const char* filename)
 {
-	int32_t size = GetSRAMSize();
+	int32_t len = 0;
+	bool loadedExtra = false;
+	FILE* fp = fopen(filename, "rb");
 
-	if (Settings.Chip != BS)
-		return LoadSRAMInternal(filename, size, 0);
+	if (fp)
+	{
+		len = (int32_t) fread(Memory->SRAM, 1, SRAM_SIZE, fp);
+		fclose(fp);
+	}
 
-	if (!LoadSRAMInternal("BS-X.srm", 0x8000, 0)) /* FIXME use the saves dir */
-		return false;
-
-	return LoadSRAMInternal(filename, size - 0x8000, 0);
-}
-
-bool SaveSRAMInternal(const char* filename, int32_t size)
-{
-	FILE* file;
-
-	if (size <= 0)
-		return true;
-
-	file = fopen(filename, "wb");
-
-	if (!file)
-		return false;
-
-	(void) fwrite((char*) Memory->SRAM, size, 1, file);
-	fclose(file);
-	chown(filename, getuid(), getgid());
+	memset(Memory->SRAM + len, Settings.SRAMInitialValue, SRAM_SIZE - len);
 
 	if ((Settings.Chip & S_RTC) == S_RTC)
-		SaveSRTC();
+		loadedExtra = LoadSRTC();
+	else if ((Settings.Chip & BS) == BS)
+		loadedExtra = LoadBSXData();
 
+	return loadedExtra || len != 0;
+}
+
+bool SaveSRTC(void)
+{
+	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "wb");
+
+	if (!fp)
+		return false;
+
+	(void) fwrite(RTCData.reg, 1, 20, fp);
+	fclose(fp);
+	return true;
+}
+
+bool SaveBSXData(void)
+{
+	FILE* fp = fopen("BS-X.bsr", "wb"); /* FIXME use the saves dir */
+
+	if (!fp)
+		return false;
+
+	(void) fwrite(Memory->SRAM,         1, 0x20,  fp);
+	(void) fwrite(Memory->SRAM + 0x96a, 1, 0x538, fp);
+	fclose(fp);
 	return true;
 }
 
 bool SaveSRAM(const char* filename)
 {
-	int32_t size = GetSRAMSize();
+	FILE* fp = fopen(filename, "wb");
 
-	if (Settings.Chip != BS)
-		return SaveSRAMInternal(filename, size); /* FIXME use the saves dir */
+	if (!fp)
+		return false;
 
-	return SaveSRAMInternal("BS-X.srm", 0x8000) && SaveSRAMInternal(filename, size - 0x8000);
+	(void) fwrite(Memory->SRAM, 1, GetSRAMSize(), fp);
+	fclose(fp);
+	chown(filename, getuid(), getgid());
+
+	if ((Settings.Chip & S_RTC) == S_RTC)
+		SaveSRTC();
+	else if ((Settings.Chip & BS) == BS)
+		SaveBSXData();
+
+	return true;
 }
 
 void SA1ShutdownAddressHacks(void)

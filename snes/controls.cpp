@@ -819,6 +819,18 @@ void SetJoypadLatch(bool latch)
 	FLAG_LATCH = latch;
 }
 
+/* prevent read_idx from overflowing (only latching resets it)
+ * otherwise $4016/7 reads will start returning input data again. */
+static inline uint8_t IncreaseReadIdx(int32_t n, uint8_t i)
+{
+	uint8_t oldval = read_idx[n][i];
+
+	if (oldval < 255)
+		read_idx[n][i]++;
+
+	return oldval;
+}
+
 uint8_t ReadJOYSERn(int32_t n)
 {
 	int32_t i, j, r;
@@ -868,7 +880,7 @@ uint8_t ReadJOYSERn(int32_t n)
 	switch (i)
 	{
 		case MP5:
-			r = read_idx[n][FlagIOBit(n) ? 0 : 1]++;
+			r = IncreaseReadIdx(n, FlagIOBit(n) ? 0 : 1);
 			j = FlagIOBit(n) ? 0 : 2;
 
 			for (i = 0; i < 2; i++, j++)
@@ -892,51 +904,51 @@ uint8_t ReadJOYSERn(int32_t n)
 		case JOYPAD6:
 		case JOYPAD7:
 			if (read_idx[n][0] < 16)
-				return bits | ((joypad[i - JOYPAD0].buttons & (0x8000 >> read_idx[n][0]++)) ? 1 : 0);
+				return bits | ((joypad[i - JOYPAD0].buttons & (0x8000 >> IncreaseReadIdx(n, 0))) ? 1 : 0);
 
-			read_idx[n][0]++;
+			IncreaseReadIdx(n, 0);
 			return bits | 1;
 		case MOUSE0:
 		case MOUSE1:
 			if (read_idx[n][0] < 8)
 			{
-				read_idx[n][0]++;
+				IncreaseReadIdx(n, 0);
 				return bits;
 			}
 
 			if (read_idx[n][0] < 16)
-				return (bits | ((mouse[i - MOUSE0].buttons & (0x8000 >> read_idx[n][0]++)) ? 1 : 0));
+				return (bits | ((mouse[i - MOUSE0].buttons & (0x8000 >> IncreaseReadIdx(n, 0))) ? 1 : 0));
 			else if (read_idx[n][0] < 24)
-				return (bits | ((mouse[i - MOUSE0].delta_y & (0x800000 >> read_idx[n][0]++)) ? 1 : 0));
+				return (bits | ((mouse[i - MOUSE0].delta_y & (0x800000 >> IncreaseReadIdx(n, 0))) ? 1 : 0));
 			else if (read_idx[n][0] < 32)
-				return (bits | ((mouse[i - MOUSE0].delta_x & (0x80000000 >> read_idx[n][0]++)) ? 1 : 0));
+				return (bits | ((mouse[i - MOUSE0].delta_x & (0x80000000 >> IncreaseReadIdx(n, 0))) ? 1 : 0));
 
-			read_idx[n][0]++;
+			IncreaseReadIdx(n, 0);
 			return bits | 1;
 		case SUPERSCOPE:
 			if (read_idx[n][0] < 8)
-				return bits | ((superscope.read_buttons & (0x80 >> read_idx[n][0]++)) ? 1 : 0);
+				return bits | ((superscope.read_buttons & (0x80 >> IncreaseReadIdx(n, 0))) ? 1 : 0);
 
-			read_idx[n][0]++;
+			IncreaseReadIdx(n, 0);
 			return bits | 1;
 		case ONE_JUSTIFIER:
 			if (read_idx[n][0] < 24)
-				return bits | ((0xaa7000 >> read_idx[n][0]++) & 1);
+				return bits | ((0xaa7000 >> IncreaseReadIdx(n, 0)) & 1);
 			else if (read_idx[n][0] < 32)
-				return bits | ((justifier.buttons & (JUSTIFIER_TRIGGER | JUSTIFIER_START | JUSTIFIER_SELECT) & (0x80000000 >> read_idx[n][0]++)) ? 1 : 0);
+				return bits | ((justifier.buttons & (JUSTIFIER_TRIGGER | JUSTIFIER_START | JUSTIFIER_SELECT) & (0x80000000 >> IncreaseReadIdx(n, 0))) ? 1 : 0);
 
-			read_idx[n][0]++;
+			IncreaseReadIdx(n, 0);
 			return bits | 1;
 		case TWO_JUSTIFIERS:
 			if (read_idx[n][0] < 24)
-				return bits | ((0xaa7000 >> read_idx[n][0]++) & 1);
+				return bits | ((0xaa7000 >> IncreaseReadIdx(n, 0)) & 1);
 			else if (read_idx[n][0] < 32)
-				return bits | ((justifier.buttons & (0x80000000 >> read_idx[n][0]++)) ? 1 : 0);
+				return bits | ((justifier.buttons & (0x80000000 >> IncreaseReadIdx(n, 0))) ? 1 : 0);
 
-			read_idx[n][0]++;
+			IncreaseReadIdx(n, 0);
 			return bits | 1;
 		default:
-			read_idx[n][0]++;
+			IncreaseReadIdx(n, 0);
 			return bits;
 	}
 }

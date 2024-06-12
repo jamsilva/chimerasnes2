@@ -100,28 +100,28 @@ typedef struct
 	PC_t     PC;
 } SRegisters;
 
-typedef void (*SOpcode)();
+typedef void (*SOpcode)(void);
 
 typedef struct
 {
-	BIT(       Carry);
-	BIT(       Overflow);
-	BIT(       Zero);
-	BIT(       Executing);
-	BITS(4,    Flags);               /* See enum Flag */
-	BITS(5,    IRQActive);           /* See enum IRQSource */
-	BIT(       WaitingForInterrupt);
-	uint8_t    Negative;
-	uint8_t    OpenBus;
-	uint32_t   ShiftedDB;
-	uint32_t   ShiftedPB;
-	uint32_t   PBPCAtOpcodeStart;
-	uint32_t   WaitAddress;
-	uint32_t   WaitCounter;
-	SRegisters Registers;
-	uint8_t*   OpLengths;
-	uint8_t*   PCBase;
-	SOpcode*   Opcodes;
+	BIT(           Carry);
+	BIT(           Overflow);
+	BIT(           Zero);
+	BIT(           Executing);
+	BITS(4,        Flags);               /* See enum Flag */
+	BITS(5,        IRQActive);           /* See enum IRQSource */
+	BIT(           WaitingForInterrupt);
+	uint8_t        Negative;
+	uint8_t        OpenBus;
+	uint32_t       ShiftedDB;
+	uint32_t       ShiftedPB;
+	uint32_t       PBPCAtOpcodeStart;
+	uint32_t       WaitAddress;
+	uint32_t       WaitCounter;
+	SRegisters     Registers;
+	uint8_t*       OpLengths;
+	uint8_t*       PCBase;
+	const SOpcode* Opcodes;
 } SCPU;
 
 extern uint8_t OpLengthsM1X1[256];

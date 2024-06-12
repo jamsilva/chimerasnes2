@@ -69,9 +69,9 @@ void CheckMissingHTimerPosition(int32_t hc)
 		return;
 
 	if (!PPU.VTimerEnabled)
-		SetIRQSource(PPU_IRQ_SOURCE);
+		CPUSetIRQSource(PPU_IRQ_SOURCE);
 	else if (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition)
-		SetIRQSource(PPU_IRQ_SOURCE);
+		CPUSetIRQSource(PPU_IRQ_SOURCE);
 }
 
 void CheckMissingHTimerRange(int32_t hc_from, int32_t range)
@@ -80,7 +80,7 @@ void CheckMissingHTimerRange(int32_t hc_from, int32_t range)
 		return;
 
 	if (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.VTimerPosition)
-		SetIRQSource(PPU_IRQ_SOURCE);
+		CPUSetIRQSource(PPU_IRQ_SOURCE);
 }
 
 static inline void DeleteHTimerEvent()
@@ -135,7 +135,7 @@ void UpdateHVTimerPosition()
 		DeleteHTimerEvent();
 
 		if (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition && CPUExtra.Cycles < (Timings.HMax - ONE_DOT_CYCLE * 3))
-			SetIRQSource(PPU_IRQ_SOURCE);
+			CPUSetIRQSource(PPU_IRQ_SOURCE);
 
 		return;
 	}
@@ -213,7 +213,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 	{
 		if (Settings.Chip == GSU && Address >= 0x3000 && Address <= 0x32ff)
 		{
-			SetSuperFX(Byte, Address);
+			FXSet(Byte, Address);
 			return;
 		}
 		else if (Settings.Chip == SA_1 && Address >= 0x2200 && Address <= 0x23ff)
@@ -345,10 +345,10 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 
 			FlushRedraw();
 			PPU.Mosaic = (Byte >> 4) + 1;
-			SET_VALUE_OF_BIT_AT(PPU.BGMosaic, 0, Byte & 1);
-			SET_VALUE_OF_BIT_AT(PPU.BGMosaic, 1, Byte & 2);
-			SET_VALUE_OF_BIT_AT(PPU.BGMosaic, 2, Byte & 4);
-			SET_VALUE_OF_BIT_AT(PPU.BGMosaic, 3, Byte & 8);
+			SET_VALUE_OF_BITS(PPU.BGMosaic, Byte & 1, BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.BGMosaic, Byte & 2, BIT_AT(1));
+			SET_VALUE_OF_BITS(PPU.BGMosaic, Byte & 4, BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.BGMosaic, Byte & 8, BIT_AT(3));
 			break;
 		case 0x2107: /* BG1SC */
 		case 0x2108: /* BG2SC */
@@ -511,14 +511,14 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				break;
 
 			FlushRedraw();
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Enable, 0, !!(Byte & 0x02));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Enable, 1, !!(Byte & 0x20));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Enable, 0, !!(Byte & 0x08));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Enable, 1, !!(Byte & 0x80));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Inside, 0,  !(Byte & 0x01));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Inside, 1,  !(Byte & 0x10));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Inside, 0,  !(Byte & 0x04));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Inside, 1,  !(Byte & 0x40));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x02), BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x20), BIT_AT(1));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x08), BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x80), BIT_AT(1));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x01), BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x10), BIT_AT(1));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x04), BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x40), BIT_AT(1));
 			PPU.RecomputeClipWindows = true;
 			break;
 		case 0x2124: /* Window 1 and 2 enable for backgrounds 3 and 4 */
@@ -526,14 +526,14 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				break;
 
 			FlushRedraw();
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Enable, 2, !!(Byte & 0x02));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Enable, 3, !!(Byte & 0x20));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Enable, 2, !!(Byte & 0x08));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Enable, 3, !!(Byte & 0x80));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Inside, 2,  !(Byte & 0x01));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Inside, 3,  !(Byte & 0x10));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Inside, 2,  !(Byte & 0x04));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Inside, 3,  !(Byte & 0x40));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x02), BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x20), BIT_AT(3));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x08), BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x80), BIT_AT(3));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x01), BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x10), BIT_AT(3));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x04), BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x40), BIT_AT(3));
 			PPU.RecomputeClipWindows = true;
 			break;
 		case 0x2125: /* Window 1 and 2 enable for objects and colour window */
@@ -541,14 +541,14 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				break;
 
 			FlushRedraw();
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Enable, 4, !!(Byte & 0x02));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Enable, 5, !!(Byte & 0x20));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Enable, 4, !!(Byte & 0x08));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Enable, 5, !!(Byte & 0x80));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Inside, 4,  !(Byte & 0x01));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow1Inside, 5,  !(Byte & 0x10));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Inside, 4,  !(Byte & 0x04));
-			SET_VALUE_OF_BIT_AT(PPU.ClipWindow2Inside, 5,  !(Byte & 0x40));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x02), BIT_AT(4));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x20), BIT_AT(5));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x08), BIT_AT(4));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x80), BIT_AT(5));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x01), BIT_AT(4));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x10), BIT_AT(5));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x04), BIT_AT(4));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x40), BIT_AT(5));
 			PPU.RecomputeClipWindows = true;
 			break;
 		case 0x2126: /* Window 1 left position */
@@ -742,7 +742,7 @@ uint8_t GetPPU(uint16_t Address)
 	if (Address >= 0x2188)
 	{
 		if (Settings.Chip == GSU && Address >= 0x3000 && Address <= 0x32ff)
-			return GetSuperFX(Address);
+			return FXGet(Address);
 		else if (Settings.Chip == SA_1 && Address >= 0x2200)
 			return SA1Get(Address);
 		else if ((Settings.Chip & BS) == BS && Address <= 0x219f)

@@ -2,16 +2,16 @@
 
 extern SCPU                    NAME;
 extern CONCAT(S, NAMED(Extra)) NAMED(Extra);
-extern SOpcode                 NAMED(OpcodesE1)[256];
-extern SOpcode                 NAMED(OpcodesM1X1)[256];
-extern SOpcode                 NAMED(OpcodesM1X0)[256];
-extern SOpcode                 NAMED(OpcodesM0X1)[256];
-extern SOpcode                 NAMED(OpcodesM0X0)[256];
-extern SOpcode                 NAMED(OpcodesSlow)[256];
+extern const SOpcode           NAMED(OpcodesE1)[256];
+extern const SOpcode           NAMED(OpcodesM1X1)[256];
+extern const SOpcode           NAMED(OpcodesM1X0)[256];
+extern const SOpcode           NAMED(OpcodesM0X1)[256];
+extern const SOpcode           NAMED(OpcodesM0X0)[256];
+extern const SOpcode           NAMED(OpcodesSlow)[256];
 
 /* opcodes.i */
-void     NAMED(OpcodeIRQ)(void);
-void     NAMED(OpcodeNMI)(void);
+void NAMED(OpcodeIRQ)(void);
+void NAMED(OpcodeNMI)(void);
 
 /* {cpu,sa1}/getset.c */
 uint8_t  NAMED(Get)      (uint16_t address);
@@ -55,6 +55,26 @@ static inline bool NAMED(CheckFlags)    (uint16_t f) { return !!(NAME.Registers.
 static inline void NAMED(SetFlags)      (uint16_t f) {           NAME.Registers.P.W |=  f; }
 static inline void NAMED(ClearFlags)    (uint16_t f) {           NAME.Registers.P.W &= ~f; }
 static inline bool NAMED(CheckEmulation)(void)       { return NAMED(CheckFlags)(EMULATION); }
+
+static inline bool NAMED(CheckIRQSource)(uint8_t source)
+{
+	return !!(NAME.IRQActive & source);
+}
+
+static inline void NAMED(SetIRQSource)(uint8_t source)
+{
+	NAME.IRQActive |= source;
+	NAME.Flags |= IRQ_FLAG;
+	NAMED(SetIRQSourceExtra)();
+}
+
+static inline void NAMED(ClearIRQSource)(uint8_t source)
+{
+	NAME.IRQActive &= ~source;
+
+	if (!NAME.IRQActive)
+		NAME.Flags &= ~IRQ_FLAG;
+}
 
 static inline void NAMED(UnpackStatus)(void)
 {

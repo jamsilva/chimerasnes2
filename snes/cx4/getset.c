@@ -858,19 +858,3 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			break;
 	}
 }
-
-uint8_t* Cx4GetBasePointer(uint16_t Address)
-{
-	if (Address >= 0x7f40 && Address <= 0x7f5e)
-		return NULL;
-
-	return Memory->FillRAM;
-}
-
-uint8_t* Cx4GetMemPointer(uint16_t Address)
-{
-	if (Address >= 0x7f40 && Address <= 0x7f5e)
-		return NULL;
-
-	return Memory->FillRAM + (Address & 0xffff);
-}

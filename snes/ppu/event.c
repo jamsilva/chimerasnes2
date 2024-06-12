@@ -76,16 +76,16 @@ static inline void Reschedule(void)
 	CPUExtra.WhichEvent = next;
 }
 
-/* DoHEventProcessingNoSFX */
-#define SUFFIX NoSFX
-#define RUN_SFX
+/* DoHEventProcessingNoFX */
+#define SUFFIX NoFX
+#define RUN_FX
 #include "event.i"
 
-/* DoHEventProcessingSFX */
+/* DoHEventProcessingFX */
 #undef  SUFFIX
-#define SUFFIX SFX
-#undef  RUN_SFX
-#define RUN_SFX               \
+#define SUFFIX FX
+#undef  RUN_FX
+#define RUN_FX               \
 	if (Settings.Chip == GSU) \
-		SuperFXExec(false);
+		FXExecute(false);
 #include "event.i"

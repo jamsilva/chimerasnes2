@@ -114,10 +114,7 @@ static void SA1DMA(void)
 	Memory->FillRAM[0x2301] |= 0x20;
 
 	if (Memory->FillRAM[0x220a] & 0x20)
-	{
-		SA1.Flags |= IRQ_FLAG;
-		SA1.IRQActive |= SA1_DMA_IRQ_SOURCE;
-	}
+		SA1SetIRQSource(SA1_DMA_IRQ_SOURCE);
 }
 
 static void SA1ReadVariableLengthData(bool inc, bool no_shift)
@@ -167,8 +164,8 @@ uint8_t SA1Get(uint16_t address)
 	{
 		case 0x2300:
 			return (uint8_t) ((Memory->FillRAM[0x2209] & 0x5f) |
-			                  (CPU.IRQActive & OTHER_CPU_IRQ_SOURCE ? 0x80 : 0) |
-			                  (CPU.IRQActive & SA1_DMA_IRQ_SOURCE   ? 0x20 : 0));
+			                  (CPUCheckIRQSource(OTHER_CPU_IRQ_SOURCE) ? 0x80 : 0) |
+			                  (CPUCheckIRQSource(SA1_DMA_IRQ_SOURCE)   ? 0x20 : 0));
 		case 0x2301:
 			return (Memory->FillRAM[0x2200] & 0xf) | (Memory->FillRAM[address] & 0xf0);
 		case 0x2306:
@@ -217,8 +214,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 				if (Memory->FillRAM[0x220a] & 0x80)
 				{
 					Memory->FillRAM[0x220b] &= ~0x80;
-					SA1.Flags |= IRQ_FLAG;
-					SA1.IRQActive |= OTHER_CPU_IRQ_SOURCE;
+					SA1SetIRQSource(OTHER_CPU_IRQ_SOURCE);
 					SA1.Executing = !SA1Extra.Waiting && SA1.Opcodes;
 				}
 			}
@@ -237,13 +233,13 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if (((byte ^ Memory->FillRAM[address]) & 0x80) && (Memory->FillRAM[0x2300] & byte & 0x80)) /* IRQ */
 			{
 				Memory->FillRAM[0x2202] &= ~0x80;
-				SetIRQSource(OTHER_CPU_IRQ_SOURCE);
+				CPUSetIRQSource(OTHER_CPU_IRQ_SOURCE);
 			}
 
 			if (((byte ^ Memory->FillRAM[address]) & 0x20) && (Memory->FillRAM[0x2300] & byte & 0x20)) /* NMI */
 			{
 				Memory->FillRAM[0x2202] &= ~0x20;
-				SetIRQSource(SA1_DMA_IRQ_SOURCE);
+				CPUSetIRQSource(SA1_DMA_IRQ_SOURCE);
 			}
 
 			Memory->FillRAM[address] = byte;
@@ -252,13 +248,13 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if (byte & 0x80) /* IRQ */
 			{
 				Memory->FillRAM[0x2300] &= ~0x80;
-				ClearIRQSource(OTHER_CPU_IRQ_SOURCE);
+				CPUClearIRQSource(OTHER_CPU_IRQ_SOURCE);
 			}
 
 			if (byte & 0x20) /* NMI */
 			{
 				Memory->FillRAM[0x2300] &= ~0x20;
-				ClearIRQSource(SA1_DMA_IRQ_SOURCE);
+				CPUClearIRQSource(SA1_DMA_IRQ_SOURCE);
 			}
 
 			Memory->FillRAM[address] = byte;
@@ -274,7 +270,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if (Memory->FillRAM[0x2201] & 0x80)
 			{
 				Memory->FillRAM[0x2202] &= ~0x80;
-				SetIRQSource(OTHER_CPU_IRQ_SOURCE);
+				CPUSetIRQSource(OTHER_CPU_IRQ_SOURCE);
 			}
 
 			return;
@@ -282,22 +278,19 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if (((byte ^ Memory->FillRAM[address]) & 0x80) && (Memory->FillRAM[0x2301] & byte & 0x80)) /* IRQ */
 			{
 				Memory->FillRAM[0x220b] &= ~0x80;
-				SA1.Flags |= IRQ_FLAG;
-				SA1.IRQActive |= OTHER_CPU_IRQ_SOURCE;
+				SA1SetIRQSource(OTHER_CPU_IRQ_SOURCE);
 			}
 
 			if (((byte ^ Memory->FillRAM[address]) & 0x40) && (Memory->FillRAM[0x2301] & byte & 0x40)) /* Timer IRQ */
 			{
 				Memory->FillRAM[0x220b] &= ~0x40;
-				SA1.Flags |= IRQ_FLAG;
-				SA1.IRQActive |= SA1_TIMER_IRQ_SOURCE;
+				SA1SetIRQSource(SA1_TIMER_IRQ_SOURCE);
 			}
 
 			if (((byte ^ Memory->FillRAM[address]) & 0x20) && (Memory->FillRAM[0x2301] & byte & 0x20)) /* DMA IRQ */
 			{
 				Memory->FillRAM[0x220b] &= ~0x20;
-				SA1.Flags |= IRQ_FLAG;
-				SA1.IRQActive |= SA1_DMA_IRQ_SOURCE;
+				SA1SetIRQSource(SA1_DMA_IRQ_SOURCE);
 			}
 
 			if (((byte ^ Memory->FillRAM[address]) & 0x10) && (Memory->FillRAM[0x2301] & byte & 0x10)) /* NMI */
@@ -308,27 +301,24 @@ void SA1Set(uint8_t byte, uint16_t address)
 		case 0x220b: /* SA-1 interrupt clear */
 			if (byte & 0x80) /* IRQ */
 			{
-				SA1.IRQActive &= ~OTHER_CPU_IRQ_SOURCE;
+				SA1ClearIRQSource(OTHER_CPU_IRQ_SOURCE);
 				Memory->FillRAM[0x2301] &= ~0x80;
 			}
 
 			if (byte & 0x40) /* Timer IRQ */
 			{
-				SA1.IRQActive &= ~SA1_TIMER_IRQ_SOURCE;
+				SA1ClearIRQSource(SA1_TIMER_IRQ_SOURCE);
 				Memory->FillRAM[0x2301] &= ~0x40;
 			}
 
 			if (byte & 0x20) /* DMA IRQ */
 			{
-				SA1.IRQActive &= ~SA1_DMA_IRQ_SOURCE;
+				SA1ClearIRQSource(SA1_DMA_IRQ_SOURCE);
 				Memory->FillRAM[0x2301] &= ~0x20;
 			}
 
 			if (byte & 0x10) /* NMI */
 				Memory->FillRAM[0x2301] &= ~0x10;
-
-			if (!SA1.IRQActive)
-				SA1.Flags &= ~IRQ_FLAG;
 
 			Memory->FillRAM[address] = byte;
 			return;
@@ -373,7 +363,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			if (Memory->FillRAM[0x2201] & 0x20)
 			{
 				Memory->FillRAM[0x2202] &= ~0x20;
-				SetIRQSource(SA1_DMA_IRQ_SOURCE);
+				CPUSetIRQSource(SA1_DMA_IRQ_SOURCE);
 			}
 
 			return;

@@ -15,7 +15,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 
 			break;
 		case HC_HCOUNTER_MAX_EVENT:
-			RUN_SFX
+			RUN_FX
 			CPUExtra.Cycles -= Timings.HMax;
 			APU.Cycles -= Timings.HMax;
 			EXT.NextAPUTimerPos -= Timings.HMax;
@@ -116,7 +116,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			CheckMissingHTimerPosition(0);
 
 			if (PPU.VTimerEnabled && !PPU.HTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition)
-				SetIRQSource(PPU_IRQ_SOURCE);
+				CPUSetIRQSource(PPU_IRQ_SOURCE);
 
 			CPUExtra.NextEvent = -1;
 			break;

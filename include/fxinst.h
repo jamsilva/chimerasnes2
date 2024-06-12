@@ -4,7 +4,7 @@
 #include "utils/base.h"
 
 /*
- * FxChip(GSU) register space specification (Register address space 3000-32ff)
+ * FX chip (GSU) register space specification (Register address space 3000-32ff)
  *
  * The 16 generic 16 bit registers:
  * (Some have a special function in special circumstances)
@@ -115,10 +115,9 @@
  * stop until it reaches a stop instruction.
  */
 
-/* Number of banks in GSU RAM */
 enum
 {
-	FX_RAM_BANKS = 4
+	FX_RAM_BANKS = 4 /* Number of banks in GSU RAM */
 };
 
 enum /* GSU registers */
@@ -152,137 +151,63 @@ enum /* SFR flags */
 	FLG_IRQ  = BIT_AT(15)
 };
 
+typedef void (*SOpcode)(void);
+
 typedef struct
 {
-	uint8_t   bCacheActive;
+	BIT(           OneLineDone);
+	BIT(           CacheActive);
+	BIT(           Carry);                 /* a value of 1 or 0 */
+	BIT(           Overflow);              /* (v >= 0x8000 || v < -0x8000) */
+	BIT(           Sign);                  /* v & 0x8000 */
+	BIT(           Zero);                  /* v == 0 */
+	BIT(           SCBRDirty);             /* if SCBR is written, our cached screen pointers need updating */
+	BITS(2,        Mode);                  /* Color depth/mode */
+	BITS(2,        PrevMode);              /* Previous depth */
+	BITS(2,        RAMBankReg);            /* Ram bank index register */
+	uint8_t        ROMBuffer;              /* Current byte read by R14 */
+	uint8_t        Pipe;                   /* Instruction set pipe */
+	uint8_t        ColorReg;               /* Internal color register */
+	uint8_t        PlotOptionReg;          /* Plot option register */
+	uint16_t       StatusReg;              /* Status register */
+	uint16_t       ProgramBankReg;         /* Program bank index register */
+	uint16_t       ROMBankReg;             /* ROM bank index register */
+	uint16_t       CacheBaseReg;           /* Cache base address register */
+	uint16_t       LastRAMAddress;         /* Last RAM address accessed */
+	uint16_t       ScreenHeight;           /* 128, 160, 192 or 256 (could be overriden by cmode) */
+	uint16_t       ScreenRealHeight;       /* 128, 160, 192 or 256 */
+	uint16_t       PrevScreenHeight;
+	uint16_t       ScreenSize;
+	uint16_t       SpeedPerLine;
+	uint16_t       NumROMBanks;            /* Number of 32kb-banks in Cart-ROM */
+	uint16_t       R[16];                  /* 16 Generic registers */
+	uint16_t       X[32];
+	uint8_t*       RegMemory;              /* 768 bytes located in the memory at address 0x3000 */
+	uint8_t*       ScreenBase;
+	uint8_t*       RAMBank;                /* Pointer to current RAM-bank */
+	uint8_t*       ROMBank;                /* Pointer to current ROM-bank */
+	uint8_t*       ProgramBank;            /* Pointer to current program ROM-bank */
+	uint8_t*       RAMBanks[FX_RAM_BANKS]; /* Ram bank table (max 256kb) */
+	uint8_t*       ScreenColumns[32];           /* Pointer to each of the 32 screen columns */
+	uint8_t*       ROMBanks[256];          /* ROM bank table */
+	uint16_t*      D;                      /* Pointer to current destination register */
+	uint16_t*      S;                      /* Pointer to current source register */
+	const SOpcode* Opcodes;
+} SFX;
 
-	/* FxChip registers */
-	uint8_t   vRomBuffer;               /* Current byte read by R14 */
-	uint8_t   vPipe;                    /* Instructionset pipe */
-	uint32_t  avReg[16];                /* 16 Generic registers */
-	uint32_t  vColorReg;                /* Internal color register */
-	uint32_t  vPlotOptionReg;           /* Plot option register */
-	uint32_t  vStatusReg;               /* Status register */
-	uint32_t  vPrgBankReg;              /* Program bank index register */
-	uint32_t  vRomBankReg;              /* Rom bank index register */
-	uint32_t  vRamBankReg;              /* Ram bank index register */
-	uint32_t  vCacheBaseReg;            /* Cache base address register */
-	uint32_t  vLastRamAdr;              /* Last RAM address accessed */
-	uint32_t  vSCBRDirty;               /* if SCBR is written, our cached screen pointers need updating */
-	uint32_t* pvDreg;                   /* Pointer to current destination register */
-	uint32_t* pvSreg;                   /* Pointer to current source register */
+extern SFX           FX;
+extern const SOpcode FXOpcodesA0[256];
+extern const SOpcode FXOpcodesA1[256];
+extern const SOpcode FXOpcodesA2[256];
+extern const SOpcode FXOpcodesA3[256];
 
-	/* status register optimization stuff */
-	int32_t   vOverflow;                /* (v >= 0x8000 || v < -0x8000) */
-	uint32_t  vCarry;                   /* a value of 1 or 0 */
-	uint32_t  vSign;                    /* v & 0x8000 */
-	uint32_t  vZero;                    /* v == 0 */
+void FXRun(uint32_t nInstructions);
 
-	/* Other emulator variables */
-	int32_t   x[32];
-	uint32_t  vScreenHeight;            /* 128, 160, 192 or 256 (could be overriden by cmode) */
-	uint32_t  vScreenRealHeight;        /* 128, 160, 192 or 256 */
-	uint32_t  vPrevScreenHeight;
-	uint32_t  vScreenSize;
-	uint32_t  nRomBanks;                /* Number of 32kb-banks in Cart-ROM */
-	uint32_t  vMode;                    /* Color depth/mode */
-	uint32_t  vPrevMode;                /* Previous depth */
-	uint8_t*  pvRegisters;              /* 768 bytes located in the memory at address 0x3000 */
-	uint8_t*  pvScreenBase;
-	uint8_t*  apvScreen[32];            /* Pointer to each of the 32 screen colums */
-	uint8_t*  pvRamBank;                /* Pointer to current RAM-bank */
-	uint8_t*  pvRomBank;                /* Pointer to current ROM-bank */
-	uint8_t*  pvPrgBank;                /* Pointer to current program ROM-bank */
-	uint8_t*  apvRamBank[FX_RAM_BANKS]; /* Ram bank table (max 256kb) */
-	uint8_t*  apvRomBank[256];          /* Rom bank table */
-} FXRegs_s;
-
-extern FXRegs_s FXRegs;
-
-/* Test flag */
-#define TF(a) (FXRegs.vStatusReg &   FLG_##a)
-#define CF(a) (FXRegs.vStatusReg &= ~FLG_##a)
-#define SF(a) (FXRegs.vStatusReg |=  FLG_##a)
-
-/* Test and set flag if condition, clear if not */
-#define TS(a, b) (FXRegs.vStatusReg = ((FXRegs.vStatusReg & (~FLG_##a)) | ((!!(##b)) * FLG_##a)))
-
-/* Testing ALT1 & ALT2 bits */
-#define ALT0 (!TF(ALT1) && !TF(ALT2))
-#define ALT1 ( TF(ALT1) && !TF(ALT2))
-#define ALT2 (!TF(ALT1) &&  TF(ALT2))
-#define ALT3 ( TF(ALT1) &&  TF(ALT2))
-
-/* Sign extend from 8/16 bit to 32 bit */
-#define SEX8(a)  ((int32_t) ((int8_t)  (a)))
-#define SEX16(a) ((int32_t) ((int16_t) (a)))
-
-/* Unsign extend from 8/16 bit to 32 bit */
-#define USEX8(a)   ((uint32_t) ((uint8_t)  (a)))
-#define USEX16(a)  ((uint32_t) ((uint16_t) (a)))
-#define SUSEX16(a) ((int32_t)  ((uint16_t) (a)))
-
-/* Read current RAM-Bank */
-#define RAM(adr) (FXRegs.pvRamBank[USEX16(adr)])
-
-/* Read current ROM-Bank */
-#define ROM(idx) (FXRegs.pvRomBank[USEX16(idx)])
-
-/* Access data in the current program bank */
-#define PRGBANK(idx) FXRegs.pvPrgBank[USEX16(idx)]
-
-/* Update pipe from ROM */
-#define FETCHPIPE \
-	FXRegs.vPipe = PRGBANK(R15)
-
-/* Access source register */
-#define SREG (*FXRegs.pvSreg)
-
-/* Access destination register */
-#define DREG (*FXRegs.pvDreg)
-
-/* Read R14 */
-#define READR14 FXRegs.vRomBuffer = ROM(R14)
-
-/* Test and/or read R14 */
-#define TESTR14                \
-	if (FXRegs.pvDreg == &R14) \
-		READR14
-
-/* Access to registers */
-#define R0    FXRegs.avReg[0]
-#define R1    FXRegs.avReg[1]
-#define R2    FXRegs.avReg[2]
-#define R3    FXRegs.avReg[3]
-#define R4    FXRegs.avReg[4]
-#define R5    FXRegs.avReg[5]
-#define R6    FXRegs.avReg[6]
-#define R7    FXRegs.avReg[7]
-#define R8    FXRegs.avReg[8]
-#define R9    FXRegs.avReg[9]
-#define R10   FXRegs.avReg[10]
-#define R11   FXRegs.avReg[11]
-#define R12   FXRegs.avReg[12]
-#define R13   FXRegs.avReg[13]
-#define R14   FXRegs.avReg[14]
-#define R15   FXRegs.avReg[15]
-#define SFR   FXRegs.vStatusReg
-#define PBR   FXRegs.vPrgBankReg
-#define ROMBR FXRegs.vRomBankReg
-#define RAMBR FXRegs.vRamBankReg
-#define CBR   FXRegs.vCacheBaseReg
-#define SCBR  USEX8(FXRegs.pvRegisters[GSU_SCBR])
-#define SCMR  USEX8(FXRegs.pvRegisters[GSU_SCMR])
-#define COLR  FXRegs.vColorReg
-#define POR   FXRegs.vPlotOptionReg
-#define BRAMR USEX8(FXRegs.pvRegisters[GSU_BRAMR])
-#define VCR   USEX8(FXRegs.pvRegisters[GSU_VCR])
-#define CFGR  USEX8(FXRegs.pvRegisters[GSU_CFGR])
-#define CLSR  USEX8(FXRegs.pvRegisters[GSU_CLSR])
-
-extern void (*fx_OpcodeTable[])();
-extern void (*fx_PlotTable[])();
-
-void fx_run(uint32_t nInstructions);
+static inline void FXClearFlags(void)
+{
+	FX.Opcodes = FXOpcodesA0;
+	FX.StatusReg &= ~(FLG_ALT1 | FLG_ALT2 | FLG_B);
+	FX.D = FX.S = FX.R;
+}
 
 #endif

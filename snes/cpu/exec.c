@@ -11,22 +11,22 @@
 #include "cpuexec.h"
 #include "getset.h"
 
-/* MainLoopSFX */
-#define SUFFIX SFX
+/* CPUMainLoopFX */
+#define SUFFIX FX
 #define HEVENT_PROCESSING \
-	DoHEventProcessingSFX();
+	DoHEventProcessingFX();
 #define RUN_SA1
 #include "mainloop.i"
 
-/* MainLoopFast */
+/* CPUMainLoopFast */
 #undef  SUFFIX
 #define SUFFIX Fast
 #undef  HEVENT_PROCESSING
 #define HEVENT_PROCESSING \
-	DoHEventProcessingNoSFX();
+	DoHEventProcessingNoFX();
 #include "mainloop.i"
 
-/* MainLoopSA1 */
+/* CPUMainLoopSA1 */
 #undef  SUFFIX
 #define SUFFIX SA1
 #undef  RUN_SA1
@@ -40,15 +40,13 @@ void CPUSetMainLoop(void)
 	if (Settings.Chip == SA_1)
 		CPUMainLoop = &CPUMainLoopSA1;
 	else if (Settings.Chip == GSU)
-		CPUMainLoop = &CPUMainLoopSFX;
+		CPUMainLoop = &CPUMainLoopFX;
 	else
 		CPUMainLoop = &CPUMainLoopFast;
 }
 
-void SetIRQSource(uint8_t source)
+void CPUSetIRQSourceExtra(void)
 {
-	CPU.IRQActive |= source;
-	CPU.Flags |= IRQ_FLAG;
 	CPUExtra.IRQPending = Timings.IRQPendCount;
 
 	if (!CPUCheckIRQ() || !CPU.WaitingForInterrupt) /* Otherwise force IRQ to trigger immediately after WAI - Final Fantasy Mystic Quest crashes without this. */
@@ -57,12 +55,4 @@ void SetIRQSource(uint8_t source)
 	CPUExtra.IRQPending = 0;
 	CPU.WaitingForInterrupt = false;
 	CPU.Registers.PCw++;
-}
-
-void ClearIRQSource(uint8_t source)
-{
-	CPU.IRQActive &= ~source;
-
-	if (!CPU.IRQActive)
-		CPU.Flags &= ~IRQ_FLAG;
 }

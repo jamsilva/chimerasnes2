@@ -7,7 +7,6 @@ void     SetBSX(uint8_t byte, uint32_t address);
 uint8_t  GetBSXPPU(uint16_t address);
 void     SetBSXPPU(uint8_t byte, uint16_t address);
 uint8_t* GetBasePointerBSX(uint32_t address);
-void     InitBSX();
-void     ResetBSX();
-void     BSXPostLoadState();
-
+bool     InitBSX(void);
+void     ResetBSX(void);
+void     BSXPostLoadState(void);

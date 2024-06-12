@@ -14,31 +14,29 @@
 #include "srtc.h"
 #include "bsx.h"
 
-SPPU             PPU;
-InternalPPU      IPPU;
-SDMA             DMA[8];
-STimings         Timings;
-SGFX             GFX;
-SBG              BG;
-SLineData        LineData[240];
-SLineMatrixData  LineMatrixData[240];
-SDSP0            DSP0;
-SDSP1            DSP1;
-SDSP2            DSP2;
-SDSP3            DSP3;
-SDSP4            DSP4;
-SRTCData         RTCData;
-SSettings        Settings;
-SCheatData       Cheat;
-Watch            watches[16];
-FXRegs_s FXRegs;
-FXInfo_s SuperFX;
-CMemory* Memory;
+SPPU            PPU;
+InternalPPU     IPPU;
+SDMA            DMA[8];
+STimings        Timings;
+SGFX            GFX;
+SBG             BG;
+SLineData       LineData[240];
+SLineMatrixData LineMatrixData[240];
+SDSP0           DSP0;
+SDSP1           DSP1;
+SDSP2           DSP2;
+SDSP3           DSP3;
+SDSP4           DSP4;
+SRTCData        RTCData;
+SSettings       Settings;
+SCheatData      Cheat;
+Watch           watches[16];
+CMemory*        Memory;
 
-SEXTState     EXT;          // uosnes
-SAPU          APU;          // uosnes
-SIAPU         IAPU;         // uosnes
-SSoundData    SoundData;    // uosnes
+SEXTState  EXT;          // uosnes
+SAPU       APU;          // uosnes
+SIAPU      IAPU;         // uosnes
+SSoundData SoundData;    // uosnes
 
 uint8_t* HDMAMemPointers[8];
 uint16_t BlackColourMap[256];

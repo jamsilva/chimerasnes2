@@ -25,6 +25,13 @@ typedef struct
 
 extern void (*CPUMainLoop)(void);
 
+/* exec.c */
+void CPUSetMainLoop      (void);
+void CPUSetIRQSourceExtra(void);
+
+/* state.c */
+void CPUReset(bool full);
+
 #define NAME CPU
 #include "65c816/defs.i"
 #undef NAME
@@ -39,11 +46,3 @@ static inline void CPUResetWait(void)
 	CPU.WaitAddress = 0xffffffff;
 	CPU.WaitCounter = 1;
 }
-
-/* state.c */
-extern void CPUReset(bool full);
-
-/* exec.c */
-void CPUSetMainLoop(void);
-void SetIRQSource  (uint8_t source);
-void ClearIRQSource(uint8_t source);

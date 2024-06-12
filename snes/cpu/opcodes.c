@@ -92,9 +92,7 @@ static inline void CPUOpcodeNMIExtra(bool emulation)
 	}
 }
 
-static inline void CPUOp4CExtra(void)
-{
-}
+static inline void CPUOp4CExtra(void) {}
 
 static inline void CPUOpCBExtra(void)
 {

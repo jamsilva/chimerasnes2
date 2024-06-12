@@ -63,7 +63,7 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 		if (CPUExtra.Cycles <= APU.Cycles)
 		{
 			uint8_t CPUOp;
-			SOpcode* CPUOpcodes;
+			const SOpcode* CPUOpcodes;
 			CPU.PBPCAtOpcodeStart = CPU.Registers.PBPC;
 			CPUExtra.PrevCycles = CPUExtra.Cycles;
 

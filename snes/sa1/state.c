@@ -12,7 +12,7 @@ void SA1Init(void)
 	Memory->FillRAM[0x2222] = 0x02;
 	Memory->FillRAM[0x2223] = 0x03;
 	Memory->FillRAM[0x2228] = 0x0f;
-	SA1.IRQActive = false;
+	SA1.IRQActive = 0;
 	SA1.WaitingForInterrupt = false;
 	SA1Extra.Waiting = false;
 	SA1.Executing = false;
