@@ -641,7 +641,7 @@ static char* CartSize(char* buf)
 	if (Memory->ROMSize < 7 || Memory->ROMSize - 7 > 23)
 		return buf + sprintf(buf, "with corrupted size");
 	else
-		return buf + sprintf(buf, "%dMbit cartridge", 1 << (Memory->ROMSize - 7));
+		return buf + sprintf(buf, "%dMb cartridge", 1 << (Memory->ROMSize - 7));
 }
 
 static char* SRAMSize(char* buf)
@@ -652,7 +652,7 @@ static char* SRAMSize(char* buf)
 	if (Memory->SRAMSize > 16)
 		return buf + sprintf(buf, ", SRAM Error");
 	else
-		return buf + sprintf(buf, " with %dKB SRAM", (Memory->SRAMMask + 1) / 1024);
+		return buf + sprintf(buf, " with %dKb SRAM", (Memory->SRAMMask + 1) >> 7);
 }
 
 static char* ROMSpeed(char* buf)
@@ -737,14 +737,14 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 	memmove(Memory->ROM, src, TotalFileSize);
 	hi_score = ScoreHiROM(false, 0);
 	lo_score = ScoreLoROM(false, 0);
-	Memory->CalculatedSize = TotalFileSize & ~0x1FFF; /* round down to lower 0x2000 */
-	memset(Memory->ROM + Memory->CalculatedSize, 0, MAX_ROM_SIZE - Memory->CalculatedSize);
+	Memory->CalculatedSize = (TotalFileSize + 0x1fff) & ~0x1fff; /* round up to next 0x2000 */
+	memset(Memory->ROM + TotalFileSize, 0, MAX_ROM_SIZE - TotalFileSize);
 
 	if (Memory->CalculatedSize > 0x400000 &&
 	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1320 && /* exclude SuperFX */
 	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1420 &&
 	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1520 &&
-	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1A20 &&
+	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1a20 &&
 	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x3423 && /* exclude SA-1 */
 	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x3523 &&
 	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x4332 && /* exclude S-DD1 */
@@ -812,12 +812,10 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 	}
 
 	/* More */
-	if (!strncmp((char*) Memory->ROM, "BANDAI SFC-ADX", 0x0E) || !strncmp((char*) (Memory->ROM + 0x10), "SFC-ADX BACKUP", 0x0E))
+	if (!strncmp((char*) Memory->ROM, "BANDAI SFC-ADX", 0x0e) || !strncmp((char*) (Memory->ROM + 0x10), "SFC-ADX BACKUP", 0x0e))
 	{
-		snprintf(Memory->ROMName, 0xF, "%s", (char*) (Memory->ROM + 0x10));
 		Settings.Chip = SFT;
 		Memory->LoROM = true;
-		Memory->SRAMSize = 5;
 		memmove(Memory->ROM + 0x100000, Memory->ROM, Memory->CalculatedSize);
 		LoadSFTBIOS();
 	}
@@ -869,39 +867,50 @@ void ParseSNESHeader(uint8_t* RomHeader)
 	{
 		uint32_t size_count;
 		snprintf(Memory->ROMName, 0x12, "%s", (char*) (RomHeader + 0x10));
-		Memory->ROMSpeed = RomHeader[0x28];
-		Memory->ROMType = 0xe5;
-		Memory->ROMSize = 1;
-		Memory->SRAMSize = 0x05;
+		Memory->ROMSize   = 1;
+		Memory->SRAMSize  = 0x05;
+		Memory->ROMSpeed  = RomHeader[0x28];
+		Memory->ROMType   = 0xe5;
 		Memory->ROMRegion = 0;
 
 		for (size_count = 0x800; size_count < Memory->CalculatedSize; size_count <<= 1, ++Memory->ROMSize);
 	}
 	else
 	{
-		if (Settings.Chip != SFT)
+		if (Settings.Chip == SFT)
+		{
+			snprintf(Memory->ROMName, 0xF, "%s", (char*) (Memory->ROM + 0x100010));
+			Memory->ROMSize  = 22 - LeadingZeros16u(Memory->ROM[0x100036]);
+			Memory->SRAMSize = 0x05;
+		}
+		else
+		{
 			snprintf(Memory->ROMName, ROM_NAME_LEN, "%s", (char*) (RomHeader + 0x10));
+			Memory->ROMSize  = RomHeader[0x27];
+			Memory->SRAMSize = RomHeader[0x28];
+		}
 
-		Memory->ROMSpeed = RomHeader[0x25];
-		Memory->ROMType = RomHeader[0x26];
-		Memory->ROMSize = RomHeader[0x27];
-		Memory->SRAMSize = RomHeader[0x28];
+		Memory->ROMSpeed  = RomHeader[0x25];
+		Memory->ROMType   = RomHeader[0x26];
 		Memory->ROMRegion = RomHeader[0x29];
 	}
 
 	memcpy(Memory->ROMId, RomHeader + 0x02, ROM_ID_LEN - 1); /* memmove converted: Different mallocs [Neb] */
 
-	if (RomHeader[0x2A] != 0x33)
+	if (Settings.Chip == SFT)
 	{
-		Memory->CompanyId = ((RomHeader[0x2A] >> 4) & 0x0F) * 36 + (RomHeader[0x2A] & 0x0F);
+		Memory->CompanyId = 0x18e;
+	}
+	else if (RomHeader[0x2a] != 0x33)
+	{
+		Memory->CompanyId = ((RomHeader[0x2a] >> 4) & 0x0f) * 36 + (RomHeader[0x2a] & 0x0f);
 	}
 	else if (isalnum(RomHeader[0x00]) && isalnum(RomHeader[0x01]))
 	{
-		int32_t l, r, l2, r2;
-		l = toupper(RomHeader[0x00]);
-		r = toupper(RomHeader[0x01]);
-		l2 = (l > '9') ? l - '7' : l - '0';
-		r2 = (r > '9') ? r - '7' : r - '0';
+		int32_t l = toupper(RomHeader[0x00]);
+		int32_t r = toupper(RomHeader[0x01]);
+		int32_t l2 = (l > '9') ? l - '7' : l - '0';
+		int32_t r2 = (r > '9') ? r - '7' : r - '0';
 		Memory->CompanyId = l2 * 36 + r2;
 	}
 }
@@ -1348,12 +1357,6 @@ void map_SetaDSP(void)
 	map_index(0x68, 0x6f, 0x0000, 0x7fff, MAP_SETA_DSP, MAP_TYPE_RAM);
 }
 
-void map_LoROMExtra(void)
-{
-	map_space(0x00, 0x3f, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
-	map_space(0x80, 0xbf, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
-}
-
 void map_XBAND(void)
 {
 	map_index(0xe0, 0xff, 0x0000, 0xffff, MAP_XBAND, MAP_TYPE_RAM);
@@ -1384,8 +1387,6 @@ void Map_LoROMMap(void)
 		map_Cx4();
 	else if (Settings.Chip == OBC_1)
 		map_OBC1();
-	else
-		map_LoROMExtra();
 
 	map_LoROMSRAM();
 	map_WRAM();
@@ -1478,7 +1479,8 @@ void Map_SuperFXLoROMMap(void)
 		map_lorom(0x80, 0xbf, 0x8000, 0xffff, 0x200000);
 		map_hirom_offset(0x40, 0x5f, 0x0000, 0xffff, 0x200000,               0);
 		map_hirom_offset(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize, 0);
-		map_LoROMExtra();
+		map_space(0x00, 0x3f, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
+		map_space(0x80, 0xbf, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
 		map_space(0x70, 0x70, 0x0000, 0xffff, Memory->SRAM);
 		map_space(0x71, 0x71, 0x0000, 0xffff, Memory->SRAM + 0x10000);
 	}
@@ -1488,7 +1490,8 @@ void Map_SuperFXLoROMMap(void)
 		map_lorom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
 		map_hirom_offset(0x40, 0x5f, 0x0000, 0xffff, Memory->CalculatedSize, 0);
 		map_hirom_offset(0xc0, 0xdf, 0x0000, 0xffff, Memory->CalculatedSize, 0);
-		map_LoROMExtra();
+		map_space(0x00, 0x3f, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
+		map_space(0x80, 0xbf, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
 		map_space(0x70, 0x70, 0x0000, 0xffff, Memory->SRAM);
 		map_space(0x71, 0x71, 0x0000, 0xffff, Memory->SRAM + 0x10000);
 		map_space(0xf0, 0xf0, 0x0000, 0xffff, Memory->SRAM);

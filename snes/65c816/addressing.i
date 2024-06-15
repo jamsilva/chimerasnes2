@@ -98,6 +98,7 @@ static inline uint32_t NAMED(AbsoluteIndexedIndirect)(AccessMode a) /* (a,X) */
 	uint16_t addr = NAMED(Immediate16Slow)(READ);
 	uint16_t addr2;
 	(void) a;
+	NAMED(AddCycles)(Timings.OneCycle);
 	addr += NAME.Registers.X.W;
 	addr2 = NAMED(GetWord)(NAME.ShiftedPB | addr, WRAP_BANK); /* Address load wraps within the bank */
 	NAME.OpenBus = addr2 >> 8;

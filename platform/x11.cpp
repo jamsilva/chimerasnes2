@@ -26,11 +26,13 @@ extern "C"
 #include <X11/cursorfont.h>
 
 GUIData GUI;
+extern uint32_t FrameTime;
 extern uint32_t joypads[8];
 
 enum
 {
 	SPECIAL_NONE,
+	SPECIAL_FFWD,
 	SPECIAL_PAUSE,
 	SPECIAL_TOGGLE,
 	SPECIAL_EXIT,
@@ -77,6 +79,12 @@ void  DeinitDisplay()
 		free(ScreenBufs[i]);
 		ScreenBufs[i] = NULL;
 	}
+}
+
+static void SetSpeedPercentage(unsigned p)
+{
+	uint32_t normalSpeed = Settings.PAL ? Settings.FrameTimePAL : Settings.FrameTimeNTSC;
+	FrameTime = normalSpeed * 100 / p;
 }
 
 void InitDisplay(int32_t, char**)
@@ -299,6 +307,7 @@ void InitDisplay(int32_t, char**)
 	XMapRaised(GUI.display, GUI.window);
 	XClearWindow(GUI.display, GUI.window);
 	SetupImage();
+	SetSpeedPercentage(100);
 
 	switch (GUI.ScreenDepth)
 	{
@@ -559,12 +568,12 @@ public:
 		// player 1: right,left,down,up
 		Define(0x00000100, XK_k, XK_Right);
 		Define(0x00000200, XK_h, XK_Left);
-		Define(0x00000400, XK_j, XK_n, XK_Down);
+		Define(0x00000400, XK_j, XK_Down);
 		Define(0x00000800, XK_u, XK_Up);
 		// player 1: start,select, y,b
 		Define(0x00001000, XK_Return);
 		Define(0x00002000, XK_space);
-		Define(0x00004000, XK_x, XK_r, XK_comma);
+		Define(0x00004000, XK_x, XK_r);
 		Define(0x00008000, XK_y, XK_c);
 		// player 2: tr,tl, x,a
 		Define(0x00100000, XK_Delete);
@@ -582,7 +591,8 @@ public:
 		Define(0x40000000, XK_End);
 		Define(0x80000000, XK_Next);
 		// specials
-		Define(SPECIAL_PAUSE,  XK_Pause, XK_Break, XK_Scroll_Lock);
+		Define(SPECIAL_FFWD,   XK_backslash);
+		Define(SPECIAL_PAUSE,  XK_comma);
 		Define(SPECIAL_TOGGLE, XK_7);
 		Define(SPECIAL_EXIT,   XK_Escape);
 	}
@@ -640,6 +650,9 @@ void ProcessEvents(bool block)
 				{
 					case SPECIAL_NONE:
 						return;
+					case SPECIAL_FFWD:
+						SetSpeedPercentage(1500);
+						return;
 					case SPECIAL_PAUSE:
 						Settings.Paused ^= 1;
 						return;
@@ -657,6 +670,9 @@ void ProcessEvents(bool block)
 			{
 				switch (func.param)
 				{
+					case SPECIAL_FFWD:
+						SetSpeedPercentage(100);
+						return;
 					case SPECIAL_NONE:
 					case SPECIAL_PAUSE:
 					case SPECIAL_TOGGLE:

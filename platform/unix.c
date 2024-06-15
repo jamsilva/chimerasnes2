@@ -49,8 +49,9 @@
 #define SLASH_STR  "/"
 #define SLASH_CHAR '/'
 
-static const char* rom_filename = NULL;
+uint32_t FrameTime;
 
+static const char* rom_filename = NULL;
 static char default_dir[PATH_MAX + 1];
 
 static const char dirNames[13][32] = {
@@ -575,7 +576,7 @@ void SyncSpeed()
 	}
 
 	/* Calculate the timestamp of the next frame. */
-	next1.tv_usec += (Settings.PAL ? Settings.FrameTimePAL : Settings.FrameTimeNTSC);
+	next1.tv_usec += FrameTime;
 
 	if (next1.tv_usec >= 1000000)
 	{

@@ -398,14 +398,16 @@ uint8_t CPUGetByte(uint32_t address)
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_CPU:
+			byte = CPUGet(address & 0xffff);
 			AddCyclesInMemAccess(address);
-			return CPUGet(address & 0xffff);
+			return byte;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
 				return CPU.OpenBus;
 
+			byte = GetPPU(address & 0xffff);
 			AddCyclesInMemAccess(address);
-			return GetPPU(address & 0xffff);
+			return byte;
 		case MAP_LOROM_SRAM:
 		case MAP_SA1RAM:
 			byte = Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask];
@@ -503,9 +505,10 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_CPU:
-			AddCyclesX2InMemAccess(address);
 			word  = CPUGet(address & 0xffff);
+			AddCyclesInMemAccess(address);
 			word |= CPUGet((address + 1) & 0xffff) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA)
@@ -514,9 +517,10 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 				return word | (CPUGetByte(address + 1) << 8);
 			}
 
-			AddCyclesX2InMemAccess(address);
 			word  = GetPPU(address & 0xffff);
+			AddCyclesInMemAccess(address);
 			word |= GetPPU((address + 1) & 0xffff) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_LOROM_SRAM:
 		case MAP_SA1RAM:
@@ -627,8 +631,8 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 	switch ((intptr_t) setAddress)
 	{
 		case MAP_CPU:
-			AddCyclesInMemAccess(address);
 			CPUSet(byte, address & 0xffff);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
@@ -761,19 +765,20 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 	switch ((intptr_t) setAddress)
 	{
 		case MAP_CPU:
-			AddCyclesX2InMemAccess(address);
-
 			if (o)
 			{
 				CPUSet(word >> 8, (address + 1) & 0xffff);
+				AddCyclesInMemAccess(address);
 				CPUSet((uint8_t) word, address & 0xffff);
 			}
 			else
 			{
+				AddCyclesInMemAccess(address); /* We do this a bit early here, fixes Cho Aniki */
 				CPUSet((uint8_t) word, address & 0xffff);
 				CPUSet(word >> 8, (address + 1) & 0xffff);
 			}
 
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA)
@@ -787,7 +792,7 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 				return;
 			}
 
-			AddCyclesX2InMemAccess(address);
+			AddCyclesX2InMemAccess(address); /* We do this a bit early here, fixes Circuit USA */
 
 			if (o)
 			{

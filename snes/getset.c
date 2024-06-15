@@ -29,7 +29,7 @@ uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
 			if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 				return NULL;
 
-			return Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask) - (address & 0xffff);
+			return Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask) - (address & 0xffff);
 		case MAP_BWRAM:
 			return Memory->BWRAM - 0x6000 - (address & 0x8000);
 		case MAP_SA1RAM:
@@ -65,12 +65,12 @@ uint8_t* GetMemPointer(uint32_t address)
 			if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 				return NULL;
 
-			return Memory->SRAM + (address & 0x7fff);
+			return Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask);
 		case MAP_HIROM_SRAM:
 			if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 				return NULL;
 
-			return Memory->SRAM + (address & 0x7fff) - 0x6000;
+			return Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask);
 		case MAP_BWRAM:
 			return Memory->BWRAM + (address & 0x7fff) - 0x6000;
 		case MAP_SA1RAM:
