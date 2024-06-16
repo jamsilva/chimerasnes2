@@ -1,5 +1,3 @@
-extern "C"
-{
 #include "chisnes.h"
 #include "memmap.h"
 #include "ppu.h"
@@ -129,11 +127,11 @@ void InitDisplay(int32_t, char**)
 
 	GUI.ScreenDepth = matches[0].depth;
 
-	if ((GUI.ScreenDepth != 8 && GUI.ScreenDepth != 15 && GUI.ScreenDepth != 16 && GUI.ScreenDepth != 24) || (matches[0].c_class != PseudoColor && matches[0].c_class != TrueColor && matches[0].c_class != GrayScale))
+	if ((GUI.ScreenDepth != 8 && GUI.ScreenDepth != 15 && GUI.ScreenDepth != 16 && GUI.ScreenDepth != 24) || (matches[0].class != PseudoColor && matches[0].class != TrueColor && matches[0].class != GrayScale))
 		_exit(1);
 
-	GUI.pseudo    = matches[0].c_class == PseudoColor || matches[0].c_class == GrayScale;
-	GUI.grayscale = matches[0].c_class == GrayScale;
+	GUI.pseudo    = matches[0].class == PseudoColor || matches[0].class == GrayScale;
+	GUI.grayscale = matches[0].class == GrayScale;
 
 	if (GUI.ScreenDepth != 8 || !GUI.pseudo)
 	{
@@ -171,7 +169,7 @@ void InitDisplay(int32_t, char**)
 		}
 	}
 
-	int* color_diff = new int[0x10000];
+	int* color_diff = malloc(sizeof(int) * 0x10000);
 	int32_t  diffr, diffg, diffb, maxdiff = 0, won = 0, lost;
 	int32_t  r, d = 8;
 
@@ -262,7 +260,7 @@ void InitDisplay(int32_t, char**)
 		maxdiff = newmaxdiff;
 	}
 
-	delete[] color_diff;
+	free(color_diff);
 	XSetWindowAttributes attrib;
 	attrib.background_pixel = BlackPixelOfScreen(GUI.screen);
 	GUI.window              = XCreateWindow(GUI.display, RootWindowOfScreen(GUI.screen), (WidthOfScreen(GUI.screen) - GUI.window_width) / 2, (HeightOfScreen(GUI.screen) - GUI.window_height) / 2, GUI.window_width, GUI.window_height, 0, GUI.ScreenDepth, InputOutput, GUI.visual, CWBackPixel, &attrib);
@@ -371,270 +369,113 @@ void SetupImage()
 	GUI.bytes_per_line = GUI.image->bytes_per_line;
 }
 
-bool ReadMousePosition(int32_t which1, int& x, int& y, uint32_t& buttons)
+bool ReadMousePosition(int32_t which1, int* x, int* y, uint32_t* buttons)
 {
 	if (which1 != 0)
 		return false;
 
-	x = GUI.mouse_x;
-	y = GUI.mouse_y;
-	buttons = GUI.mouse_buttons;
+	*x = GUI.mouse_x;
+	*y = GUI.mouse_y;
+	*buttons = GUI.mouse_buttons;
 	return true;
 }
 
-bool ReadSuperScopePosition(int& x, int& y, uint32_t& buttons)
+bool ReadSuperScopePosition(int* x, int* y, uint32_t* buttons)
 {
-	x = (int32_t) ((GUI.mouse_x - GUI.box.x) * (256.0 / (double) GUI.box.width));
-	y = (int32_t) ((GUI.mouse_y - GUI.box.y) * (224.0 / (double) GUI.box.height));
-	buttons = (GUI.mouse_buttons & 3) | (GUI.superscope_turbo << 2) | (GUI.superscope_pause << 3);
+	*x = (int32_t) ((GUI.mouse_x - GUI.box.x) * (256.0 / (double) GUI.box.width));
+	*y = (int32_t) ((GUI.mouse_y - GUI.box.y) * (224.0 / (double) GUI.box.height));
+	*buttons = (GUI.mouse_buttons & 3) | (GUI.superscope_turbo << 2) | (GUI.superscope_pause << 3);
 	return true;
 }
-} // extern "C"
 
-#include <map>
-using namespace std;
+typedef int32_t Key;
+typedef int32_t Keyfunction;
+Keyfunction keydata[0x200];
 
-static class KeyboardSetup
+int32_t ClampKey(Key k)
 {
-public:
-	static const char* GetKeySymName(int32_t sym)
-	{
-		static char Buf[64];
-		sprintf(Buf, "'%c'(%d)", sym, sym);
-		return Buf;
-	}
+	if (k <= 0xff)
+		return k;
 
-	struct Keyfunction
-	{
-		uint32_t    param;
-		bool        inited;
-		int32_t     sym;
-		const char* prefix;
+	if ((k & 0xffffff00) == 0xff00)
+		return 0x100 + (k & 0xff);
 
-	private:
-		/* ensure nobody uses the assignment operator on us */
-		void operator=(const Keyfunction& b);
-
-	public:
-		Keyfunction()
-		: inited(false)
-		{}
-
-		Keyfunction(uint32_t p)
-		: param(p)
-		, inited(true)
-		{}
-
-		void Assign(const Keyfunction& b)
-		{
-			param  = b.param;
-			inited = b.inited;
-		}
-
-		void SetName(int32_t s, const char* p)
-		{
-			sym    = s;
-			prefix = p;
-		}
-	};
-
-	struct Keydata
-	{
-		Keyfunction plain, shift, ctrl, alt;
-
-	public:
-		Keydata()
-		{}
-
-		void DefineAs(int32_t sym)
-		{
-			plain.SetName(sym, "");
-			shift.SetName(sym, "shift+");
-			ctrl.SetName(sym, "ctrl+");
-			alt.SetName(sym, "alt+");
-		}
-	};
-
-private:
-	enum masktype
-	{
-		MaskNone,
-		MaskCtrl,
-		MaskShift,
-		MaskAlt
-	};
-
-	map<int32_t, Keydata> keydata;
-
-	void Define(int32_t sym, masktype mask, uint32_t param)
-	{
-		Keyfunction result(param);
-		Keydata&    target = keydata[sym];
-		target.DefineAs(sym);
-
-		switch (mask)
-		{
-			case MaskCtrl:
-				target.ctrl.Assign(result);
-				break;
-			case MaskShift:
-				target.shift.Assign(result);
-				break;
-			case MaskAlt:
-				target.alt.Assign(result);
-				break;
-			case MaskNone:
-				target.plain.Assign(result);
-				result.inited = false;
-
-				/* so we'll not get warnings when overwriting
-				 * these extra fields later: */
-				if (!target.shift.inited)
-					target.shift.Assign(result);
-
-				if (!target.ctrl.inited)
-					target.ctrl.Assign(result);
-
-				if (!target.alt.inited)
-					target.alt.Assign(result);
-
-				break;
-		}
-	}
-
-private:
-	struct Key
-	{
-		int32_t  symbol;
-		masktype mask;
-
-	public:
-		Key()
-		: symbol(0)
-		, mask(MaskNone)
-		{}
-
-		Key(int32_t sym)
-		: symbol(sym)
-		, mask(MaskNone)
-		{}
-
-		Key(int32_t sym, masktype m)
-		: symbol(sym)
-		, mask(m)
-		{}
-	};
-
-	static Key Shift(int32_t symbol)
-	{
-		return Key(symbol, MaskShift);
-	}
-
-	static Key Ctrl(int32_t symbol)
-	{
-		return Key(symbol, MaskCtrl);
-	}
-
-	static Key Alt(int32_t symbol)
-	{
-		return Key(symbol, MaskAlt);
-	}
-
-private:
-	void Define(uint32_t param, Key k1, Key k2 = Key(), Key k3 = Key(), Key k4 = Key())
-	{
-		if (k1.symbol)
-			Define(k1.symbol, k1.mask, param);
-
-		if (k2.symbol)
-			Define(k2.symbol, k2.mask, param);
-
-		if (k3.symbol)
-			Define(k3.symbol, k3.mask, param);
-
-		if (k4.symbol)
-			Define(k4.symbol, k4.mask, param);
-	}
-
-public:
-	/* Contruct the keyboard setup upon program start. */
-	KeyboardSetup()
-	{
-		// player 1: tr,tl, x,a
-		Define(0 | SNES_TR_MASK,     XK_z, XK_w, XK_b);
-		Define(0 | SNES_TL_MASK,     XK_a, XK_q, XK_v);
-		Define(0 | SNES_X_MASK,      XK_s, XK_e, XK_m);
-		Define(0 | SNES_A_MASK,      XK_d, XK_t, XK_period);
-		// player 1: right,left,down,up
-		Define(0 | SNES_RIGHT_MASK,  XK_k, XK_Right);
-		Define(0 | SNES_LEFT_MASK,   XK_h, XK_Left);
-		Define(0 | SNES_DOWN_MASK,   XK_j, XK_Down);
-		Define(0 | SNES_UP_MASK,     XK_u, XK_Up);
-		// player 1: start,select, y,b
-		Define(0 | SNES_START_MASK,  XK_Return);
-		Define(0 | SNES_SELECT_MASK, XK_space);
-		Define(0 | SNES_Y_MASK,      XK_x, XK_r);
-		Define(0 | SNES_B_MASK,      XK_y, XK_c);
-		// player 2: tr,tl, x,a
-		Define(1 | SNES_TR_MASK,     XK_Delete);
-		Define(1 | SNES_TL_MASK,     XK_Insert);
-		Define(1 | SNES_X_MASK,      XK_Home);
-		Define(1 | SNES_A_MASK,      XK_Prior);
-		// player 2: right,left,down,up
-		Define(1 | SNES_RIGHT_MASK,  XK_KP_4);
-		Define(1 | SNES_LEFT_MASK,   XK_KP_6);
-		Define(1 | SNES_DOWN_MASK,   XK_KP_2);
-		Define(1 | SNES_UP_MASK,     XK_KP_8);
-		// player 2: start,select,y,b
-		Define(1 | SNES_START_MASK,  XK_KP_Enter);
-		Define(1 | SNES_SELECT_MASK, XK_KP_Add);
-		Define(1 | SNES_Y_MASK,      XK_End);
-		Define(1 | SNES_B_MASK,      XK_Next);
-		// specials
-		Define(SPECIAL_FFWD,         XK_backslash);
-		Define(SPECIAL_PAUSE,        XK_comma);
-		Define(SPECIAL_TOGGLE,       XK_7);
-		Define(SPECIAL_EXIT,         XK_Escape);
-	}
-
-public:
-	const Keyfunction& GetKeyFunction(int32_t keycode, uint32_t keymask) const
-	{
-		static Keyfunction notfound;
-		map<int32_t, Keydata>::const_iterator i = keydata.find(keycode);
-
-		if (i != keydata.end())
-		{
-			// ShiftMask: shift ($0001)
-			// LockMask:  capslock ($0002)
-			// Mod1Mask:  alt ($0008)
-			// Mod4Mask:  numlock ($0010)
-			//         :  altgr ($2000)
-			// Mod5Mask:  scrolllock ($0080)
-			// Button1Mask: left mouse button ($0100)
-			// Button2Mask: middle mouse button ($0200)
-			// Button3Mask: right mouse button ($0400)
-
-			if (keymask & (Mod1Mask | 0x2000))
-				return i->second.alt;
-
-			if (keymask & (ControlMask))
-				return i->second.ctrl;
-
-			if (keymask & (ShiftMask))
-				return i->second.shift;
-
-			return i->second.plain;
-		}
-
-		return notfound;
-	}
+	return -1;
 }
 
-KBSetup;
-
-extern "C"
+void Define1(uint32_t param, Key k)
 {
+	int32_t n = ClampKey(k);
+
+	if (n != -1)
+		keydata[n] = param;
+}
+
+void Define2(uint32_t param, Key k1, Key k2)
+{
+	Define1(param, k1);
+	Define1(param, k2);
+}
+
+void Define3(uint32_t param, Key k1, Key k2, Key k3)
+{
+	Define1(param, k1);
+	Define1(param, k2);
+	Define1(param, k3);
+}
+
+void KeyboardSetup() /* Construct the keyboard setup upon program start. */
+{
+	// clear mapping
+	memset(keydata, 0, sizeof(keydata));
+
+	// player 1: tr,tl, x,a
+	Define3(0 | SNES_TR_MASK,     XK_z, XK_w, XK_b);
+	Define3(0 | SNES_TL_MASK,     XK_a, XK_q, XK_v);
+	Define3(0 | SNES_X_MASK,      XK_s, XK_e, XK_m);
+	Define3(0 | SNES_A_MASK,      XK_d, XK_t, XK_period);
+	// player 1: right,left,down,up
+	Define2(0 | SNES_RIGHT_MASK,  XK_k, XK_Right);
+	Define2(0 | SNES_LEFT_MASK,   XK_h, XK_Left);
+	Define2(0 | SNES_DOWN_MASK,   XK_j, XK_Down);
+	Define2(0 | SNES_UP_MASK,     XK_u, XK_Up);
+	// player 1: start,select, y,b
+	Define1(0 | SNES_START_MASK,  XK_Return);
+	Define1(0 | SNES_SELECT_MASK, XK_space);
+	Define2(0 | SNES_Y_MASK,      XK_x, XK_r);
+	Define2(0 | SNES_B_MASK,      XK_y, XK_c);
+	// player 2: tr,tl, x,a
+	Define1(1 | SNES_TR_MASK,     XK_Delete);
+	Define1(1 | SNES_TL_MASK,     XK_Insert);
+	Define1(1 | SNES_X_MASK,      XK_Home);
+	Define1(1 | SNES_A_MASK,      XK_Prior);
+	// player 2: right,left,down,up
+	Define1(1 | SNES_RIGHT_MASK,  XK_KP_4);
+	Define1(1 | SNES_LEFT_MASK,   XK_KP_6);
+	Define1(1 | SNES_DOWN_MASK,   XK_KP_2);
+	Define1(1 | SNES_UP_MASK,     XK_KP_8);
+	// player 2: start,select,y,b
+	Define1(1 | SNES_START_MASK,  XK_KP_Enter);
+	Define1(1 | SNES_SELECT_MASK, XK_KP_Add);
+	Define1(1 | SNES_Y_MASK,      XK_End);
+	Define1(1 | SNES_B_MASK,      XK_Next);
+	// specials
+	Define1(SPECIAL_FFWD,         XK_backslash);
+	Define1(SPECIAL_PAUSE,        XK_comma);
+	Define1(SPECIAL_TOGGLE,       XK_7);
+	Define1(SPECIAL_EXIT,         XK_Escape);
+}
+
+Keyfunction GetKeyFunction(int32_t keycode)
+{
+	int32_t n = ClampKey(keycode);
+
+	if (n == -1)
+		return SPECIAL_NONE;
+
+	return keydata[n];
+}
+
 void ProcessEvents(bool block)
 {
 	while (block || XPending(GUI.display))
@@ -643,13 +484,13 @@ void ProcessEvents(bool block)
 		XNextEvent(GUI.display, &event);
 		block = false;
 		int32_t key = XKeycodeToKeysym(GUI.display, event.xkey.keycode, 0);
-		const KeyboardSetup::Keyfunction& func = KBSetup.GetKeyFunction(key, event.xkey.state);
+		const Keyfunction func = GetKeyFunction(key);
 		const char* name[] = {"joy", "mouse", "scope", "m5", "just", "mswap", "m8", "just2", "macs"};
 
 		switch (event.type)
 		{
 			case KeyPress:
-				switch (func.param)
+				switch (func)
 				{
 					case SPECIAL_NONE:
 						return;
@@ -660,7 +501,8 @@ void ProcessEvents(bool block)
 						Settings.Paused ^= 1;
 						return;
 					case SPECIAL_TOGGLE:
-						++Settings.ControllerOption %= SNES_MAX_CONTROLLER_OPTIONS;
+						++Settings.ControllerOption;
+						Settings.ControllerOption %= SNES_MAX_CONTROLLER_OPTIONS;
 						printf("%s\n", name[Settings.ControllerOption]);
 						ChangeInputDevice();
 						return;
@@ -672,7 +514,7 @@ void ProcessEvents(bool block)
 				/* fall through */
 			case KeyRelease:
 			{
-				switch (func.param)
+				switch (func)
 				{
 					case SPECIAL_FFWD:
 						SetSpeedPercentage(100);
@@ -684,8 +526,8 @@ void ProcessEvents(bool block)
 						return;
 				}
 
-				uint8_t which = func.param &  7;
-				uint16_t val  = func.param & ~7;
+				uint8_t which = func &  7;
+				uint16_t val  = func & ~7;
 				SET_VALUE_OF_BITS(joypads[which], event.type == KeyPress, val);
 				return;
 			}
@@ -1120,4 +962,3 @@ void TextMode()
 {
 	XAutoRepeatOn(GUI.display);
 }
-} // extern "C"

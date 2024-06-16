@@ -73,6 +73,7 @@ uint16_t joypads[8] = { 0 };
 
 void  InitTimer();
 void* ProcessSound(void*);
+void  KeyboardSetup();
 
 void _makepath(char* path, const char*, const char* dir, const char* fname, const char* ext)
 {
@@ -184,6 +185,7 @@ int main(int argc, char** argv)
 	GUI.FilterMethod = 0;
 	rom_filename = argv[1];
 	UnmapAllControls();
+	KeyboardSetup();
 	SetupDefaultKeymap();
 	ChangeInputDevice();
 

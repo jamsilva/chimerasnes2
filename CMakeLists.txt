@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 set(CMAKE_C_STANDARD 11)
 
-project(uosnes)
+project(uosnes C)
 
 if(NOT CMAKE_BUILD_TYPE)
 	set(CMAKE_BUILD_TYPE "Release")
@@ -65,7 +65,7 @@ add_executable(uosnes
 platform/render.c
 platform/unix.c
 platform/unix_config.c
-platform/x11.cpp
+platform/x11.c
 
 snes/apu.c
 snes/cheats2.c
