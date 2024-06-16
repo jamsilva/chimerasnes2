@@ -1,5 +1,4 @@
-#ifndef CHISNES_CHISNES_H_
-#define CHISNES_CHISNES_H_
+#pragma once
 
 #include "port.h"
 #include "new/cpu.h"
@@ -149,5 +148,3 @@ void Exit();
 void LoadSettings(); // old
 
 extern SEXTState EXT; // old
-
-#endif

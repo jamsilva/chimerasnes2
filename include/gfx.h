@@ -1,5 +1,4 @@
-#ifndef CHISNES_GFX_H_
-#define CHISNES_GFX_H_
+#pragma once
 
 #include "utils/base.h"
 
@@ -210,5 +209,3 @@ void BuildDirectColourMaps();
 bool GraphicsInit();
 void GraphicsDeinit();
 void SyncSpeed();
-
-#endif

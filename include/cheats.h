@@ -1,5 +1,4 @@
-#ifndef CHISNES_CHEATS_H_
-#define CHISNES_CHEATS_H_
+#pragma once
 
 #include "utils/base.h"
 
@@ -83,5 +82,3 @@ void OutputCheatSearchResults(SCheatData*);
 const char* GameGenieToRaw(const char*, uint32_t*, uint8_t*);
 const char* ProActionReplayToRaw(const char*, uint32_t*, uint8_t*);
 const char* GoldFingerToRaw(const char*, uint32_t*, bool*, uint8_t*, uint8_t bytes[3]);
-
-#endif

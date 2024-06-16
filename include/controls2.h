@@ -1,5 +1,4 @@
-#ifndef CHISNES_CONTROLS2_H_
-#define CHISNES_CONTROLS2_H_
+#pragma once
 
 #include "utils/base.h"
 
@@ -55,5 +54,3 @@ void     SetupDefaultKeymap();
 void     ChangeInputDevice();
 void     ProcessInput();
 uint16_t ReadJoypad(uint8_t which);
-
-#endif

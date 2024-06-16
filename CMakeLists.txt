@@ -62,9 +62,7 @@ endif ()
 
 include_directories(platform include)
 add_executable(uosnes
-platform/render.c
 platform/unix.c
-platform/unix_config.c
 platform/x11.c
 
 snes/apu.c

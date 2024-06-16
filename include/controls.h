@@ -1,5 +1,4 @@
-#ifndef CHISNES_CONTROLS_H_
-#define CHISNES_CONTROLS_H_
+#pragma once
 
 #include "utils/base.h"
 #include "port.h"
@@ -143,5 +142,3 @@ uint8_t ReadJOYSERn(int32_t n);
 // End-Of-Frame processing. Sets gun latch variables and tries to draw crosshairs
 
 void ControlEOF(void);
-
-#endif

@@ -74,6 +74,7 @@ uint16_t joypads[8] = { 0 };
 void  InitTimer();
 void* ProcessSound(void*);
 void  KeyboardSetup();
+void  SetSpeedPercentage(unsigned p);
 
 void _makepath(char* path, const char*, const char* dir, const char* fname, const char* ext)
 {
@@ -177,12 +178,10 @@ int main(int argc, char** argv)
 
 	snprintf(default_dir, PATH_MAX + 1, "%s%s%s", getenv("HOME"), SLASH_STR, ".uosnes");
 	LoadSettings();
-	Settings.JoystickEnabled = true;
-	Settings.APUEnabled      = true;
-	Settings.FrameTimePAL    = 19997;
-	Settings.FrameTimeNTSC   = 16639;
-	Settings.ApplyCheats     = false;
-	GUI.FilterMethod = 0;
+	Settings.APUEnabled    = true;
+	Settings.FrameTimePAL  = 20000;
+	Settings.FrameTimeNTSC = 16667;
+	Settings.ApplyCheats   = false;
 	rom_filename = argv[1];
 	UnmapAllControls();
 	KeyboardSetup();
@@ -205,6 +204,7 @@ int main(int argc, char** argv)
 	{
 		ROMFilename = rom_filename;
 		loaded = LoadROM(rom_filename);
+		SetSpeedPercentage(100);
 
 		if (!loaded && rom_filename[0])
 		{

@@ -1,5 +1,4 @@
-#ifndef CHISNES_SRTC_H_
-#define CHISNES_SRTC_H_
+#pragma once
 
 typedef struct
 {
@@ -20,4 +19,3 @@ void    ResetSRTC();
 void    SetSRTC(uint8_t data, uint16_t address);
 uint8_t GetSRTC(uint16_t address);
 void    SRTCPostLoadState();
-#endif

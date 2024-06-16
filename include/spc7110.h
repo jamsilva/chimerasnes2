@@ -1,5 +1,4 @@
-#ifndef CHISNES_SPC7110_H_
-#define CHISNES_SPC7110_H_
+#pragma once
 
 #include "port.h"
 
@@ -81,4 +80,3 @@ typedef struct
 
 extern SPC7110Regs s7r;
 extern S7RTC       rtc_f9;
-#endif

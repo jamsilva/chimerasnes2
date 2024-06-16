@@ -1,5 +1,4 @@
-#ifndef CHISNES_SPC7110DEC_H_
-#define CHISNES_SPC7110DEC_H_
+#pragma once
 
 #include <stdbool.h>
 
@@ -21,4 +20,3 @@ uint8_t  spc7110dec_next_mps(uint32_t n);
 bool     spc7110dec_toggle_invert(uint32_t n);
 uint32_t spc7110dec_morton_2x8(uint32_t data);
 uint32_t spc7110dec_morton_4x8(uint32_t data);
-#endif

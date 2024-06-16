@@ -1,5 +1,4 @@
-#ifndef CHISNES_APUMEMORY_H_
-#define CHISNES_APUMEMORY_H_
+#pragma once
 
 #include "cpuexec.h"
 #include "snesapu.h"
@@ -103,5 +102,3 @@ static inline void APUSetByteDP(uint8_t byte, uint8_t addr)
 {
 	APUSetByte(byte, (APUCheckDirectPage() ? 0x100 : 0) + addr);
 }
-
-#endif

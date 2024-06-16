@@ -1,5 +1,4 @@
-#ifndef _PORT_H_
-#define _PORT_H_
+#pragma once
 
 #include <stdio.h>
 #include <stdbool.h>
@@ -19,5 +18,3 @@
 #define FIXED_POINT_SHIFT     16
 
 #include "pixform.h"
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef CHISNES_PIXFORM_H_
-#define CHISNES_PIXFORM_H_
+#pragma once
 
 #include "utils/base.h"
 
@@ -133,4 +132,3 @@
 #define FIRST_THIRD_COLOR_MASK     (FIRST_COLOR_MASK | THIRD_COLOR_MASK)
 #define TWO_LOW_BITS_MASK          (RGB_LOW_BITS_MASK | (RGB_LOW_BITS_MASK << 1))
 #define HIGH_BITS_SHIFTED_TWO_MASK (((FIRST_COLOR_MASK | SECOND_COLOR_MASK | THIRD_COLOR_MASK) & ~TWO_LOW_BITS_MASK) >> 2)
-#endif

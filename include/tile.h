@@ -1,4 +1,3 @@
-#ifndef CHISNES_TILE_H_
-#define CHISNES_TILE_H_
+#pragma once
+
 void SelectConvertTile();
-#endif

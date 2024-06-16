@@ -1,5 +1,4 @@
-#ifndef CHISNES_DISPLAY_H_
-#define CHISNES_DISPLAY_H_
+#pragma once
 
 #include "utils/base.h"
 
@@ -33,5 +32,3 @@ const char* GetFilename(const char*, enum s9x_getdirtype);
 // Routines the port may implement as needed
 
 void ProcessEvents(bool);
-
-#endif

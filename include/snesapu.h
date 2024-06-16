@@ -1,5 +1,4 @@
-#ifndef CHISNES_SNESAPU_H_
-#define CHISNES_SNESAPU_H_
+#pragma once
 
 #define DSP_NOECHO 0x10 // Disable echo (must not be bit 0 or 5, see disEcho)
 
@@ -61,5 +60,3 @@ void smpdsp_run();
 void ClearSamples();
 void SetBufferSize(int32_t ms);
 void WriteSamples(int32_t l, int32_t r);
-
-#endif

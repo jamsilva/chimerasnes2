@@ -48,17 +48,7 @@ uint8_t Palette[0x10000];
 
 void  DeinitDisplay()
 {
-	uint32_t i;
 	TextMode();
-
-	for (i = 0; i < sizeof(GUI.to_free) / sizeof(GUI.to_free[0]); i++)
-	{
-		if (GUI.to_free[i])
-		{
-			free(GUI.to_free[i]);
-			GUI.to_free[i] = NULL;
-		}
-	}
 
 	if (GUI.image)
 	{
@@ -79,7 +69,7 @@ void  DeinitDisplay()
 	}
 }
 
-static void SetSpeedPercentage(unsigned p)
+void SetSpeedPercentage(unsigned p)
 {
 	uint32_t normalSpeed = Settings.PAL ? Settings.FrameTimePAL : Settings.FrameTimeNTSC;
 	FrameTime = normalSpeed * 100 / p;
@@ -87,8 +77,6 @@ static void SetSpeedPercentage(unsigned p)
 
 void InitDisplay(int32_t, char**)
 {
-	GUI.FlipCounter   = 0;
-	GUI.NumFlipFrames = 1;
 	ScreenBufs[0] = (uint8_t*) malloc(safety +  EXT_PITCH       * EXT_HEIGHT);
 	ScreenBufs[1] = (uint8_t*) malloc(safety +  EXT_PITCH       * EXT_HEIGHT);
 	ScreenBufs[2] = (uint8_t*) malloc(safety + (EXT_PITCH >> 1) * EXT_HEIGHT);
@@ -112,7 +100,6 @@ void InitDisplay(int32_t, char**)
 		_exit(1);
 
 	GUI.screen        = DefaultScreenOfDisplay(GUI.display);
-	GUI.screen_num    = XScreenNumberOfScreen(GUI.screen);
 	GUI.visual        = DefaultVisualOfScreen(GUI.screen);
 	GUI.window_width  = IMAGE_WIDTH;
 	GUI.window_height = IMAGE_HEIGHT;
@@ -138,9 +125,7 @@ void InitDisplay(int32_t, char**)
 		GUI.RedShift   = ffs(matches[0].red_mask) - 1;
 		GUI.GreenShift = ffs(matches[0].green_mask) - 1;
 		GUI.BlueShift  = ffs(matches[0].blue_mask) - 1;
-		GUI.red_size   = matches[0].red_mask >> GUI.RedShift;
 		GUI.green_size = matches[0].green_mask >> GUI.GreenShift;
-		GUI.blue_size  = matches[0].blue_mask >> GUI.BlueShift;
 
 		if (GUI.ScreenDepth == 16 && GUI.green_size == 63)
 			GUI.GreenShift++;
@@ -305,33 +290,10 @@ void InitDisplay(int32_t, char**)
 	XMapRaised(GUI.display, GUI.window);
 	XClearWindow(GUI.display, GUI.window);
 	SetupImage();
-	SetSpeedPercentage(100);
-
-	switch (GUI.ScreenDepth)
-	{
-		case 8:
-			GUI.bytes_per_pixel = 1;
-			break;
-		case 15:
-		case 16:
-			GUI.bytes_per_pixel = 2;
-			break;
-		case 24:
-			if (GUI.image->bits_per_pixel == 24)
-				GUI.bytes_per_pixel = 3;
-			else
-				GUI.bytes_per_pixel = 4;
-
-			break;
-		case 32:
-			GUI.bytes_per_pixel = 4;
-			break;
-	}
 }
 
 void SetupImage()
 {
-	uint32_t i;
 	int32_t image_width  = GUI.window_width;
 	int32_t image_height = GUI.window_height;
 
@@ -342,15 +304,6 @@ void SetupImage()
 		image_height = IMAGE_HEIGHT;
 
 	GUI.image_needs_scaling = true;
-
-	for (i = 0; i < sizeof(GUI.to_free) / sizeof(GUI.to_free[0]); i++)
-	{
-		if (GUI.to_free[i])
-		{
-			free(GUI.to_free[i]);
-			GUI.to_free[i] = NULL;
-		}
-	}
 
 	if (GUI.image)
 	{
@@ -384,7 +337,7 @@ bool ReadSuperScopePosition(int* x, int* y, uint32_t* buttons)
 {
 	*x = (int32_t) ((GUI.mouse_x - GUI.box.x) * (256.0 / (double) GUI.box.width));
 	*y = (int32_t) ((GUI.mouse_y - GUI.box.y) * (224.0 / (double) GUI.box.height));
-	*buttons = (GUI.mouse_buttons & 3) | (GUI.superscope_turbo << 2) | (GUI.superscope_pause << 3);
+	*buttons = (GUI.mouse_buttons & 3); // | (GUI.superscope_turbo << 2) | (GUI.superscope_pause << 3);
 	return true;
 }
 
@@ -577,7 +530,7 @@ void PutImage(int32_t snes_width, int32_t snes_height)
 		GUI.box.y = (GUI.window_height - cheight) / 2;
 	}
 
-	if ((GUI.ScreenDepth != 15 && GUI.ScreenDepth != 16) || (GUI.image_needs_scaling && GUI.interpolate != 5))
+	if ((GUI.ScreenDepth != 15 && GUI.ScreenDepth != 16) || GUI.image_needs_scaling)
 	{
 		switch (GUI.ScreenDepth)
 		{
@@ -611,8 +564,6 @@ void PutImage(int32_t snes_width, int32_t snes_height)
 	}
 
 	XPutImage(GUI.display, GUI.window, GUI.gc, GUI.image, 0, 0, GUI.box.x, GUI.box.y, GUI.box.width, GUI.box.height);
-	GUI.last_snes_width  = snes_width;
-	GUI.last_snes_height = snes_height;
 
 	if (GUI.box.x != GUI.old_box.x || GUI.box.y != GUI.old_box.y || GUI.box.width != GUI.old_box.width || GUI.box.height != GUI.old_box.height)
 	{

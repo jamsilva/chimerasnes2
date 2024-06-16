@@ -17,7 +17,6 @@ void LoadSettings()
 	Settings.Paused = false;
 
 	/* Joystick options */
-	Settings.JoystickEnabled = true;
 	Settings.JoystickConnected  = BIT_AT(0);
 	Settings.JoystickConnected |= BIT_AT(1);
 

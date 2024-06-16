@@ -1,5 +1,4 @@
-#ifndef CHISNES_PPU_H_
-#define CHISNES_PPU_H_
+#pragma once
 
 #include <stdbool.h>
 
@@ -510,4 +509,3 @@ static inline uint8_t Register4212()
 
 	return byte;
 }
-#endif

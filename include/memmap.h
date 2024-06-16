@@ -1,5 +1,4 @@
-#ifndef CHISNES_MEMMAP_H_
-#define CHISNES_MEMMAP_H_
+#pragma once
 
 #include "chisnes.h"
 
@@ -134,4 +133,3 @@ void     Map_SA1LoROMMap(void);
 void     Map_HiROMMap(void);
 void     Map_ExtendedHiROMMap(void);
 void     Map_SPC7110HiROMMap(void);
-#endif // _memmap_h_

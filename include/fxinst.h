@@ -1,5 +1,4 @@
-#ifndef CHISNES_FXINST_H_
-#define CHISNES_FXINST_H_
+#pragma once
 
 #include "utils/base.h"
 
@@ -209,5 +208,3 @@ static inline void FXClearFlags(void)
 	FX.StatusReg &= ~(FLG_ALT1 | FLG_ALT2 | FLG_B);
 	FX.D = FX.S = FX.R;
 }
-
-#endif

@@ -1,5 +1,4 @@
-#ifndef CHISNES_GETSET_H_
-#define CHISNES_GETSET_H_
+#pragma once
 
 #include <stdint.h>
 
@@ -22,4 +21,3 @@ static inline uint8_t* GetPCBasePointer(uint32_t address)
 {
 	return GetBasePointerInternal(address, true);
 }
-#endif

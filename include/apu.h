@@ -1,5 +1,4 @@
-#ifndef CHISNES_APU_H_
-#define CHISNES_APU_H_
+#pragma once
 
 #include "spc700.h"
 
@@ -114,5 +113,3 @@ static inline void APUPackStatus()
 	IAPU.Registers.P &= ~(APU_ZERO | APU_NEGATIVE | APU_CARRY | APU_OVERFLOW);
 	IAPU.Registers.P |= IAPU.Carry | ((!IAPU.Zero) << 1) | (IAPU.Zero & 0x80) | (IAPU.Overflow << 6);
 }
-
-#endif

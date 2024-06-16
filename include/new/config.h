@@ -83,16 +83,15 @@ typedef struct
 	BIT(         ApplyCheats);
 	BIT(         APUEnabled);
 	BIT(         BlockInvalidVRAMAccess);
-	BIT(         JoystickEnabled);
 	BIT(         DisableOpcodeSpeedHack);
 	BIT(         FastAPUCycleHack);
 	BITS(7,      Chip); /* Bitmask, see the related enum above */
 	BIT_ARRAY(8, JoystickConnected);
 	uint8_t      SRAMInitialValue;
 	uint8_t      RAMInitialValue;
+	uint8_t      ControllerOption; /* uosnes */
 	uint32_t     FrameTimePAL;
 	uint32_t     FrameTimeNTSC;
-	int32_t      ControllerOption; /* uosnes */
 } SSettings;
 
 extern SSettings Settings;

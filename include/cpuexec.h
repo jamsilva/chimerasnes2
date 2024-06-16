@@ -1,10 +1,7 @@
-#ifndef CHISNES_CPUEXEC_H_
-#define CHISNES_CPUEXEC_H_
+#pragma once
 
 #include "new/cpu.h"
 #include "ppu.h"
 
 void Reset(bool full);
 void SetHCycles(void);
-
-#endif

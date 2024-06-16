@@ -1,5 +1,4 @@
-#ifndef CHISNES_SPC700_H_
-#define CHISNES_SPC700_H_
+#pragma once
 
 #include "utils/base.h"
 
@@ -57,4 +56,3 @@ static inline void APUClearHalfCarry (void) {           IAPU.Registers.P &= ~APU
 static inline bool APUCheckDirectPage(void) { return    IAPU.Registers.P &   APU_DIRECT_PAGE; }
 static inline void APUSetDirectPage  (void) {           IAPU.Registers.P |=  APU_DIRECT_PAGE; }
 static inline void APUClearDirectPage(void) {           IAPU.Registers.P &= ~APU_DIRECT_PAGE; }
-#endif

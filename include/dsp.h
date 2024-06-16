@@ -1,5 +1,4 @@
-#ifndef CHISNES_DSP_H_
-#define CHISNES_DSP_H_
+#pragma once
 
 #include "utils/base.h"
 
@@ -406,4 +405,3 @@ void    DSP4SetByte(uint8_t, uint16_t);
 
 extern uint8_t (*GetDSP)(uint16_t);
 extern void    (*SetDSP)(uint8_t, uint16_t);
-#endif
