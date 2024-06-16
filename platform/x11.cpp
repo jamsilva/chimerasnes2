@@ -27,7 +27,7 @@ extern "C"
 
 GUIData GUI;
 extern uint32_t FrameTime;
-extern uint32_t joypads[8];
+extern uint16_t joypads[8];
 
 enum
 {
@@ -561,40 +561,40 @@ public:
 	KeyboardSetup()
 	{
 		// player 1: tr,tl, x,a
-		Define(0x00000010, XK_z, XK_w, XK_b);
-		Define(0x00000020, XK_a, XK_q, XK_v);
-		Define(0x00000040, XK_s, XK_e, XK_m);
-		Define(0x00000080, XK_d, XK_t, XK_period);
+		Define(0 | SNES_TR_MASK,     XK_z, XK_w, XK_b);
+		Define(0 | SNES_TL_MASK,     XK_a, XK_q, XK_v);
+		Define(0 | SNES_X_MASK,      XK_s, XK_e, XK_m);
+		Define(0 | SNES_A_MASK,      XK_d, XK_t, XK_period);
 		// player 1: right,left,down,up
-		Define(0x00000100, XK_k, XK_Right);
-		Define(0x00000200, XK_h, XK_Left);
-		Define(0x00000400, XK_j, XK_Down);
-		Define(0x00000800, XK_u, XK_Up);
+		Define(0 | SNES_RIGHT_MASK,  XK_k, XK_Right);
+		Define(0 | SNES_LEFT_MASK,   XK_h, XK_Left);
+		Define(0 | SNES_DOWN_MASK,   XK_j, XK_Down);
+		Define(0 | SNES_UP_MASK,     XK_u, XK_Up);
 		// player 1: start,select, y,b
-		Define(0x00001000, XK_Return);
-		Define(0x00002000, XK_space);
-		Define(0x00004000, XK_x, XK_r);
-		Define(0x00008000, XK_y, XK_c);
+		Define(0 | SNES_START_MASK,  XK_Return);
+		Define(0 | SNES_SELECT_MASK, XK_space);
+		Define(0 | SNES_Y_MASK,      XK_x, XK_r);
+		Define(0 | SNES_B_MASK,      XK_y, XK_c);
 		// player 2: tr,tl, x,a
-		Define(0x00100000, XK_Delete);
-		Define(0x00200000, XK_Insert);
-		Define(0x00400000, XK_Home);
-		Define(0x00800000, XK_Prior);
+		Define(1 | SNES_TR_MASK,     XK_Delete);
+		Define(1 | SNES_TL_MASK,     XK_Insert);
+		Define(1 | SNES_X_MASK,      XK_Home);
+		Define(1 | SNES_A_MASK,      XK_Prior);
 		// player 2: right,left,down,up
-		Define(0x01000000, XK_KP_4);
-		Define(0x02000000, XK_KP_6);
-		Define(0x04000000, XK_KP_2);
-		Define(0x08000000, XK_KP_8);
+		Define(1 | SNES_RIGHT_MASK,  XK_KP_4);
+		Define(1 | SNES_LEFT_MASK,   XK_KP_6);
+		Define(1 | SNES_DOWN_MASK,   XK_KP_2);
+		Define(1 | SNES_UP_MASK,     XK_KP_8);
 		// player 2: start,select,y,b
-		Define(0x10000000, XK_KP_Enter);
-		Define(0x20000000, XK_KP_Add);
-		Define(0x40000000, XK_End);
-		Define(0x80000000, XK_Next);
+		Define(1 | SNES_START_MASK,  XK_KP_Enter);
+		Define(1 | SNES_SELECT_MASK, XK_KP_Add);
+		Define(1 | SNES_Y_MASK,      XK_End);
+		Define(1 | SNES_B_MASK,      XK_Next);
 		// specials
-		Define(SPECIAL_FFWD,   XK_backslash);
-		Define(SPECIAL_PAUSE,  XK_comma);
-		Define(SPECIAL_TOGGLE, XK_7);
-		Define(SPECIAL_EXIT,   XK_Escape);
+		Define(SPECIAL_FFWD,         XK_backslash);
+		Define(SPECIAL_PAUSE,        XK_comma);
+		Define(SPECIAL_TOGGLE,       XK_7);
+		Define(SPECIAL_EXIT,         XK_Escape);
 	}
 
 public:
@@ -617,8 +617,10 @@ public:
 
 			if (keymask & (Mod1Mask | 0x2000))
 				return i->second.alt;
+
 			if (keymask & (ControlMask))
 				return i->second.ctrl;
+
 			if (keymask & (ShiftMask))
 				return i->second.shift;
 
@@ -642,6 +644,7 @@ void ProcessEvents(bool block)
 		block = false;
 		int32_t key = XKeycodeToKeysym(GUI.display, event.xkey.keycode, 0);
 		const KeyboardSetup::Keyfunction& func = KBSetup.GetKeyFunction(key, event.xkey.state);
+		const char* name[] = {"joy", "mouse", "scope", "m5", "just", "mswap", "m8", "just2", "macs"};
 
 		switch (event.type)
 		{
@@ -658,6 +661,7 @@ void ProcessEvents(bool block)
 						return;
 					case SPECIAL_TOGGLE:
 						++Settings.ControllerOption %= SNES_MAX_CONTROLLER_OPTIONS;
+						printf("%s\n", name[Settings.ControllerOption]);
 						ChangeInputDevice();
 						return;
 					case SPECIAL_EXIT:
@@ -680,20 +684,9 @@ void ProcessEvents(bool block)
 						return;
 				}
 
-				uint16_t word1 = (func.param) & 0xFFFF;
-				uint16_t word2 = (func.param >> 16) & 0xFFFF;
-
-				if (event.type == KeyPress)
-				{
-					joypads[0] |= word1;
-					joypads[1] |= word2;
-				}
-				else
-				{
-					joypads[0] &= ~word1;
-					joypads[1] &= ~word2;
-				}
-
+				uint8_t which = func.param &  7;
+				uint16_t val  = func.param & ~7;
+				SET_VALUE_OF_BITS(joypads[which], event.type == KeyPress, val);
 				return;
 			}
 			case FocusOut:

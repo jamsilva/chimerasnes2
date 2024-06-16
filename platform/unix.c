@@ -69,28 +69,7 @@ static const char dirNames[13][32] = {
 	""
 };
 
-uint32_t joypads[8] = { 0 };
-
-int32_t NumControllers = 8;
-
-#include <linux/joystick.h>
-int32_t js_fd[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
-
-int32_t js_map_button[8][16] = {
-	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
-	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
-	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
-	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
-	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
-	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
-	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 },
-	{ SNES_B_MASK, SNES_A_MASK, SNES_A_MASK, SNES_Y_MASK, SNES_X_MASK, SNES_B_MASK, SNES_TL_MASK, SNES_TR_MASK, SNES_START_MASK, SNES_SELECT_MASK, 0, 0, 0, 0, 0, 0 }
-};
-
-const char* js_device[8] = { "/dev/input/js0", "/dev/input/js1", "/dev/input/js2", "/dev/input/js3", "/dev/input/js4", "/dev/input/js5", "/dev/input/js6", "/dev/input/js7" };
-
-void InitJoysticks();
-void ReadJoysticks();
+uint16_t joypads[8] = { 0 };
 
 void  InitTimer();
 void* ProcessSound(void*);
@@ -217,7 +196,6 @@ int main(int argc, char** argv)
 		_exit(1);
 
 	InitSound(4, true, 0);
-	InitInputDevices();
 	uint32_t saved_flags = CPU.Flags;
 	bool loaded = false;
 
@@ -270,7 +248,6 @@ int main(int argc, char** argv)
 	else
 		romname[0] = 0;
 
-	uint32_t JoypadSkip = 0;
 	InitTimer();
 
 	while (1)
@@ -280,9 +257,6 @@ int main(int argc, char** argv)
 			ProcessEvents(false);
 			usleep(100000);
 		}
-
-		if (Settings.JoystickEnabled && (JoypadSkip++ & 1) == 0)
-			ReadJoysticks();
 
 		ProcessEvents(false);
 		ProcessInput();
@@ -308,131 +282,6 @@ void Exit()
 	DeinitMemory();
 	DeinitAPU();
 	_exit(0);
-}
-
-void InitInputDevices()
-{
-	InitJoysticks();
-}
-
-void InitJoysticks()
-{
-#ifdef JSIOCGVERSION
-	int32_t version;
-	uint8_t axes, buttons;
-
-	if ((js_fd[0] = open(js_device[0], O_RDONLY | O_NONBLOCK)) < 0)
-		return;
-
-	if (ioctl(js_fd[0], JSIOCGVERSION, &version))
-	{
-		close(js_fd[0]);
-		return;
-	}
-
-	js_fd[1] = open(js_device[1], O_RDONLY | O_NONBLOCK);
-	js_fd[2] = open(js_device[2], O_RDONLY | O_NONBLOCK);
-	js_fd[3] = open(js_device[3], O_RDONLY | O_NONBLOCK);
-	js_fd[4] = open(js_device[4], O_RDONLY | O_NONBLOCK);
-	js_fd[5] = open(js_device[5], O_RDONLY | O_NONBLOCK);
-	js_fd[6] = open(js_device[6], O_RDONLY | O_NONBLOCK);
-	js_fd[7] = open(js_device[7], O_RDONLY | O_NONBLOCK);
-
-#ifdef JSIOCGNAME
-	char name[130];
-	bzero(name, 128);
-	if (ioctl(js_fd[0], JSIOCGNAME(128), name) > 0)
-	{
-		if (js_fd[1] > 0)
-			ioctl(js_fd[1], JSIOCGNAME(128), name);
-	}
-	else
-#endif
-	{
-		ioctl(js_fd[0], JSIOCGAXES, &axes);
-		ioctl(js_fd[0], JSIOCGBUTTONS, &buttons);
-
-		if (js_fd[1] > 0)
-		{
-			ioctl(js_fd[0], JSIOCGAXES, &axes);
-			ioctl(js_fd[0], JSIOCGBUTTONS, &buttons);
-		}
-	}
-
-	puts(".");
-#endif
-}
-
-void ReadJoysticks()
-{
-#ifdef JSIOCGVERSION
-	struct js_event js_ev;
-	int32_t i;
-
-	for (i = 0; i < 8 && js_fd[i] >= 0; i++)
-	{
-		while (read(js_fd[i], &js_ev, sizeof(struct js_event)) == sizeof(struct js_event))
-		{
-			switch (js_ev.type & ~JS_EVENT_INIT)
-			{
-				case JS_EVENT_AXIS:
-					if (js_ev.number == 0)
-					{
-						if (js_ev.value < -16384)
-						{
-							joypads[i] |= SNES_LEFT_MASK;
-							joypads[i] &= ~SNES_RIGHT_MASK;
-							break;
-						}
-
-						if (js_ev.value > 16384)
-						{
-							joypads[i] &= ~SNES_LEFT_MASK;
-							joypads[i] |= SNES_RIGHT_MASK;
-							break;
-						}
-
-						joypads[i] &= ~SNES_LEFT_MASK;
-						joypads[i] &= ~SNES_RIGHT_MASK;
-						break;
-					}
-
-					if (js_ev.number == 1)
-					{
-						if (js_ev.value < -16384)
-						{
-							joypads[i] |= SNES_UP_MASK;
-							joypads[i] &= ~SNES_DOWN_MASK;
-							break;
-						}
-
-						if (js_ev.value > 16384)
-						{
-							joypads[i] &= ~SNES_UP_MASK;
-							joypads[i] |= SNES_DOWN_MASK;
-							break;
-						}
-
-						joypads[i] &= ~SNES_UP_MASK;
-						joypads[i] &= ~SNES_DOWN_MASK;
-						break;
-					}
-
-					break;
-				case JS_EVENT_BUTTON:
-					if (js_ev.number > 15)
-						break;
-
-					if (js_ev.value)
-						joypads[i] |= js_map_button[i][js_ev.number];
-					else
-						joypads[i] &= ~js_map_button[i][js_ev.number];
-
-					break;
-			}
-		}
-	}
-#endif
 }
 
 const char* GetDirectory(enum s9x_getdirtype dirtype)
@@ -488,16 +337,6 @@ static void SoundTrigger()
 {
 	if (Settings.APUEnabled && !Settings.Mute)
 		ProcessSound(NULL);
-}
-
-void StopTimer()
-{
-	struct itimerval timeout;
-	timeout.it_interval.tv_sec  = 0;
-	timeout.it_interval.tv_usec = 0;
-	timeout.it_value.tv_sec     = 0;
-	timeout.it_value.tv_usec    = 0;
-	setitimer(ITIMER_REAL, &timeout, NULL);
 }
 
 void InitTimer()
@@ -596,7 +435,7 @@ static int32_t log32s(int32_t num)
 }
 
 #define SOUND_BUFFER_SIZE      (1024 * 16)
-#define MAX_BUFFER_SIZE        SOUND_BUFFER_SIZE
+#define MAX_BUFFER_SIZE         SOUND_BUFFER_SIZE
 #define SOUND_BUFFER_SIZE_MASK (SOUND_BUFFER_SIZE - 1)
 
 static int32_t sound_fd;
@@ -701,10 +540,10 @@ void* ProcessSound(void*)
 	return NULL;
 }
 
-uint32_t ReadJoypad(int32_t which)
+uint16_t ReadJoypad(uint8_t which)
 {
-	if (which > 7)
+	if (!(Settings.JoystickConnected & BIT_AT(which)))
 		return 0;
 
-	return ((Settings.JoystickConnected & BIT_AT(which) ? 0x80000000 : 0) | joypads[which]);
+	return joypads[which];
 }

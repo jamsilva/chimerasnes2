@@ -87,7 +87,7 @@ snes/apu/resampler.c
 snes/apuexec.c snes/snesapu.c snes/soundux.c snes/spc700.c
 
 # Controller handling
-snes/controls.cpp snes/controls2.c
+snes/controls.c snes/controls2.c
 
 # BS-X peripheral
 snes/bsx.c

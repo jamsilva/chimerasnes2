@@ -1,16 +1,10 @@
 #include "utils/base.h"
 
-#include <map>
-#include <set>
-
-extern "C"
-{
-#include <assert.h>
-
 #include "chisnes.h"
 #include "memmap.h"
 #include "apu.h" //uosnes
 #include "controls.h"
+#include "controls2.h"
 #include "display.h"
 #include "ppu.h"
 #include "new/config.h"
@@ -18,7 +12,7 @@ extern "C"
 
 enum
 {
-	NONE = -2,
+	NONE,
 	MP5,
 	JOYPAD0,
 	JOYPAD1,
@@ -33,7 +27,7 @@ enum
 	SUPERSCOPE,
 	ONE_JUSTIFIER,
 	TWO_JUSTIFIERS,
-	NUMCTLS
+	MACSRIFLE
 };
 
 enum
@@ -42,22 +36,13 @@ enum
 	SUPERSCOPE_CURSOR    = 0x40,
 	SUPERSCOPE_TURBO     = 0x20,
 	SUPERSCOPE_PAUSE     = 0x10,
-	SUPERSCOPE_OFFSCREEN = 0x02
-};
+	SUPERSCOPE_OFFSCREEN = 0x02,
 
-enum
-{
 	JUSTIFIER_TRIGGER = 0x80,
 	JUSTIFIER_START   = 0x20,
-	JUSTIFIER_SELECT  = 0x08
-};
+	JUSTIFIER_SELECT  = 0x08,
 
-enum
-{
-	MAP_UNKNOWN = -1,
-	MAP_NOTHING,
-	MAP_BUTTON,
-	MAP_POINTER
+	MACSRIFLE_TRIGGER = 0x01
 };
 
 static inline uint8_t FlagIOBit(uint8_t n)
@@ -65,7 +50,8 @@ static inline uint8_t FlagIOBit(uint8_t n)
 	return Memory->FillRAM[0x4213] & (n ? 0x80 : 0x40);
 }
 
-bool pad_read = 0, pad_read_last = 0;
+bool pad_read = false;
+bool pad_read_last = false;
 uint8_t read_idx[2 /* ports */][2 /* per port */];
 
 static struct
@@ -79,52 +65,49 @@ static struct
 
 static struct
 {
-	uint8_t  buttons;
-	uint8_t  delta_x;
-	uint8_t  delta_y;
-	int16_t  old_x;
-	int16_t  old_y;
-	int16_t  cur_x;
-	int16_t  cur_y;
-	uint32_t id;
+	uint8_t buttons;
+	uint8_t delta_x;
+	uint8_t delta_y;
+	int16_t old_x;
+	int16_t old_y;
+	int16_t cur_x;
+	int16_t cur_y;
 } mouse[2];
 
 static struct
 {
-	uint8_t  phys_buttons;
-	uint8_t  next_buttons;
-	uint8_t  read_buttons;
-	int16_t  x;
-	int16_t  y;
-	uint32_t id;
+	uint8_t phys_buttons;
+	uint8_t next_buttons;
+	uint8_t read_buttons;
+	int16_t x;
+	int16_t y;
 } superscope;
 
 static struct
 {
-	bool     offscreen[2];
-	uint8_t  buttons;
-	int16_t  x[2];
-	int16_t  y[2];
-	uint32_t id[2];
+	bool    offscreen[2];
+	uint8_t buttons;
+	int16_t x[2];
+	int16_t y[2];
 } justifier;
+
+static struct
+{
+	uint8_t buttons;
+	int16_t x;
+	int16_t y;
+} macsrifle;
 
 static struct
 {
 	int8_t pads[4];
 } mp5[2];
 
-static std::set<uint32_t>            pollmap[NUMCTLS + 1];
-static std::map<uint32_t, command_t> keymap;
-static uint8_t                       turbo_time;
-static bool                          FLAG_LATCH        = false;
-static int32_t                       curcontrollers[2] = { NONE, NONE };
-static int32_t                       newcontrollers[2] = { JOYPAD0, NONE };
-
-static const int32_t ptrspeeds[4] = { 1, 1, 4, 8 };
-
-static void    DoGunLatch(int32_t, int32_t);
-static int32_t maptype(int32_t);
-static void    UpdatePolledMouse(int32_t);
+static command_t keymap[SNES_CONTROLS_SIZE];
+static uint8_t   turbo_time;
+static bool      FLAG_LATCH        = false;
+static int8_t    curcontrollers[2] = { NONE,    NONE };
+static int8_t    newcontrollers[2] = { JOYPAD0, NONE };
 
 static void DoGunLatch(int32_t x, int32_t y)
 {
@@ -141,147 +124,86 @@ static void DoGunLatch(int32_t x, int32_t y)
 		y = 0;
 
 	PPU.GunVLatch = (uint16_t) (y + 1);
-	PPU.GunHLatch = (uint16_t) x;
+	PPU.GunHLatch = (uint16_t)  x;
 }
 
-static int32_t maptype(int32_t t)
+static void DoMACSRifleLatch(int32_t x, int32_t y)
 {
-	switch (t)
-	{
-		case NO_MAPPING:
-			return MAP_NOTHING;
-		case BUTTON_JOYPAD:
-		case BUTTON_MOUSE:
-		case BUTTON_SUPERSCOPE:
-		case BUTTON_JUSTIFIER:
-			return MAP_BUTTON;
-		case POINTER:
-			return MAP_POINTER;
-		default:
-			return MAP_UNKNOWN;
-	}
+	PPU.GunVLatch = (uint16_t) (y + 42);
+	PPU.GunHLatch = (uint16_t) (x + 76);
 }
 
 void ControlsReset(bool full)
 {
-	for (int32_t i = 0; i < 2; i++)
-		for (int32_t j = 0; j < 2; j++)
-			read_idx[i][j] = 0;
-
+	memset(read_idx, 0, sizeof(read_idx));
 	FLAG_LATCH = false;
 
 	if (!full)
 		return;
 
-	mouse[0].buttons &= ~0x30;
-	mouse[1].buttons &= ~0x30;
+	mouse[0].buttons  &= ~0x30;
+	mouse[1].buttons  &= ~0x30;
 	justifier.buttons &= ~JUSTIFIER_SELECT;
+	macsrifle.buttons  =  0;
 }
 
 void UnmapAllControls(void)
 {
+	int8_t i;
 	ControlsReset(true);
-	keymap.clear();
+	memset(keymap,      0, sizeof(keymap));
+	memset(joypad,      0, sizeof(joypad));
+	memset(mouse,       0, sizeof(mouse));
+	memset(&superscope, 0, sizeof(superscope));
+	memset(&justifier,  0, sizeof(justifier));
+	memset(&macsrifle,  0, sizeof(macsrifle));
+	memset(mp5,         0, sizeof(mp5));
 
-	for (int32_t i = 0; i < NUMCTLS + 1; i++)
-		pollmap[i].clear();
-
-	for (int32_t i = 0; i < 8; i++)
-	{
-		joypad[i].buttons  = 0;
-		joypad[i].turbos   = 0;
-		joypad[i].turbo_ct = 0;
-	}
-
-	for (int32_t i = 0; i < 2; i++)
-	{
-		mouse[i].old_x = 0;
-		mouse[i].old_y = 0;
-		mouse[i].cur_x = 0;
-		mouse[i].cur_y = 0;
+	for (i = 0; i < 2; i++)
 		mouse[i].buttons = 1;
-		mouse[i].id = INVALID_CONTROL_ID;
-		justifier.x[i] = 0;
-		justifier.y[i] = 0;
-		justifier.offscreen[i] = 0;
-		justifier.id[i] = INVALID_CONTROL_ID;
-	}
 
-	justifier.buttons = 0;
-	superscope.x = superscope.y = 0;
-	superscope.phys_buttons = 0;
-	superscope.next_buttons = 0;
-	superscope.read_buttons = 0;
-	superscope.id = INVALID_CONTROL_ID;
 	turbo_time = 1;
 }
 
-void SetController(int32_t port, controllers controller, int8_t id1, int8_t id2, int8_t id3, int8_t id4)
+void SetController(uint8_t port, int8_t controller, int8_t id1, int8_t id2, int8_t id3, int8_t id4)
 {
-	if (port < 0 || port > 1)
-		return;
-
 	switch (controller)
 	{
-		case CTL_NONE:
-			break;
+		case CTL_MP5:
+			newcontrollers[port] = MP5;
+			mp5[port].pads[0] = (id1 < 0) ? NONE : JOYPAD0 + id1;
+			mp5[port].pads[1] = (id2 < 0) ? NONE : JOYPAD0 + id2;
+			mp5[port].pads[2] = (id3 < 0) ? NONE : JOYPAD0 + id3;
+			mp5[port].pads[3] = (id4 < 0) ? NONE : JOYPAD0 + id4;
+			return;
 		case CTL_JOYPAD:
-			if (id1 < 0 || id1 > 7)
-				break;
-
 			newcontrollers[port] = JOYPAD0 + id1;
 			return;
 		case CTL_MOUSE:
-			if (id1 < 0 || id1 > 1)
-				break;
-
 			newcontrollers[port] = MOUSE0 + id1;
 			return;
 		case CTL_SUPERSCOPE:
 			newcontrollers[port] = SUPERSCOPE;
 			return;
 		case CTL_JUSTIFIER:
-			if (id1 < 0 || id1 > 1)
-				break;
-
 			newcontrollers[port] = ONE_JUSTIFIER + id1;
 			return;
-		case CTL_MP5:
-			if (id1 < -1 || id1 > 7)
-				break;
-
-			if (id2 < -1 || id2 > 7)
-				break;
-
-			if (id3 < -1 || id3 > 7)
-				break;
-
-			if (id4 < -1 || id4 > 7)
-				break;
-
-			newcontrollers[port] = MP5;
-			mp5[port].pads[0]    = (id1 < 0) ? NONE : JOYPAD0 + id1;
-			mp5[port].pads[1]    = (id2 < 0) ? NONE : JOYPAD0 + id2;
-			mp5[port].pads[2]    = (id3 < 0) ? NONE : JOYPAD0 + id3;
-			mp5[port].pads[3]    = (id4 < 0) ? NONE : JOYPAD0 + id4;
+		case CTL_MACSRIFLE:
+			newcontrollers[port] = MACSRIFLE;
 			return;
 		default:
-			break;
+			newcontrollers[port] = NONE;
+			return;
 	}
-
-	newcontrollers[port] = NONE;
 }
 
-void GetController(int32_t port, controllers* controller, int8_t* id1, int8_t* id2, int8_t* id3, int8_t* id4)
+void GetController(uint8_t port, int8_t* controller, int8_t* id1, int8_t* id2, int8_t* id3, int8_t* id4)
 {
-	int32_t i;
+	int8_t i = newcontrollers[port];
 	*controller = CTL_NONE;
 	*id1 = *id2 = *id3 = *id4 = -1;
 
-	if (port < 0 || port > 1)
-		return;
-
-	switch (i = newcontrollers[port])
+	switch (i)
 	{
 		case MP5:
 			*controller = CTL_MP5;
@@ -315,190 +237,42 @@ void GetController(int32_t port, controllers* controller, int8_t* id1, int8_t* i
 			*controller = CTL_JUSTIFIER;
 			*id1 = i - ONE_JUSTIFIER;
 			return;
+		case MACSRIFLE:
+			*controller = CTL_MACSRIFLE;
+			*id1 = 1;
+			return;
 	}
 }
 
-command_t GetMapping(uint32_t id)
+bool MapButton(uint32_t id, command_t mapping)
 {
-	if (keymap.count(id) == 0)
-	{
-		command_t cmd;
-		cmd.type = NO_MAPPING;
-		return cmd;
-	}
-	else
-		return keymap[id];
-}
-
-void UnmapID(uint32_t id)
-{
-	for (int32_t i = 0; i < NUMCTLS + 1; i++)
-		pollmap[i].erase(id);
-
-	if (mouse[0].id == id)
-		mouse[0].id = INVALID_CONTROL_ID;
-
-	if (mouse[1].id == id)
-		mouse[1].id = INVALID_CONTROL_ID;
-
-	if (superscope.id == id)
-		superscope.id = INVALID_CONTROL_ID;
-
-	if (justifier.id[0] == id)
-		justifier.id[0] = INVALID_CONTROL_ID;
-
-	if (justifier.id[1] == id)
-		justifier.id[1] = INVALID_CONTROL_ID;
-
-	keymap.erase(id);
-}
-
-bool MapButton(uint32_t id, command_t mapping, bool poll)
-{
-	int32_t t;
-
-	if (id == INVALID_CONTROL_ID)
+	if (mapping.type == POINTER)
 		return false;
 
-	t = maptype(mapping.type);
-
-	if (t == MAP_NOTHING)
-	{
-		UnmapID(id);
-		return true;
-	}
-
-	if (t != MAP_BUTTON)
-		return false;
-
-	t = -1;
-
-	if (poll)
-	{
-		switch (mapping.type)
-		{
-			case BUTTON_JOYPAD:
-				t = JOYPAD0 + mapping.joypad.idx;
-				break;
-			case BUTTON_MOUSE:
-				t = MOUSE0 + mapping.mouse.idx;
-				break;
-			case BUTTON_SUPERSCOPE:
-				t = SUPERSCOPE;
-				break;
-			case BUTTON_JUSTIFIER:
-				t = ONE_JUSTIFIER + mapping.justifier.idx;
-				break;
-		}
-	}
-
-	UnmapID(id);
 	keymap[id] = mapping;
-
-	if (t >= 0)
-		pollmap[t].insert(id);
-
 	return true;
 }
 
 void ReportButton(uint32_t id, bool pressed)
 {
-	if (keymap.count(id) == 0)
-		return;
-
-	if (keymap[id].type == NO_MAPPING)
-		return;
-
-	if (maptype(keymap[id].type) != MAP_BUTTON)
+	if (keymap[id].type == NO_MAPPING || keymap[id].type == POINTER)
 		return;
 
 	ApplyCommand(keymap[id], pressed, 0);
 }
 
-bool MapPointer(uint32_t id, command_t mapping, bool poll)
+bool MapPointer(uint32_t id, command_t mapping)
 {
-	int32_t t;
-
-	if (id == INVALID_CONTROL_ID)
+	if (mapping.type != NO_MAPPING && mapping.type != POINTER)
 		return false;
-
-	t = maptype(mapping.type);
-
-	if (t == MAP_NOTHING)
-	{
-		UnmapID(id);
-		return true;
-	}
-
-	if (t != MAP_POINTER)
-		return false;
-
-	t = maptype(GetMapping(id).type);
-
-	if (mapping.pointer.aim_mouse0 && mouse[0].id != INVALID_CONTROL_ID && mouse[0].id != id)
-		return false;
-
-	if (mapping.pointer.aim_mouse1 && mouse[1].id != INVALID_CONTROL_ID && mouse[1].id != id)
-		return false;
-
-	if (mapping.pointer.aim_scope && superscope.id != INVALID_CONTROL_ID && superscope.id != id)
-		return false;
-
-	if (mapping.pointer.aim_justifier0 && justifier.id[0] != INVALID_CONTROL_ID && justifier.id[0] != id)
-		return false;
-
-	if (mapping.pointer.aim_justifier1 && justifier.id[1] != INVALID_CONTROL_ID && justifier.id[1] != id)
-		return false;
-
-	UnmapID(id);
-
-	if (poll)
-	{
-		if (mapping.pointer.aim_mouse0)
-			pollmap[MOUSE0].insert(id);
-
-		if (mapping.pointer.aim_mouse1)
-			pollmap[MOUSE1].insert(id);
-
-		if (mapping.pointer.aim_scope)
-			pollmap[SUPERSCOPE].insert(id);
-
-		if (mapping.pointer.aim_justifier0)
-			pollmap[ONE_JUSTIFIER].insert(id);
-
-		if (mapping.pointer.aim_justifier1)
-			pollmap[TWO_JUSTIFIERS].insert(id);
-	}
 
 	keymap[id] = mapping;
-
-	if (mapping.pointer.aim_mouse0)
-		mouse[0].id = id;
-
-	if (mapping.pointer.aim_mouse1)
-		mouse[1].id = id;
-
-	if (mapping.pointer.aim_scope)
-		superscope.id = id;
-
-	if (mapping.pointer.aim_justifier0)
-		justifier.id[0] = id;
-
-	if (mapping.pointer.aim_justifier1)
-		justifier.id[1] = id;
-
 	return true;
 }
 
 void ReportPointer(uint32_t id, int16_t x, int16_t y)
 {
-	if (keymap.count(id) == 0)
-		return;
-
-	if (keymap[id].type == NO_MAPPING)
-		return;
-
-	if (maptype(keymap[id].type) != MAP_POINTER)
+	if (keymap[id].type != POINTER)
 		return;
 
 	ApplyCommand(keymap[id], x, y);
@@ -506,13 +280,11 @@ void ReportPointer(uint32_t id, int16_t x, int16_t y)
 
 void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 {
-	int32_t i;
+	int8_t i = 0;
 	uint16_t r, s, t, st;
 
 	switch (cmd.type)
 	{
-		case NO_MAPPING:
-			return;
 		case BUTTON_JOYPAD:
 			if (cmd.joypad.toggle)
 			{
@@ -572,7 +344,7 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 				if (cmd.joypad.buttons & (SNES_LEFT_MASK | SNES_RIGHT_MASK))
 				{
 					// if we're pressing left or right, then unpress and unturbo them both first
-					// so we don't end up hittnig left AND right accidentally.
+					// so we don't end up hitting left AND right accidentally.
 					// Note though that the user can still do it on purpose, if Settings.UpAndDown = true.
 					// This is a feature, look up glitches in tLoZ:aLttP to find out why.
 					joypad[cmd.joypad.idx].buttons &= ~(SNES_LEFT_MASK | SNES_RIGHT_MASK);
@@ -601,23 +373,15 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 
 			return;
 		case BUTTON_MOUSE:
-			i = 0;
-
 			if (cmd.mouse.left)
 				i |= 0x40;
 
 			if (cmd.mouse.right)
 				i |= 0x80;
 
-			if (data1)
-				mouse[cmd.mouse.idx].buttons |= i;
-			else
-				mouse[cmd.mouse.idx].buttons &= ~i;
-
+			SET_VALUE_OF_BITS(mouse[cmd.mouse.idx].buttons, data1, i);
 			return;
 		case BUTTON_SUPERSCOPE:
-			i = 0;
-
 			if (cmd.scope.fire)
 				i |= SUPERSCOPE_FIRE;
 
@@ -656,8 +420,6 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 
 			return;
 		case BUTTON_JUSTIFIER:
-			i = 0;
-
 			if (cmd.justifier.trigger)
 				i |= JUSTIFIER_TRIGGER;
 
@@ -668,12 +430,13 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 				justifier.offscreen[cmd.justifier.idx] = data1 ? 1 : 0;
 
 			i >>= cmd.justifier.idx;
+			SET_VALUE_OF_BITS(justifier.buttons, data1, i);
+			return;
+		case BUTTON_MACSRIFLE:
+			if (cmd.macsrifle.trigger)
+				i |= MACSRIFLE_TRIGGER;
 
-			if (data1)
-				justifier.buttons |= i;
-			else
-				justifier.buttons &= ~i;
-
+			SET_VALUE_OF_BITS(macsrifle.buttons, data1, i);
 			return;
 		case POINTER:
 			if (cmd.pointer.aim_mouse0)
@@ -704,6 +467,12 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2)
 			{
 				justifier.x[1] = data1;
 				justifier.y[1] = data2;
+			}
+
+			if (cmd.pointer.aim_macsrifle)
+			{
+				macsrifle.x = data1;
+				macsrifle.y = data2;
 			}
 
 			return;
@@ -772,14 +541,16 @@ void SetJoypadLatch(bool latch)
 
 	if (latch && !FLAG_LATCH)
 	{
-		int32_t i;
+		int8_t i, j, n;
 
-		for (int32_t n = 0; n < 2; n++)
+		for (n = 0; n < 2; n++)
 		{
-			for (int32_t j = 0; j < 2; j++)
+			for (j = 0; j < 2; j++)
 				read_idx[n][j] = 0;
 
-			switch (i = curcontrollers[n])
+			i = curcontrollers[n];
+
+			switch (i)
 			{
 				case MOUSE0:
 				case MOUSE1:
@@ -805,9 +576,8 @@ void SetJoypadLatch(bool latch)
 						superscope.next_buttons &= ~(SUPERSCOPE_CURSOR | SUPERSCOPE_FIRE);
 
 					break;
-				case TWO_JUSTIFIERS:
-					// fall through
 				case ONE_JUSTIFIER:
+				case TWO_JUSTIFIERS:
 					justifier.buttons ^= JUSTIFIER_SELECT;
 					break;
 				default:
@@ -833,17 +603,12 @@ static inline uint8_t IncreaseReadIdx(int32_t n, uint8_t i)
 
 uint8_t ReadJOYSERn(int32_t n)
 {
-	int32_t i, j, r;
-
-	if (n > 1)
-		n -= 0x4016;
-
 	uint8_t bits = (CPU.OpenBus & ~3) | ((n == 1) ? 0x1c : 0);
+	int8_t i, j, r;
+	i = curcontrollers[n];
 
 	if (FLAG_LATCH)
 	{
-		i = curcontrollers[n];
-
 		switch (i)
 		{
 			case MP5:
@@ -856,7 +621,7 @@ uint8_t ReadJOYSERn(int32_t n)
 			case JOYPAD5:
 			case JOYPAD6:
 			case JOYPAD7:
-				return bits | ((joypad[i - JOYPAD0].buttons & 0x8000) ? 1 : 0);
+				return bits | !!(joypad[i - JOYPAD0].buttons & 0x8000);
 			case MOUSE0:
 			case MOUSE1:
 				mouse[i - MOUSE0].buttons += 0x10;
@@ -866,16 +631,16 @@ uint8_t ReadJOYSERn(int32_t n)
 
 				return bits;
 			case SUPERSCOPE:
-				return bits | ((superscope.read_buttons & 0x80) ? 1 : 0);
+				return bits | !!(superscope.read_buttons & 0x80);
 			case ONE_JUSTIFIER:
 			case TWO_JUSTIFIERS:
 				return bits;
+			case MACSRIFLE:
+				return bits | !!(macsrifle.buttons & 0x01);
 			default:
 				return bits;
 		}
 	}
-
-	i = curcontrollers[n];
 
 	switch (i)
 	{
@@ -904,7 +669,7 @@ uint8_t ReadJOYSERn(int32_t n)
 		case JOYPAD6:
 		case JOYPAD7:
 			if (read_idx[n][0] < 16)
-				return bits | ((joypad[i - JOYPAD0].buttons & (0x8000 >> IncreaseReadIdx(n, 0))) ? 1 : 0);
+				return bits | !!(joypad[i - JOYPAD0].buttons & (0x8000 >> IncreaseReadIdx(n, 0)));
 
 			IncreaseReadIdx(n, 0);
 			return bits | 1;
@@ -917,36 +682,38 @@ uint8_t ReadJOYSERn(int32_t n)
 			}
 
 			if (read_idx[n][0] < 16)
-				return (bits | ((mouse[i - MOUSE0].buttons & (0x8000 >> IncreaseReadIdx(n, 0))) ? 1 : 0));
+				return bits | !!(mouse[i - MOUSE0].buttons & (0x00008000 >> IncreaseReadIdx(n, 0)));
 			else if (read_idx[n][0] < 24)
-				return (bits | ((mouse[i - MOUSE0].delta_y & (0x800000 >> IncreaseReadIdx(n, 0))) ? 1 : 0));
+				return bits | !!(mouse[i - MOUSE0].delta_y & (0x00800000 >> IncreaseReadIdx(n, 0)));
 			else if (read_idx[n][0] < 32)
-				return (bits | ((mouse[i - MOUSE0].delta_x & (0x80000000 >> IncreaseReadIdx(n, 0))) ? 1 : 0));
+				return bits | !!(mouse[i - MOUSE0].delta_x & (0x80000000 >> IncreaseReadIdx(n, 0)));
 
 			IncreaseReadIdx(n, 0);
 			return bits | 1;
 		case SUPERSCOPE:
 			if (read_idx[n][0] < 8)
-				return bits | ((superscope.read_buttons & (0x80 >> IncreaseReadIdx(n, 0))) ? 1 : 0);
+				return bits | !!(superscope.read_buttons & (0x80 >> IncreaseReadIdx(n, 0)));
 
 			IncreaseReadIdx(n, 0);
 			return bits | 1;
 		case ONE_JUSTIFIER:
 			if (read_idx[n][0] < 24)
-				return bits | ((0xaa7000 >> IncreaseReadIdx(n, 0)) & 1);
+				return bits | !!((0xaa7000 >> IncreaseReadIdx(n, 0)) & 1);
 			else if (read_idx[n][0] < 32)
-				return bits | ((justifier.buttons & (JUSTIFIER_TRIGGER | JUSTIFIER_START | JUSTIFIER_SELECT) & (0x80000000 >> IncreaseReadIdx(n, 0))) ? 1 : 0);
+				return bits | !!(justifier.buttons & (JUSTIFIER_TRIGGER | JUSTIFIER_START | JUSTIFIER_SELECT) & (0x80000000 >> IncreaseReadIdx(n, 0)));
 
 			IncreaseReadIdx(n, 0);
 			return bits | 1;
 		case TWO_JUSTIFIERS:
 			if (read_idx[n][0] < 24)
-				return bits | ((0xaa7000 >> IncreaseReadIdx(n, 0)) & 1);
+				return bits | !!((0xaa7000 >> IncreaseReadIdx(n, 0)) & 1);
 			else if (read_idx[n][0] < 32)
-				return bits | ((justifier.buttons & (0x80000000 >> IncreaseReadIdx(n, 0))) ? 1 : 0);
+				return bits | !!(justifier.buttons & (0x80000000 >> IncreaseReadIdx(n, 0)));
 
 			IncreaseReadIdx(n, 0);
 			return bits | 1;
+		case MACSRIFLE:
+			return bits | !!(macsrifle.buttons & 0x01);
 		default:
 			IncreaseReadIdx(n, 0);
 			return bits;
@@ -955,11 +722,11 @@ uint8_t ReadJOYSERn(int32_t n)
 
 void DoAutoJoypad(void)
 {
-	int32_t i, j;
+	int8_t i, j, n;
 	SetJoypadLatch(1);
 	SetJoypadLatch(0);
 
-	for (int32_t n = 0; n < 2; n++)
+	for (n = 0; n < 2; n++)
 	{
 		i = curcontrollers[n];
 
@@ -1008,6 +775,12 @@ void DoAutoJoypad(void)
 				Write16u(Memory->FillRAM + 0x4218 + n * 2, 0x000e);
 				Write16u(Memory->FillRAM + 0x421c + n * 2, 0);
 				break;
+			case MACSRIFLE:
+				read_idx[n][0] = 16;
+				Memory->FillRAM[0x4218 + n * 2] = 0xff;
+				Memory->FillRAM[0x4219 + n * 2] = macsrifle.buttons;
+				Write16u(Memory->FillRAM + 0x421c + n * 2, 0);
+				break;
 			default:
 				Write16u(Memory->FillRAM + 0x4218 + n * 2, 0);
 				Write16u(Memory->FillRAM + 0x421c + n * 2, 0);
@@ -1018,11 +791,11 @@ void DoAutoJoypad(void)
 
 void ControlEOF(void)
 {
-	int32_t i, j;
+	int8_t i, j, n;
 	PPU.GunVLatch = 1000; // i.e., never latch
 	PPU.GunHLatch = 0;
 
-	for (int32_t n = 0; n < 2; n++)
+	for (n = 0; n < 2; n++)
 	{
 		i = curcontrollers[n];
 
@@ -1064,15 +837,21 @@ void ControlEOF(void)
 						DoGunLatch(superscope.x, superscope.y);
 
 				break;
+			case ONE_JUSTIFIER:
+				if (justifier.buttons & JUSTIFIER_SELECT)
+					break;
+
+				/* fall through */
 			case TWO_JUSTIFIERS:
 				i = (justifier.buttons & JUSTIFIER_SELECT) ? 1 : 0;
-				goto do_justifier;
-			case ONE_JUSTIFIER:
-				i = (justifier.buttons & JUSTIFIER_SELECT) ? -1 : 0;
-				/* fall through */
-			do_justifier:
-				if (n == 1 && i >= 0 && !justifier.offscreen[i])
+
+				if (n == 1 && !justifier.offscreen[i])
 					DoGunLatch(justifier.x[i], justifier.y[i]);
+
+				break;
+			case MACSRIFLE:
+				if (n == 1)
+					DoMACSRifleLatch(macsrifle.x, macsrifle.y);
 
 				break;
 			default:
@@ -1083,4 +862,3 @@ void ControlEOF(void)
 	pad_read_last = pad_read;
 	pad_read = false;
 }
-} // extern "C"

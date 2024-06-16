@@ -27,19 +27,17 @@ uint8_t CPUGet(uint16_t address)
 			CPUAddCycles(Timings.OneCycle); /* XSlow */
 
 		if ((address & ~0x1) == 0x4016) /* JOYSER{0,1} */
-			return ReadJOYSERn(address);
+			return ReadJOYSERn(address & 0x1);
 
 		return CPU.OpenBus;
 	}
 
 	if ((address & 0xff80) == 0x4300)
 	{
-		int8_t d;
+		int8_t d = (address >> 4) & 0x7;
 
 		if (CPUExtra.InDMAorHDMA)
 			return CPU.OpenBus;
-
-		d = (address >> 4) & 0x7;
 
 		switch (address & 0xf)
 		{
@@ -471,21 +469,21 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 	if ((address & mask) == mask)
 	{
 		PC_t a;
-		CPU.OpenBus = word = CPUGetByte(address);
+		CPU.OpenBus = CPUGetByte(address);
 
 		switch (w)
 		{
 			case WRAP_PAGE:
 				a.xPBPC = address;
 				a.B.xPCl++;
-				return word | (CPUGetByte(a.xPBPC) << 8);
+				return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
 			case WRAP_BANK:
 				a.xPBPC = address;
 				a.W.xPC++;
-				return word | (CPUGetByte(a.xPBPC) << 8);
+				return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
 			case WRAP_NONE:
 			default:
-				return word | (CPUGetByte(address + 1) << 8);
+				return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
 		}
 	}
 

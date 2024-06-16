@@ -6,17 +6,24 @@
 
 enum
 {
-	INVALID_CONTROL_ID = (uint32_t) ~0
-};
-
-enum
-{
-	NO_MAPPING = 0,
+	NO_MAPPING,
 	BUTTON_JOYPAD,
 	BUTTON_MOUSE,
 	BUTTON_SUPERSCOPE,
 	BUTTON_JUSTIFIER,
+	BUTTON_MACSRIFLE,
 	POINTER
+};
+
+enum
+{
+	CTL_NONE,      /* all ids ignored */
+	CTL_MP5,       /* use id1-id4 to specify pad 0-7 (or -1) */
+	CTL_JOYPAD,    /* use id1 to specify 0-7 */
+	CTL_MOUSE,     /* use id1 to specify 0-1 */
+	CTL_SUPERSCOPE,
+	CTL_JUSTIFIER, /* use id1: 0=one justifier, 1=two justifiers */
+	CTL_MACSRIFLE
 };
 
 typedef struct
@@ -58,6 +65,11 @@ typedef struct
 			BIT(aim_offscreen); // Pretend we're pointing the gun offscreen (ignore the pointer)
 		} justifier;
 
+		struct
+		{
+			BIT(trigger);
+		} macsrifle;
+
 		struct // Which SNES-pointers to control with this pointer
 		{
 			BIT(aim_mouse0);
@@ -65,6 +77,7 @@ typedef struct
 			BIT(aim_scope);
 			BIT(aim_justifier0);
 			BIT(aim_justifier1);
+			BIT(aim_macsrifle);
 		} pointer;
 	};
 } command_t;
@@ -75,35 +88,22 @@ void UnmapAllControls(void);
 
 // Setting which controllers are plugged in.
 
-typedef enum
-{
-	CTL_NONE,      // all ids ignored
-	CTL_JOYPAD,    // use id1 to specify 0-7
-	CTL_MOUSE,     // use id1 to specify 0-1
-	CTL_SUPERSCOPE,
-	CTL_JUSTIFIER, // use id1: 0=one justifier, 1=two justifiers
-	CTL_MP5        // use id1-id4 to specify pad 0-7 (or -1)
-} controllers;
-
-void SetController(int32_t port, controllers controller, int8_t id1, int8_t id2, int8_t id3, int8_t id4); // port=0-1
-void GetController(int32_t port, controllers* controller, int8_t* id1, int8_t* id2, int8_t* id3, int8_t* id4);
+void SetController(uint8_t port, int8_t controller, int8_t id1, int8_t id2, int8_t id3, int8_t id4); // port=0-1
+void GetController(uint8_t port, int8_t* controller, int8_t* id1, int8_t* id2, int8_t* id3, int8_t* id4);
 
 // Generic mapping functions
 
-command_t GetMapping(uint32_t id);
-void      UnmapID(uint32_t id);
+void UnmapID(uint32_t id);
 
 // Button mapping functions.
-// If a button is mapped with poll = true, then PollButton will be called whenever snes9x feels a need for that mapping.
-// Otherwise, snes9x will assume you will call ReportButton() whenever the button state changes.
+// PollButton will be called whenever snes9x feels a need for that mapping.
 // MapButton() will fail and return FALSE if mapping.type isn't an Button* type.
 
-bool MapButton(uint32_t id, command_t mapping, bool poll);
+bool MapButton(uint32_t id, command_t mapping);
 void ReportButton(uint32_t id, bool pressed);
 
 // Pointer mapping functions.
-// If a pointer is mapped with poll = true, then PollPointer will be called whenever snes9x feels a need for that mapping.
-// Otherwise, snes9x will assume you will call ReportPointer() whenever the pointer position changes.
+// PollPointer will be called whenever snes9x feels a need for that mapping.
 // MapPointer() will fail and return FALSE if mapping.type isn't an Pointer* type.
 
 // Note that position [0,0] is considered the upper-left corner of the 'screen',
@@ -111,7 +111,7 @@ void ReportButton(uint32_t id, bool pressed);
 // Note that the SNES mouse doesn't aim at a particular point,
 // so the SNES's idea of where the mouse pointer is will probably differ from your OS's idea.
 
-bool MapPointer(uint32_t id, command_t mapping, bool poll);
+bool MapPointer(uint32_t id, command_t mapping);
 void ReportPointer(uint32_t id, int16_t x, int16_t y);
 
 // Do whatever the command_t says to do.
@@ -124,7 +124,6 @@ void ApplyCommand(command_t cmd, int16_t data1, int16_t data2);
 // These are for your use.
 
 void SetupDefaultKeymap(void);
-bool MapInput(const char* name, command_t* cmd);
 
 //////////
 // These functions are called from snes9x into this subsystem. No need to use them from a port.
