@@ -84,9 +84,6 @@ snes/clip.c snes/gfx.c snes/ppu.c snes/tile.c
 snes/apu/resampler.c
 snes/apuexec.c snes/snesapu.c snes/soundux.c snes/spc700.c
 
-# Controller handling
-snes/controls.c snes/controls2.c
-
 # BS-X peripheral
 snes/bsx.c
 
@@ -103,10 +100,14 @@ snes/sdd1.c
 snes/spc7110.c snes/spc7110dec.c snes/srtc.c
 
 
-
+# libretro implementation
+snes/libretro.c
 
 # CPU
 snes/cpu/exec.c snes/cpu/getset.c snes/cpu/opcodes.c snes/cpu/state.c
+
+# Input handling
+snes/input/read.c snes/input/update.c
 
 # CX-4 enhancement chip
 snes/cx4/getset.c snes/cx4/state.c

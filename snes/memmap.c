@@ -1677,9 +1677,9 @@ void ApplyROMFixes(void)
 		Settings.SRAMInitialValue = 0x00;
 }
 
-int32_t GetSRAMSize(void)
+uint32_t GetSRAMSize(void)
 {
-	int32_t size = Memory->SRAMSize ? BIT_AT(Memory->SRAMSize + 3) * 128 : 0;
+	uint32_t size = Memory->SRAMSize ? BIT_AT(Memory->SRAMSize + 3) * 128 : 0;
 
 	if (Settings.Chip == GSU && Memory->ROMType < 0x15)
 		return 0;

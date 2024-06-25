@@ -1,7 +1,6 @@
 #include "utils/base.h"
 
 #include "chisnes.h"
-#include "controls.h"
 #include "memmap.h"
 #include "ppu.h"
 #include "cpuexec.h"
@@ -12,6 +11,8 @@
 #include "math.h"
 #include "pixform.h"
 #include "tile.h"
+
+#include "new/input.h"
 
 #define M7 19
 

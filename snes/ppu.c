@@ -7,13 +7,13 @@
 #include "fxemu.h"
 #include "sdd1.h"
 #include "srtc.h"
-#include "controls.h"
 #include "bsx.h"
 #include "spc7110.h"
 #include "display.h"
 #include "utils/base.h"
 
 #include "new/config.h"
+#include "new/input.h"
 #include "new/sa1.h"
 
 extern uint8_t* HDMAMemPointers[8];

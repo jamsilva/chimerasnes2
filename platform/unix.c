@@ -5,15 +5,14 @@
 #include "apu.h"
 #include "display.h"
 #include "gfx.h"
-#include "controls.h"
-#include "controls2.h"
 #include "soundux.h"
 #include "snesapu.h"
 #include "spc700.h"
 #include "spc7110.h"
-#include "new/config.h"
-
 #include "x11.h"
+
+#include "new/config.h"
+#include "new/input.h"
 
 #include <signal.h>
 #include <errno.h>
@@ -68,8 +67,6 @@ static const char dirNames[13][32] = {
 	"log",        // LOG_DIR
 	""
 };
-
-uint16_t joypads[8] = { 0 };
 
 void  InitTimer();
 void* ProcessSound(void*);
@@ -183,10 +180,7 @@ int main(int argc, char** argv)
 	Settings.FrameTimeNTSC = 16667;
 	Settings.ApplyCheats   = false;
 	rom_filename = argv[1];
-	UnmapAllControls();
 	KeyboardSetup();
-	SetupDefaultKeymap();
-	ChangeInputDevice();
 
 	if (!InitMemory() || !InitAPU())
 		_exit(1);
@@ -256,11 +250,11 @@ int main(int argc, char** argv)
 	{
 		if (Settings.Paused)
 		{
-			ProcessEvents(false);
+			ProcessEvents();
 			usleep(100000);
 		}
 
-		ProcessEvents(false);
+		ProcessEvents();
 		ProcessInput();
 
 		if (!Settings.Paused)
@@ -362,7 +356,7 @@ void SyncSpeed()
 	/* Check events */
 	static struct timeval next1 = { 0, 0 };
 	struct timeval now;
-	ProcessEvents(false);
+	ProcessEvents();
 
 	while (gettimeofday(&now, NULL) < 0);
 
@@ -407,7 +401,7 @@ void SyncSpeed()
 		/* If we're ahead of time, sleep a while */
 		uint32_t timeleft = (next1.tv_sec - now.tv_sec) * 1000000 + next1.tv_usec - now.tv_usec;
 		usleep(timeleft);
-		ProcessEvents(false);
+		ProcessEvents();
 
 		while (gettimeofday(&now, NULL) < 0);
 
@@ -540,12 +534,4 @@ void* ProcessSound(void*)
 
 	/* All data sent. */
 	return NULL;
-}
-
-uint16_t ReadJoypad(uint8_t which)
-{
-	if (!(Settings.JoystickConnected & BIT_AT(which)))
-		return 0;
-
-	return joypads[which];
 }

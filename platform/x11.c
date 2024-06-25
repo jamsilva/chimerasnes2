@@ -5,10 +5,11 @@
 #include "display.h"
 #include "apu.h"
 #include "soundux.h"
-#include "controls.h"
-#include "controls2.h"
 #include "x11.h"
+
 #include "new/config.h"
+#include "new/input.h"
+#include "new/libretro.h"
 
 #include <stdlib.h>
 #include <ctype.h>
@@ -25,16 +26,6 @@
 
 GUIData GUI;
 extern uint32_t FrameTime;
-extern uint16_t joypads[8];
-
-enum
-{
-	SPECIAL_NONE,
-	SPECIAL_FFWD,
-	SPECIAL_PAUSE,
-	SPECIAL_TOGGLE,
-	SPECIAL_EXIT,
-};
 
 void Scale16(int32_t width, int32_t height);
 void Convert16To8(int32_t width, int32_t height);
@@ -45,6 +36,8 @@ void SetupImage();
 const uint32_t safety = 32;
 uint8_t* ScreenBufs[] = {NULL, NULL, NULL, NULL};
 uint8_t Palette[0x10000];
+uint16_t keys[8];
+uint16_t mouse[2];
 
 void  DeinitDisplay()
 {
@@ -322,168 +315,24 @@ void SetupImage()
 	GUI.bytes_per_line = GUI.image->bytes_per_line;
 }
 
-bool ReadMousePosition(int32_t which1, int* x, int* y, uint32_t* buttons)
+void ProcessEvents(void)
 {
-	if (which1 != 0)
-		return false;
+	XEvent event;
 
-	*x = GUI.mouse_x;
-	*y = GUI.mouse_y;
-	*buttons = GUI.mouse_buttons;
-	return true;
-}
-
-bool ReadSuperScopePosition(int* x, int* y, uint32_t* buttons)
-{
-	*x = (int32_t) ((GUI.mouse_x - GUI.box.x) * (256.0 / (double) GUI.box.width));
-	*y = (int32_t) ((GUI.mouse_y - GUI.box.y) * (224.0 / (double) GUI.box.height));
-	*buttons = (GUI.mouse_buttons & 3); // | (GUI.superscope_turbo << 2) | (GUI.superscope_pause << 3);
-	return true;
-}
-
-typedef int32_t Key;
-typedef int32_t Keyfunction;
-Keyfunction keydata[0x200];
-
-int32_t ClampKey(Key k)
-{
-	if (k <= 0xff)
-		return k;
-
-	if ((k & 0xffffff00) == 0xff00)
-		return 0x100 + (k & 0xff);
-
-	return -1;
-}
-
-void Define1(uint32_t param, Key k)
-{
-	int32_t n = ClampKey(k);
-
-	if (n != -1)
-		keydata[n] = param;
-}
-
-void Define2(uint32_t param, Key k1, Key k2)
-{
-	Define1(param, k1);
-	Define1(param, k2);
-}
-
-void Define3(uint32_t param, Key k1, Key k2, Key k3)
-{
-	Define1(param, k1);
-	Define1(param, k2);
-	Define1(param, k3);
-}
-
-void KeyboardSetup() /* Construct the keyboard setup upon program start. */
-{
-	// clear mapping
-	memset(keydata, 0, sizeof(keydata));
-
-	// player 1: tr,tl, x,a
-	Define3(0 | SNES_TR_MASK,     XK_z, XK_w, XK_b);
-	Define3(0 | SNES_TL_MASK,     XK_a, XK_q, XK_v);
-	Define3(0 | SNES_X_MASK,      XK_s, XK_e, XK_m);
-	Define3(0 | SNES_A_MASK,      XK_d, XK_t, XK_period);
-	// player 1: right,left,down,up
-	Define2(0 | SNES_RIGHT_MASK,  XK_k, XK_Right);
-	Define2(0 | SNES_LEFT_MASK,   XK_h, XK_Left);
-	Define2(0 | SNES_DOWN_MASK,   XK_j, XK_Down);
-	Define2(0 | SNES_UP_MASK,     XK_u, XK_Up);
-	// player 1: start,select, y,b
-	Define1(0 | SNES_START_MASK,  XK_Return);
-	Define1(0 | SNES_SELECT_MASK, XK_space);
-	Define2(0 | SNES_Y_MASK,      XK_x, XK_r);
-	Define2(0 | SNES_B_MASK,      XK_y, XK_c);
-	// player 2: tr,tl, x,a
-	Define1(1 | SNES_TR_MASK,     XK_Delete);
-	Define1(1 | SNES_TL_MASK,     XK_Insert);
-	Define1(1 | SNES_X_MASK,      XK_Home);
-	Define1(1 | SNES_A_MASK,      XK_Prior);
-	// player 2: right,left,down,up
-	Define1(1 | SNES_RIGHT_MASK,  XK_KP_4);
-	Define1(1 | SNES_LEFT_MASK,   XK_KP_6);
-	Define1(1 | SNES_DOWN_MASK,   XK_KP_2);
-	Define1(1 | SNES_UP_MASK,     XK_KP_8);
-	// player 2: start,select,y,b
-	Define1(1 | SNES_START_MASK,  XK_KP_Enter);
-	Define1(1 | SNES_SELECT_MASK, XK_KP_Add);
-	Define1(1 | SNES_Y_MASK,      XK_End);
-	Define1(1 | SNES_B_MASK,      XK_Next);
-	// specials
-	Define1(SPECIAL_FFWD,         XK_backslash);
-	Define1(SPECIAL_PAUSE,        XK_comma);
-	Define1(SPECIAL_TOGGLE,       XK_7);
-	Define1(SPECIAL_EXIT,         XK_Escape);
-}
-
-Keyfunction GetKeyFunction(int32_t keycode)
-{
-	int32_t n = ClampKey(keycode);
-
-	if (n == -1)
-		return SPECIAL_NONE;
-
-	return keydata[n];
-}
-
-void ProcessEvents(bool block)
-{
-	while (block || XPending(GUI.display))
+	while (XPending(GUI.display))
 	{
-		XEvent event;
 		XNextEvent(GUI.display, &event);
-		block = false;
 		int32_t key = XKeycodeToKeysym(GUI.display, event.xkey.keycode, 0);
-		const Keyfunction func = GetKeyFunction(key);
-		const char* name[] = {"joy", "mouse", "scope", "m5", "just", "mswap", "m8", "just2", "macs"};
+		bool pressed;
 
 		switch (event.type)
 		{
 			case KeyPress:
-				switch (func)
-				{
-					case SPECIAL_NONE:
-						return;
-					case SPECIAL_FFWD:
-						SetSpeedPercentage(1500);
-						return;
-					case SPECIAL_PAUSE:
-						Settings.Paused ^= 1;
-						return;
-					case SPECIAL_TOGGLE:
-						++Settings.ControllerOption;
-						Settings.ControllerOption %= SNES_MAX_CONTROLLER_OPTIONS;
-						printf("%s\n", name[Settings.ControllerOption]);
-						ChangeInputDevice();
-						return;
-					case SPECIAL_EXIT:
-						Exit();
-						return;
-				}
-
-				/* fall through */
+				pressed = true;
+				break;
 			case KeyRelease:
-			{
-				switch (func)
-				{
-					case SPECIAL_FFWD:
-						SetSpeedPercentage(100);
-						return;
-					case SPECIAL_NONE:
-					case SPECIAL_PAUSE:
-					case SPECIAL_TOGGLE:
-					case SPECIAL_EXIT:
-						return;
-				}
-
-				uint8_t which = func &  7;
-				uint16_t val  = func & ~7;
-				SET_VALUE_OF_BITS(joypads[which], event.type == KeyPress, val);
-				return;
-			}
+				pressed = false;
+				break;
 			case FocusOut:
 				XAutoRepeatOn(GUI.display);
 				/* fall through */
@@ -492,20 +341,124 @@ void ProcessEvents(bool block)
 				break;
 			case ConfigureNotify:
 				if (event.xany.window != GUI.window || (GUI.window_width == event.xconfigure.width && GUI.window_height == event.xconfigure.height))
-					return;
+					continue;
 
 				GUI.window_width     = event.xconfigure.width;
 				GUI.window_height    = event.xconfigure.height;
 				IPPU.RenderThisFrame = true;
 				SetupImage();
-				return;
+				continue;
 			case ClientMessage:
 				if (event.xclient.message_type == XInternAtom(GUI.display, "WM_PROTOCOLS", True) && event.xclient.data.l[0] == XInternAtom(GUI.display, "WM_DELETE_WINDOW", True))
 					Exit();
 
-				return;
+				continue;
+			default:
+				continue;
+		}
+
+		switch (key)
+		{
+			case XK_Up:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_UP));
+				break;
+			case XK_Down:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_DOWN));
+				break;
+			case XK_Left:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_LEFT));
+				break;
+			case XK_Right:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_RIGHT));
+				break;
+			case XK_z:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_B));
+				break;
+			case XK_x:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_A));
+				break;
+			case XK_a:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_Y));
+				break;
+			case XK_s:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_X));
+				break;
+			case XK_Shift_R:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_SELECT));
+				break;
+			case XK_Return:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_START));
+				break;
+			case XK_q:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_L));
+				break;
+			case XK_w:
+				SET_VALUE_OF_BITS(keys[0], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_R));
+				break;
+			case XK_2:
+			case XK_3:
+			case XK_4:
+			case XK_5:
+			case XK_6:
+			case XK_7:
+			case XK_8:
+				SET_VALUE_OF_BITS(keys[key - XK_1], pressed, BIT_AT(RETRO_DEVICE_ID_JOYPAD_UP));
+				break;
+			case XK_9:
+				SET_VALUE_OF_BITS(mouse[0], pressed, BIT_AT(RETRO_DEVICE_ID_MOUSE_LEFT));
+				break;
+			case XK_0:
+				SET_VALUE_OF_BITS(mouse[0], pressed, BIT_AT(RETRO_DEVICE_ID_MOUSE_RIGHT));
+				break;
+			/* Specials */
+			case XK_backslash:
+				SetSpeedPercentage(pressed ? 1500 : 100);
+				break;
+			case XK_p:
+				if (pressed)
+					Settings.Paused = !Settings.Paused;
+
+				break;
+			case XK_Escape:
+				Exit();
+				break;
+			default:
+				break;
 		}
 	}
+}
+
+int16_t InputState(unsigned port, unsigned device, unsigned index, unsigned id)
+{
+	(void) index;
+
+	if (port > 8)
+		return 0;
+
+	if (device == DEV_MOUSE)
+		return mouse[0] & BIT_AT(id);
+
+	return keys[port] & BIT_AT(id);
+}
+
+void KeyboardSetup() /* Construct the keyboard setup upon program start. */
+{
+	memset(keys, 0, sizeof(keys));
+	memset(mouse, 0, sizeof(mouse));
+	retro_set_input_state(&InputState);
+	retro_set_controller_port_device(0, DEV_JOYPAD);
+	//retro_set_controller_port_device(0, DEV_MOUSE);
+	//retro_set_controller_port_device(0, DEV_MULTITAP);
+	//retro_set_controller_port_device(0, DEV_SUPERSCOPE);
+	//retro_set_controller_port_device(0, DEV_JUSTIFIER);
+	//retro_set_controller_port_device(0, DEV_MACSRIFLE);
+	//retro_set_controller_port_device(1, DEV_JOYPAD);
+	retro_set_controller_port_device(1, DEV_MOUSE);
+	//retro_set_controller_port_device(1, DEV_MULTITAP);
+	//retro_set_controller_port_device(1, DEV_JUSTIFIER);
+
+	for (uint8_t i = 2; i < 8; i++)
+		retro_set_controller_port_device(i, DEV_JOYPAD);
 }
 
 void PutImage(int32_t snes_width, int32_t snes_height)

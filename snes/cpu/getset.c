@@ -2,6 +2,7 @@
 
 #include "new/config.h"
 #include "new/cx4.h"
+#include "new/input.h"
 #include "new/obc1.h"
 #include "new/sa1.h"
 #include "new/seta.h"
@@ -9,7 +10,6 @@
 
 #include "dma.h"
 #include "memmap.h"
-#include "controls.h"
 #include "ppu.h"
 #include "spc7110.h"
 #include "sdd1.h"
