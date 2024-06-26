@@ -93,11 +93,11 @@ static int32_t ScoreHiROM(bool skip_header, int32_t romoff)
 	if (buf[0xd4] == 0x20)
 		score += 2;
 
-	if ((buf[0xdc] | (buf[0xdd] << 8)) + (buf[0xde] | (buf[0xdf] << 8)) == 0xffff)
+	if (Read16u(buf + 0xdc) + Read16u(buf + 0xde) == 0xffff)
 	{
 		score += 2;
 
-		if (buf[0xde] + (buf[0xdf] << 8))
+		if (Read16u(buf + 0xde))
 			score++;
 	}
 
@@ -110,7 +110,7 @@ static int32_t ScoreHiROM(bool skip_header, int32_t romoff)
 	if (!(buf[0xfd] & 0x80))
 		score -= 6;
 
-	if ((buf[0xfc] | (buf[0xfd] << 8)) > 0xffb0)
+	if (Read16u(buf + 0xfc) > 0xffb0)
 		score -= 2; /* reduced after looking at a scan by Cowering */
 
 	if (Memory->CalculatedSize > 1024 * 1024 * 3)
@@ -136,14 +136,14 @@ static int32_t ScoreLoROM(bool skip_header, int32_t romoff)
 	if (!(buf[0xd5] & 0x1))
 		score += 3;
 
-	if (buf[0xd5] == 0x23) /* Mode23 is SA-1 */
+	if (buf[0xd5] == 0x23) /* Mode 23 is SA-1 */
 		score += 2;
 
-	if ((buf[0xdc] | (buf[0xdd] << 8)) + (buf[0xde] | (buf[0xdf] << 8)) == 0xffff)
+	if (Read16u(buf + 0xdc) + Read16u(buf + 0xde) == 0xffff)
 	{
 		score += 2;
 
-		if (buf[0xde] + (buf[0xdf] << 8))
+		if (Read16u(buf + 0xde))
 			score++;
 	}
 
@@ -156,7 +156,7 @@ static int32_t ScoreLoROM(bool skip_header, int32_t romoff)
 	if (!(buf[0xfd] & 0x80))
 		score -= 6;
 
-	if ((buf[0xfc] | (buf[0xfd] << 8)) > 0xffb0)
+	if (Read16u(buf + 0xfc) > 0xffb0)
 		score -= 2; /* reduced per Cowering suggestion */
 
 	if (Memory->CalculatedSize <= 1024 * 1024 * 16)
@@ -740,41 +740,43 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 	Memory->CalculatedSize = (TotalFileSize + 0x1fff) & ~0x1fff; /* round up to next 0x2000 */
 	memset(Memory->ROM + TotalFileSize, 0, MAX_ROM_SIZE - TotalFileSize);
 
-	if (Memory->CalculatedSize > 0x400000 &&
-	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1320 && /* exclude SuperFX */
-	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1420 &&
-	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1520 &&
-	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x1a20 &&
-	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x3423 && /* exclude SA-1 */
-	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x3523 &&
-	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x4332 && /* exclude S-DD1 */
-	   (Memory->ROM[0x7fd5] + (Memory->ROM[0x7fd6] << 8)) != 0x4532 &&
-	   (Memory->ROM[0xffd5] + (Memory->ROM[0xffd6] << 8)) != 0xf93a && /* exclude SPC7110 */
-	   (Memory->ROM[0xffd5] + (Memory->ROM[0xffd6] << 8)) != 0xf53a)
-		Memory->ExtendedFormat = YEAH; /* you might be a Jumbo! */
-
-	if (Memory->ExtendedFormat != NOPE)
+	if (Memory->CalculatedSize > 0x400000)
 	{
-		int32_t loromscore, hiromscore, swappedlorom, swappedhirom;
-		loromscore   = ScoreLoROM(false, 0);
-		hiromscore   = ScoreHiROM(false, 0);
-		swappedlorom = ScoreLoROM(false, 0x400000);
-		swappedhirom = ScoreHiROM(false, 0x400000);
+		uint16_t lo = Read16u(Memory->ROM + 0x7fd5);
+		uint16_t hi = Read16u(Memory->ROM + 0xffd5);
 
-		/* set swapped here. */
-		if (MaxN(swappedlorom, swappedhirom) >= MaxN(loromscore, hiromscore))
+		if (lo != 0x1320 && /* exclude SuperFX */
+		    lo != 0x1420 &&
+		    lo != 0x1520 &&
+		    lo != 0x1a20 &&
+		    lo != 0x3423 && /* exclude SA-1 */
+		    lo != 0x3523 &&
+		    lo != 0x4332 && /* exclude S-DD1 */
+		    lo != 0x4532 &&
+		    hi != 0xf93a && /* exclude SPC7110 */
+		    hi != 0xf53a)
 		{
-			Memory->ExtendedFormat = BIGFIRST;
-			hi_score = swappedhirom;
-			lo_score = swappedlorom;
-			RomHeader = Memory->ROM + 0x400000;
-		}
-		else
-		{
-			Memory->ExtendedFormat = SMALLFIRST;
-			lo_score = loromscore;
-			hi_score = hiromscore;
-			RomHeader = Memory->ROM;
+			int32_t loromscore, hiromscore, swappedlorom, swappedhirom;
+			loromscore   = ScoreLoROM(false, 0);
+			hiromscore   = ScoreHiROM(false, 0);
+			swappedlorom = ScoreLoROM(false, 0x400000);
+			swappedhirom = ScoreHiROM(false, 0x400000);
+
+			/* set swapped here. */
+			if (MAX(swappedlorom, swappedhirom) >= MAX(loromscore, hiromscore))
+			{
+				Memory->ExtendedFormat = BIGFIRST;
+				hi_score = swappedhirom;
+				lo_score = swappedlorom;
+				RomHeader = Memory->ROM + 0x400000;
+			}
+			else
+			{
+				Memory->ExtendedFormat = SMALLFIRST;
+				lo_score = loromscore;
+				hi_score = hiromscore;
+				RomHeader = Memory->ROM;
+			}
 		}
 	}
 

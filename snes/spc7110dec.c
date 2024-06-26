@@ -1,7 +1,10 @@
 #include "spc7110dec.h"
 #include "memmap.h"
 
-#define SPC7110_DECOMP_BUFFER_SIZE 64 /* must be >= 64, and must be a power of two */
+enum
+{
+	SPC7110_DECOMP_BUFFER_SIZE = 64
+};
 
 static const uint8_t evolution_table[53][4] = /* { prob, nextlps, nextmps, toggle invert } */
 {
@@ -534,7 +537,7 @@ uint32_t spc7110dec_morton_2x8(uint32_t data)
 	/* Reverse morton lookup: de-interleave two 8-bit values
 	 * 15, 13, 11,  9,  7,  5,  3,  1 -> 15-8
 	 * 14, 12, 10,  8,  6,  4,  2,  0 -> 7 -0 */
-	return decomp.morton16[0][(data >> 0) & 255] + decomp.morton16[1][(data >> 8) & 255];
+	return decomp.morton16[0][(data >> 0) & 0xff] + decomp.morton16[1][(data >> 8) & 0xff];
 }
 
 uint32_t spc7110dec_morton_4x8(uint32_t data)
@@ -544,7 +547,7 @@ uint32_t spc7110dec_morton_4x8(uint32_t data)
 	 * 30, 26, 22, 18, 14, 10,  6,  2 -> 23-16
 	 * 29, 25, 21, 17, 13,  9,  5,  1 -> 15-8
 	 * 28, 24, 20, 16, 12,  8,  4,  0 -> 7 -0 */
-	return decomp.morton32[0][(data >> 0) & 255] + decomp.morton32[1][(data >> 8) & 255] + decomp.morton32[2][(data >> 16) & 255] + decomp.morton32[3][(data >> 24) & 255];
+	return decomp.morton32[0][(data >> 0) & 0xff] + decomp.morton32[1][(data >> 8) & 0xff] + decomp.morton32[2][(data >> 16) & 0xff] + decomp.morton32[3][(data >> 24) & 0xff];
 }
 
 void spc7110dec_reset()
@@ -557,6 +560,11 @@ void spc7110dec_reset()
 	decomp.buffer_length = 0;
 }
 
+static inline int32_t spc7110_map(int32_t i, int32_t x, int32_t y)
+{
+	return ((i >> x) & 1) << y;
+}
+
 void spc7110dec_init()
 {
 	uint32_t i;
@@ -565,16 +573,14 @@ void spc7110dec_init()
 
 	for (i = 0; i < 256; i++) /* Initialize reverse morton lookup tables */
 	{
-	#define map(x, y) (((i >> x) & 1) << y)
 		/* 2x8-bit */
-		decomp.morton16[1][i] = map(7, 15) + map(6, 7) + map(5, 14) + map(4, 6) + map(3, 13) + map(2, 5) + map(1, 12) + map(0, 4);
-		decomp.morton16[0][i] = map(7, 11) + map(6, 3) + map(5, 10) + map(4, 2) + map(3, 9)  + map(2, 1) + map(1, 8)  + map(0, 0);
+		decomp.morton16[1][i] = spc7110_map(i, 7, 15) + spc7110_map(i, 6, 7) + spc7110_map(i, 5, 14) + spc7110_map(i, 4, 6) + spc7110_map(i, 3, 13) + spc7110_map(i, 2, 5) + spc7110_map(i, 1, 12) + spc7110_map(i, 0, 4);
+		decomp.morton16[0][i] = spc7110_map(i, 7, 11) + spc7110_map(i, 6, 3) + spc7110_map(i, 5, 10) + spc7110_map(i, 4, 2) + spc7110_map(i, 3, 9)  + spc7110_map(i, 2, 1) + spc7110_map(i, 1, 8)  + spc7110_map(i, 0, 0);
 		/* 4x8-bit */
-		decomp.morton32[3][i] = map(7, 31) + map(6, 23) + map(5, 15) + map(4, 7) + map(3, 30) + map(2, 22) + map(1, 14) + map(0, 6);
-		decomp.morton32[2][i] = map(7, 29) + map(6, 21) + map(5, 13) + map(4, 5) + map(3, 28) + map(2, 20) + map(1, 12) + map(0, 4);
-		decomp.morton32[1][i] = map(7, 27) + map(6, 19) + map(5, 11) + map(4, 3) + map(3, 26) + map(2, 18) + map(1, 10) + map(0, 2);
-		decomp.morton32[0][i] = map(7, 25) + map(6, 17) + map(5, 9)  + map(4, 1) + map(3, 24) + map(2, 16) + map(1, 8)  + map(0, 0);
-	#undef map
+		decomp.morton32[3][i] = spc7110_map(i, 7, 31) + spc7110_map(i, 6, 23) + spc7110_map(i, 5, 15) + spc7110_map(i, 4, 7) + spc7110_map(i, 3, 30) + spc7110_map(i, 2, 22) + spc7110_map(i, 1, 14) + spc7110_map(i, 0, 6);
+		decomp.morton32[2][i] = spc7110_map(i, 7, 29) + spc7110_map(i, 6, 21) + spc7110_map(i, 5, 13) + spc7110_map(i, 4, 5) + spc7110_map(i, 3, 28) + spc7110_map(i, 2, 20) + spc7110_map(i, 1, 12) + spc7110_map(i, 0, 4);
+		decomp.morton32[1][i] = spc7110_map(i, 7, 27) + spc7110_map(i, 6, 19) + spc7110_map(i, 5, 11) + spc7110_map(i, 4, 3) + spc7110_map(i, 3, 26) + spc7110_map(i, 2, 18) + spc7110_map(i, 1, 10) + spc7110_map(i, 0, 2);
+		decomp.morton32[0][i] = spc7110_map(i, 7, 25) + spc7110_map(i, 6, 17) + spc7110_map(i, 5, 9)  + spc7110_map(i, 4, 1) + spc7110_map(i, 3, 24) + spc7110_map(i, 2, 16) + spc7110_map(i, 1, 8)  + spc7110_map(i, 0, 0);
 	}
 }
 

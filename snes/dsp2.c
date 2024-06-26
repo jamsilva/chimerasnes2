@@ -174,18 +174,11 @@ void DSP2SetByte(uint8_t byte, uint16_t address)
 
 			break;
 		case 0x09: /* Multiply */
-		{
-			uint32_t temp;
-			DSP2.Op09Word1 = DSP2.parameters[0] | (DSP2.parameters[1] << 8);
-			DSP2.Op09Word2 = DSP2.parameters[2] | (DSP2.parameters[3] << 8);
+			DSP2.Op09Word1 = Read16u(DSP2.parameters);
+			DSP2.Op09Word2 = Read16u(DSP2.parameters + 2);
 			DSP2.out_count = 4;
-			temp = DSP2.Op09Word1 * DSP2.Op09Word2;
-			DSP2.output[0] = temp & 0xFF;
-			DSP2.output[1] = (temp >> 8) & 0xFF;
-			DSP2.output[2] = (temp >> 16) & 0xFF;
-			DSP2.output[3] = (temp >> 24) & 0xFF;
+			Write32u(DSP2.output, DSP2.Op09Word1 * DSP2.Op09Word2);
 			break;
-		}
 		case 0x0D:
 			if (DSP2.Op0DHasLen)
 			{

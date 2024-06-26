@@ -182,60 +182,60 @@ bool GraphicsInit()
 		{
 			uint32_t h = 0;
 			uint32_t l = 0;
-			uint32_t snesPixelOdd  = Snes32u(pixelOdd);
-			uint32_t snesPixelEven = Snes32u(pixelEven);
+			uint32_t pixelOddSNES  = SNES32u(pixelOdd);
+			uint32_t pixelEvenSNES = SNES32u(pixelEven);
 
 			if (i & 8)
-				h |= snesPixelOdd;
+				h |= pixelOddSNES;
 
 			if (i & 4)
-				h |= snesPixelOdd << 8;
+				h |= pixelOddSNES << 8;
 
 			if (i & 2)
-				h |= snesPixelOdd << 16;
+				h |= pixelOddSNES << 16;
 
 			if (i & 1)
-				h |= snesPixelOdd << 24;
+				h |= pixelOddSNES << 24;
 
 			if (i & 8)
-				l |= snesPixelOdd;
+				l |= pixelOddSNES;
 
 			if (i & 4)
-				l |= snesPixelOdd << 8;
+				l |= pixelOddSNES << 8;
 
 			if (i & 2)
-				l |= snesPixelOdd << 16;
+				l |= pixelOddSNES << 16;
 
 			if (i & 1)
-				l |= snesPixelOdd << 24;
+				l |= pixelOddSNES << 24;
 
 			odd_high[bitshift][i] = h;
 			odd_low[bitshift][i]  = l;
 			h = l = 0;
 
 			if (i & 8)
-				h |= snesPixelEven;
+				h |= pixelEvenSNES;
 
 			if (i & 4)
-				h |= snesPixelEven << 8;
+				h |= pixelEvenSNES << 8;
 
 			if (i & 2)
-				h |= snesPixelEven << 16;
+				h |= pixelEvenSNES << 16;
 
 			if (i & 1)
-				h |= snesPixelEven << 24;
+				h |= pixelEvenSNES << 24;
 
 			if (i & 8)
-				l |= snesPixelEven;
+				l |= pixelEvenSNES;
 
 			if (i & 4)
-				l |= snesPixelEven << 8;
+				l |= pixelEvenSNES << 8;
 
 			if (i & 2)
-				l |= snesPixelEven << 16;
+				l |= pixelEvenSNES << 16;
 
 			if (i & 1)
-				l |= snesPixelEven << 24;
+				l |= pixelEvenSNES << 24;
 
 			even_high[bitshift][i] = h;
 			even_low[bitshift][i]  = l;
@@ -268,8 +268,8 @@ bool GraphicsInit()
 	if (!GFX.Zero)
 		return false;
 #else
-	GFX.X2 = (uint16_t*) calloc(0x10000, sizeof(uint16_t));
-	GFX.Zero = (uint16_t*) calloc(0x10000, sizeof(uint16_t));
+	GFX.X2       = (uint16_t*) calloc(0x10000, sizeof(uint16_t));
+	GFX.Zero     = (uint16_t*) calloc(0x10000, sizeof(uint16_t));
 	GFX.ZeroOrX2 = (uint16_t*) calloc(0x10000, sizeof(uint16_t));
 
 	if (!GFX.X2 || !GFX.Zero || !GFX.ZeroOrX2)
@@ -347,7 +347,7 @@ bool GraphicsInit()
 					b2 = (b2 << 1) & MAX_BLUE;
 
 				GFX.ZeroOrX2[BUILD_PIXEL2(r, g, b)]                    = BUILD_PIXEL2(r2,              g2,              b2);
-				GFX.ZeroOrX2[BUILD_PIXEL2(r, g, b) & ~ALPHA_BITS_MASK] = BUILD_PIXEL2(MaxN(1, r2), MaxN(1, g2), MaxN(1, b2));
+				GFX.ZeroOrX2[BUILD_PIXEL2(r, g, b) & ~ALPHA_BITS_MASK] = BUILD_PIXEL2(MAX(1, r2), MAX(1, g2), MAX(1, b2));
 			}
 		}
 	}

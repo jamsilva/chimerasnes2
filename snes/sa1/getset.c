@@ -5,7 +5,7 @@
 static inline void SA1CharConv2(void)
 {
 	int32_t  l, b;
-	uint32_t dest = Memory->FillRAM[0x2235] | (Memory->FillRAM[0x2236] << 8);
+	uint16_t dest = Read16u(Memory->FillRAM + 0x2235);
 	uint32_t offset = (SA1Extra.InCharDMA & 7) ? 0 : 1;
 	uint8_t* from = Memory->ROM + MAX_ROM_SIZE - 0x10000 + offset * 64;
 	uint8_t* to;
@@ -67,9 +67,9 @@ static inline void SA1CharConv2(void)
 
 static void SA1DMA(void)
 {
-	uint32_t src = Memory->FillRAM[0x2232] | (Memory->FillRAM[0x2233] << 8) | (Memory->FillRAM[0x2234] << 16);
-	uint32_t dst = Memory->FillRAM[0x2235] | (Memory->FillRAM[0x2236] << 8) | (Memory->FillRAM[0x2237] << 16);
-	uint32_t len = Memory->FillRAM[0x2238] | (Memory->FillRAM[0x2239] << 8);
+	uint32_t src = Read24u(Memory->FillRAM + 0x2232);
+	uint32_t dst = Read24u(Memory->FillRAM + 0x2235);
+	uint16_t len = Read16u(Memory->FillRAM + 0x2238);
 	uint8_t* s;
 	uint8_t* d;
 
@@ -121,7 +121,7 @@ static void SA1ReadVariableLengthData(bool inc, bool no_shift)
 {
 	uint8_t  shift, s;
 	uint32_t data;
-	uint32_t addr  = Memory->FillRAM[0x2259] | (Memory->FillRAM[0x225a] << 8) | (Memory->FillRAM[0x225b] << 16);
+	uint32_t addr = Read24u(Memory->FillRAM + 0x2259);
 
 	if (no_shift)
 	{
@@ -144,16 +144,13 @@ static void SA1ReadVariableLengthData(bool inc, bool no_shift)
 	}
 
 	data = (SA1GetWord(addr, WRAP_NONE) | (SA1GetWord(addr + 2, WRAP_NONE) << 16)) >> s;
-	Memory->FillRAM[0x230c] = (uint8_t)  data;
-	Memory->FillRAM[0x230d] = (uint8_t) (data >> 8);
+	Write16u(Memory->FillRAM + 0x230c, data);
 
 	if (!inc)
 		return;
 
 	SA1Extra.VariableBitPos = (shift + SA1Extra.VariableBitPos) & 15;
-	Memory->FillRAM[0x2259] = (uint8_t)  addr;
-	Memory->FillRAM[0x225a] = (uint8_t) (addr >> 8);
-	Memory->FillRAM[0x225b] = (uint8_t) (addr >> 16);
+	Write24u(Memory->FillRAM + 0x2259, addr);
 }
 
 uint8_t SA1Get(uint16_t address)

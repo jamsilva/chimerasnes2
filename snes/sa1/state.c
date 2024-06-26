@@ -28,7 +28,7 @@ void SA1Init(void)
 
 void SA1Reset(void)
 {
-	SA1.Registers.PBPC = Memory->FillRAM[0x2203] | (Memory->FillRAM[0x2204] << 8);
+	SA1.Registers.PBPC = Read16u(Memory->FillRAM + 0x2203);
 	SA1.Registers.SL = 0xff;
 	SA1.Registers.SH = 1;
 	SA1.Registers.D.W = SA1.Registers.P.W = 0;

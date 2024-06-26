@@ -18,14 +18,14 @@ typedef struct
 
 #define OR_BANDS(R, A, B)                     \
 	{                                         \
-		R.Left  = MinN(A.Left, B.Left);   \
-		R.Right = MaxN(A.Right, B.Right); \
+		R.Left  = MIN(A.Left, B.Left);   \
+		R.Right = MAX(A.Right, B.Right); \
 	}
 
 #define AND_BANDS(R, A, B)                    \
 	{                                         \
-		R.Left  = MaxN(A.Left, B.Left);   \
-		R.Right = MinN(A.Right, B.Right); \
+		R.Left  = MAX(A.Left, B.Left);   \
+		R.Right = MIN(A.Right, B.Right); \
 	}
 
 static int32_t IntCompare(const void* d1, const void* d2)
@@ -663,8 +663,8 @@ void ComputeClipWindows()
 									 pClip->Left[j][5] <  pClip->Right[i][w]))
 								{
 									/* Found an intersection! */
-									pClip->Left[i][w]  = MaxN(pClip->Left[i][w], pClip->Left[j][5]);
-									pClip->Right[i][w] = MinN(pClip->Right[i][w], pClip->Right[j][5]);
+									pClip->Left[i][w]  = MAX(pClip->Left[i][w], pClip->Left[j][5]);
+									pClip->Right[i][w] = MIN(pClip->Right[i][w], pClip->Right[j][5]);
 									goto Clip_ok;
 								}
 							}

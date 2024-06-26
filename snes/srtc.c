@@ -21,7 +21,7 @@ static const uint32_t months[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 
 
 static void srtc_update_time()
 {
-	time_t rtc_time = RTCData.reg[16] | (RTCData.reg[17] << 8) | (RTCData.reg[18] << 16) | (RTCData.reg[19] << 24);
+	time_t rtc_time = Read32u(RTCData.reg + 16);
 	time_t current_time = time(0);
 
 	/* sizeof(time_t) is platform-dependent; though memory::cartrtc needs to be platform-agnostic.
@@ -113,9 +113,9 @@ static uint32_t srtc_weekday(uint32_t year, uint32_t month, uint32_t day)
 	uint32_t y = 1900u;
 	uint32_t m = 1u;   /* epoch is 1900-01-01 */
 	uint32_t sum = 0u; /* number of days passed since epoch */
-	year  = MaxN(1900u, year);
-	month = MaxN(1u,    MinN(12u, month));
-	day   = MaxN(1u,    MinN(31u, day));
+	year  = MAX(1900u, year);
+	month = MAX(1u,    MIN(12u, month));
+	day   = MAX(1u,    MIN(31u, day));
 
 	while (y < year)
 	{

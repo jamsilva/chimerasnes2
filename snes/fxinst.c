@@ -834,7 +834,7 @@ static void FXOp4CA13(void)
 
 static void FXOp4D(void) /* 4d - swap - swap upper and lower byte of a register */
 {
-	uint16_t v = Swap16u(Read16u(FX.S));
+	uint16_t v = ReadSwapped16u(FX.S);
 	FX.Sign = FXSignOf(v);
 	FX.Zero = FXIsZero(v);
 	FX.R[15]++;

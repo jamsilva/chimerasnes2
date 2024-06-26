@@ -81,7 +81,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 		case 0x4807:
 			return s7r.reg4807;
 		/* C r/w option, unknown, defval:00 is what Dark Force says
-		   afaict, Snes9x doesn't use this at all. */
+		   afaict, we don't use this at all. */
 		case 0x4808:
 			return s7r.reg4808;
 		/* C-Length low

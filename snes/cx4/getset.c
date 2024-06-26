@@ -49,13 +49,13 @@ static inline int16_t Cx4Atan(int16_t x, int16_t y) /* Arc-tangent extracted fro
 	if (x == 0)
 		return 0;
 
-	x1 = AbsN(x);
-	y1 = AbsN(y);
+	x1 = ABS(x);
+	y1 = ABS(y);
 
 	if (x1 > y1)
-		absAtan = Cx4AtanTable[(uint8_t) (SignedShiftLeftN(y1, 8) / x1)];
+		absAtan = Cx4AtanTable[(uint8_t) (SIGNED_SHIFT_LEFT(y1, 8) / x1)];
 	else
-		absAtan = Cx4AtanTable[(uint8_t) (SignedShiftLeftN(x1, 8) / y1)];
+		absAtan = Cx4AtanTable[(uint8_t) (SIGNED_SHIFT_LEFT(x1, 8) / y1)];
 
 	if ((x < 0) ^ (y < 0))
 		return -absAtan;
@@ -85,19 +85,19 @@ static void Cx4TransfWireFrameCommon()
 	Cx4.Y = Cx4.FYValW;
 
 	/* Rotate X */
-	Cx4.TanVal = SignedShiftLeftN(-Cx4.FX2ValW, 9);
-	Cx4.Y2 = SignedShiftRightN(Cx4.Y * Cos16s(Cx4.TanVal) - Cx4.Z * Sin16s(Cx4.TanVal), 15);
-	Cx4.Z2 = SignedShiftRightN(Cx4.Y * Sin16s(Cx4.TanVal) + Cx4.Z * Cos16s(Cx4.TanVal), 15);
+	Cx4.TanVal = SIGNED_SHIFT_LEFT(-Cx4.FX2ValW, 9);
+	Cx4.Y2 = SIGNED_SHIFT_RIGHT(Cx4.Y * Cos16s(Cx4.TanVal) - Cx4.Z * Sin16s(Cx4.TanVal), 15);
+	Cx4.Z2 = SIGNED_SHIFT_RIGHT(Cx4.Y * Sin16s(Cx4.TanVal) + Cx4.Z * Cos16s(Cx4.TanVal), 15);
 
 	/* Rotate Y */
-	Cx4.TanVal = SignedShiftLeftN(-Cx4.FY2ValW, 9);
-	Cx4.X2 = SignedShiftRightN(Cx4.X * Cos16s(Cx4.TanVal) + Cx4.Z2 * Sin16s(Cx4.TanVal), 15);
-	Cx4.Z = SignedShiftRightN(Cx4.X * -Sin16s(Cx4.TanVal) + Cx4.Z2 * Cos16s(Cx4.TanVal), 15);
+	Cx4.TanVal = SIGNED_SHIFT_LEFT(-Cx4.FY2ValW, 9);
+	Cx4.X2 = SIGNED_SHIFT_RIGHT(Cx4.X * Cos16s(Cx4.TanVal) + Cx4.Z2 * Sin16s(Cx4.TanVal), 15);
+	Cx4.Z = SIGNED_SHIFT_RIGHT(Cx4.X * -Sin16s(Cx4.TanVal) + Cx4.Z2 * Cos16s(Cx4.TanVal), 15);
 
 	/* Rotate Z */
-	Cx4.TanVal = SignedShiftLeftN(-Cx4.FDistW, 9);
-	Cx4.X = SignedShiftRightN(Cx4.X2 * Cos16s(Cx4.TanVal) - Cx4.Y2 * Sin16s(Cx4.TanVal), 15);
-	Cx4.Y = SignedShiftRightN(Cx4.X2 * Sin16s(Cx4.TanVal) + Cx4.Y2 * Cos16s(Cx4.TanVal), 15);
+	Cx4.TanVal = SIGNED_SHIFT_LEFT(-Cx4.FDistW, 9);
+	Cx4.X = SIGNED_SHIFT_RIGHT(Cx4.X2 * Cos16s(Cx4.TanVal) - Cx4.Y2 * Sin16s(Cx4.TanVal), 15);
+	Cx4.Y = SIGNED_SHIFT_RIGHT(Cx4.X2 * Sin16s(Cx4.TanVal) + Cx4.Y2 * Cos16s(Cx4.TanVal), 15);
 }
 
 static void Cx4TransfWireFrame()
@@ -119,8 +119,8 @@ static void Cx4TransfWireFrame2()
 	Cx4TransfWireFrameCommon();
 
 	/* Scale */
-	Cx4.FXValW = (int16_t) SignedShiftRightN((int32_t) Cx4.X * Cx4.FScaleW, 8);
-	Cx4.FYValW = (int16_t) SignedShiftRightN((int32_t) Cx4.Y * Cx4.FScaleW, 8);
+	Cx4.FXValW = (int16_t) SIGNED_SHIFT_RIGHT((int32_t) Cx4.X * Cx4.FScaleW, 8);
+	Cx4.FYValW = (int16_t) SIGNED_SHIFT_RIGHT((int32_t) Cx4.Y * Cx4.FScaleW, 8);
 }
 
 static void Cx4CalcWireFrame()
@@ -128,10 +128,10 @@ static void Cx4CalcWireFrame()
 	Cx4.FXValW = Cx4.FX2ValW - Cx4.FXValW;
 	Cx4.FYValW = Cx4.FY2ValW - Cx4.FYValW;
 
-	if (AbsN(Cx4.FXValW) > AbsN(Cx4.FYValW))
+	if (ABS(Cx4.FXValW) > ABS(Cx4.FYValW))
 	{
-		Cx4.FDistW = AbsN(Cx4.FXValW) + 1;
-		Cx4.FYValW = (int16_t) (SignedShiftLeftN((int32_t) Cx4.FYValW, 8) / AbsN(Cx4.FXValW));
+		Cx4.FDistW = ABS(Cx4.FXValW) + 1;
+		Cx4.FYValW = (int16_t) (SIGNED_SHIFT_LEFT((int32_t) Cx4.FYValW, 8) / ABS(Cx4.FXValW));
 
 		if (Cx4.FXValW < 0)
 			Cx4.FXValW = -256;
@@ -140,8 +140,8 @@ static void Cx4CalcWireFrame()
 	}
 	else if (Cx4.FYValW != 0)
 	{
-		Cx4.FDistW = AbsN(Cx4.FYValW) + 1;
-		Cx4.FXValW = (int16_t) (SignedShiftLeftN((int32_t) Cx4.FXValW, 8) / AbsN(Cx4.FYValW));
+		Cx4.FDistW = ABS(Cx4.FYValW) + 1;
+		Cx4.FXValW = (int16_t) (SIGNED_SHIFT_LEFT((int32_t) Cx4.FXValW, 8) / ABS(Cx4.FYValW));
 
 		if (Cx4.FYValW < 0)
 			Cx4.FYValW = -256;
@@ -188,7 +188,7 @@ static void Cx4ConvOAM()
 			SprX = Read16u(srcptr) - globalX;
 			SprY = Read16u(srcptr + 2) - globalY;
 			SprName = srcptr[5];
-			SprAttr = srcptr[4] | srcptr[0x06];
+			SprAttr = srcptr[4] | srcptr[6];
 			sprptr = GetMemPointer(Read24u(srcptr + 7));
 
 			if (*sprptr != 0)
@@ -313,8 +313,8 @@ static void Cx4DoScaleRotate(int32_t row_padding)
 	else
 	{
 		int16_t AngleS = (Read16u(Cx4.RAM + 0x1f80) + 1) & 0x1ff;
-		int16_t AngleC = SignedShiftRightN(Cx4CosToSinAngle(AngleS), 1);
-		AngleS = SignedShiftRightN(AngleS, 1);
+		int16_t AngleC = SIGNED_SHIFT_RIGHT(Cx4CosToSinAngle(AngleS), 1);
+		AngleS = SIGNED_SHIFT_RIGHT(AngleS, 1);
 		A = (int16_t)   SAR32s(sinTable[AngleC] * XScale, 15);
 		B = (int16_t) (-SAR32s(sinTable[AngleS] * YScale, 15));
 		C = (int16_t)   SAR32s(sinTable[AngleS] * XScale, 15);
@@ -403,20 +403,20 @@ static void Cx4DrawLine(int32_t X1, int32_t Y1, int16_t Z1, int32_t X2, int32_t 
 	Cx4.FY2ValW = Cx4.RAM[0x1f87];
 	Cx4.FDistW = Cx4.RAM[0x1f88];
 	Cx4TransfWireFrame2();
-	X1 = SignedShiftLeftN(Cx4.FXValW + 48, 8);
-	Y1 = SignedShiftLeftN(Cx4.FYValW + 48, 8);
+	X1 = SIGNED_SHIFT_LEFT(Cx4.FXValW + 48, 8);
+	Y1 = SIGNED_SHIFT_LEFT(Cx4.FYValW + 48, 8);
 	Cx4.FXValW = (int16_t) X2;
 	Cx4.FYValW = (int16_t) Y2;
 	Cx4.FZValW = Z2;
 	Cx4TransfWireFrame2();
-	X2 = SignedShiftLeftN(Cx4.FXValW + 48, 8);
-	Y2 = SignedShiftLeftN(Cx4.FYValW + 48, 8);
+	X2 = SIGNED_SHIFT_LEFT(Cx4.FXValW + 48, 8);
+	Y2 = SIGNED_SHIFT_LEFT(Cx4.FYValW + 48, 8);
 
 	/* Get line info */
-	Cx4.FXValW  = (int16_t) SignedShiftRightN(X1, 8);
-	Cx4.FYValW  = (int16_t) SignedShiftRightN(Y1, 8);
-	Cx4.FX2ValW = (int16_t) SignedShiftRightN(X2, 8);
-	Cx4.FY2ValW = (int16_t) SignedShiftRightN(Y2, 8);
+	Cx4.FXValW  = (int16_t) SIGNED_SHIFT_RIGHT(X1, 8);
+	Cx4.FYValW  = (int16_t) SIGNED_SHIFT_RIGHT(Y1, 8);
+	Cx4.FX2ValW = (int16_t) SIGNED_SHIFT_RIGHT(X2, 8);
+	Cx4.FY2ValW = (int16_t) SIGNED_SHIFT_RIGHT(Y2, 8);
 	Cx4CalcWireFrame();
 	X2 = (int16_t) Cx4.FXValW;
 	Y2 = (int16_t) Cx4.FYValW;
@@ -462,18 +462,18 @@ static void Cx4DrawWireFrame()
 			while (tmp[2] == 0xff && tmp[3] == 0xff)
 				tmp -= 5;
 
-			point1 = GetMemPointer((Cx4.RAM[0x1f82] << 16) | (tmp[2] << 8) | tmp[3]);
+			point1 = GetMemPointer((Cx4.RAM[0x1f82] << 16) | ReadSwapped16u(tmp + 2));
 		}
 		else
-			point1 = GetMemPointer((Cx4.RAM[0x1f82] << 16) | (line[0] << 8) | line[1]);
+			point1 = GetMemPointer((Cx4.RAM[0x1f82] << 16) | ReadSwapped16u(line));
 
-		point2 = GetMemPointer((Cx4.RAM[0x1f82] << 16) | (line[2] << 8) | line[3]);
-		X1 = (point1[0] << 8) | point1[1];
-		Y1 = (point1[2] << 8) | point1[3];
-		Z1 = (point1[4] << 8) | point1[5];
-		X2 = (point2[0] << 8) | point2[1];
-		Y2 = (point2[2] << 8) | point2[3];
-		Z2 = (point2[4] << 8) | point2[5];
+		point2 = GetMemPointer((Cx4.RAM[0x1f82] << 16) | ReadSwapped16u(line + 2));
+		X1 = ReadSwapped16s(point1);
+		Y1 = ReadSwapped16s(point1 + 2);
+		Z1 = ReadSwapped16s(point1 + 4);
+		X2 = ReadSwapped16s(point2);
+		Y2 = ReadSwapped16s(point2 + 2);
+		Z2 = ReadSwapped16s(point2 + 4);
 		Color = line[4];
 		Cx4DrawLine(X1, Y1, Z1, X2, Y2, Z2, Color);
 	}
@@ -486,7 +486,7 @@ static void Cx4TransformLines()
 	uint8_t* ptr2;
 	Cx4.FX2ValW = Cx4.RAM[0x1f83];
 	Cx4.FY2ValW = Cx4.RAM[0x1f86];
-	Cx4.FDistW = Cx4.RAM[0x1f89];
+	Cx4.FDistW  = Cx4.RAM[0x1f89];
 	Cx4.FScaleW = Cx4.RAM[0x1f8c];
 
 	/* transform vertices */
@@ -506,16 +506,16 @@ static void Cx4TransformLines()
 	Write16u(Cx4.RAM + 0x600, 23);
 	Write16u(Cx4.RAM + 0x602, 0x60);
 	Write16u(Cx4.RAM + 0x605, 0x40);
-	Write16u(Cx4.RAM + 0x600 + 8, 23);
-	Write16u(Cx4.RAM + 0x602 + 8, 0x60);
-	Write16u(Cx4.RAM + 0x605 + 8, 0x40);
+	Write16u(Cx4.RAM + 0x608, 23);
+	Write16u(Cx4.RAM + 0x60a, 0x60);
+	Write16u(Cx4.RAM + 0x60d, 0x40);
 	ptr = Cx4.RAM + 0xb02;
 	ptr2 = Cx4.RAM;
 
 	for (i = Read16u(Cx4.RAM + 0xb00); i > 0; i--, ptr += 2, ptr2 += 8)
 	{
-		Cx4.FXValW = Read16u(Cx4.RAM + (ptr[0] << 4) + 1);
-		Cx4.FYValW = Read16u(Cx4.RAM + (ptr[0] << 4) + 5);
+		Cx4.FXValW  = Read16u(Cx4.RAM + (ptr[0] << 4) + 1);
+		Cx4.FYValW  = Read16u(Cx4.RAM + (ptr[0] << 4) + 5);
 		Cx4.FX2ValW = Read16u(Cx4.RAM + (ptr[1] << 4) + 1);
 		Cx4.FY2ValW = Read16u(Cx4.RAM + (ptr[1] << 4) + 5);
 		Cx4CalcWireFrame();
@@ -572,7 +572,7 @@ static void Cx4BitPlaneWave()
 static void Cx4SprDisintegrate()
 {
 	uint32_t x, y, i, j;
-	uint8_t width = Cx4.RAM[0x1f89];
+	uint8_t width  = Cx4.RAM[0x1f89];
 	uint8_t height = Cx4.RAM[0x1f8c];
 	int32_t Cx = Read16s(Cx4.RAM + 0x1f80);
 	int32_t Cy = Read16s(Cx4.RAM + 0x1f83);
@@ -839,10 +839,13 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 		}
 		case 0x54: /* Square */
 		{
-			int64_t a = (int64_t) Read24u(Cx4.RAM + 0x1f80);
-			a |= 0xffffffffff000000 * ((a >> 23) & 1);
+			int64_t a = Read24u(Cx4.RAM + 0x1f80);
+			
+			if (a & BIT_AT(23))
+				a |= 0xffffffffff000000;
+
 			a *= a;
-			Write24u(Cx4.RAM + 0x1f83, a);
+			Write24u(Cx4.RAM + 0x1f83,  a);
 			Write24u(Cx4.RAM + 0x1f86, (a >> 24));
 			break;
 		}

@@ -384,7 +384,7 @@ void ST010Set(uint8_t byte, uint32_t address)
 			/* grab the target angle */
 			ST010Op01(dy, dx, &a1, &b1, &c1, (int16_t*) &o1);
 
-			if (AbsN(o1 - rot) > 0x8000) /* check for wrapping */
+			if (ABS(o1 - rot) > 0x8000) /* check for wrapping */
 			{
 				o1 += 0x8000;
 				rot += 0x8000;
@@ -393,13 +393,13 @@ void ST010Set(uint8_t byte, uint32_t address)
 
 			old_speed = speed;
 
-			if (AbsN(o1 - rot) == 0x8000) /* special case */
+			if (ABS(o1 - rot) == 0x8000) /* special case */
 			{
 				speed = 0x100;
 			}
-			else if (AbsN(o1 - rot) >= 0x1000) /* slow down for sharp curves */
+			else if (ABS(o1 - rot) >= 0x1000) /* slow down for sharp curves */
 			{
-				uint32_t slow = AbsN(o1 - rot);
+				uint32_t slow = ABS(o1 - rot);
 				slow >>= 4; /* scaling */
 				speed -= slow;
 			}
@@ -411,7 +411,7 @@ void ST010Set(uint8_t byte, uint32_t address)
 					speed = speed_max; /* clip speed */
 			}
 
-			if (AbsN(old_speed - speed) > 0x8000) /* prevent negative/positive overflow */
+			if (ABS(old_speed - speed) > 0x8000) /* prevent negative/positive overflow */
 			{
 				if (old_speed < speed)
 					speed = 0;

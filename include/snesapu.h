@@ -59,4 +59,3 @@ void SetAPUDSP(uint8_t address, uint8_t data);
 void smpdsp_run();
 void ClearSamples();
 void SetBufferSize(int32_t ms);
-void WriteSamples(int32_t l, int32_t r);

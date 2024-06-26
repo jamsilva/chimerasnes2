@@ -229,16 +229,16 @@ static const uint16_t noiseRateTable[32] =
 };
 
 /* Prototypes for functions that will go in dspDecmp */
-static inline void UnpckSrc(uint8_t blk_hdr, uint16_t* xsample_blk, int16_t* output_buf, int32_t* smp_1, int32_t* smp_2);
+static inline void UnpackSrc(uint8_t blk_hdr, uint16_t* xsample_blk, int16_t* output_buf, int32_t* smp_1, int32_t* smp_2);
 
 static inline uint8_t m(uint8_t ch)
 {
-	return 0x01 << ch;
+	return 1 << ch;
 }
 
 static inline uint8_t o(uint8_t ch)
 {
-	return 0x10 * ch;
+	return ch << 4;
 }
 
 static inline uint8_t DSPGetByte(uint16_t addr)
@@ -248,7 +248,7 @@ static inline uint8_t DSPGetByte(uint16_t addr)
 
 static inline uint16_t DSPGetWord(uint16_t addr)
 {
-	return DSPGetByte(addr) | (DSPGetByte(addr + 1) << 8);
+	return Read16u(IAPU.RAM + addr);
 }
 
 static inline int16_t DSPGetEchoWord(uint16_t addr)
@@ -271,8 +271,8 @@ static inline void DSPSetByte(uint16_t addr, uint8_t data)
 
 static inline void DSPSetWord(uint16_t addr, uint16_t data)
 {
-	DSPSetByte(addr, data);
-	DSPSetByte(addr + 1, data >> 8);
+	DSPSetByte(addr,     (uint8_t)  data);
+	DSPSetByte(addr + 1, (uint8_t) (data >> 8));
 }
 
 static inline void DSPSetEchoWord(uint16_t addr, int16_t data)
@@ -310,7 +310,7 @@ static inline uint8_t* DSPGetSrcP(uint16_t addr)
 
 static inline uint16_t DSPGetPitch(int32_t i)
 {
-	return ((APU.DSP[o(i) + APU_P_HIGH] << 8) | APU.DSP[o(i) + APU_P_LOW]) & FREQUENCY_MASK;
+	return Read16u(APU.DSP + o(i) + APU_P_LOW) & FREQUENCY_MASK;
 }
 
 /* Start Waveform Decompression
@@ -320,10 +320,10 @@ static inline void StartSrc(int32_t ch)
 {
 	/* Initialize interpolation */
 	memset(mix[ch].sBuf + 0x10, 0, DSP_CHANNELS * 16);
-	mix[ch].bCur = DSPGetSrc(ch);
-	mix[ch].sIdx = -9;
-	mix[ch].sP1  =  0;
-	mix[ch].sP2  =  0;
+	mix[ch].bCur  =  DSPGetSrc(ch);
+	mix[ch].sIdx  = -9;
+	mix[ch].sP1   =  0;
+	mix[ch].sP2   =  0;
 	mix[ch].mFlg &= ~MFLG_END;
 }
 
@@ -363,7 +363,7 @@ static inline void UpdateSrc(int32_t ch, bool firstBlock)
 	if (mix[ch].mFlg & MFLG_OFF)
 		mix[ch].bCur += 9;
 	else
-		UnpckSrc(mix[ch].bHdr, &mix[ch].bCur, mix[ch].sBuf + (mix[ch].sIdx & 0x10), &mix[ch].sP1, &mix[ch].sP2);
+		UnpackSrc(mix[ch].bHdr, &mix[ch].bCur, mix[ch].sBuf + (mix[ch].sIdx & 0x10), &mix[ch].sP1, &mix[ch].sP2);
 }
 
 static inline void SetNoiseRate()
@@ -394,14 +394,14 @@ static inline void SetAPUDSPOpt()
 	for (i = 1; i < 32; i++)
 	{
 		rr = r / freqTab[i];
-		rateTab[i] = (uint32_t) ((rr >> FIXED_POINT_SHIFT) + ((rr & FIXED_POINT_REMAINDER) ? 1 : 0));
+		rateTab[i] = (uint32_t) ((rr >> FIXED_POINT_SHIFT) + !!(rr & FIXED_POINT_REMAINDER));
 	}
 
 	for (i = 0; i < 7; i++) /* Adjust voice rates */
 	{
 		mix[i].mOrgP    = DSPGetPitch(i);
 		r               = (uint64_t) mix[i].mOrgP * PITCH_ADJ;
-		mix[i].mOrgRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
+		mix[i].mOrgRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + !!(r & FIXED_POINT_REMAINDER));
 		mix[i].mRate    = mix[i].mOrgRate;
 		mix[i].mDec     = 0;
 		mix[i].eRate    = rateTab[mix[i].eRIdx];
@@ -456,10 +456,10 @@ bool InitAPUDSP()
 
 	for (c = 0; c < 16; c++) /* Build a look-up table for all possible expanded values in a BRR block. */
 	{
-		int32_t base = SignedShiftRightN(SignExtend16s(c << 12), 12);
+		int32_t base = SIGNED_SHIFT_RIGHT(SignExtend16s(SIGNED_SHIFT_LEFT(c, 12)), 12);
 
 		for (i = 0; i < 13; i++) /* Range 0-12 */
-			brrTab[(i << 4) + c] = SignedShiftRightN(SignedShiftLeftN(base, i), 1);
+			brrTab[(i << 4) + c] = SIGNED_SHIFT_RIGHT(SIGNED_SHIFT_LEFT(base, i), 1);
 
 		for (; i < 16; i++) /* Range 13-15 */
 			brrTab[(i << 4) + c] = base & ~0x7ff;
@@ -495,7 +495,7 @@ void ResetAPUDSP()
 
 	disableEcho &= DSP_NOECHO; /* Disable echo */
 	disableEcho |= 1; /* Disable echo if all taps are 0 */
-	memset(APU.DSP, 0, 0x80);  /* Erase DSP Registers */
+	memset(APU.DSP, 0, 0x80); /* Erase DSP Registers */
 	APU.DSP[APU_KON] = APU.DSP[APU_KOFF] = 0;
 	APU.DSP[APU_FLG] = APU_SOFT_RESET | APU_MUTE | APU_ECHO_DISABLED; /* Place DSP in power up mode */
 	APU.KeyedChannels = 0;
@@ -1015,7 +1015,7 @@ static void RPitch(int32_t i, uint8_t _2) /* Pitch */
 	(void) _2;
 	mix[i].mOrgP = DSPGetPitch(i);
 	r = (uint64_t) mix[i].mOrgP * PITCH_ADJ;
-	mix[i].mOrgRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
+	mix[i].mOrgRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + !!(r & FIXED_POINT_REMAINDER));
 }
 
 /* Envelope */
@@ -1036,20 +1036,16 @@ static void RADSR2(int32_t i, uint8_t _2)
 {
 	(void) _2;
 
-	if ((mix[i].mFlg & MFLG_KOFF) || !(APU.DSP[o(i) + APU_ADSR1] & 0x80)) /* MFLG_OFF was checked in InitReg() */
-		return;
-
-	ChgADSR(i);
+	if (!(mix[i].mFlg & MFLG_KOFF) && (APU.DSP[o(i) + APU_ADSR1] & 0x80)) /* MFLG_OFF was checked in InitReg() */
+		ChgADSR(i);
 }
 
 static void RGain(int32_t i, uint8_t _2)
 {
 	(void) _2;
 
-	if ((mix[i].mFlg & MFLG_KOFF) || (APU.DSP[o(i) + APU_ADSR1] & 0x80)) /* MFLG_OFF was checked in InitReg() */
-		return;
-
-	ChgGain(i);
+	if (!(mix[i].mFlg & MFLG_KOFF) && !(APU.DSP[o(i) + APU_ADSR1] & 0x80)) /* MFLG_OFF was checked in InitReg() */
+		ChgGain(i);
 }
 
 /* Main volumes */
@@ -1156,8 +1152,8 @@ static inline void NoiseGen() /* Noise Generator - Generates white noise samples
 /* Pitch Modulation - Changes the pitch based on the output of the previous voice:
  * P' = (P * (OUTX + 32768)) >> 15
  *
- * Pitch modulation in the SNES uses the full 16-bit sample value, not the 8-bit value in OUTX as
- * previously believed. */
+ * Pitch modulation in the SNES uses the full 16-bit sample value, not the 8-bit
+ * value in OUTX as previously believed. */
 static inline void PitchMod(int32_t ch)
 {
 	uint64_t r;
@@ -1169,7 +1165,7 @@ static inline void PitchMod(int32_t ch)
 		t = 0;
 
 	r = (uint64_t) t * PITCH_ADJ;
-	mix[ch].mRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + ((r & FIXED_POINT_REMAINDER) ? 1 : 0));
+	mix[ch].mRate = (uint32_t) ((r >> FIXED_POINT_SHIFT) + !!(r & FIXED_POINT_REMAINDER));
 }
 
 static inline int32_t GetCurSample(int32_t ch)
@@ -1185,8 +1181,8 @@ static inline int32_t GetCurSample(int32_t ch)
 	    (((int32_t) mix[ch].sBuf[(mix[ch].sIdx - 3) & 0x1f] * gaussTab[mDec])     >> 16) + /* d0 */
 	    (((int32_t) mix[ch].sBuf[(mix[ch].sIdx - 2) & 0x1f] * gaussTab[mDec + 1]) >> 16) + /* d1 */
 	    (((int32_t) mix[ch].sBuf[(mix[ch].sIdx - 1) & 0x1f] * gaussTab[mDec + 2]) >> 16) + /* d2 */
-	    (((int32_t) mix[ch].sBuf[mix[ch].sIdx]              * gaussTab[mDec + 3]) >> 16)); /* d3 */
-	return SignedShiftLeftN(cursample, 1);
+	    (((int32_t) mix[ch].sBuf[ mix[ch].sIdx]             * gaussTab[mDec + 3]) >> 16)); /* d3 */
+	return SIGNED_SHIFT_LEFT(cursample, 1);
 }
 
 static inline int32_t ProcessSample(int32_t ch)
@@ -1261,15 +1257,15 @@ static inline void FIRFilter(int32_t* l, int32_t* r)
 
 static inline void EchoFilter(int32_t* l, int32_t* r, int32_t ll, int32_t rr)
 {
-	Loop[firCursor + 0] = SignedShiftRightN((int16_t) DSPGetEcho(echoStart + echoSample),     1);
-	Loop[firCursor + 1] = SignedShiftRightN((int16_t) DSPGetEcho(echoStart + echoSample + 1), 1);
+	Loop[firCursor + 0] = SIGNED_SHIFT_RIGHT((int16_t) DSPGetEcho(echoStart + echoSample),     1);
+	Loop[firCursor + 1] = SIGNED_SHIFT_RIGHT((int16_t) DSPGetEcho(echoStart + echoSample + 1), 1);
 	FIRFilter(l, r); /* Filter echo */
 	firCursor = (firCursor + 2) & (FIRBUF - 2);
 
 	if (!(APU.DSP[APU_FLG] & APU_ECHO_DISABLED)) /* Add feedback */
 	{
-		DSPSetEcho(echoStart + echoSample,     (uint16_t) Clamp16s(ll + SignedShiftRightN(*l * echoFeedback, 7)));
-		DSPSetEcho(echoStart + echoSample + 1, (uint16_t) Clamp16s(rr + SignedShiftRightN(*r * echoFeedback, 7)));
+		DSPSetEcho(echoStart + echoSample,     (uint16_t) Clamp16s(ll + SIGNED_SHIFT_RIGHT(*l * echoFeedback, 7)));
+		DSPSetEcho(echoStart + echoSample + 1, (uint16_t) Clamp16s(rr + SIGNED_SHIFT_RIGHT(*r * echoFeedback, 7)));
 	}
 
 	echoSample = (echoSample + 2) % echoDelay;
@@ -1314,6 +1310,7 @@ void EmuAPUDSP(int16_t* buf, int32_t num) /* Emulate DSP - Emulates the DSP of t
 void smpdsp_run()
 {
 	/* Erase current samples */
+	int16_t samples[2] = {0, 0};
 	int32_t MixSampleL = 0, MixSampleR = 0;
 	int32_t EchoSampleL = 0, EchoSampleR = 0;
 	int32_t l, r, ch;
@@ -1393,7 +1390,7 @@ void smpdsp_run()
 
 	if (APU.DSP[APU_FLG] & APU_MUTE) /* Is the DSP muted? */
 	{
-		WriteSamples(0, 0);
+		resampler_push(samples, 2);
 		return;
 	}
 
@@ -1407,15 +1404,9 @@ void smpdsp_run()
 		MixSampleR += (r * volEchoR) >> 7;
 	}
 
-	WriteSamples(MixSampleL, MixSampleR);
-}
-
-void WriteSamples(int32_t l, int32_t r)
-{
-	int16_t s[2];
-	s[0] = Clamp16s(l);
-	s[1] = Clamp16s(r);
-	resampler_push(s, 2);
+	samples[0] = Clamp16s(MixSampleL);
+	samples[1] = Clamp16s(MixSampleR);
+	resampler_push(samples, 2);
 }
 
 /* Decompress Sound Source - Decompresses a 9-byte bit-rate reduced block into 16 16-bit samples
@@ -1429,7 +1420,7 @@ void WriteSamples(int32_t l, int32_t r)
  *    xsample_blk = Next Block
  *    smp_1       = Last sample
  *    smp_2       = Next to last sample */
-static inline int32_t UnpckSrcFilter(int32_t f, int32_t p1, int32_t p2)
+static inline int32_t UnpackSrcFilter(int32_t f, int32_t p1, int32_t p2)
 {
 	switch (f)
 	{
@@ -1444,23 +1435,23 @@ static inline int32_t UnpckSrcFilter(int32_t f, int32_t p1, int32_t p2)
 	}
 }
 
-static void UnpckSrc(uint8_t blk_hdr, uint16_t* xsample_blk, int16_t* output_buf, int32_t* smp_1, int32_t* smp_2)
+static void UnpackSrc(uint8_t blk_hdr, uint16_t* xsample_blk, int16_t* output_buf, int32_t* smp_1, int32_t* smp_2)
 {
 	int32_t i;
 	uint8_t* sample_blk = DSPGetSrcP(*xsample_blk) + 1; /* skip header */
 	int32_t tmp1 = *smp_1;
 	int32_t tmp2 = *smp_2;
-	const int32_t* BRR_row = brrTab + (blk_hdr & 0xf0);
+	const int32_t* brrRow = brrTab + (blk_hdr & 0xf0);
 	int32_t f = (blk_hdr & 0x0c) >> 2;
 	*xsample_blk += 9;
 
 	for (i = 0; i < 8; i++)
 	{
-		tmp2          = BRR_row[sample_blk[0] >> 4] + UnpckSrcFilter(f, tmp1, tmp2);
-		tmp2          = SignedShiftLeftN(Clamp16s(tmp2), 1);
+		tmp2          = brrRow[sample_blk[0] >> 4] + UnpackSrcFilter(f, tmp1, tmp2);
+		tmp2          = SIGNED_SHIFT_LEFT(Clamp16s(tmp2), 1);
 		output_buf[0] = tmp2;
-		tmp1          = BRR_row[sample_blk[0] & 0x0f] + UnpckSrcFilter(f, tmp2, tmp1);
-		tmp1          = SignedShiftLeftN(Clamp16s(tmp1), 1);
+		tmp1          = brrRow[sample_blk[0] & 0x0f] + UnpackSrcFilter(f, tmp2, tmp1);
+		tmp1          = SIGNED_SHIFT_LEFT(Clamp16s(tmp1), 1);
 		output_buf[1] = tmp1;
 		sample_blk++;
 		output_buf += 2;

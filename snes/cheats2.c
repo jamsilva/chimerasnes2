@@ -140,30 +140,29 @@ void ApplyCheat(uint32_t which1)
 
 void ApplyCheats()
 {
-	if (Settings.ApplyCheats)
-	{
-		for (uint32_t i = 0; i < Cheat.num_cheats; i++)
-			if (Cheat.c[i].enabled)
-				ApplyCheat(i);
-	}
+	if (!Settings.ApplyCheats)
+		return;
+
+	for (uint32_t i = 0; i < Cheat.num_cheats; i++)
+		if (Cheat.c[i].enabled)
+			ApplyCheat(i);
 }
 
 bool LoadCheatFile(const char* filename)
 {
 	FILE* fs;
 	uint8_t data[28];
-
 	Cheat.num_cheats = 0;
-
 	fs = fopen(filename, "rb");
+
 	if (!fs)
-		return (false);
+		return false;
 
 	while (fread((void*) data, 1, 28, fs) == 28)
 	{
 		Cheat.c[Cheat.num_cheats].enabled    = (data[0] & 4) == 0;
 		Cheat.c[Cheat.num_cheats].byte       = data[1];
-		Cheat.c[Cheat.num_cheats].address    = data[2] | (data[3] << 8) | (data[4] << 16);
+		Cheat.c[Cheat.num_cheats].address    = Read24u(data + 2);
 		Cheat.c[Cheat.num_cheats].saved_byte = data[5];
 		Cheat.c[Cheat.num_cheats].saved      = (data[0] & 8) != 0;
 		memmove(Cheat.c[Cheat.num_cheats].name, &data[8], 20);
@@ -171,8 +170,7 @@ bool LoadCheatFile(const char* filename)
 	}
 
 	fclose(fs);
-
-	return (true);
+	return true;
 }
 
 bool SaveCheatFile(const char* filename)
@@ -207,19 +205,16 @@ bool SaveCheatFile(const char* filename)
 			data[0] |= 8;
 
 		data[1] = Cheat.c[i].byte;
-		data[2] = (uint8_t) (Cheat.c[i].address >> 0);
-		data[3] = (uint8_t) (Cheat.c[i].address >> 8);
-		data[4] = (uint8_t) (Cheat.c[i].address >> 16);
+		Write24u(data + 2, Cheat.c[i].address);
 		data[5] = Cheat.c[i].saved_byte;
-
 		memmove(&data[8], Cheat.c[i].name, 19);
 
 		if (fwrite(data, 28, 1, fs) != 1)
 		{
 			fclose(fs);
-			return (false);
+			return false;
 		}
 	}
 
-	return (fclose(fs) == 0);
+	return !fclose(fs);
 }

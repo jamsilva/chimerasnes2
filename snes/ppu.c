@@ -780,9 +780,7 @@ uint8_t GetPPU(uint16_t Address)
 			if (PPU.Need16x8Multiply)
 			{
 				int32_t r = (int32_t) PPU.MatrixA * (int32_t) (PPU.MatrixB >> 8);
-				Memory->FillRAM[0x2134] = (uint8_t) r;
-				Memory->FillRAM[0x2135] = (uint8_t) (r >> 8);
-				Memory->FillRAM[0x2136] = (uint8_t) (r >> 16);
+				Write24u(Memory->FillRAM + 0x2134, r);
 				PPU.Need16x8Multiply = false;
 			}
 
@@ -937,7 +935,7 @@ uint8_t GetPPU(uint16_t Address)
 
 void ResetPPU(bool full)
 {
-	int32_t c;
+	uint16_t c;
 	ControlsReset(full);
 	PPU.VMA.High = 0;
 	PPU.VMA.Increment = 1;
@@ -1063,7 +1061,7 @@ void ResetPPU(bool full)
 	IPPU.PreviousLine = 0;
 	IPPU.XB = NULL;
 
-	for (int32_t c = 0; c < 256; c++)
+	for (c = 0; c < 256; c++)
 		IPPU.ScreenColors[c] = c;
 
 	IPPU.MaxBrightness = 0;
@@ -1072,8 +1070,8 @@ void ResetPPU(bool full)
 	IPPU.RenderedScreenHeight = SNES_HEIGHT;
 	FixColourBrightness();
 
-	for (int32_t c = 0; c < 0x8000; c += 0x100)
-		memset(&Memory->FillRAM[c], c >> 8, 0x100);
+	for (c = 0; c < 0x8000; c += 0x100)
+		memset(Memory->FillRAM + c, c >> 8, 0x100);
 
 	memset(&Memory->FillRAM[0x2100], 0, 0x100);
 	memset(&Memory->FillRAM[0x4200], 0, 0x100);

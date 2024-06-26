@@ -253,19 +253,16 @@ void CPUSet(uint8_t byte, uint16_t address)
 		case 0x4203: /* WRMPYB */
 			/* FIXME: The update occurs 8 machine cycles after $4203 is set. */
 			res = Memory->FillRAM[0x4202] * byte;
-			Memory->FillRAM[0x4216] = (uint8_t) res;
-			Memory->FillRAM[0x4217] = (uint8_t) (res >> 8);
+			Write16u(Memory->FillRAM + 0x4216, res);
 			Memory->FillRAM[address] = byte;
 			return;
 		case 0x4206: /* WRDIVB */
 			/* FIXME: The update occurs 16 machine cycles after $4206 is set. */
-			a = Memory->FillRAM[0x4204] + (Memory->FillRAM[0x4205] << 8);
+			a = Read16u(Memory->FillRAM + 0x4204);
 			div = byte ? a / byte : 0xffff;
 			rem = byte ? a % byte : a;
-			Memory->FillRAM[0x4214] = (uint8_t) div;
-			Memory->FillRAM[0x4215] = div >> 8;
-			Memory->FillRAM[0x4216] = (uint8_t) rem;
-			Memory->FillRAM[0x4217] = rem >> 8;
+			Write16u(Memory->FillRAM + 0x4214, div);
+			Write16u(Memory->FillRAM + 0x4216, rem);
 			Memory->FillRAM[address] = byte;
 			return;
 		case 0x4207: /* HTIMEL */

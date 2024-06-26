@@ -38,14 +38,14 @@ static inline void SA1OpcodeIRQExtra(bool emulation)
 {
 	(void) emulation;
 	SA1.OpenBus = Memory->FillRAM[0x2208];
-	SA1SetPCBase(Memory->FillRAM[0x2207] | (Memory->FillRAM[0x2208] << 8));
+	SA1SetPCBase(Read16u(Memory->FillRAM + 0x2207));
 }
 
 static inline void SA1OpcodeNMIExtra(bool emulation)
 {
 	(void) emulation;
 	SA1.OpenBus = Memory->FillRAM[0x2206];
-	SA1SetPCBase(Memory->FillRAM[0x2205] | (Memory->FillRAM[0x2206] << 8));
+	SA1SetPCBase(Read16u(Memory->FillRAM + 0x2205));
 }
 
 static inline void SA1Op4CExtra(void)

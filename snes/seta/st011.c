@@ -2,52 +2,35 @@
 
 #include "memmap.h"
 
-/* (x, y) */
-#define MOVE_UUL   -1, -20
-#define MOVE_UL    -1, -10
-#define MOVE_ULAll -9,  -9
-#define MOVE_U      0, -10
-#define MOVE_UAll   0,  -9
-#define MOVE_UR     1, -10
-#define MOVE_URAll  9,  -9
-#define MOVE_UUR    1, -20
-#define MOVE_L     -1,   0
-#define MOVE_LAll  -9,   0
-#define MOVE_R      1,   0
-#define MOVE_RAll   9,   0
-#define MOVE_DDL   -1,  20
-#define MOVE_DL    -1,  10
-#define MOVE_DLAll -9,   9
-#define MOVE_D      0,  10
-#define MOVE_DAll   0,   9
-#define MOVE_DR     1,  10
-#define MOVE_DRAll  9,   9
-#define MOVE_DDR    1,  20
-#define MOVE_NONE 127, 127
-
-static const int8_t MoveTable[8 * 2][9 * 2] =
+typedef struct
 {
-	{ MOVE_D,     MOVE_NONE,  MOVE_NONE,  MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* Pawn: one forward */
-	{ MOVE_DR,    MOVE_D,     MOVE_DL,    MOVE_R,     MOVE_L,    MOVE_U,     MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* - Promoted: same as Gold general */
-	{ MOVE_DAll,  MOVE_NONE,  MOVE_NONE,  MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* Lance: any forward */
-	{ MOVE_DR,    MOVE_D,     MOVE_DL,    MOVE_R,     MOVE_L,    MOVE_U,     MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* - Promoted: same as Gold general */
-	{ MOVE_DDR,   MOVE_DDL,   MOVE_NONE,  MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* Knight: one sideways, two forward */
-	{ MOVE_DR,    MOVE_D,     MOVE_DL,    MOVE_R,     MOVE_L,    MOVE_U,     MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* - Promoted: same as Gold general */
-	{ MOVE_DR,    MOVE_D,     MOVE_DL,    MOVE_UR,    MOVE_UL,   MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* Silver general: one diagonal, one forward */
-	{ MOVE_DR,    MOVE_D,     MOVE_DL,    MOVE_R,     MOVE_L,    MOVE_U,     MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* - Promoted: same as Gold general */
-	{ MOVE_DR,    MOVE_D,     MOVE_DL,    MOVE_R,     MOVE_L,    MOVE_U,     MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* Gold general: one forward, one sideways or one backward */
-	{ MOVE_NONE,  MOVE_NONE,  MOVE_NONE,  MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* - Promoted: N/A */
-	{ MOVE_DRAll, MOVE_DLAll, MOVE_URAll, MOVE_ULAll, MOVE_NONE, MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* Bishop: any diagonal */
-	{ MOVE_DRAll, MOVE_D,     MOVE_DLAll, MOVE_R,     MOVE_L,    MOVE_URAll, MOVE_U,    MOVE_ULAll, MOVE_NONE }, /* - Promoted: Bishop + King */
-	{ MOVE_DAll,  MOVE_RAll,  MOVE_LAll,  MOVE_UAll,  MOVE_NONE, MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* Rook: any vertical, horizontal */
-	{ MOVE_DR,    MOVE_DAll,  MOVE_DL,    MOVE_RAll,  MOVE_LAll, MOVE_UR,    MOVE_UAll, MOVE_UL,    MOVE_NONE }, /* - Promoted: Rook + King */
-	{ MOVE_DR,    MOVE_D,     MOVE_DL,    MOVE_R,     MOVE_L,    MOVE_UR,    MOVE_U,    MOVE_UL,    MOVE_NONE }, /* King: one any direction */
-	{ MOVE_NONE,  MOVE_NONE,  MOVE_NONE,  MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE, MOVE_NONE,  MOVE_NONE }, /* - Promoted: N/A */
+	int8_t x : 4;
+	int8_t y : 4;
+} SCoordinates;
+
+static const SCoordinates MoveTable[8 * 2][8] = /* {x, y} pairs; {0, 0} marks end of list */
+{
+	{{ 0,  1}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}}, /* Pawn: one forward */
+	{{ 1,  1}, { 0,  1}, {-1,  1}, { 1,  0}, {-1,  0}, { 0, -1}, { 0,  0}, { 0,  0}}, /* - Promoted: same as Gold general */
+	{{ 0,  3}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}}, /* Lance: any forward */
+	{{ 1,  1}, { 0,  1}, {-1,  1}, { 1,  0}, {-1,  0}, { 0, -1}, { 0,  0}, { 0,  0}}, /* - Promoted: same as Gold general */
+	{{ 1,  2}, {-1,  2}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}}, /* Knight: one sideways, two forward */
+	{{ 1,  1}, { 0,  1}, {-1,  1}, { 1,  0}, {-1,  0}, { 0, -1}, { 0,  0}, { 0,  0}}, /* - Promoted: same as Gold general */
+	{{ 1,  1}, { 0,  1}, {-1,  1}, { 1, -1}, {-1, -1}, { 0,  0}, { 0,  0}, { 0,  0}}, /* Silver general: one diagonal, one forward */
+	{{ 1,  1}, { 0,  1}, {-1,  1}, { 1,  0}, {-1,  0}, { 0, -1}, { 0,  0}, { 0,  0}}, /* - Promoted: same as Gold general */
+	{{ 1,  1}, { 0,  1}, {-1,  1}, { 1,  0}, {-1,  0}, { 0, -1}, { 0,  0}, { 0,  0}}, /* Gold general: one forward, one sideways or one backward */
+	{{ 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}}, /* - Promoted: N/A */
+	{{ 3,  3}, {-3,  3}, { 3, -3}, {-3, -3}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}}, /* Bishop: any diagonal */
+	{{ 3,  3}, { 0,  1}, {-3,  3}, { 1,  0}, {-1,  0}, { 3, -3}, { 0, -1}, {-3, -3}}, /* - Promoted: Bishop + King */
+	{{ 0,  3}, { 3,  0}, {-3,  0}, { 0, -3}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}}, /* Rook: any vertical, horizontal */
+	{{ 1,  1}, { 0,  3}, {-1,  1}, { 3,  0}, {-3,  0}, { 1, -1}, { 0, -3}, {-1, -1}}, /* - Promoted: Rook + King */
+	{{ 1,  1}, { 0,  1}, {-1,  1}, { 1,  0}, {-1,  0}, { 1, -1}, { 0, -1}, {-1, -1}}, /* King: one any direction */
+	{{ 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}}, /* - Promoted: N/A */
 };
 
 static void ST011Op01A(void)
 {
-	int32_t lcv;
+	uint8_t lcv;
 
 	if (ST011.DMACount--)
 		ST011.Board[ST011.DMAIndex++] = ST011.DR;
@@ -108,24 +91,22 @@ static void ST011Op02(void)
 	}
 }
 
-static int32_t ST011ProjectMoves(int32_t color, bool valid)
+static uint16_t ST011ProjectMoves(uint8_t color, bool valid)
 {
-	int32_t row, col, lcv, dir, index;
+	uint16_t index;
+	uint8_t  row, col;
+	int8_t   dir;
 
 	if (!valid)
 	{
-		index = 0x121;
-
-		for (lcv = 0; lcv < 0x83; lcv++)
-			Memory->SRAM[index--] = 0;
-
+		memset(Memory->SRAM + 0x9f, 0, 0x83);
 		index = 0x121 - 21;
 	}
 	else
 		index = 0x556;
 
 	if (color == 0x20)
-		dir = 1;
+		dir =  1;
 	else
 		dir = -1;
 
@@ -133,54 +114,41 @@ static int32_t ST011ProjectMoves(int32_t color, bool valid)
 	{
 		for (col = 0; col < 10; col++)
 		{
-			int32_t lcv_steps;
-			int32_t lcv_move;
-			int32_t move_list[9 * 2];
-			int32_t shogi_piece = ST011.Board[row * 10 + col + 21];
-			int32_t piece_id = shogi_piece & 0x1f;
+			uint8_t lcv_steps;
+			uint8_t lcv_move = 0;
+			uint8_t shogi_piece = ST011.Board[row * 10 + col + 21];
+			SCoordinates move_list[9];
 
 			if (col == 9 || shogi_piece == 0x00 || (shogi_piece & ~0x1f) != color)
 				continue;
 
-			for (lcv = 0; lcv < 9 * 2; lcv++)
-				move_list[lcv] = MoveTable[piece_id >> 1][lcv];
+			memcpy(move_list,     MoveTable[(shogi_piece >> 1) & 0xf], sizeof(SCoordinates) * 8);
+			memset(move_list + 8, 0,                                   sizeof(SCoordinates));
 
-			lcv_move = 0;
-
-			while (move_list[lcv_move] != 127)
+			while (move_list[lcv_move].x || move_list[lcv_move].y)
 			{
-				int32_t pos_x, pos_y;
+				int8_t pos_x, pos_y;
 				lcv_steps = 1;
 
-				if (move_list[lcv_move] == 9 || move_list[lcv_move] == -9)
+				if (ABS(move_list[lcv_move].x) == 3)
 				{
 					lcv_steps = 9;
-
-					if (move_list[lcv_move] == 9)
-						move_list[lcv_move] = 1;
-					else
-						move_list[lcv_move] = -1;
+					move_list[lcv_move].x = SIGN(move_list[lcv_move].x);
 				}
 
-				if (move_list[lcv_move + 1] == 9 || move_list[lcv_move + 1] == -9)
+				if (ABS(move_list[lcv_move].y) == 3)
 				{
 					lcv_steps = 9;
-
-					if (move_list[lcv_move + 1] == 9)
-						move_list[lcv_move + 1] = 1;
-					else
-						move_list[lcv_move + 1] = -1;
+					move_list[lcv_move].y = SIGN(move_list[lcv_move].y);
 				}
-				else
-					move_list[lcv_move + 1] /= 10;
 
 				pos_x = col;
 				pos_y = row;
 
 				while (lcv_steps--)
 				{
-					pos_x += move_list[lcv_move + 0];
-					pos_y += (move_list[lcv_move + 1] * dir);
+					pos_x +=  move_list[lcv_move].x;
+					pos_y += (move_list[lcv_move].y * dir);
 
 					if (valid)
 					{
@@ -190,10 +158,8 @@ static int32_t ST011ProjectMoves(int32_t color, bool valid)
 						if ((ST011.Board[pos_y * 10 + pos_x + 21] & ~0x1f) == color)
 							break;
 
-						Memory->SRAM[index + 0x000] = 21 + row * 10 + col;
-						Memory->SRAM[index + 0x001] = 0;
-						Memory->SRAM[index + 0x418] = 21 + pos_y * 10 + pos_x;
-						Memory->SRAM[index + 0x419] = 0;
+						Write16u(Memory->SRAM + index,         21 + row   * 10 + col);
+						Write16u(Memory->SRAM + index + 0x418, 21 + pos_y * 10 + pos_x);
 
 						if (pos_y >= 6)
 							Memory->SRAM[index + 0x418] |= 0x80;
@@ -217,10 +183,7 @@ static int32_t ST011ProjectMoves(int32_t color, bool valid)
 
 static void ST011UnknownOpOutputs(void)
 {
-	Memory->SRAM[0x12c] = 0;
-	Memory->SRAM[0x12d] = 0;
-	Memory->SRAM[0x12e] = 0;
-	Memory->SRAM[0x12f] = 0;
+	Write32u(Memory->SRAM + 0x12c, 0);
 	ST011.RunST011 = &ST011Command;
 	ST011.SR = 0xc4;
 }
@@ -239,9 +202,7 @@ static void ST011Op05(void)
 
 static void ST011Op0e(void)
 {
-	int32_t valid_moves = ST011ProjectMoves(0x20, true);
-	Memory->SRAM[0x12c] = valid_moves & 0xff;
-	Memory->SRAM[0x12d] = (valid_moves >> 8) & 0xff;
+	Write16u(Memory->SRAM + 0x12c, ST011ProjectMoves(0x20, true));
 	ST011.RunST011 = &ST011Command;
 	ST011.SR = 0xc4;
 }
@@ -252,7 +213,7 @@ void ST011Command(void)
 
 	switch (ST011.DR)
 	{
-		case 0x01: /* Download shogi playST011.Board to on-ST011.Board memory */
+		case 0x01: /* Download shogi playboard to on-ST011.Board memory */
 			ST011Op01();
 			break;
 		case 0x02: /* Upload shogi analysis data to outside memory */

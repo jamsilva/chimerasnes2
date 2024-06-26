@@ -1732,7 +1732,7 @@ static void DSP4SetByteInternal(void)
 		{
 			int16_t multiplier = DSP4Read16s();
 			int16_t multiplicand = DSP4Read16s();
-			int32_t product = SignedShiftRightN(SignedShiftLeftN(multiplicand * multiplier, 1), 1);
+			int32_t product = SIGNED_SHIFT_RIGHT(SIGNED_SHIFT_LEFT(multiplicand * multiplier, 1), 1);
 			DSP4ClearOut();
 			DSP4Write16s(product);
 			DSP4Write16s(product >> 16);

@@ -14,7 +14,6 @@ enum
 enum /* Extended ROM Formats */
 {
 	NOPE,
-	YEAH,
 	BIGFIRST,
 	SMALLFIRST
 };

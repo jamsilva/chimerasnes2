@@ -3100,7 +3100,7 @@ static void NAMED(OpCB)(void) /* WAI */
 	NAMED(OpCBExtra)();
 }
 
-static void NAMED(OpDB)(void) /* Usually an STP opcode; SNESAdvance speed hack, not implemented in Snes9xTYL | Snes9x-Euphoria (from the speed-hacks branch of CatSFC) */
+static void NAMED(OpDB)(void) /* Usually an STP opcode; SNESAdvance speed hack, not implemented in snes9xTYL | snes9x-euphoria (from the speed-hacks branch of CatSFC) */
 {
 	uint8_t  NextByte;
 	uint32_t OpAddress;
@@ -3124,7 +3124,7 @@ static void NAMED(OpDB)(void) /* Usually an STP opcode; SNESAdvance speed hack, 
 	NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), NAMED(CheckZero)() == !!(NextByte & 0x80), NAMED(CheckEmulation)());
 }
 
-static void NAMED(Op42)(void) /* SNESAdvance speed hack, as implemented in Snes9xTYL / Snes9x-Euphoria (from the speed-hacks branch of CatSFC) */
+static void NAMED(Op42)(void) /* SNESAdvance speed hack, as implemented in snes9xTYL / snes9x-euphoria (from the speed-hacks branch of CatSFC) */
 {
 	uint8_t  NextByte;
 	uint32_t OpAddress;

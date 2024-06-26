@@ -136,8 +136,8 @@
 			break;                                                               \
 		case H_FLIP:                                                             \
 			bp = pCache + StartLine;                                             \
-			d1 = Swap32u(d1);                                                 \
-			d2 = Swap32u(d2);                                                 \
+			d1 = Swap32u(d1);                                                    \
+			d2 = Swap32u(d2);                                                    \
 			                                                                     \
 			for (l = LineCount; l != 0; l--, bp += 8, Offset += GFX.PPL)         \
 			{                                                                    \
@@ -151,8 +151,8 @@
 			break;                                                               \
 		case H_FLIP | V_FLIP:                                                    \
 			bp = pCache + 56 - StartLine;                                        \
-			d1 = Swap32u(d1);                                                 \
-			d2 = Swap32u(d2);                                                 \
+			d1 = Swap32u(d1);                                                    \
+			d2 = Swap32u(d2);                                                    \
 			                                                                     \
 			for (l = LineCount; l != 0; l--, bp -= 8, Offset += GFX.PPL)         \
 			{                                                                    \
@@ -1248,9 +1248,9 @@ void DrawLargePixel16Add(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uin
 	TILE_PREAMBLE_VARS();
 	TILE_PREAMBLE_CODE();
 
-#define LARGE_ADD_PIXEL(s, p)                                       \
-	(Depth[z + GFX.DepthDelta] ? (Depth [z + GFX.DepthDelta] != 1 ? \
-	COLOR_ADD(p, GFX.Delta[s]) :                                    \
+#define LARGE_ADD_PIXEL(s, p)                                      \
+	(Depth[z + GFX.DepthDelta] ? (Depth[z + GFX.DepthDelta] != 1 ? \
+	COLOR_ADD(p, GFX.Delta[s]) :                                   \
 	COLOR_ADD(p, GFX.FixedColour)) : p)
 
 	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_ADD_PIXEL);
@@ -1264,9 +1264,9 @@ void DrawLargePixel16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, 
 	TILE_PREAMBLE_VARS();
 	TILE_PREAMBLE_CODE();
 
-#define LARGE_ADD_PIXEL1_2(s, p)                                                \
-	((uint16_t) (Depth[z + GFX.DepthDelta] ? (Depth [z + GFX.DepthDelta] != 1 ? \
-	COLOR_ADD1_2(p, GFX.Delta[s]) :                                             \
+#define LARGE_ADD_PIXEL1_2(s, p)                                               \
+	((uint16_t) (Depth[z + GFX.DepthDelta] ? (Depth[z + GFX.DepthDelta] != 1 ? \
+	COLOR_ADD1_2(p, GFX.Delta[s]) :                                            \
 	COLOR_ADD(p, GFX.FixedColour)) : p))
 
 	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_ADD_PIXEL1_2);
@@ -1280,9 +1280,9 @@ void DrawLargePixel16Sub(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uin
 	TILE_PREAMBLE_VARS();
 	TILE_PREAMBLE_CODE();
 
-#define LARGE_SUB_PIXEL(s, p)                                       \
-	(Depth[z + GFX.DepthDelta] ? (Depth [z + GFX.DepthDelta] != 1 ? \
-	COLOR_SUB(p, GFX.Delta[s]) :                                    \
+#define LARGE_SUB_PIXEL(s, p)                                      \
+	(Depth[z + GFX.DepthDelta] ? (Depth[z + GFX.DepthDelta] != 1 ? \
+	COLOR_SUB(p, GFX.Delta[s]) :                                   \
 	COLOR_SUB(p, GFX.FixedColour)) : p)
 
 	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_SUB_PIXEL);
@@ -1296,9 +1296,9 @@ void DrawLargePixel16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, 
 	TILE_PREAMBLE_VARS();
 	TILE_PREAMBLE_CODE();
 
-#define LARGE_SUB_PIXEL1_2(s, p)                                    \
-	(Depth[z + GFX.DepthDelta] ? (Depth [z + GFX.DepthDelta] != 1 ? \
-	COLOR_SUB1_2(p, GFX.Delta[s]) :                                 \
+#define LARGE_SUB_PIXEL1_2(s, p)                                   \
+	(Depth[z + GFX.DepthDelta] ? (Depth[z + GFX.DepthDelta] != 1 ? \
+	COLOR_SUB1_2(p, GFX.Delta[s]) :                                \
 	COLOR_SUB(p, GFX.FixedColour)) : p)
 
 	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_SUB_PIXEL1_2);
