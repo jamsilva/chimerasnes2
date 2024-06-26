@@ -48,19 +48,19 @@
 #define SIGNED_SHIFT_LEFT(v, s)  ((typeof(v)) (((uint64_t) (v)) << (s)))
 #define SIGNED_SHIFT_RIGHT(v, s) (((v) < 0) ? ~((~(v)) >> (s)) : (v) >> (s))
 
-static inline uint8_t LeadingZeros16u(uint16_t v)
+static inline uint8_t BinaryLog16u(uint16_t v)
 {
 #if defined(__GNUC__) || defined(__clang__)
-	return (uint8_t) (__builtin_clz(v) - 8 * (sizeof(unsigned int) - sizeof(uint16_t)));
+	return (uint8_t) (8 * sizeof(unsigned int) - __builtin_clz(v) - 1);
 #elif defined(_MSC_VER)
 	unsigned long index;
 	_BitScanReverse(&index, v);
-	return (uint8_t) (15 - index);
+	return (uint8_t) index;
 #else
 	uint8_t  nth;
 	uint16_t bit;
 
-	for (nth = 0, bit = 1 << 15; nth++, bit >>= 1)
+	for (nth = 15, bit = 1 << 15; bit; nth--, bit >>= 1)
 		if (v & bit)
 			return nth;
 

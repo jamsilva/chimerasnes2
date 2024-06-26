@@ -882,7 +882,7 @@ void ParseSNESHeader(uint8_t* RomHeader)
 		if (Settings.Chip == SFT)
 		{
 			snprintf(Memory->ROMName, 0xF, "%s", (char*) (Memory->ROM + 0x100010));
-			Memory->ROMSize  = 22 - LeadingZeros16u(Memory->ROM[0x100036]);
+			Memory->ROMSize  = 7 + BinaryLog16u(Memory->ROM[0x100036]);
 			Memory->SRAMSize = 0x05;
 		}
 		else

@@ -139,8 +139,9 @@ static const uint16_t DSP1ROM[1024] =
 static void DSP1_Inverse(int16_t Coefficient, int16_t Exponent, int16_t* iCoefficient, int16_t* iExponent)
 {
 	int16_t Sign = 1;
+	int32_t shift;
 
-	if (Coefficient == 0x0000) /* Step One: Division by Zero */
+	if (Coefficient == 0) /* Step One: Division by Zero */
 	{
 		*iCoefficient = 0x7fff;
 		*iExponent = 0x002f;
@@ -157,7 +158,7 @@ static void DSP1_Inverse(int16_t Coefficient, int16_t Exponent, int16_t* iCoeffi
 	}
 
 	/* Step Three: Normalize */
-	const int32_t shift = LeadingZeros16u(Coefficient) - 1;
+	shift = 14 - BinaryLog16u(Coefficient);
 	Coefficient <<= shift;
 	Exponent -= shift;
 
@@ -192,7 +193,7 @@ static void DSP1_Normalize(int16_t m, int16_t* Coefficient, int16_t* Exponent)
 	if (n == 0)
 		e = 15;
 	else
-		e = LeadingZeros16u(n) - 1;
+		e = 14 - BinaryLog16u(n);
 
 	if (e > 0)
 		*Coefficient = m * DSP1ROM[0x21 + e] << 1;
@@ -212,7 +213,7 @@ static void DSP1_NormalizeDouble(int32_t Product, int16_t* Coefficient, int16_t*
 	if (t == 0)
 		e = 15;
 	else
-		e = LeadingZeros16u(t) - 1;
+		e = 14 - BinaryLog16u(t);
 
 	if (e == 0)
 	{
@@ -235,7 +236,7 @@ static void DSP1_NormalizeDouble(int32_t Product, int16_t* Coefficient, int16_t*
 	if (t == 0)
 		e += 15;
 	else
-		e += LeadingZeros16u(t) - 1;
+		e += 14 - BinaryLog16u(t);
 
 	if (e > 15)
 		*Coefficient = n * DSP1ROM[0x0012 + e] << 1;
