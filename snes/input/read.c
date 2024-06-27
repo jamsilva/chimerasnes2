@@ -149,6 +149,9 @@ static void ReadGun(uint8_t port, uint32_t deviceType, uint8_t* lut)
 
 void SetDevice(uint8_t port, uint32_t type)
 {
+	if (port > 7)
+		return;
+
 	if (DeviceTypes[port] == type)
 		return;
 

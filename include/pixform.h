@@ -4,13 +4,7 @@
 
 /* This is used to disable the 16-bit graphics mode checks sprinkled
  * throughout the code, if the pixel format is always 16-bit. */
-#ifdef PSP
-	#define PIXEL_FORMAT BGR555
-	#define USE_RGB565   0
-#else
-	#define PIXEL_FORMAT RGB565
-	#define USE_RGB565   1
-#endif
+#define PIXEL_FORMAT RGB565
 
 /* RGB565 format */
 #define BUILD_PIXEL_RGB565(R, G, B) \
@@ -20,10 +14,10 @@
 	(((int32_t) (R) << 11) | ((int32_t) (G) << 5) | (int32_t) (B))
 
 #define DECOMPOSE_PIXEL_RGB565(PIX, R, G, B) \
-	{ \
-		(R) = (PIX) >> 11; \
-		(G) = ((PIX) >> 6) & 0x1f; \
-		(B) = (PIX) & 0x1f; \
+	{                                        \
+		(R) = (PIX) >> 11;                   \
+		(G) = ((PIX) >> 6) & 0x1f;           \
+		(B) = (PIX) & 0x1f;                  \
 	}
 
 #define SPARE_RGB_BIT_MASK_RGB565 (1 << 5)
@@ -45,45 +39,10 @@
 #define THIRD_COLOR_MASK_RGB565   0x001F
 #define ALPHA_BITS_MASK_RGB565    0x0000
 
-#if !USE_RGB565
-/* BGR555 format */
-#define BUILD_PIXEL_BGR555(R, G, B) \
-	(((int32_t) (B) << 10) | ((int32_t) (G) << 5) | (int32_t) (R))
-
-#define BUILD_PIXEL2_BGR555(R, G, B) \
-	(((int32_t) (B) << 10) | ((int32_t) (G) << 5) | (int32_t) (R))
-
-#define DECOMPOSE_PIXEL_BGR555(PIX, R, G, B) \
-	{ \
-		(B) = (PIX) >> 10; \
-		(G) = ((PIX) >> 5) & 0x1f; \
-		(R) = (PIX) & 0x1f; \
-	}
-
-#define SPARE_RGB_BIT_MASK_BGR555 (1 << 15)
-
-#define MAX_RED_BGR555            31
-#define MAX_GREEN_BGR555          31
-#define MAX_BLUE_BGR555           31
-#define RED_SHIFT_BITS_BGR555     0
-#define GREEN_SHIFT_BITS_BGR555   5
-#define BLUE_SHIFT_BITS_BGR555    10
-#define RED_LOW_BIT_MASK_BGR555   0x0001
-#define GREEN_LOW_BIT_MASK_BGR555 0x0020
-#define BLUE_LOW_BIT_MASK_BGR555  0x0400
-#define RED_HI_BIT_MASK_BGR555    0x0010
-#define GREEN_HI_BIT_MASK_BGR555  0x0200
-#define BLUE_HI_BIT_MASK_BGR555   0x4000
-#define FIRST_COLOR_MASK_BGR555   0x7C00
-#define SECOND_COLOR_MASK_BGR555  0x03E0
-#define THIRD_COLOR_MASK_BGR555   0x001F
-#define ALPHA_BITS_MASK_BGR555    0x0000
-#endif
-
 /* C pre-processor needs a two stage macro define to enable it to concat
    to macro names together to form the name of another macro.             */
-#define BUILD_PIXEL_D(F, R, G, B) CONCAT(BUILD_PIXEL_, F)(R, G, B)
-#define BUILD_PIXEL2_D(F, R, G, B) CONCAT(BUILD_PIXEL2_, F)(R, G, B)
+#define BUILD_PIXEL_D(F, R, G, B)          CONCAT(BUILD_PIXEL_, F)(R, G, B)
+#define BUILD_PIXEL2_D(F, R, G, B)         CONCAT(BUILD_PIXEL2_, F)(R, G, B)
 #define DECOMPOSE_PIXEL_D(F, PIX, R, G, B) CONCAT(DECOMPOSE_PIXEL_, F)(PIX, R, G, B)
 
 #define BUILD_PIXEL(R, G, B)          BUILD_PIXEL_D(PIXEL_FORMAT, R, G, B)

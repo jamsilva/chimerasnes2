@@ -1,7 +1,8 @@
 #include "utils/base.h"
 #include "new/input.h"
 
-retro_input_state_t ReadInput = NULL;
+retro_input_state_t ReadInput       = NULL;
+retro_environment_t EnvironmentCall = NULL;
 
 static const struct retro_controller_description controller_description[] =
 {
@@ -32,6 +33,23 @@ void retro_set_input_state(retro_input_state_t cb)
 
 void retro_set_controller_port_device(unsigned port, unsigned type)
 {
-	if (port < 8)
-		SetDevice((uint8_t) port, (uint32_t) type);
+	SetDevice((uint8_t) port, (uint32_t) type);
+}
+
+void retro_get_system_info(struct retro_system_info* info)
+{
+	info->block_extract    = false;
+	info->library_name     = "ChimeraSNES";
+	info->library_version  = "2";
+	info->need_fullpath    = false;
+	info->valid_extensions = "bs|bsx|dx2|sfc|smc|swc|fig|gd3|gd7|st";
+}
+
+void retro_set_core_options() {}
+
+void retro_set_environment(retro_environment_t cb)
+{
+	EnvironmentCall = cb;
+	retro_set_core_options();
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO, (void*) controller_info);
 }
