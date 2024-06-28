@@ -7,13 +7,8 @@
 #include "gfx.h"
 #include "tile.h"
 
-#if SAME_ENDIANNESS_AS_SNES
-	#define RIGHT_BYTES_EXCEPT(Count) (0xFFFFFFFFU << ((Count) * 8))
-	#define LEFT_BYTES(Count)         ((1 << ((Count) * 8)) - 1)
-#else
-	#define RIGHT_BYTES_EXCEPT(Count) ((1 << ((4 - (Count)) * 8)) - 1)
-	#define LEFT_BYTES(Count)         (0xFFFFFFFFU << ((4 - (Count)) * 8))
-#endif
+#define RIGHT_BYTES_EXCEPT(Count) SNES32u(0xFFFFFFFFU << ((Count) * 8))
+#define LEFT_BYTES(Count)         SNES32u((1 << ((Count) * 8)) - 1)
 
 #define TILE_PREAMBLE_VARS() \
 	uint32_t  l;             \
@@ -99,15 +94,15 @@
 	uint32_t d2
 
 #define TILE_CLIP_PREAMBLE_CODE()                                                      \
-	d1 = (StartPixel >= 4 ? 0x00000000 : 0xFFFFFFFF);                                  \
+	d1 = (StartPixel >= 4         ? 0x00000000 : 0xFFFFFFFF);                          \
 	d2 = (StartPixel + Width <= 4 ? 0x00000000 : 0xFFFFFFFF);                          \
 	                                                                                   \
-	if (StartPixel > 4) /* . . . . | . ? ? ? */                                        \
+	if (StartPixel > 4)                                        /* . . . . | . ? ? ? */ \
 		d2 = RIGHT_BYTES_EXCEPT(StartPixel - 4);                                       \
-	else if (StartPixel > 0 && StartPixel < 4) /* . ? ? ? | ? ? ? ? */                 \
+	else if (StartPixel > 0 && StartPixel < 4)                 /* . ? ? ? | ? ? ? ? */ \
 		d1 = RIGHT_BYTES_EXCEPT(StartPixel);                                           \
 	                                                                                   \
-	if (StartPixel + Width < 4) /* ? ? ? . | . . . . */                                \
+	if (StartPixel + Width < 4)                                /* ? ? ? . | . . . . */ \
 		d1 &= LEFT_BYTES(StartPixel + Width);                                          \
 	else if (StartPixel + Width > 4 && StartPixel + Width < 8) /* ? ? ? ? | ? ? ? . */ \
 		d2 &= LEFT_BYTES(StartPixel + Width - 4);
@@ -198,11 +193,11 @@
 					                                                              \
 					for (z = Pixels - 1; z >= 0; z--)                             \
 					{                                                             \
-						if (GFX.Z1 > Depth[z])                                    \
-						{                                                         \
-							sp[z]    = FUNCTION(sp + z, pixel);                   \
-							Depth[z] = GFX.Z2;                                    \
-						}                                                         \
+						if (GFX.Z1 <= Depth[z])                                   \
+							continue;                                             \
+						                                                          \
+						sp[z]    = FUNCTION(sp + z, pixel);                       \
+						Depth[z] = GFX.Z2;                                        \
 					}                                                             \
 				}                                                                 \
 			}                                                                     \
@@ -222,11 +217,11 @@
 					                                                              \
 					for (z = Pixels - 1; z >= 0; z--)                             \
 					{                                                             \
-						if (GFX.Z1 > Depth[z])                                    \
-						{                                                         \
-							sp[z]    = FUNCTION(sp + z, pixel);                   \
-							Depth[z] = GFX.Z2;                                    \
-						}                                                         \
+						if (GFX.Z1 <= Depth[z])                                   \
+							continue;                                             \
+						                                                          \
+						sp[z]    = FUNCTION(sp + z, pixel);                       \
+						Depth[z] = GFX.Z2;                                        \
 					}                                                             \
 				}                                                                 \
 			}                                                                     \
@@ -253,11 +248,11 @@
 					                                                              \
 					for (z = Pixels - 2; z >= 0; z -= 2)                          \
 					{                                                             \
-						if (GFX.Z1 > Depth[z])                                    \
-						{                                                         \
-							sp[z >> 1]    = FUNCTION(sp + z, pixel);              \
-							Depth[z >> 1] = GFX.Z2;                               \
-						}                                                         \
+						if (GFX.Z1 <= Depth[z])                                   \
+							continue;                                             \
+						                                                          \
+						sp[z >> 1]    = FUNCTION(sp + z, pixel);                  \
+						Depth[z >> 1] = GFX.Z2;                                   \
 					}                                                             \
 				}                                                                 \
 			}                                                                     \
@@ -277,11 +272,11 @@
 					                                                              \
 					for (z = Pixels - 2; z >= 0; z -= 2)                          \
 					{                                                             \
-						if (GFX.Z1 > Depth[z])                                    \
-						{                                                         \
-							sp[z >> 1]    = FUNCTION(sp + z, pixel);              \
-							Depth[z >> 1] = GFX.Z2;                               \
-						}                                                         \
+						if (GFX.Z1 <= Depth[z])                                   \
+							continue;                                             \
+						                                                          \
+						sp[z >> 1]    = FUNCTION(sp + z, pixel);                  \
+						Depth[z >> 1] = GFX.Z2;                                   \
 					}                                                             \
 				}                                                                 \
 			}                                                                     \
@@ -459,129 +454,145 @@ void SelectConvertTile()
 
 static inline void WRITE_4PIXELS16(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
-		{
-			Screen[N] = ScreenColors[Pixel];
-			Depth[N]  = GFX.Z2;
-		}
+		uint8_t Pixel = Pixels[N];
+
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		Screen[N] = ScreenColors[Pixel];
+		Depth[N]  = GFX.Z2;
 	}
 }
 
 static inline void WRITE_4PIXELS16_FLIPPED(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
-		{
-			Screen[N] = ScreenColors[Pixel];
-			Depth[N]  = GFX.Z2;
-		}
+		uint8_t Pixel = Pixels[3 - N];
+
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		Screen[N] = ScreenColors[Pixel];
+		Depth[N]  = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_HALFWIDTH(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
 	for (N = 0; N < 4; N += 2)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
-		{
-			Screen[N >> 1] = ScreenColors[Pixel];
-			Depth[N >> 1]  = GFX.Z2;
-		}
+		uint8_t Pixel = Pixels[N];
+
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		Screen[N >> 1] = ScreenColors[Pixel];
+		Depth[N >> 1]  = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPED_HALFWIDTH(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
 	for (N = 0; N < 4; N += 2)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[2 - N]))
-		{
-			Screen[N >> 1] = ScreenColors[Pixel];
-			Depth[N >> 1]  = GFX.Z2;
-		}
+		uint8_t Pixel = Pixels[2 - N];
+
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		Screen[N >> 1] = ScreenColors[Pixel];
+		Depth[N >> 1]  = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16x2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N * 2] && (Pixel = Pixels[N]))
-		{
-			Screen[N * 2] = Screen[N * 2 + 1] = ScreenColors[Pixel];
-			Depth[N * 2] = Depth[N * 2 + 1] = GFX.Z2;
-		}
+		uint8_t Pixel = Pixels[N];
+
+		if (GFX.Z1 <= Depth[N * 2] || !Pixel)
+			continue;
+
+		Screen[N * 2] = Screen[N * 2 + 1] = ScreenColors[Pixel];
+		Depth[N * 2] = Depth[N * 2 + 1] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPEDx2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N * 2] && (Pixel = Pixels[3 - N]))
-		{
-			Screen[N * 2] = Screen[N * 2 + 1] = ScreenColors[Pixel];
-			Depth[N * 2] = Depth[N * 2 + 1] = GFX.Z2;
-		}
+		uint8_t Pixel = Pixels[3 - N];
+
+		if (GFX.Z1 <= Depth[N * 2] || !Pixel)
+			continue;
+
+		Screen[N * 2] = Screen[N * 2 + 1] = ScreenColors[Pixel];
+		Depth[N * 2] = Depth[N * 2 + 1] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16x2x2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N * 2] && (Pixel = Pixels[N]))
-		{
-			Screen[N * 2] = Screen[N * 2 + 1] = Screen[(GFX.RealPPL >> 1) + N * 2] = Screen[(GFX.RealPPL >> 1) + N * 2 + 1] = ScreenColors[Pixel];
-			Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = GFX.Z2;
-		}
+		uint8_t Pixel = Pixels[N];
+
+		if (GFX.Z1 <= Depth[N * 2] || !Pixel)
+			continue;
+
+		Screen[N * 2] = Screen[N * 2 + 1] = Screen[(GFX.RealPPL >> 1) + N * 2] = Screen[(GFX.RealPPL >> 1) + N * 2 + 1] = ScreenColors[Pixel];
+		Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPEDx2x2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N * 2] && (Pixel = Pixels[3 - N]))
-		{
-			Screen[N * 2] = Screen[N * 2 + 1] = Screen[(GFX.RealPPL >> 1) + N * 2] = Screen[(GFX.RealPPL >> 1) + N * 2 + 1] = ScreenColors[Pixel];
-			Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = GFX.Z2;
-		}
+		uint8_t Pixel = Pixels[3 - N];
+
+		if (GFX.Z1 <= Depth[N * 2] || !Pixel)
+			continue;
+
+		Screen[N * 2] = Screen[N * 2 + 1] = Screen[(GFX.RealPPL >> 1) + N * 2] = Screen[(GFX.RealPPL >> 1) + N * 2 + 1] = ScreenColors[Pixel];
+		Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = GFX.Z2;
 	}
 }
 
@@ -687,238 +698,255 @@ void DrawLargePixel16HalfWidth(uint32_t Tile, int32_t Offset, uint32_t StartPixe
 
 static void WRITE_4PIXELS16_ADD(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
-		{
-			switch (SubDepth[N])
-			{
-				case 0:
-					Screen[N] = ScreenColors[Pixel];
-					break;
-				case 1:
-					Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
-					break;
-				default:
-					Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-					break;
-			}
+		uint8_t Pixel = Pixels[N];
 
-			Depth[N] = GFX.Z2;
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		switch (SubDepth[N])
+		{
+			case 0:
+				Screen[N] = ScreenColors[Pixel];
+				break;
+			case 1:
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+				break;
+			default:
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+				break;
 		}
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPED_ADD(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
-		{
-			switch (SubDepth[N])
-			{
-				case 0:
-					Screen[N] = ScreenColors[Pixel];
-					break;
-				case 1:
-					Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
-					break;
-				default:
-					Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-					break;
-			}
+		uint8_t Pixel = Pixels[3 - N];
 
-			Depth[N] = GFX.Z2;
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		switch (SubDepth[N])
+		{
+			case 0:
+				Screen[N] = ScreenColors[Pixel];
+				break;
+			case 1:
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+				break;
+			default:
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+				break;
 		}
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_ADD1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
-		{
-			switch (SubDepth[N])
-			{
-				case 0:
-					Screen[N] = ScreenColors[Pixel];
-					break;
-				case 1:
-					Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
-					break;
-				default:
-					Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
-					break;
-			}
+		uint8_t Pixel = Pixels[N];
 
-			Depth[N] = GFX.Z2;
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		switch (SubDepth[N])
+		{
+			case 0:
+				Screen[N] = ScreenColors[Pixel];
+				break;
+			case 1:
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+				break;
+			default:
+				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
+				break;
 		}
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPED_ADD1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
-		{
-			switch (SubDepth[N])
-			{
-				case 0:
-					Screen[N] = ScreenColors[Pixel];
-					break;
-				case 1:
-					Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
-					break;
-				default:
-					Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
-					break;
-			}
+		uint8_t Pixel = Pixels[3 - N];
 
-			Depth[N] = GFX.Z2;
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		switch (SubDepth[N])
+		{
+			case 0:
+				Screen[N] = ScreenColors[Pixel];
+				break;
+			case 1:
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+				break;
+			default:
+				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
+				break;
 		}
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_SUB(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
-		{
-			switch (SubDepth[N])
-			{
-				case 0:
-					Screen[N] = ScreenColors[Pixel];
-					break;
-				case 1:
-					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
-					break;
-				default:
-					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-					break;
-			}
+		uint8_t Pixel = Pixels[N];
 
-			Depth[N] = GFX.Z2;
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		switch (SubDepth[N])
+		{
+			case 0:
+				Screen[N] = ScreenColors[Pixel];
+				break;
+			case 1:
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+				break;
+			default:
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+				break;
 		}
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPED_SUB(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
-		{
-			switch (SubDepth[N])
-			{
-				case 0:
-					Screen[N] = ScreenColors[Pixel];
-					break;
-				case 1:
-					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
-					break;
-				default:
-					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-					break;
-			}
+		uint8_t Pixel = Pixels[3 - N];
 
-			Depth[N] = GFX.Z2;
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		switch (SubDepth[N])
+		{
+			case 0:
+				Screen[N] = ScreenColors[Pixel];
+				break;
+			case 1:
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+				break;
+			default:
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+				break;
 		}
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_SUB1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
-		{
-			switch (SubDepth[N])
-			{
-				case 0:
-					Screen[N] = ScreenColors[Pixel];
-					break;
-				case 1:
-					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
-					break;
-				default:
-					Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-					break;
-			}
+		uint8_t Pixel = Pixels[N];
 
-			Depth[N] = GFX.Z2;
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		switch (SubDepth[N])
+		{
+			case 0:
+				Screen[N] = ScreenColors[Pixel];
+				break;
+			case 1:
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+				break;
+			default:
+				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+				break;
 		}
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPED_SUB1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
-		{
-			switch (SubDepth[N])
-			{
-				case 0:
-					Screen[N] = ScreenColors[Pixel];
-					break;
-				case 1:
-					Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
-					break;
-				default:
-					Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-					break;
-			}
+		uint8_t Pixel = Pixels[3 - N];
 
-			Depth[N] = GFX.Z2;
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		switch (SubDepth[N])
+		{
+			case 0:
+				Screen[N] = ScreenColors[Pixel];
+				break;
+			case 1:
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+				break;
+			default:
+				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+				break;
 		}
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
 {
+	uint8_t   N;
 	uint8_t*  bp;
 	uint8_t   Pixel;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
@@ -934,116 +962,120 @@ void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t L
 
 			for (l = LineCount; l != 0; l--, bp += 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
 			{
-				uint8_t N;
-
 				for (N = 0; N < 8; N++)
 				{
-					if (GFX.Z1 > Depth[N] && (Pixel = bp[N]))
-					{
-						switch (SubDepth[N])
-						{
-							case 0:
-								Screen[N] = ScreenColors[Pixel];
-								break;
-							case 1:
-								Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
-								break;
-							default:
-								Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-								break;
-						}
+					Pixel = bp[N];
 
-						Depth[N] = GFX.Z2;
+					if (GFX.Z1 <= Depth[N] || !Pixel)
+						continue;
+
+					switch (SubDepth[N])
+					{
+						case 0:
+							Screen[N] = ScreenColors[Pixel];
+							break;
+						case 1:
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+							break;
+						default:
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+							break;
 					}
+
+					Depth[N] = GFX.Z2;
 				}
 			}
+
 			break;
 		case H_FLIP:
 			bp = pCache + StartLine;
 
 			for (l = LineCount; l != 0; l--, bp += 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
 			{
-				uint8_t N;
-
 				for (N = 0; N < 8; N++)
 				{
-					if (GFX.Z1 > Depth[N] && (Pixel = bp[7 - N]))
-					{
-						switch (SubDepth[N])
-						{
-							case 0:
-								Screen[N] = ScreenColors[Pixel];
-								break;
-							case 1:
-								Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
-								break;
-							default:
-								Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-								break;
-						}
+					Pixel = bp[7 - N];
 
-						Depth[N] = GFX.Z2;
+					if (GFX.Z1 <= Depth[N] || !Pixel)
+						continue;
+
+					switch (SubDepth[N])
+					{
+						case 0:
+							Screen[N] = ScreenColors[Pixel];
+							break;
+						case 1:
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+							break;
+						default:
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+							break;
 					}
+
+					Depth[N] = GFX.Z2;
 				}
 			}
+
 			break;
 		case H_FLIP | V_FLIP:
 			bp = pCache + 56 - StartLine;
 
 			for (l = LineCount; l != 0; l--, bp -= 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
 			{
-				uint8_t N;
-
 				for (N = 0; N < 8; N++)
 				{
-					if (GFX.Z1 > Depth[N] && (Pixel = bp[7 - N]))
-					{
-						switch (SubDepth[N])
-						{
-							case 0:
-								Screen[N] = ScreenColors[Pixel];
-								break;
-							case 1:
-								Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
-								break;
-							default:
-								Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-								break;
-						}
+					Pixel = bp[7 - N];
 
-						Depth[N] = GFX.Z2;
+					if (GFX.Z1 <= Depth[N] || !Pixel)
+						continue;
+
+					switch (SubDepth[N])
+					{
+						case 0:
+							Screen[N] = ScreenColors[Pixel];
+							break;
+						case 1:
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+							break;
+						default:
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+							break;
 					}
+
+					Depth[N] = GFX.Z2;
 				}
 			}
+
 			break;
 		case V_FLIP:
 			bp = pCache + 56 - StartLine;
 
 			for (l = LineCount; l != 0; l--, bp -= 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
 			{
-				uint8_t N;
-
 				for (N = 0; N < 8; N++)
 				{
-					if (GFX.Z1 > Depth[N] && (Pixel = bp[N]))
-					{
-						switch (SubDepth[N])
-						{
-							case 0:
-								Screen[N] = ScreenColors[Pixel];
-								break;
-							case 1:
-								Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
-								break;
-							default:
-								Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-								break;
-						}
+					Pixel = bp[N];
 
-						Depth[N] = GFX.Z2;
+					if (GFX.Z1 <= Depth[N] || !Pixel)
+						continue;
+
+					switch (SubDepth[N])
+					{
+						case 0:
+							Screen[N] = ScreenColors[Pixel];
+							break;
+						case 1:
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+							break;
+						default:
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+							break;
 					}
+
+					Depth[N] = GFX.Z2;
 				}
 			}
+
 			break;
 		default:
 			break;
@@ -1120,85 +1152,93 @@ void DrawClippedTile16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel,
 
 static void WRITE_4PIXELS16_ADDF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
-		{
-			if (SubDepth[N] == 1)
-				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColour));
-			else
-				Screen[N] = ScreenColors[Pixel];
+		uint8_t Pixel = Pixels[N];
 
-			Depth[N] = GFX.Z2;
-		}
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		if (SubDepth[N] == 1)
+			Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColour));
+		else
+			Screen[N] = ScreenColors[Pixel];
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPED_ADDF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
-		{
-			if (SubDepth[N] == 1)
-				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColour));
-			else
-				Screen[N] = ScreenColors[Pixel];
+		uint8_t Pixel = Pixels[3 - N];
 
-			Depth[N] = GFX.Z2;
-		}
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		if (SubDepth[N] == 1)
+			Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColour));
+		else
+			Screen[N] = ScreenColors[Pixel];
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_SUBF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[N]))
-		{
-			if (SubDepth[N] == 1)
-				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColour);
-			else
-				Screen[N] = ScreenColors[Pixel];
+		uint8_t Pixel = Pixels[N];
 
-			Depth[N] = GFX.Z2;
-		}
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		if (SubDepth[N] == 1)
+			Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColour);
+		else
+			Screen[N] = ScreenColors[Pixel];
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPED_SUBF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* ScreenColors)
 {
-	uint8_t   Pixel, N;
+	uint8_t   N;
 	uint16_t* Screen   = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth    = GFX.ZBuffer + Offset;
 	uint8_t*  SubDepth = GFX.SubZBuffer + Offset;
 
 	for (N = 0; N < 4; N++)
 	{
-		if (GFX.Z1 > Depth[N] && (Pixel = Pixels[3 - N]))
-		{
-			if (SubDepth[N] == 1)
-				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColour);
-			else
-				Screen[N] = ScreenColors[Pixel];
+		uint8_t Pixel = Pixels[3 - N];
 
-			Depth[N] = GFX.Z2;
-		}
+		if (GFX.Z1 <= Depth[N] || !Pixel)
+			continue;
+
+		if (SubDepth[N] == 1)
+			Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColour);
+		else
+			Screen[N] = ScreenColors[Pixel];
+
+		Depth[N] = GFX.Z2;
 	}
 }
 
