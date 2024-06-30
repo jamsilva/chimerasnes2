@@ -328,52 +328,52 @@ void BuildDirectColourMaps()
 
 void StartScreenRefresh()
 {
-	if (IPPU.RenderThisFrame)
+	if (!IPPU.RenderThisFrame)
+		return;
+
+	IPPU.PreviousLine = IPPU.CurrentLine = 0;
+
+	if (PPU.BGMode == 5 || PPU.BGMode == 6)
+		IPPU.Interlace = Memory->FillRAM[0x2133] & 1;
+
+	if (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.Interlace)
 	{
-		IPPU.PreviousLine = IPPU.CurrentLine = 0;
+		IPPU.RenderedScreenWidth = SNES_WIDTH << 1;
+		IPPU.DoubleWidthPixels   = true;
+		IPPU.HalfWidthPixels     = false;
 
-		if (PPU.BGMode == 5 || PPU.BGMode == 6)
-			IPPU.Interlace = Memory->FillRAM[0x2133] & 1;
-
-		if (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.Interlace)
+		if (IPPU.Interlace)
 		{
-			IPPU.RenderedScreenWidth = SNES_WIDTH << 1;
-			IPPU.DoubleWidthPixels   = true;
-			IPPU.HalfWidthPixels     = false;
-
-			if (IPPU.Interlace)
-			{
-				IPPU.RenderedScreenHeight = PPU.ScreenHeight << 1;
-				IPPU.DoubleHeightPixels   = true;
-				GFX.Pitch                 = GFX.RealPPL * 2;
-				GFX.PPL = GFX.PPLx2 = GFX.RealPPL;
-			}
-			else
-			{
-				IPPU.RenderedScreenHeight = PPU.ScreenHeight;
-				GFX.Pitch               = GFX.RealPPL;
-				IPPU.DoubleHeightPixels = false;
-				GFX.PPL                 = GFX.Pitch >> 1;
-				GFX.PPLx2               = GFX.PPL << 1;
-			}
+			IPPU.RenderedScreenHeight = PPU.ScreenHeight << 1;
+			IPPU.DoubleHeightPixels   = true;
+			GFX.Pitch                 = GFX.RealPPL * 2;
+			GFX.PPL = GFX.PPLx2 = GFX.RealPPL;
 		}
 		else
 		{
-			IPPU.RenderedScreenWidth  = SNES_WIDTH;
 			IPPU.RenderedScreenHeight = PPU.ScreenHeight;
-			IPPU.DoubleWidthPixels    = false;
-			IPPU.HalfWidthPixels      = false;
-			IPPU.DoubleHeightPixels   = false;
-			GFX.Pitch                 = GFX.RealPPL;
-			GFX.PPL                   = GFX.PPLx2 >> 1;
-			GFX.ZPitch                = GFX.RealPPL;
-			GFX.ZPitch >>= 1;
+			GFX.Pitch               = GFX.RealPPL;
+			IPPU.DoubleHeightPixels = false;
+			GFX.PPL                 = GFX.Pitch >> 1;
+			GFX.PPLx2               = GFX.PPL << 1;
 		}
-
-		PPU.RecomputeClipWindows = true;
-		GFX.DepthDelta           = GFX.SubZBuffer - GFX.ZBuffer;
-		GFX.Delta                = (GFX.SubScreen - GFX.Screen) >> 1;
 	}
+	else
+	{
+		IPPU.RenderedScreenWidth  = SNES_WIDTH;
+		IPPU.RenderedScreenHeight = PPU.ScreenHeight;
+		IPPU.DoubleWidthPixels    = false;
+		IPPU.HalfWidthPixels      = false;
+		IPPU.DoubleHeightPixels   = false;
+		GFX.Pitch                 = GFX.RealPPL;
+		GFX.PPL                   = GFX.PPLx2 >> 1;
+		GFX.ZPitch                = GFX.RealPPL;
+		GFX.ZPitch >>= 1;
+	}
+
+	PPU.RecomputeClipWindows = true;
+	GFX.DepthDelta           = GFX.SubZBuffer - GFX.ZBuffer;
+	GFX.Delta                = (GFX.SubScreen - GFX.Screen) >> 1;
 }
 
 void EndScreenRefresh()
@@ -397,11 +397,11 @@ void EndScreenRefresh()
 	PutImage(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
 	ApplyCheats();
 
-	if (CPUExtra.SRAMModified)
-	{
-		CPUExtra.SRAMModified = false;
-		AutoSaveSRAM();
-	}
+	if (!CPUExtra.SRAMModified)
+		return;
+
+	CPUExtra.SRAMModified = false;
+	AutoSaveSRAM();
 }
 
 void RenderLine(uint8_t C)
@@ -457,52 +457,52 @@ static inline void SelectTileRenderer(bool normal)
 			DrawClippedTilePtr = DrawClippedTile16;
 			DrawLargePixelPtr  = DrawLargePixel16;
 		}
+
+		return;
 	}
-	else
+
+	switch (GFX.r2131 & 0xC0)
 	{
-		switch (GFX.r2131 & 0xC0)
-		{
-			case 0x00:
-				DrawTilePtr        = DrawTile16Add;
-				DrawClippedTilePtr = DrawClippedTile16Add;
-				DrawLargePixelPtr  = DrawLargePixel16Add;
-				break;
-			case 0x40:
-				if (GFX.r2130 & 2)
-				{
-					DrawTilePtr        = DrawTile16Add1_2;
-					DrawClippedTilePtr = DrawClippedTile16Add1_2;
-				}
-				else
-				{
-					/* Fixed colour addition */
-					DrawTilePtr        = DrawTile16FixedAdd1_2;
-					DrawClippedTilePtr = DrawClippedTile16FixedAdd1_2;
-				}
+		case 0x00:
+			DrawTilePtr        = DrawTile16Add;
+			DrawClippedTilePtr = DrawClippedTile16Add;
+			DrawLargePixelPtr  = DrawLargePixel16Add;
+			break;
+		case 0x40:
+			if (GFX.r2130 & 2)
+			{
+				DrawTilePtr        = DrawTile16Add1_2;
+				DrawClippedTilePtr = DrawClippedTile16Add1_2;
+			}
+			else
+			{
+				/* Fixed colour addition */
+				DrawTilePtr        = DrawTile16FixedAdd1_2;
+				DrawClippedTilePtr = DrawClippedTile16FixedAdd1_2;
+			}
 
-				DrawLargePixelPtr = DrawLargePixel16Add1_2;
-				break;
-			case 0x80:
-				DrawTilePtr        = DrawTile16Sub;
-				DrawClippedTilePtr = DrawClippedTile16Sub;
-				DrawLargePixelPtr  = DrawLargePixel16Sub;
-				break;
-			case 0xC0:
-				if (GFX.r2130 & 2)
-				{
-					DrawTilePtr        = DrawTile16Sub1_2;
-					DrawClippedTilePtr = DrawClippedTile16Sub1_2;
-				}
-				else
-				{
-					/* Fixed colour substraction */
-					DrawTilePtr        = DrawTile16FixedSub1_2;
-					DrawClippedTilePtr = DrawClippedTile16FixedSub1_2;
-				}
+			DrawLargePixelPtr = DrawLargePixel16Add1_2;
+			break;
+		case 0x80:
+			DrawTilePtr        = DrawTile16Sub;
+			DrawClippedTilePtr = DrawClippedTile16Sub;
+			DrawLargePixelPtr  = DrawLargePixel16Sub;
+			break;
+		case 0xC0:
+			if (GFX.r2130 & 2)
+			{
+				DrawTilePtr        = DrawTile16Sub1_2;
+				DrawClippedTilePtr = DrawClippedTile16Sub1_2;
+			}
+			else
+			{
+				/* Fixed colour substraction */
+				DrawTilePtr        = DrawTile16FixedSub1_2;
+				DrawClippedTilePtr = DrawClippedTile16FixedSub1_2;
+			}
 
-				DrawLargePixelPtr = DrawLargePixel16Sub1_2;
-				break;
-		}
+			DrawLargePixelPtr = DrawLargePixel16Sub1_2;
+			break;
 	}
 }
 
@@ -644,7 +644,7 @@ void SetupOBJ()
 
 		for (S = 0; S < 128; S++) /* First, find out which sprites are on which lines */
 		{
-			int32_t HPos;
+			int32_t HPos = PPU.OBJ[S].HPos;
 
 			if (PPU.OBJ[S].Size)
 			{
@@ -656,8 +656,6 @@ void SetupOBJ()
 				GFX.OBJWidths[S] = SmallWidth;
 				Height           = SmallHeight;
 			}
-
-			HPos = PPU.OBJ[S].HPos;
 
 			if (HPos == -256)
 				HPos = 256;
@@ -899,7 +897,7 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 					while (x < X + 8)
 					{
 						if (WinStat)
-							(*DrawClippedTilePtr)(BaseTile | TileX, O, x - X, NextPos - x, TileLine, 1);
+							DrawClippedTilePtr(BaseTile | TileX, O, x - X, NextPos - x, TileLine, 1);
 
 						x = NextPos;
 
@@ -917,7 +915,7 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 					}
 				}
 				else if (WinStat)
-					(*DrawTilePtr)(BaseTile | TileX, O, TileLine, 1);
+					DrawTilePtr(BaseTile | TileX, O, TileLine, 1);
 			}
 		}
 	}
@@ -981,7 +979,7 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 		OffsetShift = 3;
 	}
 
-	m5 = (BGMode == 5 || BGMode == 6) ? 1 : 0;
+	m5 = BGMode == 5 || BGMode == 6;
 
 	for (Y = GFX.StartY; Y <= GFX.EndY; Y += Lines)
 	{
@@ -1081,17 +1079,17 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 						{
 							/* Both horzontal & vertical flip */
 							if (Rem16 < 8)
-								(*DrawLargePixelPtr)(Tile + 17 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
+								DrawLargePixelPtr(Tile + 17 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 							else
-								(*DrawLargePixelPtr)(Tile + 1 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
+								DrawLargePixelPtr(Tile + 1 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 						}
 						else
 						{
 							/* Horizontal flip only */
 							if (Rem16 > 7)
-								(*DrawLargePixelPtr)(Tile + 17 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
+								DrawLargePixelPtr(Tile + 17 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 							else
-								(*DrawLargePixelPtr)(Tile + 1 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
+								DrawLargePixelPtr(Tile + 1 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 						}
 					}
 					else
@@ -1101,22 +1099,22 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 						{
 							/* Vertical flip only */
 							if (Rem16 < 8)
-								(*DrawLargePixelPtr)(Tile + 16 + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
+								DrawLargePixelPtr(Tile + 16 + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 							else
-								(*DrawLargePixelPtr)(Tile + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
+								DrawLargePixelPtr(Tile + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 						}
 						else
 						{
 							/* Normal unflipped */
 							if (Rem16 > 7)
-								(*DrawLargePixelPtr)(Tile + 16 + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
+								DrawLargePixelPtr(Tile + 16 + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 							else
-								(*DrawLargePixelPtr)(Tile + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
+								DrawLargePixelPtr(Tile + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 						}
 					}
 				}
 				else
-					(*DrawLargePixelPtr)(Tile + (Quot & 1) * m5, s, HPos & 7, PixWidth, VirtAlign, Lines);
+					DrawLargePixelPtr(Tile + (Quot & 1) * m5, s, HPos & 7, PixWidth, VirtAlign, Lines);
 			}
 		}
 	}
@@ -1391,20 +1389,20 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 				GFX.Z1 = GFX.Z2 = depths[(Tile & 0x2000) >> 13];
 
 				if (BG.TileSize == 8)
-					(*DrawClippedTilePtr)(Tile, s, Offset, Count, VirtAlign, Lines);
+					DrawClippedTilePtr(Tile, s, Offset, Count, VirtAlign, Lines);
 				else
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-						(*DrawClippedTilePtr)(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+						DrawClippedTilePtr(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
-							(*DrawClippedTilePtr)(Tile + t2 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+							DrawClippedTilePtr(Tile + t2 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 						else /* H flip only */
-							(*DrawClippedTilePtr)(Tile + t1 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+							DrawClippedTilePtr(Tile + t1 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 					}
 					else /* V flip only */
-						(*DrawClippedTilePtr)(Tile + t2 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+						DrawClippedTilePtr(Tile + t2 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 				}
 
 				Left += Count;
@@ -1492,9 +1490,10 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 			if ((VOffset != LineData[y + Lines].BG[bg].VOffset) || (HOffset != LineData[y + Lines].BG[bg].HOffset))
 				break;
 
-		HOffset <<= 1;
 		if (Y + Lines > endy)
 			Lines = endy + 1 - Y;
+
+		HOffset <<= 1;
 		VirtAlign <<= 3;
 		ScreenLine = (VOffset + Y) >> VOffsetShift;
 
@@ -1571,23 +1570,23 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 				if (BG.TileSize == 8)
 				{
 					if (!(Tile & H_FLIP)) /* Normal, unflipped */
-						(*DrawHiResClippedTilePtr)(Tile + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+						DrawHiResClippedTilePtr(Tile + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 					else /* H flip */
-						(*DrawHiResClippedTilePtr)(Tile + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+						DrawHiResClippedTilePtr(Tile + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 				}
 				else
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-						(*DrawHiResClippedTilePtr)(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+						DrawHiResClippedTilePtr(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
-							(*DrawHiResClippedTilePtr)(Tile + t2 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+							DrawHiResClippedTilePtr(Tile + t2 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 						else /* H flip only */
-							(*DrawHiResClippedTilePtr)(Tile + t1 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+							DrawHiResClippedTilePtr(Tile + t1 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 					}
 					else /* V flip only */
-						(*DrawHiResClippedTilePtr)(Tile + t2 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+						DrawHiResClippedTilePtr(Tile + t2 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 				}
 
 				t += Quot & 1;
@@ -1614,23 +1613,23 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 				if (BG.TileSize == 8)
 				{
 					if (!(Tile & H_FLIP)) /* Normal, unflipped */
-						(*DrawHiResTilePtr)(Tile + (Quot & 1), s, VirtAlign, Lines);
+						DrawHiResTilePtr(Tile + (Quot & 1), s, VirtAlign, Lines);
 					else /* H flip */
-						(*DrawHiResTilePtr)(Tile + 1 - (Quot & 1), s, VirtAlign, Lines);
+						DrawHiResTilePtr(Tile + 1 - (Quot & 1), s, VirtAlign, Lines);
 				}
 				else
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-						(*DrawHiResTilePtr)(Tile + t1 + (Quot & 1), s, VirtAlign, Lines);
+						DrawHiResTilePtr(Tile + t1 + (Quot & 1), s, VirtAlign, Lines);
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
-							(*DrawHiResTilePtr)(Tile + t2 + 1 - (Quot & 1), s, VirtAlign, Lines);
+							DrawHiResTilePtr(Tile + t2 + 1 - (Quot & 1), s, VirtAlign, Lines);
 						else /* H flip only */
-							(*DrawHiResTilePtr)(Tile + t1 + 1 - (Quot & 1), s, VirtAlign, Lines);
+							DrawHiResTilePtr(Tile + t1 + 1 - (Quot & 1), s, VirtAlign, Lines);
 					}
 					else /* V flip only */
-						(*DrawHiResTilePtr)(Tile + t2 + (Quot & 1), s, VirtAlign, Lines);
+						DrawHiResTilePtr(Tile + t2 + (Quot & 1), s, VirtAlign, Lines);
 				}
 
 				t += Quot & 1;
@@ -1650,23 +1649,23 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 				if (BG.TileSize == 8)
 				{
 					if (!(Tile & H_FLIP)) /* Normal, unflipped */
-						(*DrawHiResClippedTilePtr)(Tile + (Quot & 1), s, 0, Count, VirtAlign, Lines);
+						DrawHiResClippedTilePtr(Tile + (Quot & 1), s, 0, Count, VirtAlign, Lines);
 					else /* H flip */
-						(*DrawHiResClippedTilePtr)(Tile + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
+						DrawHiResClippedTilePtr(Tile + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
 				}
 				else
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-						(*DrawHiResClippedTilePtr)(Tile + t1 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
+						DrawHiResClippedTilePtr(Tile + t1 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
-							(*DrawHiResClippedTilePtr)(Tile + t2 + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
+							DrawHiResClippedTilePtr(Tile + t2 + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
 						else /* H flip only */
-							(*DrawHiResClippedTilePtr)(Tile + t1 + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
+							DrawHiResClippedTilePtr(Tile + t1 + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
 					}
 					else /* V flip only */
-						(*DrawHiResClippedTilePtr)(Tile + t2 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
+						DrawHiResClippedTilePtr(Tile + t2 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
 				}
 			}
 		}
@@ -1868,18 +1867,18 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 				GFX.Z1 = GFX.Z2 = depths[(Tile & 0x2000) >> 13];
 
 				if (BG.TileSize == 8)
-					(*DrawClippedTilePtr)(Tile, s, Offset, Count, VirtAlign, Lines);
+					DrawClippedTilePtr(Tile, s, Offset, Count, VirtAlign, Lines);
 				else if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-					(*DrawClippedTilePtr)(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+					DrawClippedTilePtr(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 				else if (Tile & H_FLIP)
 				{
 					if (Tile & V_FLIP) /* H & V flip */
-						(*DrawClippedTilePtr)(Tile + t2 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+						DrawClippedTilePtr(Tile + t2 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 					else /* H flip only */
-						(*DrawClippedTilePtr)(Tile + t1 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+						DrawClippedTilePtr(Tile + t1 + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 				}
 				else /* V flip only */
-					(*DrawClippedTilePtr)(Tile + t2 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+					DrawClippedTilePtr(Tile + t2 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 
 				if (BG.TileSize == 8)
 				{
@@ -1919,17 +1918,17 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 					if (Tile & H_FLIP) /* Horizontal flip, but what about vertical flip? */
 					{
 						if (Tile & V_FLIP) /* Both horzontal & vertical flip */
-							(*DrawTilePtr)(Tile + t2 + 1 - (Quot & 1), s, VirtAlign, Lines);
+							DrawTilePtr(Tile + t2 + 1 - (Quot & 1), s, VirtAlign, Lines);
 						else /* Horizontal flip only */
-							(*DrawTilePtr)(Tile + t1 + 1 - (Quot & 1), s, VirtAlign, Lines);
+							DrawTilePtr(Tile + t1 + 1 - (Quot & 1), s, VirtAlign, Lines);
 					}
 					else if (Tile & V_FLIP) /* Vertical flip only */
-						(*DrawTilePtr)(Tile + t2 + (Quot & 1), s, VirtAlign, Lines);
+						DrawTilePtr(Tile + t2 + (Quot & 1), s, VirtAlign, Lines);
 					else /* Normal unflipped */
-						(*DrawTilePtr)(Tile + t1 + (Quot & 1), s, VirtAlign, Lines);
+						DrawTilePtr(Tile + t1 + (Quot & 1), s, VirtAlign, Lines);
 				}
 				else
-					(*DrawTilePtr)(Tile, s, VirtAlign, Lines);
+					DrawTilePtr(Tile, s, VirtAlign, Lines);
 
 				if (BG.TileSize == 8)
 				{
@@ -1955,20 +1954,20 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 				GFX.Z1 = GFX.Z2 = depths[(Tile & 0x2000) >> 13];
 
 				if (BG.TileSize == 8)
-					(*DrawClippedTilePtr)(Tile, s, 0, Count, VirtAlign, Lines);
+					DrawClippedTilePtr(Tile, s, 0, Count, VirtAlign, Lines);
 				else
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-						(*DrawClippedTilePtr)(Tile + t1 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
+						DrawClippedTilePtr(Tile + t1 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
-							(*DrawClippedTilePtr)(Tile + t2 + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
+							DrawClippedTilePtr(Tile + t2 + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
 						else /* H flip only */
-							(*DrawClippedTilePtr)(Tile + t1 + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
+							DrawClippedTilePtr(Tile + t1 + 1 - (Quot & 1), s, 0, Count, VirtAlign, Lines);
 					}
 					else /* V flip only */
-						(*DrawClippedTilePtr)(Tile + t2 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
+						DrawClippedTilePtr(Tile + t2 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
 				}
 			}
 		}
@@ -2130,22 +2129,22 @@ static void DrawBGMode7Background16(uint8_t* Screen, int32_t bg)
 
 static void DrawBGMode7Background16Add(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, *(d + GFX.DepthDelta) ? (*(d + GFX.DepthDelta) != 1 ? COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
 }
 
 static void DrawBGMode7Background16Add1_2(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, *(d + GFX.DepthDelta) ? (*(d + GFX.DepthDelta) != 1 ? COLOR_ADD1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
 }
 
 static void DrawBGMode7Background16Sub(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, *(d + GFX.DepthDelta) ? (*(d + GFX.DepthDelta) != 1 ? COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
 }
 
 static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, *(d + GFX.DepthDelta) ? (*(d + GFX.DepthDelta) != 1 ? COLOR_SUB1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
 }
 
 #define RENDER_BACKGROUND_MODE7_i(TYPE, FUNC, COLORFUNC)                                                                \
@@ -2877,7 +2876,7 @@ void UpdateScreen()
 				while (d < e)
 				{
 					if (*d > 1)
-						*p = *(p + GFX.Delta);
+						*p = GFX.Delta[p];
 					else
 						*p = BLACK;
 
@@ -2938,7 +2937,7 @@ void UpdateScreen()
 									if (!*s)
 										*p = (uint16_t) back;
 									else if (*s != 1)
-										*p = COLOR_SUB1_2(back, *(p + GFX.Delta));
+										*p = COLOR_SUB1_2(back, GFX.Delta[p]);
 									else
 										*p = back_fixed;
 								}
@@ -2965,7 +2964,7 @@ void UpdateScreen()
 									if (!*s)
 										*p = (uint16_t) back;
 									else if (*s != 1)
-										*p = COLOR_SUB(back, *(p + GFX.Delta));
+										*p = COLOR_SUB(back, GFX.Delta[p]);
 									else
 										*p = back_fixed;
 								}
@@ -2992,7 +2991,7 @@ void UpdateScreen()
 								if (!*s)
 									*p = (uint16_t) back;
 								else if (*s != 1)
-									*p = COLOR_ADD1_2(back, *(p + GFX.Delta));
+									*p = COLOR_ADD1_2(back, GFX.Delta[p]);
 								else
 									*p = back_fixed;
 							}
@@ -3018,7 +3017,7 @@ void UpdateScreen()
 								if (!*s)
 									*p = (uint16_t) back;
 								else if (*s != 1)
-									*p = COLOR_ADD(back, *(p + GFX.Delta));
+									*p = COLOR_ADD(back, GFX.Delta[p]);
 								else
 									*p = back_fixed;
 							}
@@ -3045,7 +3044,7 @@ void UpdateScreen()
 								if (!*s)
 									*p = (uint16_t) back;
 								else if (*s != 1)
-									*p = *(p + GFX.Delta);
+									*p = GFX.Delta[p];
 								else
 									*p = GFX.FixedColour;
 							}

@@ -664,7 +664,7 @@ static void FXPlot8Bit(void) /* 8c - plot - plot pixel with FX.R[1],FX.R[2] as x
 
 	if (!(FX.PlotOptionReg & 0x10))
 	{
-		if (!(FX.PlotOptionReg & 0x01) && !(c & 0xf))
+		if (!(FX.PlotOptionReg & 0x01) && (!c || ((FX.PlotOptionReg & 0x08) && !(c & 0xf))))
 			return;
 	}
 	else if (!(FX.PlotOptionReg & 0x01) && !c)

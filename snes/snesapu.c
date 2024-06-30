@@ -60,7 +60,7 @@ enum
 	PITCH_ADJ    = FIXED_POINT << 4
 };
 
-static int32_t brrTab[256];
+static int16_t brrTab[256];
 static int16_t gaussTab[1024];
 static uint8_t srcBuffer[9]; /* Temporary */
 
@@ -442,7 +442,7 @@ void APUSeparateEcho(bool separate)
 
 bool InitAPUDSP()
 {
-	int32_t i, c;
+	int16_t i, c;
 	disableEcho = 0;
 
 	for (i = 0; i < 8; i++) /* Erase all mixer settings */
@@ -456,10 +456,10 @@ bool InitAPUDSP()
 
 	for (c = 0; c < 16; c++) /* Build a look-up table for all possible expanded values in a BRR block. */
 	{
-		int32_t base = SIGNED_SHIFT_RIGHT(SignExtend16s(SIGNED_SHIFT_LEFT(c, 12)), 12);
+		int16_t base = ShiftRight16s(ShiftLeft16s(c, 12), 12); /* 0..7 -> 0..7, 8..15 -> -8..-1 */
 
 		for (i = 0; i < 13; i++) /* Range 0-12 */
-			brrTab[(i << 4) + c] = SIGNED_SHIFT_RIGHT(SIGNED_SHIFT_LEFT(base, i), 1);
+			brrTab[(i << 4) + c] = ShiftRight16s(ShiftLeft16s(base, i), 1);
 
 		for (; i < 16; i++) /* Range 13-15 */
 			brrTab[(i << 4) + c] = base & ~0x7ff;
@@ -1182,7 +1182,7 @@ static inline int32_t GetCurSample(int32_t ch)
 	    (((int32_t) mix[ch].sBuf[(mix[ch].sIdx - 2) & 0x1f] * gaussTab[mDec + 1]) >> 16) + /* d1 */
 	    (((int32_t) mix[ch].sBuf[(mix[ch].sIdx - 1) & 0x1f] * gaussTab[mDec + 2]) >> 16) + /* d2 */
 	    (((int32_t) mix[ch].sBuf[ mix[ch].sIdx]             * gaussTab[mDec + 3]) >> 16)); /* d3 */
-	return SIGNED_SHIFT_LEFT(cursample, 1);
+	return ShiftLeft32s(cursample, 1);
 }
 
 static inline int32_t ProcessSample(int32_t ch)
@@ -1257,15 +1257,15 @@ static inline void FIRFilter(int32_t* l, int32_t* r)
 
 static inline void EchoFilter(int32_t* l, int32_t* r, int32_t ll, int32_t rr)
 {
-	Loop[firCursor + 0] = SIGNED_SHIFT_RIGHT((int16_t) DSPGetEcho(echoStart + echoSample),     1);
-	Loop[firCursor + 1] = SIGNED_SHIFT_RIGHT((int16_t) DSPGetEcho(echoStart + echoSample + 1), 1);
+	Loop[firCursor + 0] = ShiftRight16s(DSPGetEcho(echoStart + echoSample),     1);
+	Loop[firCursor + 1] = ShiftRight16s(DSPGetEcho(echoStart + echoSample + 1), 1);
 	FIRFilter(l, r); /* Filter echo */
 	firCursor = (firCursor + 2) & (FIRBUF - 2);
 
 	if (!(APU.DSP[APU_FLG] & APU_ECHO_DISABLED)) /* Add feedback */
 	{
-		DSPSetEcho(echoStart + echoSample,     (uint16_t) Clamp16s(ll + SIGNED_SHIFT_RIGHT(*l * echoFeedback, 7)));
-		DSPSetEcho(echoStart + echoSample + 1, (uint16_t) Clamp16s(rr + SIGNED_SHIFT_RIGHT(*r * echoFeedback, 7)));
+		DSPSetEcho(echoStart + echoSample,     (uint16_t) Clamp16s(ll + ShiftRight32s(*l * echoFeedback, 7)));
+		DSPSetEcho(echoStart + echoSample + 1, (uint16_t) Clamp16s(rr + ShiftRight32s(*r * echoFeedback, 7)));
 	}
 
 	echoSample = (echoSample + 2) % echoDelay;
@@ -1441,17 +1441,17 @@ static void UnpackSrc(uint8_t blk_hdr, uint16_t* xsample_blk, int16_t* output_bu
 	uint8_t* sample_blk = DSPGetSrcP(*xsample_blk) + 1; /* skip header */
 	int32_t tmp1 = *smp_1;
 	int32_t tmp2 = *smp_2;
-	const int32_t* brrRow = brrTab + (blk_hdr & 0xf0);
+	const int16_t* brrRow = brrTab + (blk_hdr & 0xf0);
 	int32_t f = (blk_hdr & 0x0c) >> 2;
 	*xsample_blk += 9;
 
 	for (i = 0; i < 8; i++)
 	{
 		tmp2          = brrRow[sample_blk[0] >> 4] + UnpackSrcFilter(f, tmp1, tmp2);
-		tmp2          = SIGNED_SHIFT_LEFT(Clamp16s(tmp2), 1);
+		tmp2          = ShiftLeft16s(Clamp16s(tmp2), 1);
 		output_buf[0] = tmp2;
 		tmp1          = brrRow[sample_blk[0] & 0x0f] + UnpackSrcFilter(f, tmp2, tmp1);
-		tmp1          = SIGNED_SHIFT_LEFT(Clamp16s(tmp1), 1);
+		tmp1          = ShiftLeft16s(Clamp16s(tmp1), 1);
 		output_buf[1] = tmp1;
 		sample_blk++;
 		output_buf += 2;

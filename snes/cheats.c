@@ -1,409 +1,200 @@
 #include <ctype.h>
-#include <stdbool.h>
+#include <inttypes.h>
+#include <stdio.h>
 
-#include "chisnes.h"
-#include "memmap.h"
 #include "cheats.h"
+#include "memmap.h"
 
-#define WRAM_BITS ALL_BITS
-#define SRAM_BITS ALL_BITS + (0x20000 >> 5)
-#define IRAM_BITS ALL_BITS + (0x30000 >> 5)
-
-#define BIT_CLEAR(a, v) \
-	(a)[(v) >> 5] &= ~(1 << ((v) & 31))
-
-#define TEST_BIT(a, v) \
-	((a)[(v) >> 5] & (1 << ((v) & 31)))
-
-#define _S9XCHTC(c, a, b) \
-	((c) == S9X_LESS_THAN ? (a) < (b) : (c) == S9X_GREATER_THAN ? (a) > (b) : (c) == S9X_LESS_THAN_OR_EQUAL ? (a) <= (b) : (c) == S9X_GREATER_THAN_OR_EQUAL ? (a) >= (b) : (c) == S9X_EQUAL ? (a) == (b) : (a) != (b))
-
-#define _S9XCHTD(s, m, o) \
-	((s) == S9X_8_BITS ? ((uint8_t) (o[m])) : (s) == S9X_16_BITS ? Read16u(o + m) : (s) == S9X_24_BITS ? Read24u(o + m) : Read32u(o + m))
-
-#define _S9XCHTDS(s, m, o) \
-	((s) == S9X_8_BITS ? ((int8_t) (o[m])) : (s) == S9X_16_BITS ? Read16s(o + m) : (s) == S9X_24_BITS ? Read24s(o + m) : Read32s(o + m))
-
-static bool AllHex(const char* code, int32_t len)
+enum
 {
-	for (int32_t i = 0; i < len; i++)
-		if ((code[i] < '0' || code[i] > '9') && (code[i] < 'a' || code[i] > 'f') && (code[i] < 'A' || code[i] > 'F'))
+	MAX_CHEATS = 800
+};
+
+typedef struct
+{
+	BIT(     saved);
+	uint8_t  byte;
+	uint8_t  saved_byte;
+	uint32_t address;
+} SCheat;
+
+typedef struct
+{
+	uint16_t num_cheats;
+	SCheat   c[MAX_CHEATS];
+} SCheatData;
+
+static SCheatData Cheat;
+
+static inline uint8_t CPUGetByteFree(uint32_t address)
+{
+	uint32_t Cycles = CPUExtra.Cycles;
+	uint32_t WaitAddress = CPU.WaitAddress;
+	uint8_t  byte = CPUGetByte(address);
+	CPU.WaitAddress = WaitAddress;
+	CPUExtra.Cycles = Cycles;
+	return byte;
+}
+
+static inline void CPUSetByteFree(uint8_t byte, uint32_t address)
+{
+	uint32_t Cycles = CPUExtra.Cycles;
+	uint32_t WaitAddress = CPU.WaitAddress;
+	CPUSetByte(byte, address);
+	CPU.WaitAddress = WaitAddress;
+	CPUExtra.Cycles = Cycles;
+}
+
+static inline bool AllHex(const char* code, uint8_t len)
+{
+	uint8_t i;
+
+	for (i = 0; i < len; i++)
+		if (!isxdigit(code[i]))
 			return false;
 
 	return true;
 }
 
-const char* ProActionReplayToRaw(const char* code, uint32_t* address, uint8_t* byte)
+static bool GameGenieToRaw(const char* code, uint32_t* address, uint8_t* byte)
 {
+	static const char* genie_hex = "DF4709156BC8A23E";
+	int32_t i, j;
+	char hexChar;
 	uint32_t data = 0;
 
-	if (strlen(code) != 8 || !AllHex(code, 8) || sscanf(code, "%x", &data) != 1)
-		return ("Invalid Pro Action Replay code - should be 8 hex digits in length.");
+	if (strlen(code) != 9 || code[4] != '-')
+		return false;
 
-	*address = data >> 8;
-	*byte = (uint8_t) data;
-	return NULL;
+	for (i = 0; i < 9; i++)
+	{
+		if (i == 4)
+			i++;
+
+		hexChar = toupper(code[i]);
+
+		for (j = 0; j < 16; j++)
+		{
+			if (hexChar != genie_hex[j])
+				continue;
+
+			data = (data << 4) | j;
+			break;
+		}
+
+		if (j == 16)
+			return false;
+	}
+
+	*byte = (uint8_t) (data >> 24);
+	*address = ((data & 0x003c00) << 10) + ((data & 0x00003c) << 14) + ((data & 0xf00000) >> 8) + ((data & 0x000003) << 10) + ((data & 0x00c000) >> 6) + ((data & 0x0f0000) >> 12) + ((data & 0x0003c0) >> 6);
+	return true;
 }
 
-const char* GoldFingerToRaw(const char* code, uint32_t* address, bool* sram, uint8_t* num_bytes, uint8_t bytes[3])
+static bool GoldFingerToRaw(const char* code, uint32_t* address, uint8_t* num_bytes, uint8_t* bytes)
 {
-	char tmp[15];
-	int32_t i;
+	uint8_t i;
+	char tmp[6];
 
 	if (strlen(code) != 14)
-		return ("Invalid Gold Finger code - should be 14 hex digits in length.");
+		return false;
 
-	strncpy(tmp, code, 5);
-	tmp[5] = 0;
+	snprintf(tmp, 6, "%s", code);
 
 	if (sscanf(tmp, "%x", address) != 1)
-		return ("Invalid Gold Finger code.");
+		return false;
 
 	for (i = 0; i < 3; i++)
 	{
-		unsigned byte;
-		strncpy(tmp, code + 5 + i * 2, 2);
-		tmp[2] = 0;
+		uint8_t byte;
+		snprintf(tmp, 3, "%s", code + 5 + i * 2);
 
-		if (sscanf(tmp, "%x", &byte) != 1)
+		if (sscanf(tmp, "%" SCNx8, &byte) != 1)
 			break;
 
 		bytes[i] = (uint8_t) byte;
 	}
 
 	*num_bytes = i;
-	*sram = code[13] == '1';
-	return NULL;
+	return true;
 }
 
-const char* GameGenieToRaw(const char* code, uint32_t* address, uint8_t* byte)
+static bool ProActionReplayToRaw(const char* code, uint32_t* address, uint8_t* byte)
 {
-	char new_code[12];
-
-	if (strlen(code) != 9 || *(code + 4) != '-' || !AllHex(code, 4) || !AllHex(code + 5, 4))
-		return ("Invalid Game Genie(tm) code - should be 'xxxx-xxxx'.");
-
-	strcpy(new_code, "0x");
-	strncpy(new_code + 2, code, 4);
-	strcpy(new_code + 6, code + 5);
-
-	static const char* real_hex  = "0123456789ABCDEF";
-	static const char* genie_hex = "DF4709156BC8A23E";
-
-	for (int32_t i = 2; i < 10; i++)
-	{
-		if (islower(new_code[i]))
-			new_code[i] = toupper(new_code[i]);
-
-		int32_t j;
-		for (j = 0; j < 16; j++)
-		{
-			if (new_code[i] == genie_hex[j])
-			{
-				new_code[i] = real_hex[j];
-				break;
-			}
-		}
-
-		if (j == 16)
-			return ("Invalid hex-character in Game Genie(tm) code.");
-	}
-
 	uint32_t data = 0;
-	sscanf(new_code, "%x", &data);
-	*byte = (uint8_t) (data >> 24);
-	*address = data & 0xffffff;
-	*address = ((*address & 0x003c00) << 10) + ((*address & 0x00003c) << 14) + ((*address & 0xf00000) >> 8) + ((*address & 0x000003) << 10) + ((*address & 0x00c000) >> 6) + ((*address & 0x0f0000) >> 12) + ((*address & 0x0003c0) >> 6);
 
-	return (NULL);
+	if (strlen(code) != 8 || !AllHex(code, 8) || sscanf(code, "%x", &data) != 1)
+		return false;
+
+	*address = data >> 8;
+	*byte = (uint8_t) data;
+	return true;
 }
 
-void StartCheatSearch(SCheatData* d)
+void AddCheat(const char* code)
 {
-	memmove(d->CWRAM, d->RAM, 0x20000);
-	memmove(d->CSRAM, d->SRAM, 0x10000);
-	memmove(d->CIRAM, &d->FillRAM[0x3000], 0x2000);
-	memset((char*) d->ALL_BITS, 0xff, 0x32000 >> 3);
+	uint8_t  bytes[3];
+	uint8_t  i, num_bytes = 1;
+	uint32_t address;
+
+	if (!GameGenieToRaw(code, &address, bytes) && !ProActionReplayToRaw(code, &address, bytes) && !GoldFingerToRaw(code, &address, &num_bytes, bytes))
+		return; /* bad code, ignore */
+
+	if (Cheat.num_cheats + num_bytes >= MAX_CHEATS)
+		return;
+
+	for (i = 0; i < num_bytes; ++i)
+	{
+		Cheat.c[Cheat.num_cheats].address = address + i;
+		Cheat.c[Cheat.num_cheats].byte = bytes[i];
+		Cheat.c[Cheat.num_cheats].saved = false;
+		Cheat.num_cheats++;
+	}
+
+	ApplyCheats();
 }
 
-void SearchForChange(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, bool is_signed, bool update)
+void ApplyCheats(void)
 {
-	int32_t l, i;
+	uint16_t i;
 
-	switch (size)
+	for (i = 0; i < Cheat.num_cheats; i++)
 	{
-	case S9X_8_BITS:
-		l = 0;
-		break;
-	case S9X_16_BITS:
-		l = 1;
-		break;
-	case S9X_24_BITS:
-		l = 2;
-		break;
-	default:
-	case S9X_32_BITS:
-		l = 3;
-		break;
-	}
+		uint32_t address = Cheat.c[i].address;
+		int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+		uint8_t* ptr = Memory->Map[block];
 
-	if (is_signed)
-	{
-		for (i = 0; i < 0x20000 - l; i++)
+		if (!Cheat.c[i].saved)
 		{
-			if (TEST_BIT(d->WRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTDS(size, d->RAM, i), _S9XCHTDS(size, d->CWRAM, i)))
-			{
-				if (update)
-					d->CWRAM[i] = d->RAM[i];
-			}
-			else
-				BIT_CLEAR(d->WRAM_BITS, i);
+			Cheat.c[i].saved_byte = CPUGetByteFree(address);
+			Cheat.c[i].saved = true;
 		}
 
-		for (i = 0; i < 0x10000 - l; i++)
-		{
-			if (TEST_BIT(d->SRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTDS(size, d->SRAM, i), _S9XCHTDS(size, d->CSRAM, i)))
-			{
-				if (update)
-					d->CSRAM[i] = d->SRAM[i];
-			}
-			else
-				BIT_CLEAR(d->SRAM_BITS, i);
-		}
-
-		for (i = 0; i < 0x2000 - l; i++)
-		{
-			if (TEST_BIT(d->IRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTDS(size, d->FillRAM + 0x3000, i), _S9XCHTDS(size, d->CIRAM, i)))
-			{
-				if (update)
-					d->CIRAM[i] = d->FillRAM[i + 0x3000];
-			}
-			else
-				BIT_CLEAR(d->IRAM_BITS, i);
-		}
-	}
-	else
-	{
-		for (i = 0; i < 0x20000 - l; i++)
-		{
-			if (TEST_BIT(d->WRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTD(size, d->RAM, i), _S9XCHTD(size, d->CWRAM, i)))
-			{
-				if (update)
-					d->CWRAM[i] = d->RAM[i];
-			}
-			else
-				BIT_CLEAR(d->WRAM_BITS, i);
-		}
-
-		for (i = 0; i < 0x10000 - l; i++)
-		{
-			if (TEST_BIT(d->SRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTD(size, d->SRAM, i), _S9XCHTD(size, d->CSRAM, i)))
-			{
-				if (update)
-					d->CSRAM[i] = d->SRAM[i];
-			}
-			else
-				BIT_CLEAR(d->SRAM_BITS, i);
-		}
-
-		for (i = 0; i < 0x2000 - l; i++)
-		{
-			if (TEST_BIT(d->IRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTD(size, d->FillRAM + 0x3000, i), _S9XCHTD(size, d->CIRAM, i)))
-			{
-				if (update)
-					d->CIRAM[i] = d->FillRAM[i + 0x3000];
-			}
-			else
-				BIT_CLEAR(d->IRAM_BITS, i);
-		}
-	}
-
-	for (i = 0x20000 - l; i < 0x20000; i++)
-		BIT_CLEAR(d->WRAM_BITS, i);
-
-	for (i = 0x10000 - l; i < 0x10000; i++)
-		BIT_CLEAR(d->SRAM_BITS, i);
-}
-
-void SearchForValue(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, uint32_t value, bool is_signed, bool update)
-{
-	int32_t l, i;
-
-	switch (size)
-	{
-		case S9X_8_BITS:
-			l = 0;
-			break;
-		case S9X_16_BITS:
-			l = 1;
-			break;
-		case S9X_24_BITS:
-			l = 2;
-			break;
-		default:
-		case S9X_32_BITS:
-			l = 3;
-			break;
-	}
-
-	if (is_signed)
-	{
-		for (i = 0; i < 0x20000 - l; i++)
-		{
-			if (TEST_BIT(d->WRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTDS(size, d->RAM, i), (int32_t) value))
-			{
-				if (update)
-					d->CWRAM[i] = d->RAM[i];
-			}
-			else
-				BIT_CLEAR(d->WRAM_BITS, i);
-		}
-
-		for (i = 0; i < 0x10000 - l; i++)
-		{
-			if (TEST_BIT(d->SRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTDS(size, d->SRAM, i), (int32_t) value))
-			{
-				if (update)
-					d->CSRAM[i] = d->SRAM[i];
-			}
-			else
-				BIT_CLEAR(d->SRAM_BITS, i);
-		}
-
-		for (i = 0; i < 0x2000 - l; i++)
-		{
-			if (TEST_BIT(d->IRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTDS(size, d->FillRAM + 0x3000, i), (int32_t) value))
-			{
-				if (update)
-					d->CIRAM[i] = d->FillRAM[i + 0x3000];
-			}
-			else
-				BIT_CLEAR(d->IRAM_BITS, i);
-		}
-	}
-	else
-	{
-		for (i = 0; i < 0x20000 - l; i++)
-		{
-			if (TEST_BIT(d->WRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTD(size, d->RAM, i), value))
-			{
-				if (update)
-					d->CWRAM[i] = d->RAM[i];
-			}
-			else
-				BIT_CLEAR(d->WRAM_BITS, i);
-		}
-
-		for (i = 0; i < 0x10000 - l; i++)
-		{
-			if (TEST_BIT(d->SRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTD(size, d->SRAM, i), value))
-			{
-				if (update)
-					d->CSRAM[i] = d->SRAM[i];
-			}
-			else
-				BIT_CLEAR(d->SRAM_BITS, i);
-		}
-
-		for (i = 0; i < 0x2000 - l; i++)
-		{
-			if (TEST_BIT(d->IRAM_BITS, i) && _S9XCHTC(cmp, _S9XCHTD(size, d->FillRAM + 0x3000, i), value))
-			{
-				if (update)
-					d->CIRAM[i] = d->FillRAM[i + 0x3000];
-			}
-			else
-				BIT_CLEAR(d->IRAM_BITS, i);
-		}
-	}
-
-	for (i = 0x20000 - l; i < 0x20000; i++)
-		BIT_CLEAR(d->WRAM_BITS, i);
-
-	for (i = 0x10000 - l; i < 0x10000; i++)
-		BIT_CLEAR(d->SRAM_BITS, i);
-}
-
-void SearchForAddress(SCheatData* d, CheatComparisonType cmp, CheatDataSize size, uint32_t value, bool update)
-{
-	int32_t l, i;
-
-	switch (size)
-	{
-		case S9X_8_BITS:
-			l = 0;
-			break;
-		case S9X_16_BITS:
-			l = 1;
-			break;
-		case S9X_24_BITS:
-			l = 2;
-			break;
-		default:
-		case S9X_32_BITS:
-			l = 3;
-			break;
-	}
-
-	for (i = 0; i < 0x20000 - l; i++)
-	{
-		if (TEST_BIT(d->WRAM_BITS, i) && _S9XCHTC(cmp, i, (int32_t) value))
-		{
-			if (update)
-				d->CWRAM[i] = d->RAM[i];
-		}
+		if (ptr >= (uint8_t*) MAP_LAST)
+			ptr[address & 0xffff] = Cheat.c[i].byte;
 		else
-			BIT_CLEAR(d->WRAM_BITS, i);
+			CPUSetByteFree(Cheat.c[i].byte, address);
 	}
-
-	for (i = 0; i < 0x10000 - l; i++)
-	{
-		if (TEST_BIT(d->SRAM_BITS, i) && _S9XCHTC(cmp, i + 0x20000, (int32_t) value))
-		{
-			if (update)
-				d->CSRAM[i] = d->SRAM[i];
-		}
-		else
-			BIT_CLEAR(d->SRAM_BITS, i);
-	}
-
-	for (i = 0; i < 0x2000 - l; i++)
-	{
-		if (TEST_BIT(d->IRAM_BITS, i) && _S9XCHTC(cmp, i + 0x30000, (int32_t) value))
-		{
-			if (update)
-				d->CIRAM[i] = d->FillRAM[i + 0x3000];
-		}
-		else
-			BIT_CLEAR(d->IRAM_BITS, i);
-	}
-
-	for (i = 0x20000 - l; i < 0x20000; i++)
-		BIT_CLEAR(d->WRAM_BITS, i);
-
-	for (i = 0x10000 - l; i < 0x10000; i++)
-		BIT_CLEAR(d->SRAM_BITS, i);
 }
 
-void OutputCheatSearchResults(SCheatData* d)
+void RemoveCheats(void)
 {
-	int32_t i;
+	uint16_t i;
 
-	for (i = 0; i < 0x20000; i++)
+	for (i = 0; i < Cheat.num_cheats; i++)
 	{
-		if (TEST_BIT(d->WRAM_BITS, i))
-			printf("WRAM: %05x: %02x\n", i, d->RAM[i]);
+		uint32_t address = Cheat.c[i].address;
+		int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+		uint8_t* ptr = Memory->Map[block];
+
+		if (!Cheat.c[i].saved)
+			continue;
+
+		if (ptr >= (uint8_t*) MAP_LAST)
+			ptr[address & 0xffff] = Cheat.c[i].saved_byte;
+		else
+			CPUSetByteFree(Cheat.c[i].saved_byte, address);
 	}
 
-	for (i = 0; i < 0x10000; i++)
-	{
-		if (TEST_BIT(d->SRAM_BITS, i))
-			printf("SRAM: %04x: %02x\n", i, d->SRAM[i]);
-	}
-
-	for (i = 0; i < 0x2000; i++)
-	{
-		if (TEST_BIT(d->IRAM_BITS, i))
-			printf("IRAM: %05x: %02x\n", i, d->FillRAM[i + 0x3000]);
-	}
+	Cheat.num_cheats = 0;
 }

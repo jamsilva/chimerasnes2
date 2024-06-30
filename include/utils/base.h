@@ -4,14 +4,46 @@
 #include <stddef.h>  /* size_t */
 #include <stdint.h>  /* (u)intN_t, intptr_t */
 #include <stdbool.h> /* bool */
-#include <stdlib.h>  /* malloc/free everywhere and _byteswap_ushort/_byteswap_ulong on Windows */
+#include <stdlib.h>  /* malloc/free everywhere and _byteSwap_ushort/_byteSwap_ulong on Windows */
 #include <string.h>  /* memset, memcpy, etc. are commonly used */
 
 #ifdef _MSC_VER
 	#include <intrin.h>
 	#pragma intrinsic(_BitScanReverse)
-	#define typeof(x) __typeof__(x)
+
+	#define SAME_ENDIANNESS_AS_SNES 1
+	#define SWAP16                  _byteswap_ushort
+	#define SWAP32                  _byteswap_ulong
+	#define unreachable()           __assume(0)
+
+	#define BINARY_LOG(v)           \
+		unsigned long    index;     \
+		_BitScanReverse(&index, v); \
+		return (uint8_t) index
+#else
+	#define SAME_ENDIANNESS_AS_SNES (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+	#define SWAP16                   __builtin_bswap16
+	#define SWAP32                   __builtin_bswap32
+	#define unreachable()            __builtin_unreachable()
+
+	#define BINARY_LOG(v) \
+		(uint8_t) ((sizeof(unsigned int) << 3) - __builtin_clz(v) - 1)
 #endif
+
+#if SAME_ENDIANNESS_AS_SNES
+	#define ENDIAN_DECL4(a, b, c, d) a, b, c, d
+	#define ENDIAN_DECL2(a, b)       a, b
+	#define SNES(bits, v)            v
+	#define SNES_SWAPPED(bits, v)    Swap##bits##u(v)
+#else
+	#define ENDIAN_DECL4(a, b, c, d) d, c, b, a
+	#define ENDIAN_DECL2(a, b)       b, a
+	#define SNES(bits, v)            Swap##bits##u(v)
+	#define SNES_SWAPPED(bits, v)    v
+#endif
+
+#define CONCAT_(a, b) a##b
+#define CONCAT(a, b)  CONCAT_(a, b)
 
 #define BITS(n, name)                      uint8_t name : n
 #define BIT(name)                          bool    name : 1
@@ -19,223 +51,184 @@
 #define BIT_AT(index)                      (1 << (index))
 #define SET_VALUE_OF_BITS(var, cond, bits) ((cond) ? ((var) |= (bits)) : ((var) &= ~(bits)))
 
-#define CONCAT_(a, b) a##b
-#define CONCAT(a, b)  CONCAT_(a, b)
+#define ABS_DECL(bits)                                         \
+	static inline uint##bits##_t Abs##bits##s(int##bits##_t v) \
+	{                                                          \
+		return v < 0 ? -v : v;                                 \
+	}
 
-#ifdef __BYTE_ORDER__
-	#define SAME_ENDIANNESS_AS_SNES (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
-#else
-	#define SAME_ENDIANNESS_AS_SNES (1)
+#define SIGN_DECL(bits)                                        \
+	static inline int##bits##_t Sign##bits##s(int##bits##_t v) \
+	{                                                          \
+		return v < 0 ? -1 : 1;                                 \
+	}
 
-	#ifndef _WIN32
-		#warning "Can't detect endianness for your platform - add correct SAME_ENDIANNESS_AS_SNES to utils/base.h! Assumming that your target is little endian..."
-	#endif
-#endif
+#define MAX_DECL(bits, suffix, prefix)                                                                      \
+	static inline prefix##int##bits##_t Max##bits##suffix(prefix##int##bits##_t a, prefix##int##bits##_t b) \
+	{                                                                                                       \
+		return a > b ? a : b;                                                                               \
+	}
 
-#if SAME_ENDIANNESS_AS_SNES
-	#define ENDIAN_DECL4(a, b, c, d) a, b, c, d
-	#define ENDIAN_DECL2(a, b)       a, b
-#else
-	#define ENDIAN_DECL4(a, b, c, d) d, c, b, a
-	#define ENDIAN_DECL2(a, b)       b, a
-#endif
+#define MIN_DECL(bits, suffix, prefix)                                                                      \
+	static inline prefix##int##bits##_t Min##bits##suffix(prefix##int##bits##_t a, prefix##int##bits##_t b) \
+	{                                                                                                       \
+		return a < b ? a : b;                                                                               \
+	}
 
-#define ABS(v)    ((v) <  0  ? -(v) : (v))
-#define SIGN(v)   ((v) <  0  ? -(1) : (1))
-#define MAX(a, b) ((a) > (b) ?  (a) : (b))
-#define MIN(a, b) ((a) < (b) ?  (a) : (b))
+#define SHIFT_LEFT_DECL(bits, castBits)                                            \
+	static inline int##bits##_t ShiftLeft##bits##s(int##bits##_t v, uint8_t shift) \
+	{                                                                              \
+		return (int##bits##_t) (((uint##castBits##_t) v) << shift);                \
+	}
 
-#define SIGNED_SHIFT_LEFT(v, s)  ((typeof(v)) (((uint64_t) (v)) << (s)))
-#define SIGNED_SHIFT_RIGHT(v, s) (((v) < 0) ? ~((~(v)) >> (s)) : (v) >> (s))
+#define SHIFT_RIGHT_DECL(bits)                                                      \
+	static inline int##bits##_t ShiftRight##bits##s(int##bits##_t v, uint8_t shift) \
+	{                                                                               \
+		return (v < 0) ? ~((~v) >> shift) : (v >> shift);                           \
+	}
 
-static inline uint8_t BinaryLog16u(uint16_t v)
+#define SWAP_DECL(bits)                                          \
+	static inline uint##bits##_t Swap##bits##u(uint##bits##_t v) \
+	{                                                            \
+		return SWAP##bits(v);                                    \
+	}
+
+#define BINARY_LOG_DECL(bits)                                  \
+	static inline uint8_t BinaryLog##bits##u(uint##bits##_t v) \
+	{                                                          \
+		return BINARY_LOG(v);                                  \
+	}
+
+#define SNES_DECL(bits)                                          \
+	static inline uint##bits##_t SNES##bits##u(uint##bits##_t v) \
+	{                                                            \
+		return SNES(bits, v);                                    \
+	}
+
+#define SNES_SWAPPED_DECL(bits)                                         \
+	static inline uint##bits##_t SNESSwapped##bits##u(uint##bits##_t v) \
+	{                                                                   \
+		return SNES_SWAPPED(bits, v);                                   \
+	}
+
+#define CLAMP_DECL(bits, tbits, bottom, top)                    \
+	static inline int##tbits##_t Clamp##bits##s(int32_t v)      \
+	{                                                           \
+		return (int##tbits##_t) Min32s(top, Max32s(bottom, v)); \
+	}
+
+#define READ_DECL(bits, tbits, suffix)                             \
+	static inline uint##tbits##_t Read##suffix##bits##u(void* mem) \
+	{                                                              \
+		uint##tbits##_t v;                                         \
+		memcpy(&v, mem, bits >> 3);                                \
+		return SNES##suffix##tbits##u(v);                          \
+	}                                                              \
+	                                                               \
+	static inline int##tbits##_t Read##suffix##bits##s(void* mem)  \
+	{                                                              \
+		return (int##tbits##_t) Read##suffix##bits##u(mem);        \
+	}
+
+#define WRITE_DECL(bits, tbits, suffix)                                     \
+	static inline void Write##suffix##bits##u(void* mem, uint##tbits##_t v) \
+	{                                                                       \
+		v = SNES##suffix##tbits##u(v);                                      \
+		memcpy(mem, &v, bits >> 3);                                         \
+	}                                                                       \
+	                                                                        \
+	static inline void Write##suffix##bits##s(void* mem, int##tbits##_t v)  \
+	{                                                                       \
+		Write##suffix##bits##u(mem, (int##tbits##_t) v);                    \
+	}
+
+#define SIGN_EXTEND_DECL(bits, suffix, prefix)                \
+	static inline int32_t SignExtend##bits##suffix(int32_t v) \
+	{                                                         \
+		return (int32_t) ((prefix##int##bits##_t) v);         \
+	}
+
+ABS_DECL(          8)
+ABS_DECL(         16)
+ABS_DECL(         32)
+SIGN_DECL(         8)
+SIGN_DECL(        16)
+SIGN_DECL(        32)
+MAX_DECL(          8, u, u)
+MAX_DECL(          8, s,)
+MAX_DECL(         16, u, u)
+MAX_DECL(         16, s,)
+MAX_DECL(         32, u, u)
+MAX_DECL(         32, s,)
+MIN_DECL(          8, u, u)
+MIN_DECL(          8, s,)
+MIN_DECL(         16, u, u)
+MIN_DECL(         16, s,)
+MIN_DECL(         32, u, u)
+MIN_DECL(         32, s,)
+SHIFT_LEFT_DECL(   8, 16)
+SHIFT_LEFT_DECL(  16, 32)
+SHIFT_LEFT_DECL(  32, 64)
+SHIFT_RIGHT_DECL(  8)
+SHIFT_RIGHT_DECL( 16)
+SHIFT_RIGHT_DECL( 32)
+SWAP_DECL(        16)
+SWAP_DECL(        32)
+BINARY_LOG_DECL(   8)
+BINARY_LOG_DECL(  16)
+BINARY_LOG_DECL(  32)
+SNES_DECL(        16)
+SNES_DECL(        32)
+SNES_SWAPPED_DECL(16)
+SNES_SWAPPED_DECL(32)
+CLAMP_DECL(        8,  8,     -128,     127)
+CLAMP_DECL(       16, 16,   -32768,   32767)
+CLAMP_DECL(       24, 32, -8388608, 8388607)
+READ_DECL(        16, 16,)
+READ_DECL(        16, 16, Swapped)
+READ_DECL(        24, 32,)
+READ_DECL(        24, 32, Swapped)
+READ_DECL(        32, 32,)
+READ_DECL(        32, 32, Swapped)
+WRITE_DECL(       16, 16,)
+WRITE_DECL(       16, 16, Swapped)
+WRITE_DECL(       24, 32,)
+WRITE_DECL(       24, 32, Swapped)
+WRITE_DECL(       32, 32,)
+WRITE_DECL(       32, 32, Swapped)
+SIGN_EXTEND_DECL(  8, u, u)
+SIGN_EXTEND_DECL(  8, s,)
+SIGN_EXTEND_DECL( 16, u, u)
+SIGN_EXTEND_DECL( 16, s,)
+
+static inline int32_t SignExtend24u(int32_t v)
 {
-#if defined(__GNUC__) || defined(__clang__)
-	return (uint8_t) (8 * sizeof(unsigned int) - __builtin_clz(v) - 1);
-#elif defined(_MSC_VER)
-	unsigned long index;
-	_BitScanReverse(&index, v);
-	return (uint8_t) index;
-#else
-	uint8_t  nth;
-	uint16_t bit;
-
-	for (nth = 15, bit = 1 << 15; bit; nth--, bit >>= 1)
-		if (v & bit)
-			return nth;
-
-	return 0;
-#endif
+	return (int32_t) (((uint32_t) v) & 0xffffff);
 }
 
-static inline uint16_t Swap16u(uint16_t v)
+static inline int32_t SignExtend24s(int32_t v)
 {
-#if defined(__GNUC__) || defined(__clang__)
-	return __builtin_bswap16(v);
-#elif defined(_WIN32)
-	return _byteswap_ushort(v);
-#else
-	return ((v << 8) & 0xff00) | (v & 0xff);
-#endif
+	uint32_t tmp = (((uint32_t) v) & 0xffffff);
+	tmp |= (tmp & 0x800000) ? 0xff000000 : 0;
+	return tmp;
 }
 
-static inline uint32_t Swap32u(uint32_t v)
-{
-#if defined(__GNUC__) || defined(__clang__)
-	return __builtin_bswap32(v);
-#elif defined(_WIN32)
-	return _byteswap_ulong(v);
-#else
-	return ((v << 24) & 0xff000000) | ((v << 16) & 0xff0000) | ((v << 8) & 0xff00) | (v & 0xff);
-#endif
-}
-
-static inline uint16_t SNES16u(uint16_t v)
-{
-#if SAME_ENDIANNESS_AS_SNES
-	return         v;
-#else
-	return Swap16u(v);
-#endif
-}
-
-static inline uint16_t SNESSwapped16u(uint16_t v)
-{
-#if SAME_ENDIANNESS_AS_SNES
-	return Swap16u(v);
-#else
-	return         v;
-#endif
-}
-
-static inline uint32_t SNES32u(uint32_t v)
-{
-#if SAME_ENDIANNESS_AS_SNES
-	return         v;
-#else
-	return Swap32u(v);
-#endif
-}
-
-static inline uint16_t Read16u(void* mem)
-{
-	uint16_t v;
-	memcpy(&v, mem, 2);
-	return SNES16u(v);
-}
-
-static inline uint16_t ReadSwapped16u(void* mem)
-{
-	uint16_t v;
-	memcpy(&v, mem, 2);
-	return SNESSwapped16u(v);
-}
-
-static inline int16_t Read16s(void* mem)
-{
-	return (int16_t) Read16u(mem);
-}
-
-static inline int16_t ReadSwapped16s(void* mem)
-{
-	return (int16_t) ReadSwapped16u(mem);
-}
-
-static inline uint32_t Read32u(void* mem)
-{
-	uint32_t v;
-	memcpy(&v, mem, 4);
-	return SNES32u(v);
-}
-
-static inline int32_t Read32s(void* mem)
-{
-	return (int32_t) Read32u(mem);
-}
-
-static inline uint32_t Read24u(void* mem)
-{
-	uint32_t v = 0;
-	memcpy(&v, mem, 3);
-	return SNES32u(v);
-}
-
-static inline int32_t Read24s(void* mem)
-{
-	return (int32_t) Read24u(mem);
-}
-
-static inline void Write16u(void* mem, uint16_t v)
-{
-	v = SNES16u(v);
-	memcpy(mem, &v, 2);
-}
-
-static inline void Write16s(void* mem, int16_t v)
-{
-	Write16u(mem, (uint16_t) v);
-}
-
-static inline void Write32u(void* mem, uint32_t v)
-{
-	v = SNES32u(v);
-	memcpy(mem, &v, 4);
-}
-
-static inline void Write32s(void* mem, int32_t v)
-{
-	Write32u(mem, (uint32_t) v);
-}
-
-static inline void Write24u(void* mem, uint32_t v)
-{
-	v = SNES32u(v);
-	memcpy(mem, &v, 3);
-}
-
-static inline void Write24s(void* mem, int32_t v)
-{
-	Write24u(mem, (uint32_t) v);
-}
-
-static inline int8_t Clamp8s(int32_t x)
-{
-	if (x > INT8_MAX)
-		return INT8_MAX;
-
-	if (x < INT8_MIN)
-		return INT8_MIN;
-
-	return (int8_t) x;
-}
-
-static inline int16_t Clamp16s(int32_t x)
-{
-	if (x > INT16_MAX)
-		return INT16_MAX;
-
-	if (x < INT16_MIN)
-		return INT16_MIN;
-
-	return (int16_t) x;
-}
-
-static inline int32_t SignExtend8s(int32_t v)
-{
-	return (int32_t) ((int8_t) v);
-}
-
-static inline int32_t SignExtend16s(int32_t v)
-{
-	return (int32_t) ((int16_t) v);
-}
-
-static inline int32_t SignExtend8u(int32_t v)
-{
-	return (int32_t) ((uint8_t) v);
-}
-
-static inline int32_t SignExtend16u(int32_t v)
-{
-	return (int32_t) ((uint16_t) v);
-}
+#undef ABS_DECL
+#undef SIGN_DECL
+#undef MAX_DECL
+#undef MIN_DECL
+#undef SHIFT_LEFT_DECL
+#undef SHIFT_RIGHT_DECL
+#undef SWAP16
+#undef SWAP32
+#undef SWAP_DECL
+#undef BINARY_LOG
+#undef BINARY_LOG_DECL
+#undef SNES
+#undef SNES_SWAPPED
+#undef SNES_DECL
+#undef SNES_SWAPPED_DECL
+#undef CLAMP_DECL
+#undef READ_DECL
+#undef WRITE_DECL
+#undef SIGN_EXTEND_DECL

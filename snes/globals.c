@@ -29,8 +29,6 @@ SDSP3           DSP3;
 SDSP4           DSP4;
 SRTCData        RTCData;
 SSettings       Settings;
-SCheatData      Cheat;
-Watch           watches[16];
 CMemory*        Memory;
 
 SEXTState  EXT;          // uosnes

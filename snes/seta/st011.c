@@ -130,16 +130,16 @@ static uint16_t ST011ProjectMoves(uint8_t color, bool valid)
 				int8_t pos_x, pos_y;
 				lcv_steps = 1;
 
-				if (ABS(move_list[lcv_move].x) == 3)
+				if (Abs8s(move_list[lcv_move].x) == 3)
 				{
 					lcv_steps = 9;
-					move_list[lcv_move].x = SIGN(move_list[lcv_move].x);
+					move_list[lcv_move].x = Sign8s(move_list[lcv_move].x);
 				}
 
-				if (ABS(move_list[lcv_move].y) == 3)
+				if (Abs8s(move_list[lcv_move].y) == 3)
 				{
 					lcv_steps = 9;
-					move_list[lcv_move].y = SIGN(move_list[lcv_move].y);
+					move_list[lcv_move].y = Sign8s(move_list[lcv_move].y);
 				}
 
 				pos_x = col;

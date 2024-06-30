@@ -66,7 +66,6 @@ platform/unix.c
 platform/x11.c
 
 snes/apu.c
-snes/cheats2.c
 snes/chisnes.c
 snes/cheats.c
 snes/cpu.c

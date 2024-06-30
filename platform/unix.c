@@ -112,7 +112,7 @@ void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext
 
 		if (dot)
 		{
-			*(fname + (dot - path)) = 0;
+			fname[dot - path] = 0;
 			strcpy(ext, dot + 1);
 		}
 		else
@@ -121,12 +121,12 @@ void _splitpath(const char* path, char* drive, char* dir, char* fname, char* ext
 	else
 	{
 		strcpy(dir, path);
-		*(dir + (slash - path)) = 0;
+		dir[slash - path] = 0;
 		strcpy(fname, slash + 1);
 
 		if (dot)
 		{
-			*(fname + (dot - slash) - 1) = 0;
+			fname[dot - slash - 1] = 0;
 			strcpy(ext, dot + 1);
 		}
 		else
@@ -221,7 +221,6 @@ int main(int argc, char** argv)
 		_exit(1);
 
 	LoadSRAM(GetFilename(".srm", SRAM_DIR));
-	LoadCheatFile(GetFilename(".cht", CHEAT_DIR));
 	CPU.Flags = saved_flags;
 	TextMode();
 	size_t inbytesleft, outbytesleft;
@@ -274,7 +273,6 @@ void Exit()
 	GraphicsDeinit();
 	DeinitDisplay();
 	SaveSRAM(GetFilename(".srm", SRAM_DIR));
-	SaveCheatFile(GetFilename(".cht", CHEAT_DIR));
 	DeinitMemory();
 	DeinitAPU();
 	_exit(0);

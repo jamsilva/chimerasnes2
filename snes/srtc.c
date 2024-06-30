@@ -113,9 +113,9 @@ static uint32_t srtc_weekday(uint32_t year, uint32_t month, uint32_t day)
 	uint32_t y = 1900u;
 	uint32_t m = 1u;   /* epoch is 1900-01-01 */
 	uint32_t sum = 0u; /* number of days passed since epoch */
-	year  = MAX(1900u, year);
-	month = MAX(1u,    MIN(12u, month));
-	day   = MAX(1u,    MIN(31u, day));
+	year  = Max32u(1900u,             year);
+	month = Max32u(1u,    Min32u(12u, month));
+	day   = Max32u(1u,    Min32u(31u, day));
 
 	while (y < year)
 	{

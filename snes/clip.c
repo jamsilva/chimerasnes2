@@ -6,8 +6,8 @@
 
 typedef struct
 {
-	uint32_t Left;
-	uint32_t Right;
+	uint16_t Left;
+	uint16_t Right;
 } Band;
 
 #define BAND_EMPTY(B) \
@@ -16,21 +16,21 @@ typedef struct
 #define BANDS_INTERSECT(A, B) \
 	((A.Left >= B.Left && A.Left < B.Right) || (B.Left >= A.Left && B.Left < A.Right))
 
-#define OR_BANDS(R, A, B)                     \
-	{                                         \
-		R.Left  = MIN(A.Left, B.Left);   \
-		R.Right = MAX(A.Right, B.Right); \
+#define OR_BANDS(R, A, B)                   \
+	{                                       \
+		R.Left  = Min16u(A.Left,  B.Left);  \
+		R.Right = Max16u(A.Right, B.Right); \
 	}
 
-#define AND_BANDS(R, A, B)                    \
-	{                                         \
-		R.Left  = MAX(A.Left, B.Left);   \
-		R.Right = MIN(A.Right, B.Right); \
+#define AND_BANDS(R, A, B)                  \
+	{                                       \
+		R.Left  = Max16u(A.Left, B.Left);   \
+		R.Right = Min16u(A.Right, B.Right); \
 	}
 
-static int32_t IntCompare(const void* d1, const void* d2)
+static int32_t Int32Compare(const void* d1, const void* d2)
 {
-	return *(uint32_t*) d1 - *(uint32_t*) d2;
+	return *(int32_t*) d1 - *(int32_t*) d2;
 }
 
 static int32_t BandCompare(const void* d1, const void* d2)
@@ -40,7 +40,7 @@ static int32_t BandCompare(const void* d1, const void* d2)
 
 void ComputeClipWindows()
 {
-	ClipData* pClip = &GFX.Clip[0];
+	ClipData* pClip = GFX.Clip;
 	int32_t   c, w, i;
 
 	for (c = 0; c < 2; c++, pClip++) /* Loop around the main screen then the sub-screen. */
@@ -376,9 +376,8 @@ void ComputeClipWindows()
 							}
 							else
 							{
-								uint32_t p = 0;
-								uint32_t points[10];
-								uint32_t i;
+								uint32_t i, p = 0;
+								int32_t points[10];
 
 								invert = !invert;
 								points[p++] = 0; /* Build an array of points (window edges) */
@@ -396,7 +395,7 @@ void ComputeClipWindows()
 								}
 
 								points[p++] = 256;
-								qsort((void*) points, p, sizeof(points[0]), IntCompare); /* Sort them */
+								qsort((void*) points, p, sizeof(points[0]), Int32Compare); /* Sort them */
 
 								for (i = 0; i < p; i += 2)
 								{
@@ -663,8 +662,8 @@ void ComputeClipWindows()
 									 pClip->Left[j][5] <  pClip->Right[i][w]))
 								{
 									/* Found an intersection! */
-									pClip->Left[i][w]  = MAX(pClip->Left[i][w], pClip->Left[j][5]);
-									pClip->Right[i][w] = MIN(pClip->Right[i][w], pClip->Right[j][5]);
+									pClip->Left[i][w]  = Max16u(pClip->Left[i][w],  pClip->Left[j][5]);
+									pClip->Right[i][w] = Min16u(pClip->Right[i][w], pClip->Right[j][5]);
 									goto Clip_ok;
 								}
 							}

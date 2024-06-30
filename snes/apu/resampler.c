@@ -113,7 +113,7 @@ bool resampler_push(int16_t* src, int32_t num_samples)
 
 	src_ring = (uint8_t*) src;
 	end = (resampler.start + resampler.used) % resampler.capacity;
-	first_write_size = MIN(bytes, resampler.capacity - end);
+	first_write_size = Min32s(bytes, resampler.capacity - end);
 	memcpy(resampler.buffer + end, src_ring, first_write_size);
 
 	if (bytes > first_write_size)

@@ -6,6 +6,8 @@
 #include "apu.h"
 #include "soundux.h"
 #include "x11.h"
+#include "apu.h"
+#include "new/apu.h"
 
 #include "new/config.h"
 #include "new/input.h"
@@ -66,6 +68,8 @@ void SetSpeedPercentage(unsigned p)
 {
 	uint32_t normalSpeed = Settings.PAL ? Settings.FrameTimePAL : Settings.FrameTimeNTSC;
 	FrameTime = normalSpeed * 100 / p;
+	int64_t time_ratio = ((int64_t) RATE_64K) * RESAMPLER_STEPS / (SNES_SAMPLE_RATE * (p / 100) * 2);
+	resampler_time_ratio_steps(time_ratio);
 }
 
 void InitDisplay(int32_t, char**)
@@ -338,7 +342,7 @@ void ProcessEvents(void)
 				/* fall through */
 			case FocusIn:
 				XFlush(GUI.display);
-				break;
+				continue;
 			case ConfigureNotify:
 				if (event.xany.window != GUI.window || (GUI.window_width == event.xconfigure.width && GUI.window_height == event.xconfigure.height))
 					continue;

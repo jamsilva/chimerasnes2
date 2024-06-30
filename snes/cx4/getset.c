@@ -41,7 +41,7 @@ static inline int16_t Cx4CosToSinAngle(int16_t angle)
 	return (angle + 0x7f) & 0x1ff;
 }
 
-static inline int16_t Cx4Atan(int16_t x, int16_t y) /* Arc-tangent extracted from cx4.c */
+static inline int16_t Cx4Atan(int16_t x, int16_t y)
 {
 	int32_t absAtan;
 	int32_t x1, y1;
@@ -49,13 +49,13 @@ static inline int16_t Cx4Atan(int16_t x, int16_t y) /* Arc-tangent extracted fro
 	if (x == 0)
 		return 0;
 
-	x1 = ABS(x);
-	y1 = ABS(y);
+	x1 = Abs16s(x);
+	y1 = Abs16s(y);
 
 	if (x1 > y1)
-		absAtan = Cx4AtanTable[(uint8_t) (SIGNED_SHIFT_LEFT(y1, 8) / x1)];
+		absAtan = Cx4AtanTable[(uint8_t) (ShiftLeft32s(y1, 8) / x1)];
 	else
-		absAtan = Cx4AtanTable[(uint8_t) (SIGNED_SHIFT_LEFT(x1, 8) / y1)];
+		absAtan = Cx4AtanTable[(uint8_t) (ShiftLeft32s(x1, 8) / y1)];
 
 	if ((x < 0) ^ (y < 0))
 		return -absAtan;
@@ -85,19 +85,19 @@ static void Cx4TransfWireFrameCommon()
 	Cx4.Y = Cx4.FYValW;
 
 	/* Rotate X */
-	Cx4.TanVal = SIGNED_SHIFT_LEFT(-Cx4.FX2ValW, 9);
-	Cx4.Y2 = SIGNED_SHIFT_RIGHT(Cx4.Y * Cos16s(Cx4.TanVal) - Cx4.Z * Sin16s(Cx4.TanVal), 15);
-	Cx4.Z2 = SIGNED_SHIFT_RIGHT(Cx4.Y * Sin16s(Cx4.TanVal) + Cx4.Z * Cos16s(Cx4.TanVal), 15);
+	Cx4.TanVal = ShiftLeft32s(-Cx4.FX2ValW, 9);
+	Cx4.Y2 = ShiftRight32s(Cx4.Y * Cos16s(Cx4.TanVal) - Cx4.Z * Sin16s(Cx4.TanVal), 15);
+	Cx4.Z2 = ShiftRight32s(Cx4.Y * Sin16s(Cx4.TanVal) + Cx4.Z * Cos16s(Cx4.TanVal), 15);
 
 	/* Rotate Y */
-	Cx4.TanVal = SIGNED_SHIFT_LEFT(-Cx4.FY2ValW, 9);
-	Cx4.X2 = SIGNED_SHIFT_RIGHT(Cx4.X * Cos16s(Cx4.TanVal) + Cx4.Z2 * Sin16s(Cx4.TanVal), 15);
-	Cx4.Z = SIGNED_SHIFT_RIGHT(Cx4.X * -Sin16s(Cx4.TanVal) + Cx4.Z2 * Cos16s(Cx4.TanVal), 15);
+	Cx4.TanVal = ShiftLeft32s(-Cx4.FY2ValW, 9);
+	Cx4.X2 = ShiftRight32s(Cx4.X * Cos16s(Cx4.TanVal) + Cx4.Z2 * Sin16s(Cx4.TanVal), 15);
+	Cx4.Z = ShiftRight32s(Cx4.X * -Sin16s(Cx4.TanVal) + Cx4.Z2 * Cos16s(Cx4.TanVal), 15);
 
 	/* Rotate Z */
-	Cx4.TanVal = SIGNED_SHIFT_LEFT(-Cx4.FDistW, 9);
-	Cx4.X = SIGNED_SHIFT_RIGHT(Cx4.X2 * Cos16s(Cx4.TanVal) - Cx4.Y2 * Sin16s(Cx4.TanVal), 15);
-	Cx4.Y = SIGNED_SHIFT_RIGHT(Cx4.X2 * Sin16s(Cx4.TanVal) + Cx4.Y2 * Cos16s(Cx4.TanVal), 15);
+	Cx4.TanVal = ShiftLeft32s(-Cx4.FDistW, 9);
+	Cx4.X = ShiftRight32s(Cx4.X2 * Cos16s(Cx4.TanVal) - Cx4.Y2 * Sin16s(Cx4.TanVal), 15);
+	Cx4.Y = ShiftRight32s(Cx4.X2 * Sin16s(Cx4.TanVal) + Cx4.Y2 * Cos16s(Cx4.TanVal), 15);
 }
 
 static void Cx4TransfWireFrame()
@@ -119,8 +119,8 @@ static void Cx4TransfWireFrame2()
 	Cx4TransfWireFrameCommon();
 
 	/* Scale */
-	Cx4.FXValW = (int16_t) SIGNED_SHIFT_RIGHT((int32_t) Cx4.X * Cx4.FScaleW, 8);
-	Cx4.FYValW = (int16_t) SIGNED_SHIFT_RIGHT((int32_t) Cx4.Y * Cx4.FScaleW, 8);
+	Cx4.FXValW = (int16_t) ShiftRight32s((int32_t) Cx4.X * Cx4.FScaleW, 8);
+	Cx4.FYValW = (int16_t) ShiftRight32s((int32_t) Cx4.Y * Cx4.FScaleW, 8);
 }
 
 static void Cx4CalcWireFrame()
@@ -128,10 +128,10 @@ static void Cx4CalcWireFrame()
 	Cx4.FXValW = Cx4.FX2ValW - Cx4.FXValW;
 	Cx4.FYValW = Cx4.FY2ValW - Cx4.FYValW;
 
-	if (ABS(Cx4.FXValW) > ABS(Cx4.FYValW))
+	if (Abs16s(Cx4.FXValW) > Abs16s(Cx4.FYValW))
 	{
-		Cx4.FDistW = ABS(Cx4.FXValW) + 1;
-		Cx4.FYValW = (int16_t) (SIGNED_SHIFT_LEFT((int32_t) Cx4.FYValW, 8) / ABS(Cx4.FXValW));
+		Cx4.FDistW = Abs16s(Cx4.FXValW) + 1;
+		Cx4.FYValW = (int16_t) (ShiftLeft32s((int32_t) Cx4.FYValW, 8) / Abs16s(Cx4.FXValW));
 
 		if (Cx4.FXValW < 0)
 			Cx4.FXValW = -256;
@@ -140,8 +140,8 @@ static void Cx4CalcWireFrame()
 	}
 	else if (Cx4.FYValW != 0)
 	{
-		Cx4.FDistW = ABS(Cx4.FYValW) + 1;
-		Cx4.FXValW = (int16_t) (SIGNED_SHIFT_LEFT((int32_t) Cx4.FXValW, 8) / ABS(Cx4.FYValW));
+		Cx4.FDistW = Abs16s(Cx4.FYValW) + 1;
+		Cx4.FXValW = (int16_t) (ShiftLeft32s((int32_t) Cx4.FXValW, 8) / Abs16s(Cx4.FYValW));
 
 		if (Cx4.FYValW < 0)
 			Cx4.FYValW = -256;
@@ -313,8 +313,8 @@ static void Cx4DoScaleRotate(int32_t row_padding)
 	else
 	{
 		int16_t AngleS = (Read16u(Cx4.RAM + 0x1f80) + 1) & 0x1ff;
-		int16_t AngleC = SIGNED_SHIFT_RIGHT(Cx4CosToSinAngle(AngleS), 1);
-		AngleS = SIGNED_SHIFT_RIGHT(AngleS, 1);
+		int16_t AngleC = ShiftRight16s(Cx4CosToSinAngle(AngleS), 1);
+		AngleS = ShiftRight16s(AngleS, 1);
 		A = (int16_t)   SAR32s(sinTable[AngleC] * XScale, 15);
 		B = (int16_t) (-SAR32s(sinTable[AngleS] * YScale, 15));
 		C = (int16_t)   SAR32s(sinTable[AngleS] * XScale, 15);
@@ -403,20 +403,20 @@ static void Cx4DrawLine(int32_t X1, int32_t Y1, int16_t Z1, int32_t X2, int32_t 
 	Cx4.FY2ValW = Cx4.RAM[0x1f87];
 	Cx4.FDistW = Cx4.RAM[0x1f88];
 	Cx4TransfWireFrame2();
-	X1 = SIGNED_SHIFT_LEFT(Cx4.FXValW + 48, 8);
-	Y1 = SIGNED_SHIFT_LEFT(Cx4.FYValW + 48, 8);
+	X1 = ShiftLeft32s(Cx4.FXValW + 48, 8);
+	Y1 = ShiftLeft32s(Cx4.FYValW + 48, 8);
 	Cx4.FXValW = (int16_t) X2;
 	Cx4.FYValW = (int16_t) Y2;
 	Cx4.FZValW = Z2;
 	Cx4TransfWireFrame2();
-	X2 = SIGNED_SHIFT_LEFT(Cx4.FXValW + 48, 8);
-	Y2 = SIGNED_SHIFT_LEFT(Cx4.FYValW + 48, 8);
+	X2 = ShiftLeft32s(Cx4.FXValW + 48, 8);
+	Y2 = ShiftLeft32s(Cx4.FYValW + 48, 8);
 
 	/* Get line info */
-	Cx4.FXValW  = (int16_t) SIGNED_SHIFT_RIGHT(X1, 8);
-	Cx4.FYValW  = (int16_t) SIGNED_SHIFT_RIGHT(Y1, 8);
-	Cx4.FX2ValW = (int16_t) SIGNED_SHIFT_RIGHT(X2, 8);
-	Cx4.FY2ValW = (int16_t) SIGNED_SHIFT_RIGHT(Y2, 8);
+	Cx4.FXValW  = (int16_t) ShiftRight32s(X1, 8);
+	Cx4.FYValW  = (int16_t) ShiftRight32s(Y1, 8);
+	Cx4.FX2ValW = (int16_t) ShiftRight32s(X2, 8);
+	Cx4.FY2ValW = (int16_t) ShiftRight32s(Y2, 8);
 	Cx4CalcWireFrame();
 	X2 = (int16_t) Cx4.FXValW;
 	Y2 = (int16_t) Cx4.FYValW;

@@ -183,7 +183,7 @@ static void MakeSafe(char* s)
 
 	for ( ; *oc ; oc++)
 	{
-		if (*oc >= 32 && *oc <= 127)
+		if (isprint(*oc))
 			*nc++ = *oc;
 		else
 			nc += sprintf((char*) nc, "$%02x", *oc);
@@ -610,38 +610,49 @@ static char* MapType(char* buf)
 static char* CartType(char* buf)
 {
 	static const char* EnhancementChips[NUMCHIPS] = {
-		[NOCHIP]     = "",
-		[DSP_1]      = "+DSP-1",
-		[DSP_2]      = "+DSP-2",
-		[DSP_3]      = "+DSP-3",
-		[DSP_4]      = "+DSP-4",
-		[GSU]        = "+SuperFX",
-		[ST_010]     = "+ST-010",
-		[ST_011]     = "+ST-011",
-		[ST_018]     = "+ST-018",
-		[SFT]        = "+SuFami Turbo",
-		[XBAND]      = "+XBAND Firmware",
-		[BS]         = "+Satellaview",
-		[BSFW]       = "+Satellaview Firmware",
-		[S_RTC]      = "+S-RTC",
-		[SPC7110]    = "+SPC7110",
-		[SPC7110RTC] = "+SPC7110+RTC",
-		[SA_1]       = "+SA-1",
-		[CX_4]       = "+Cx4",
-		[S_DD1]      = "+S-DD1",
-		[OBC_1]      = "+OBC-1"
+		[DSP_1]      = "DSP-1",
+		[DSP_2]      = "DSP-2",
+		[DSP_3]      = "DSP-3",
+		[DSP_4]      = "DSP-4",
+		[GSU]        = "SuperFX",
+		[ST_010]     = "ST-010",
+		[ST_011]     = "ST-011",
+		[ST_018]     = "ST-018",
+		[SFT]        = "SuFami Turbo",
+		[XBAND]      = "XBAND Firmware",
+		[BS]         = "Satellaview",
+		[BSFW]       = "Satellaview Firmware",
+		[S_RTC]      = "S-RTC",
+		[SPC7110]    = "SPC7110",
+		[SPC7110RTC] = "SPC7110+RTC",
+		[SA_1]       = "SA-1",
+		[CX_4]       = "Cx4",
+		[S_DD1]      = "S-DD1",
+		[OBC_1]      = "OBC-1"
 	};
 
-	const char* chip = EnhancementChips[Settings.Chip] ? EnhancementChips[Settings.Chip] : "+bad chip";
-	return buf + sprintf(buf, "%s", chip);
+	if (Settings.Chip == NOCHIP)
+		return buf;
+
+	const char* chip = EnhancementChips[Settings.Chip] ? EnhancementChips[Settings.Chip] : "bad chip";
+	return buf + sprintf(buf, "+%s", chip);
 }
 
 static char* CartSize(char* buf)
 {
-	if (Memory->ROMSize < 7 || Memory->ROMSize - 7 > 23)
+	char    prefix  = 'K';
+	uint8_t romSize = Memory->ROMSize;
+
+	if (romSize < 6 || romSize > 30)
 		return buf + sprintf(buf, "with corrupted size");
-	else
-		return buf + sprintf(buf, "%dMb cartridge", 1 << (Memory->ROMSize - 7));
+
+	if (romSize >= 10)
+	{
+		prefix = 'M';
+		romSize -= 10;
+	}
+
+	return buf + sprintf(buf, "%d%cB cartridge", 1 << romSize, prefix);
 }
 
 static char* SRAMSize(char* buf)
@@ -652,12 +663,12 @@ static char* SRAMSize(char* buf)
 	if (Memory->SRAMSize > 16)
 		return buf + sprintf(buf, ", SRAM Error");
 	else
-		return buf + sprintf(buf, " with %dKb SRAM", (Memory->SRAMMask + 1) >> 7);
+		return buf + sprintf(buf, " with %dKB SRAM", (Memory->SRAMMask + 1) >> 10);
 }
 
 static char* ROMSpeed(char* buf)
 {
-	return buf + sprintf(buf, "%s (0x%02x)", (Memory->ROMSpeed & 0x10) ? "FastROM" : "SlowROM", Memory->ROMSpeed);
+	return buf + sprintf(buf, "%sROM (0x%02X)", (Memory->ROMSpeed & 0x10) ? "Fast" : "Slow", Memory->ROMSpeed);
 }
 
 static char* TVStandard(char* buf)
@@ -680,7 +691,7 @@ static char* ROMInfo(char* buf, bool headered)
 	at =  CartSize(at);
 	at =  SRAMSize(at);
 	at += sprintf(at, ", ");
-	at =  ROMSpeed	(at);
+	at =  ROMSpeed(at);
 	at += sprintf(at, ", ");
 	at =  TVStandard(at);
 	sprintf(at, "\n");
@@ -756,14 +767,13 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 		    hi != 0xf93a && /* exclude SPC7110 */
 		    hi != 0xf53a)
 		{
-			int32_t loromscore, hiromscore, swappedlorom, swappedhirom;
-			loromscore   = ScoreLoROM(false, 0);
-			hiromscore   = ScoreHiROM(false, 0);
-			swappedlorom = ScoreLoROM(false, 0x400000);
-			swappedhirom = ScoreHiROM(false, 0x400000);
+			int32_t loromscore   = ScoreLoROM(false, 0);
+			int32_t hiromscore   = ScoreHiROM(false, 0);
+			int32_t swappedlorom = ScoreLoROM(false, 0x400000);
+			int32_t swappedhirom = ScoreHiROM(false, 0x400000);
 
 			/* set swapped here. */
-			if (MAX(swappedlorom, swappedhirom) >= MAX(loromscore, hiromscore))
+			if (Max32s(swappedlorom, swappedhirom) >= Max32s(loromscore, hiromscore))
 			{
 				Memory->ExtendedFormat = BIGFIRST;
 				hi_score = swappedhirom;
@@ -853,8 +863,6 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 	}
 
 	InitROM();
-	LoadCheatFile(GetFilename(".cht", CHEAT_DIR));
-	InitCheatData();
 	ApplyCheats();
 	Reset(true);
 	ROMInfo(info_buf, headered);
@@ -881,7 +889,7 @@ void ParseSNESHeader(uint8_t* RomHeader)
 	{
 		if (Settings.Chip == SFT)
 		{
-			snprintf(Memory->ROMName, 0xF, "%s", (char*) (Memory->ROM + 0x100010));
+			snprintf(Memory->ROMName, 0x0f, "%s", (char*) (Memory->ROM + 0x100010));
 			Memory->ROMSize  = 7 + BinaryLog16u(Memory->ROM[0x100036]);
 			Memory->SRAMSize = 0x05;
 		}
@@ -1612,7 +1620,14 @@ void Map_SPC7110HiROMMap(void)
 
 void ApplyROMFixes(void)
 {
-	Settings.DisableOpcodeSpeedHack = match_na("Nested Emulator");
+	Settings.DisableOpcodeSpeedHack = false;
+
+	if (match_na("Nested Emulator"))
+	{
+		Memory->SRAMSize = Min8u(Memory->SRAMSize, 7); /* Limit SRAM to 128KB */
+		Memory->SRAMMask = Memory->SRAMSize ? ((1 << (Memory->SRAMSize + 3)) * 128) - 1 : 0;
+		Settings.DisableOpcodeSpeedHack = true;
+	}
 
 	// The HC counter (CPUExtra.Cycles) passes over the WRAM refresh point (HC~536)
 	// while preparing to jump to the IRQ vector address.
@@ -1641,7 +1656,8 @@ void ApplyROMFixes(void)
 
 	// The delay to sync CPU and DMA which we cannot emulate.
 	// Some games need really severe delay timing...
-	if (match_na("BATTLE GRANDPRIX")) // Battle Grandprix
+	if (match_na("BATTLE GRANDPRIX") || // Battle Grandprix
+	    match_na("KORYU NO MIMI ENG"))  // Koryu no Mimi translation by rpgone
 		Timings.DMACPUSync = 20;
 
 	// Opcode-based emulators cannot escape from "reading $4211/BPL" infinite loop...

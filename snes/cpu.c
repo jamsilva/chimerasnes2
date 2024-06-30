@@ -6,7 +6,6 @@
 #include "apu.h"
 #include "dma.h"
 #include "fxemu.h"
-#include "cheats.h"
 #include "srtc.h"
 #include "sdd1.h"
 #include "spc7110.h"
@@ -54,8 +53,6 @@ void Reset(bool full)
 		ST010Reset();
 	else if (Settings.Chip == ST_011)
 		ST011Reset();
-
-	InitCheatData();
 }
 
 void SetHCycles(void)
