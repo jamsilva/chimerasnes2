@@ -59,5 +59,4 @@ void SetHCycles(void)
 {
 	Timings.HDMAStart = SNES_HDMA_START_HC;
 	Timings.HBlankStart = SNES_HBLANK_START_HC + Timings.HDMAStart - SNES_HDMA_START_HC;
-	SetAPUTimerCounter();
 }

@@ -162,7 +162,7 @@ static int32_t ScoreLoROM(bool skip_header, int32_t romoff)
 	if (Memory->CalculatedSize <= 1024 * 1024 * 16)
 		score += 2;
 
-	if (BIT_AT(buf[0xd7] - 7) > 48)
+	if (buf[0xd7] > 12)
 		score -= 1;
 
 	if (!AllASCII(buf + 0xb0, 6))
@@ -703,14 +703,15 @@ bool match_na(const char* str)
 	return !strncmp(Memory->ROMName, str, strlen(str));
 }
 
-bool match_lo_na(const char* str)
+bool match_offset_na(const char* str, uint16_t offset)
 {
-	return !strncmp((char*) Memory->ROM + 0x7fc0, str, strlen(str));
-}
+	const char* pos = (const char*) Memory->ROM + offset;
 
-bool match_hi_na(const char* str)
-{
-	return !strncmp((char*) Memory->ROM + 0xffc0, str, strlen(str));
+	if (strncmp(pos, str, strlen(str)))
+		return false;
+
+	snprintf(Memory->ROMName, ROM_NAME_LEN, "%s", pos);
+	return true;
 }
 
 bool match_id(const char* str)
@@ -823,6 +824,8 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 		}
 	}
 
+	Memory->ROMName[0] = '\0';
+
 	/* More */
 	if (!strncmp((char*) Memory->ROM, "BANDAI SFC-ADX", 0x0e) || !strncmp((char*) (Memory->ROM + 0x10), "SFC-ADX BACKUP", 0x0e))
 	{
@@ -831,8 +834,8 @@ bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
 		memmove(Memory->ROM + 0x100000, Memory->ROM, Memory->CalculatedSize);
 		LoadSFTBIOS();
 	}
-	else if (match_lo_na("YUYU NO QUIZ DE GO!GO!") ||
-	         match_hi_na("BATMAN--REVENGE JOKER"))
+	else if (match_offset_na("YUYU NO QUIZ DE GO!GO!", 0x7fc0) ||
+	         match_offset_na("BATMAN--REVENGE JOKER",  0xffc0))
 	{
 		Memory->LoROM = true;
 		interleaved = false;
@@ -895,7 +898,9 @@ void ParseSNESHeader(uint8_t* RomHeader)
 		}
 		else
 		{
-			snprintf(Memory->ROMName, ROM_NAME_LEN, "%s", (char*) (RomHeader + 0x10));
+			if (!Memory->ROMName[0])
+				snprintf(Memory->ROMName, ROM_NAME_LEN, "%s", (char*) (RomHeader + 0x10));
+
 			Memory->ROMSize  = RomHeader[0x27];
 			Memory->SRAMSize = RomHeader[0x28];
 		}
@@ -1176,7 +1181,7 @@ void InitROM(void)
 uint32_t map_mirror(uint32_t size, uint32_t pos)
 {
 	/* from bsnes */
-	uint32_t mask = 1 << 31;
+	uint32_t mask = BIT_AT(31);
 
 	if (size == 0)
 		return 0;

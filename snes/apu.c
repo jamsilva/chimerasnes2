@@ -68,14 +68,8 @@ void ResetAPU()
 	IAPU.Registers.P    = 0x02;
 	IAPU.Registers.S    = 0xef;
 	APUUnpackStatus();
-	EXT.NextAPUTimerPos = APU.Cycles;
-	EXT.APUTimerCounter_err = 0;
-	SetAPUTimerCounter();
-	EXT.t64Cnt = 0;
-	EXT.APUTimerCounter_err += EXT.APUTimerCounter;
-	EXT.NextAPUTimerPos += EXT.APUTimerCounter_err >> FIXED_POINT_SHIFT;
-	EXT.APUTimerCounter_err &= FIXED_POINT_REMAINDER;
-	IAPU.RAM[0xf0] = 0x0a; /* timers_enabled & ram_writable */
+	EXT.t64Cnt       = 0;
+	IAPU.RAM[0xf0]   = 0x0a; /* timers_enabled & ram_writable */
 	IAPU.RAM[0xf1]   = 0x80;
 	APU.ShowROM      = true;
 	APU.TimerEnabled = 0;
@@ -116,11 +110,6 @@ void SetAPUControl(uint8_t byte)
 		IAPU.RAM[0xf6] = IAPU.RAM[0xf7] = 0;
 
 	APU.ShowROM = !!(byte & 0x80);
-}
-
-void SetAPUTimerCounter()
-{
-	EXT.APUTimerCounter = (int32_t) (((uint64_t) SNES_CYCLES_PER_SECOND << FIXED_POINT_SHIFT) / RATE_64K);
 }
 
 uint8_t GetAPUDSP(uint8_t reg)

@@ -4,7 +4,7 @@
 #include <stddef.h>  /* size_t */
 #include <stdint.h>  /* (u)intN_t, intptr_t */
 #include <stdbool.h> /* bool */
-#include <stdlib.h>  /* malloc/free everywhere and _byteSwap_ushort/_byteSwap_ulong on Windows */
+#include <stdlib.h>  /* malloc/free everywhere and _byteswap_ushort/_byteswap_ulong on Windows */
 #include <string.h>  /* memset, memcpy, etc. are commonly used */
 
 #ifdef _MSC_VER
@@ -48,7 +48,7 @@
 #define BITS(n, name)                      uint8_t name : n
 #define BIT(name)                          bool    name : 1
 #define BIT_ARRAY(bits, name)              uint##bits##_t name
-#define BIT_AT(index)                      (1 << (index))
+#define BIT_AT(index)                      (1u << (index))
 #define SET_VALUE_OF_BITS(var, cond, bits) ((cond) ? ((var) |= (bits)) : ((var) &= ~(bits)))
 
 #define ABS_DECL(bits)                                         \

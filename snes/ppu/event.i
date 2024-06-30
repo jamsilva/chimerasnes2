@@ -18,7 +18,6 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			RUN_FX
 			CPUExtra.Cycles -= Timings.HMax;
 			APU.Cycles -= Timings.HMax;
-			EXT.NextAPUTimerPos -= Timings.HMax;
 
 			if ((Timings.NMITriggerPos != 0xffff) && (Timings.NMITriggerPos >= Timings.HMax))
 				Timings.NMITriggerPos -= Timings.HMax;

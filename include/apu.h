@@ -96,7 +96,6 @@ bool    InitAPU();
 void    DeinitAPU();
 void    SetAPUControl(uint8_t byte);
 uint8_t GetAPUDSP(uint8_t reg);
-void    SetAPUTimerCounter();
 bool    InitSound(int32_t quality, bool stereo, int32_t buffer_size);
 void    smp_add_clocks(int32_t clocks);
 void    t_sync_stage1(int32_t t);

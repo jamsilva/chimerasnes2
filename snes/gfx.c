@@ -834,11 +834,9 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 
 	for (Y = GFX.StartY, Offset = Y * GFX.PPL; Y <= GFX.EndY; Y++, Offset += GFX.PPL)
 	{
-		int32_t I = 0;
-		int32_t tiles = GFX.OBJLines[Y].Tiles;
-		int32_t S;
+		int32_t I, tiles = GFX.OBJLines[Y].Tiles;
 
-		for (S = GFX.OBJLines[Y].OBJ[I].Sprite; S >= 0 && I < 32; S = GFX.OBJLines[Y].OBJ[++I].Sprite)
+		for (I = 0; I < 32; I++)
 		{
 			int32_t TileInc = 1;
 			int32_t TileLine;
@@ -848,6 +846,11 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 			int32_t WinIdx = 0, NextPos = -1000;
 			int32_t t, O;
 			int32_t X;
+			int32_t S = GFX.OBJLines[Y].OBJ[I].Sprite;
+
+			if (S < 0)
+				break;
+
 			tiles += GFX.OBJVisibleTiles[S];
 
 			if (tiles <= 0)
@@ -1974,152 +1977,152 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 	}
 }
 
-#define RENDER_BACKGROUND_MODE7(TYPE, FUNC)                                                                \
-	uint32_t         clip;                                                                                 \
-	int32_t          aa, cc;                                                                               \
-	int32_t          dir;                                                                                  \
-	int32_t          startx, endx;                                                                         \
-	uint32_t         Left  = 0;                                                                            \
-	uint32_t         Right = 256;                                                                          \
-	uint32_t         ClipCount;                                                                            \
-	uint16_t*        ScreenColors = IPPU.ScreenColors;                                                     \
-	uint8_t*         VRAM1;                                                                                \
-	uint32_t         Line;                                                                                 \
-	uint8_t*         Depth;                                                                                \
-	SLineMatrixData* l;                                                                                    \
-	(void) ScreenColors;                                                                                   \
+#define RENDER_BACKGROUND_MODE7(TYPE, FUNC)                                                                 \
+	uint32_t         clip;                                                                                  \
+	int32_t          aa, cc;                                                                                \
+	int32_t          dir;                                                                                   \
+	int32_t          startx, endx;                                                                          \
+	uint32_t         Left  = 0;                                                                             \
+	uint32_t         Right = 256;                                                                           \
+	uint32_t         ClipCount;                                                                             \
+	uint16_t*        ScreenColors = IPPU.ScreenColors;                                                      \
+	uint8_t*         VRAM1;                                                                                 \
+	uint32_t         Line;                                                                                  \
+	uint8_t*         Depth;                                                                                 \
+	SLineMatrixData* l;                                                                                     \
+	(void) ScreenColors;                                                                                    \
 	VRAM1 = Memory->VRAM + 1;                                                                               \
-	                                                                                                       \
-	if (GFX.r2130 & 1)                                                                                     \
-	{                                                                                                      \
-		if (IPPU.DirectColourMapsNeedRebuild)                                                              \
-			BuildDirectColourMaps();                                                                       \
-		                                                                                                   \
-		ScreenColors = DirectColourMaps[0];                                                                \
-	}                                                                                                      \
-	                                                                                                       \
-	ClipCount = GFX.CurrentClip->Count[bg];                                                               \
-	                                                                                                       \
-	if (!ClipCount)                                                                                        \
-		ClipCount = 1;                                                                                     \
-	                                                                                                       \
-	Screen += GFX.StartY * GFX.Pitch;                                                                      \
-	Depth   = GFX.DB + GFX.StartY * GFX.PPL;                                                               \
-	l       = LineMatrixData + GFX.StartY;                                                                 \
-	                                                                                                       \
-	for (Line = GFX.StartY; Line <= GFX.EndY; Line++, Screen += GFX.Pitch, Depth += GFX.PPL, l++)          \
-	{                                                                                                      \
-		int32_t x, yy;                                                                                     \
-		int32_t BB, DD;                                                                                    \
-		int32_t HOffset = ((int32_t) LineData[Line].BG[0].HOffset << M7) >> M7;                            \
-		int32_t VOffset = ((int32_t) LineData[Line].BG[0].VOffset << M7) >> M7;                            \
-		int32_t CentreX = ((int32_t) l->CentreX << M7) >> M7;                                              \
-		int32_t CentreY = ((int32_t) l->CentreY << M7) >> M7;                                              \
-		                                                                                                   \
-		if (PPU.Mode7VFlip)                                                                                \
-			yy = 255 - (int32_t) Line;                                                                     \
-		else                                                                                               \
-			yy = Line;                                                                                     \
-		                                                                                                   \
-		yy += CLIP_10_BIT_SIGNED(VOffset - CentreY);                                                       \
-		BB = l->MatrixB * yy + (CentreX << 8);                                                             \
-		DD = l->MatrixD * yy + (CentreY << 8);                                                             \
-		                                                                                                   \
-		for (clip = 0; clip < ClipCount; clip++)                                                           \
-		{                                                                                                  \
-			TYPE*    p;                                                                                    \
-			uint8_t* d;                                                                                    \
-			int32_t  xx, AA, CC;                                                                           \
-			                                                                                               \
-			if (GFX.CurrentClip->Count[bg])                                                               \
-			{                                                                                              \
-				Left  = GFX.CurrentClip->Left[clip][bg];                                                  \
-				Right = GFX.CurrentClip->Right[clip][bg];                                                 \
-				                                                                                           \
-				if (Right <= Left)                                                                         \
-					continue;                                                                              \
-			}                                                                                              \
-			                                                                                               \
-			p = (TYPE*) Screen + Left;                                                                     \
-			d = Depth + Left;                                                                              \
-			                                                                                               \
-			if (PPU.Mode7HFlip)                                                                            \
-			{                                                                                              \
-				startx = Right - 1;                                                                        \
-				endx   = Left - 1;                                                                         \
-				dir    = -1;                                                                               \
-				aa     = -l->MatrixA;                                                                      \
-				cc     = -l->MatrixC;                                                                      \
-			}                                                                                              \
-			else                                                                                           \
-			{                                                                                              \
-				startx = Left;                                                                             \
-				endx   = Right;                                                                            \
-				dir    = 1;                                                                                \
-				aa     = l->MatrixA;                                                                       \
-				cc     = l->MatrixC;                                                                       \
-			}                                                                                              \
-			                                                                                               \
-			xx = startx + CLIP_10_BIT_SIGNED(HOffset - CentreX);                                           \
-			AA = l->MatrixA * xx;                                                                          \
-			CC = l->MatrixC * xx;                                                                          \
-			                                                                                               \
-			if (!PPU.Mode7Repeat)                                                                          \
-			{                                                                                              \
-				for (x = startx; x != endx; x += dir, AA += aa, CC += cc, p++, d++)                        \
-				{                                                                                          \
-					int32_t  X        = ((AA + BB) >> 8) & 0x3ff;                                          \
-					int32_t  Y        = ((CC + DD) >> 8) & 0x3ff;                                          \
+	                                                                                                        \
+	if (GFX.r2130 & 1)                                                                                      \
+	{                                                                                                       \
+		if (IPPU.DirectColourMapsNeedRebuild)                                                               \
+			BuildDirectColourMaps();                                                                        \
+		                                                                                                    \
+		ScreenColors = DirectColourMaps[0];                                                                 \
+	}                                                                                                       \
+	                                                                                                        \
+	ClipCount = GFX.CurrentClip->Count[bg];                                                                 \
+	                                                                                                        \
+	if (!ClipCount)                                                                                         \
+		ClipCount = 1;                                                                                      \
+	                                                                                                        \
+	Screen += GFX.StartY * GFX.Pitch;                                                                       \
+	Depth   = GFX.DB + GFX.StartY * GFX.PPL;                                                                \
+	l       = LineMatrixData + GFX.StartY;                                                                  \
+	                                                                                                        \
+	for (Line = GFX.StartY; Line <= GFX.EndY; Line++, Screen += GFX.Pitch, Depth += GFX.PPL, l++)           \
+	{                                                                                                       \
+		int32_t x, yy;                                                                                      \
+		int32_t BB, DD;                                                                                     \
+		int32_t HOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].HOffset, M7), M7);                \
+		int32_t VOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].VOffset, M7), M7);                \
+		int32_t CentreX = ShiftRight32s(ShiftLeft32s(l->CentreX, M7), M7);                                  \
+		int32_t CentreY = ShiftRight32s(ShiftLeft32s(l->CentreY, M7), M7);                                  \
+		                                                                                                    \
+		if (PPU.Mode7VFlip)                                                                                 \
+			yy = 255 - (int32_t) Line;                                                                      \
+		else                                                                                                \
+			yy = Line;                                                                                      \
+		                                                                                                    \
+		yy += CLIP_10_BIT_SIGNED(VOffset - CentreY);                                                        \
+		BB = l->MatrixB * yy + (CentreX << 8);                                                              \
+		DD = l->MatrixD * yy + (CentreY << 8);                                                              \
+		                                                                                                    \
+		for (clip = 0; clip < ClipCount; clip++)                                                            \
+		{                                                                                                   \
+			TYPE*    p;                                                                                     \
+			uint8_t* d;                                                                                     \
+			int32_t  xx, AA, CC;                                                                            \
+			                                                                                                \
+			if (GFX.CurrentClip->Count[bg])                                                                 \
+			{                                                                                               \
+				Left  = GFX.CurrentClip->Left[clip][bg];                                                    \
+				Right = GFX.CurrentClip->Right[clip][bg];                                                   \
+				                                                                                            \
+				if (Right <= Left)                                                                          \
+					continue;                                                                               \
+			}                                                                                               \
+			                                                                                                \
+			p = (TYPE*) Screen + Left;                                                                      \
+			d = Depth + Left;                                                                               \
+			                                                                                                \
+			if (PPU.Mode7HFlip)                                                                             \
+			{                                                                                               \
+				startx = Right - 1;                                                                         \
+				endx   = Left - 1;                                                                          \
+				dir    = -1;                                                                                \
+				aa     = -l->MatrixA;                                                                       \
+				cc     = -l->MatrixC;                                                                       \
+			}                                                                                               \
+			else                                                                                            \
+			{                                                                                               \
+				startx = Left;                                                                              \
+				endx   = Right;                                                                             \
+				dir    = 1;                                                                                 \
+				aa     = l->MatrixA;                                                                        \
+				cc     = l->MatrixC;                                                                        \
+			}                                                                                               \
+			                                                                                                \
+			xx = startx + CLIP_10_BIT_SIGNED(HOffset - CentreX);                                            \
+			AA = l->MatrixA * xx;                                                                           \
+			CC = l->MatrixC * xx;                                                                           \
+			                                                                                                \
+			if (!PPU.Mode7Repeat)                                                                           \
+			{                                                                                               \
+				for (x = startx; x != endx; x += dir, AA += aa, CC += cc, p++, d++)                         \
+				{                                                                                           \
+					int32_t  X        = ((AA + BB) >> 8) & 0x3ff;                                           \
+					int32_t  Y        = ((CC + DD) >> 8) & 0x3ff;                                           \
 					uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
-					uint32_t b        = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                         \
-					GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                     \
-					                                                                                       \
-					if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                                \
-					{                                                                                      \
-						*p = (FUNC);                                                                       \
-						*d = GFX.Z1;                                                                       \
-					}                                                                                      \
-				}                                                                                          \
-			}                                                                                              \
-			else                                                                                           \
-			{                                                                                              \
-				for (x = startx; x != endx; x += dir, AA += aa, CC += cc, p++, d++)                        \
-				{                                                                                          \
-					int32_t X = ((AA + BB) >> 8);                                                          \
-					int32_t Y = ((CC + DD) >> 8);                                                          \
-					                                                                                       \
-					if (((X | Y) & ~0x3ff) == 0)                                                           \
-					{                                                                                      \
+					uint32_t b        = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                          \
+					GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                      \
+					                                                                                        \
+					if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                                 \
+					{                                                                                       \
+						*p = (FUNC);                                                                        \
+						*d = GFX.Z1;                                                                        \
+					}                                                                                       \
+				}                                                                                           \
+			}                                                                                               \
+			else                                                                                            \
+			{                                                                                               \
+				for (x = startx; x != endx; x += dir, AA += aa, CC += cc, p++, d++)                         \
+				{                                                                                           \
+					int32_t X = ((AA + BB) >> 8);                                                           \
+					int32_t Y = ((CC + DD) >> 8);                                                           \
+					                                                                                        \
+					if (((X | Y) & ~0x3ff) == 0)                                                            \
+					{                                                                                       \
 						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7); \
-						uint32_t b        = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                     \
-						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                 \
-						                                                                                   \
-						if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                            \
-						{                                                                                  \
-							*p = (FUNC);                                                                   \
-							*d = GFX.Z1;                                                                   \
-						}                                                                                  \
-					}                                                                                      \
-					else                                                                                   \
-					{                                                                                      \
-						if (PPU.Mode7Repeat == 3)                                                          \
-						{                                                                                  \
-							uint32_t b;                                                                    \
-							X      = (x + HOffset) & 7;                                                    \
-							Y      = (yy + CentreY) & 7;                                                   \
-							b      = VRAM1[((Y & 7) << 4) + ((X & 7) << 1)];                               \
-							GFX.Z1 = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                        \
-						                                                                                   \
-							if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                        \
-							{                                                                              \
-								*p = (FUNC);                                                               \
-								*d = GFX.Z1;                                                               \
-							}                                                                              \
-						}                                                                                  \
-					}                                                                                      \
-				}                                                                                          \
-			}                                                                                              \
-		}                                                                                                  \
+						uint32_t b        = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                      \
+						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                  \
+						                                                                                    \
+						if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                             \
+						{                                                                                   \
+							*p = (FUNC);                                                                    \
+							*d = GFX.Z1;                                                                    \
+						}                                                                                   \
+					}                                                                                       \
+					else                                                                                    \
+					{                                                                                       \
+						if (PPU.Mode7Repeat == 3)                                                           \
+						{                                                                                   \
+							uint32_t b;                                                                     \
+							X      = (x + HOffset) & 7;                                                     \
+							Y      = (yy + CentreY) & 7;                                                    \
+							b      = VRAM1[((Y & 7) << 4) + ((X & 7) << 1)];                                \
+							GFX.Z1 = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                         \
+						                                                                                    \
+							if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                         \
+							{                                                                               \
+								*p = (FUNC);                                                                \
+								*d = GFX.Z1;                                                                \
+							}                                                                               \
+						}                                                                                   \
+					}                                                                                       \
+				}                                                                                           \
+			}                                                                                               \
+		}                                                                                                   \
 	}
 
 static void DrawBGMode7Background16(uint8_t* Screen, int32_t bg)
@@ -2160,7 +2163,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 	uint32_t         Left            = 0;                                                                               \
 	uint32_t         Right           = 256;                                                                             \
 	bool             allowSimpleCase = false;                                                                           \
-	uint8_t*         VRAM1           = Memory->VRAM + 1;                                                                 \
+	uint8_t*         VRAM1           = Memory->VRAM + 1;                                                                \
 	uint32_t         b;                                                                                                 \
 	                                                                                                                    \
 	if (GFX.r2130 & 1)                                                                                                  \
@@ -2172,7 +2175,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 	else                                                                                                                \
 		ScreenColors = IPPU.ScreenColors;                                                                               \
 	                                                                                                                    \
-	ClipCount = GFX.CurrentClip->Count[bg];                                                                            \
+	ClipCount = GFX.CurrentClip->Count[bg];                                                                             \
 	                                                                                                                    \
 	if (!ClipCount)                                                                                                     \
 		ClipCount = 1;                                                                                                  \
@@ -2192,10 +2195,10 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 		int32_t BB;                                                                                                     \
 		int32_t DD;                                                                                                     \
 		int32_t yy;                                                                                                     \
-		int32_t HOffset = ((int32_t) LineData[Line].BG[0].HOffset << M7) >> M7;                                         \
-		int32_t VOffset = ((int32_t) LineData[Line].BG[0].VOffset << M7) >> M7;                                         \
-		int32_t CentreX = ((int32_t) l->CentreX << M7) >> M7;                                                           \
-		int32_t CentreY = ((int32_t) l->CentreY << M7) >> M7;                                                           \
+		int32_t HOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].HOffset, M7), M7);                            \
+		int32_t VOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].VOffset, M7), M7);                            \
+		int32_t CentreX = ShiftRight32s(ShiftLeft32s(l->CentreX, M7), M7);                                              \
+		int32_t CentreY = ShiftRight32s(ShiftLeft32s(l->CentreY, M7), M7);                                              \
 		                                                                                                                \
 		if (PPU.Mode7VFlip)                                                                                             \
 			yy = 255 - (int32_t) Line;                                                                                  \
@@ -2225,10 +2228,11 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 			int32_t  xx;                                                                                                \
 			int32_t  AA, CC = 0;                                                                                        \
 			                                                                                                            \
-			if (GFX.CurrentClip->Count[bg])                                                                            \
+			if (GFX.CurrentClip->Count[bg])                                                                             \
 			{                                                                                                           \
-				Left  = GFX.CurrentClip->Left[clip][bg];                                                               \
-				Right = GFX.CurrentClip->Right[clip][bg];                                                              \
+				Left  = GFX.CurrentClip->Left[clip][bg];                                                                \
+				Right = GFX.CurrentClip->Right[clip][bg];                                                               \
+				                                                                                                        \
 				if (Right <= Left)                                                                                      \
 					continue;                                                                                           \
 			}                                                                                                           \
@@ -2273,7 +2277,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 					{                                                                                                   \
 						int32_t  X        = ((AA + BB) >> 8) & 0x3ff;                                                   \
 						int32_t  Y        = (DD >> 8) & 0x3ff;                                                          \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);              \
+						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
 						b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                  \
 						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                              \
 						                                                                                                \
@@ -2299,7 +2303,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 						                                                                                                \
 						if (((X | Y) & ~0x3ff) == 0)                                                                    \
 						{                                                                                               \
-							uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);          \
+							uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);         \
 							b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                              \
 							GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                          \
 							                                                                                            \
@@ -2316,7 +2320,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 							uint32_t b;                                                                                 \
 							X        = (x + HOffset) & 7;                                                               \
 							Y        = (yy + CentreY) & 7;                                                              \
-							TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);                   \
+							TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);                  \
 							b        = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                       \
 							GFX.Z1   = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                                   \
 							                                                                                            \
@@ -2359,7 +2363,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 						uint32_t yPix     = yPos >> 8;                                                                  \
 						uint32_t X        = xPix & 0x3ff;                                                               \
 						uint32_t Y        = yPix & 0x3ff;                                                               \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);              \
+						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
 						b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                  \
 						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                              \
 						                                                                                                \
@@ -2371,9 +2375,9 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 							/* X10 and Y01 are the X and Y coordinates of the next source point over. */                \
 							uint32_t X10        = (xPix + dir) & 0x3ff;                                                 \
 							uint32_t Y01        = (yPix + (PPU.Mode7VFlip ? -1 : 1)) & 0x3ff;                           \
-							uint8_t* TileData10 = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);      \
-							uint8_t* TileData11 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);    \
-							uint8_t* TileData01 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X >> 2) & ~1)] << 7);      \
+							uint8_t* TileData10 = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);     \
+							uint8_t* TileData11 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);   \
+							uint8_t* TileData01 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
 							p1                  = COLORFUNC;                                                            \
 							p1                  = (p1 & FIRST_THIRD_COLOR_MASK) | ((p1 & SECOND_COLOR_MASK) << 16);     \
 							b                   = TileData10[((Y & 7) << 4) + ((X10 & 7) << 1)];                        \
@@ -2450,7 +2454,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 					{                                                                                                   \
 						uint32_t X        = ((AA + BB) >> 8) & 0x3ff;                                                   \
 						uint32_t Y        = ((CC + DD) >> 8) & 0x3ff;                                                   \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);              \
+						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
 						b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                  \
 						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                              \
 						                                                                                                \
@@ -2465,9 +2469,9 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 							uint32_t Y01        = ((CC + DD01) >> 8) & 0x3ff;                                           \
 							uint32_t X11        = ((AA + BB11) >> 8) & 0x3ff;                                           \
 							uint32_t Y11        = ((CC + DD11) >> 8) & 0x3ff;                                           \
-							uint8_t* TileData10 = VRAM1 + (Memory->VRAM[((Y10 & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);    \
-							uint8_t* TileData01 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X01 >> 2) & ~1)] << 7);    \
-							uint8_t* TileData11 = VRAM1 + (Memory->VRAM[((Y11 & ~7) << 5) + ((X11 >> 2) & ~1)] << 7);    \
+							uint8_t* TileData10 = VRAM1 + (Memory->VRAM[((Y10 & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);   \
+							uint8_t* TileData01 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X01 >> 2) & ~1)] << 7);   \
+							uint8_t* TileData11 = VRAM1 + (Memory->VRAM[((Y11 & ~7) << 5) + ((X11 >> 2) & ~1)] << 7);   \
 							p1                  = COLORFUNC;                                                            \
 							b                   = TileData10[((Y10 & 7) << 4) + ((X10 & 7) << 1)];                      \
 							p2                  = COLORFUNC;                                                            \
@@ -2497,7 +2501,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 					                                                                                                    \
 					if (((X | Y) & ~0x3ff) == 0)                                                                        \
 					{                                                                                                   \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);              \
+						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
 						b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                  \
 						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                              \
 						                                                                                                \
@@ -2510,9 +2514,9 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 							/* X10 and Y01 are the X and Y coordinates of the next source point over. */                \
 							uint32_t X10        = (xPix + dir) & 0x3ff;                                                 \
 							uint32_t Y01        = (yPix + dir) & 0x3ff;                                                 \
-							uint8_t* TileData10 = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);      \
-							uint8_t* TileData11 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);    \
-							uint8_t* TileData01 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X >> 2) & ~1)] << 7);      \
+							uint8_t* TileData10 = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);     \
+							uint8_t* TileData11 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);   \
+							uint8_t* TileData01 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
 							p1                  = COLORFUNC;                                                            \
 							p1                  = (p1 & FIRST_THIRD_COLOR_MASK) | ((p1 & SECOND_COLOR_MASK) << 16);     \
 							b                   = TileData10[((Y & 7) << 4) + ((X10 & 7) << 1)];                        \
@@ -3059,8 +3063,7 @@ void UpdateScreen()
 		}
 		else
 		{
-			uint32_t y;
-			uint32_t back = IPPU.ScreenColors[0] | (IPPU.ScreenColors[0] << 16); /* Subscreen not being added to back */
+			uint32_t y, back = IPPU.ScreenColors[0] | ((uint32_t) IPPU.ScreenColors[0] << 16); /* Subscreen not being added to back */
 			pClip = &GFX.Clip[0];
 
 			if (pClip->Count[5])
@@ -3111,7 +3114,7 @@ void UpdateScreen()
 	}
 	else /* 16bit and transparency but currently no transparency effects in operation. */
 	{
-		uint32_t y, back = IPPU.ScreenColors[0] | (IPPU.ScreenColors[0] << 16);
+		uint32_t y, back = IPPU.ScreenColors[0] | ((uint32_t) IPPU.ScreenColors[0] << 16);
 
 		if (PPU.ForcedBlanking)
 			back = black;

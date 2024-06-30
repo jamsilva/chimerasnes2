@@ -123,9 +123,6 @@ enum
 typedef struct
 {
 	uint32_t t64Cnt;
-	int32_t  NextAPUTimerPos;
-	int32_t  APUTimerCounter;
-	uint32_t APUTimerCounter_err;
 } SEXTState;
 
 enum
