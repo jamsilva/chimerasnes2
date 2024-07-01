@@ -74,6 +74,7 @@ snes/getset.c
 snes/memmap.c
 snes/trigtables.c
 snes/dma.c
+snes/string.c
 
 # PPU-related functionality
 snes/ppu/event.c

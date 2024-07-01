@@ -131,3 +131,7 @@ void     Map_SA1LoROMMap(void);
 void     Map_HiROMMap(void);
 void     Map_ExtendedHiROMMap(void);
 void     Map_SPC7110HiROMMap(void);
+
+/* string.c */
+size_t   AllPrintableASCIILength(uint8_t* b, size_t max);
+void     CleanupString(char* s);

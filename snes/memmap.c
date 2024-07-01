@@ -63,17 +63,6 @@ static void DeinterleaveType1(int32_t size, uint8_t* base)
 	free(tmp);
 }
 
-static bool AllASCII(uint8_t* b, int32_t size)
-{
-	int32_t i;
-
-	for (i = 0; i < size; i++)
-		if (b[i] < 32 || b[i] > 126)
-			return false;
-
-	return true;
-}
-
 static int32_t ScoreHiROM(bool skip_header, int32_t romoff)
 {
 	uint8_t* buf = Memory->ROM + 0xff00 + romoff + (skip_header ? 0x200 : 0);
@@ -119,10 +108,10 @@ static int32_t ScoreHiROM(bool skip_header, int32_t romoff)
 	if (buf[0xd7] > 12)
 		score -= 1;
 
-	if (!AllASCII(buf + 0xb0, 6))
+	if (!AllPrintableASCIILength(buf + 0xb0, 6))
 		score -= 1;
 
-	if (!AllASCII(buf + 0xc0, ROM_NAME_LEN - 1))
+	if (!AllPrintableASCIILength(buf + 0xc0, ROM_NAME_LEN - 1))
 		score -= 1;
 
 	return score;
@@ -165,31 +154,13 @@ static int32_t ScoreLoROM(bool skip_header, int32_t romoff)
 	if (buf[0xd7] > 12)
 		score -= 1;
 
-	if (!AllASCII(buf + 0xb0, 6))
+	if (!AllPrintableASCIILength(buf + 0xb0, 6))
 		score -= 1;
 
-	if (!AllASCII(buf + 0xc0, ROM_NAME_LEN - 1))
+	if (!AllPrintableASCIILength(buf + 0xc0, ROM_NAME_LEN - 1))
 		score -= 1;
 
 	return score;
-}
-
-static void MakeSafe(char* s)
-{
-	size_t olen = strlen(s);
-	uint8_t* oc = (uint8_t*) s + olen * (SAFE_LEN_MULTIPLIER - 1);
-	uint8_t* nc = (uint8_t*) s;
-	memmove(oc, s, olen + 1);
-
-	for ( ; *oc ; oc++)
-	{
-		if (isprint(*oc))
-			*nc++ = *oc;
-		else
-			nc += sprintf((char*) nc, "$%02x", *oc);
-	}
-
-	*nc = '\0';
 }
 
 bool InitMemory(void)
@@ -203,13 +174,11 @@ bool InitMemory(void)
 	IPPU.TileCached[TILE_4BIT] = (uint8_t*) calloc(MAX_4BIT_TILES, 1);
 	IPPU.TileCached[TILE_8BIT] = (uint8_t*) calloc(MAX_8BIT_TILES, 1);
 
-	if (!Memory || !IPPU.TileCache[TILE_2BIT] || !IPPU.TileCache[TILE_4BIT] || !IPPU.TileCache[TILE_8BIT] || !IPPU.TileCached[TILE_2BIT] || !IPPU.TileCached[TILE_4BIT] || !IPPU.TileCached[TILE_8BIT])
-	{
-		DeinitMemory();
-		return false;
-	}
+	if (Memory && IPPU.TileCache[TILE_2BIT] && IPPU.TileCache[TILE_4BIT] && IPPU.TileCache[TILE_8BIT] && IPPU.TileCached[TILE_2BIT] && IPPU.TileCached[TILE_4BIT] && IPPU.TileCached[TILE_8BIT])
+		return true;
 
-	return true;
+	DeinitMemory();
+	return false;
 }
 
 void DeinitMemory(void)
@@ -679,8 +648,13 @@ static char* TVStandard(char* buf)
 static char* ROMInfo(char* buf, bool headered)
 {
 	char* at = ROMName(buf);
-	*at++ = ' ';
-	at =  ROMId(at);
+
+	if (*Memory->ROMId)
+	{
+		*at++ = ' ';
+		at =  ROMId(at);
+	}
+
 	at += sprintf(at, " by ");
 	at =  CompanyName(at);
 	at += sprintf(at, ", ");
@@ -1138,22 +1112,12 @@ void InitROM(void)
 	}
 
 	Settings.PAL = (Settings.Chip & BS) != BS && (((Memory->ROMRegion >= 2) && (Memory->ROMRegion <= 12)) || Memory->ROMRegion == 18);
-	Memory->ROMName[ROM_NAME_LEN - 1] = 0;
-
-	if (strlen(Memory->ROMName))
-	{
-		char* p = Memory->ROMName + strlen(Memory->ROMName);
-
-		if (p > Memory->ROMName + 21 && Memory->ROMName[20] == ' ')
-			p = Memory->ROMName + 21;
-
-		while (p > Memory->ROMName && p[-1] == ' ')
-			p--;
-
-		*p = 0;
-	}
-
 	Memory->SRAMMask = Memory->SRAMSize ? ((1 << (Memory->SRAMSize + 3)) * 128) - 1 : 0;
+
+	if (Memory->ROMName[20] == ' ')
+		Memory->ROMName[21] = '\0';
+	else
+		Memory->ROMName[ROM_NAME_LEN - 1] = '\0';
 
 	/* Initialize emulation */
 	Timings.HMax         = SNES_CYCLES_PER_SCANLINE;
@@ -1172,8 +1136,8 @@ void InitROM(void)
 	Timings.IRQPendCount = 0;
 	Settings.BlockInvalidVRAMAccess = true;
 	SetHCycles();
-	MakeSafe(Memory->ROMName);
-	MakeSafe(Memory->ROMId);
+	CleanupString(Memory->ROMName);
+	CleanupString(Memory->ROMId);
 	CPUSetMainLoop();
 	ApplyROMFixes();
 }
