@@ -168,8 +168,7 @@ static inline bool ProbGetBit(uint8_t context)
 static inline uint8_t GetBit(uint8_t cur_bitplane)
 {
 	bool bit = ProbGetBit(((cur_bitplane & 1) << 4) | ((prev_bits[cur_bitplane] & high_context_bits) >> 5) | (prev_bits[cur_bitplane] & low_context_bits));
-	prev_bits[cur_bitplane] <<= 1;
-	prev_bits[cur_bitplane] |= bit;
+	prev_bits[cur_bitplane] = ShiftLeft32s(prev_bits[cur_bitplane], 1) | bit;
 	return bit;
 }
 

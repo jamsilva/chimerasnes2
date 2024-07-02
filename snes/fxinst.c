@@ -1668,7 +1668,7 @@ static void FXOp70(void) /* 70 - merge - FX.R[7] as upper byte, FX.R[8] as lower
 {
 	uint16_t v = (FX.R[7] & 0xff00) | ((FX.R[8] & 0xff00) >> 8);
 	FX.Carry    = !!(v & 0xe0e0);
-	FX.Overflow = FXOverflowed((v & 0xc0c0) << 16);
+	FX.Overflow = FXOverflowed(ShiftLeft32s(v & 0xc0c0, 16));
 	FX.Sign     = FXSignOf(v | (v << 8));
 	FX.Zero     = FXIsZero(!(v & 0xf0f0));
 	FX.R[15]++;

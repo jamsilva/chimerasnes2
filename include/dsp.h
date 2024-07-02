@@ -20,8 +20,8 @@ typedef struct
 
 typedef struct
 {
-	bool     waiting4command : 1;
-	bool     first_parameter : 1;
+	BIT(     waiting4command);
+	BIT(     first_parameter);
 	uint8_t  command;
 	uint8_t  parameters[512];
 	uint8_t  output[512];
@@ -247,10 +247,10 @@ typedef struct
 
 typedef struct
 {
-	bool     waiting4command : 1;
-	bool     Op05HasLen      : 1;
-	bool     Op06HasLen      : 1;
-	bool     Op0DHasLen      : 1;
+	BIT(     waiting4command);
+	BIT(     Op05HasLen);
+	BIT(     Op06HasLen);
+	BIT(     Op0DHasLen);
 	uint8_t  command;
 	uint8_t  Op05Transparent;
 	uint8_t  parameters[512];
@@ -293,10 +293,11 @@ typedef struct
 	uint16_t ReqData;
 	uint16_t SR;
 	uint16_t Symbol;
-	int16_t  WinLo;
-	int16_t  WinHi;
 	uint16_t X;
 	uint16_t Y;
+	uint16_t Count;
+	int16_t  WinLo;
+	int16_t  WinHi;
 	int16_t  op3e_x;
 	int16_t  op3e_y;
 	int16_t  op1e_cell;
@@ -311,75 +312,74 @@ typedef struct
 	int16_t  op1e_turn;
 	int16_t  op1e_x;
 	int16_t  op1e_y;
+	uint16_t CodeOffsets[8];
+	uint16_t Codes[0x200];
 	int16_t  op1e_cost[0x2000];
 	int16_t  op1e_terrain[0x2000];
 	int16_t  op1e_weight[0x2000];
-	uint16_t Count;
-	uint16_t CodeOffsets[8];
-	uint16_t Codes[512];
 } SDSP3;
 
 typedef struct
 {
-	bool     waiting4command : 1;
-	bool     half_command    : 1;
-	bool     sprite_size     : 1;  /* sprite size: 8x8 or 16x16 */
-	int8_t   Logic;                /* controls op flow */
+	BIT(     waiting4command);
+	BIT(     half_command);
+	BIT(     sprite_size);      /* sprite size: 8x8 or 16x16 */
+	BITS(3,  Logic);            /* controls op flow, at most 6 */
+	BITS(4,  OAM_bits);         /* offset into OAM table, at most 15 */
 	uint8_t  byte;
 	uint8_t  parameters[512];
 	uint8_t  output[512];
-	int16_t  lcv;                  /* loop-control variable */
-	int16_t  distance;             /* z-position into virtual world */
-	int16_t  OAM_bits;             /* offset into OAM table */
-	int16_t  OAM_index;            /* index into OAM table */
-	int16_t  OAM_RowMax;           /* maximum number of tiles per 8 aligned pixels (row) */
-	int16_t  raster;               /* current raster line */
-	int16_t  segments;             /* number of raster lines drawn */
-	int16_t  sprite_attr;          /* obj attributes */
-	int16_t  sprite_clipy;         /* visible line to clip pixels off */
+	int16_t  lcv;               /* loop-control variable */
+	int16_t  distance;          /* z-position into virtual world */
+	int16_t  OAM_index;         /* index into OAM table */
+	int16_t  OAM_RowMax;        /* maximum number of tiles per 8 aligned pixels (row) */
+	int16_t  raster;            /* current raster line */
+	int16_t  segments;          /* number of raster lines drawn */
+	int16_t  sprite_attr;       /* obj attributes */
+	int16_t  sprite_clipy;      /* visible line to clip pixels off */
 	int16_t  sprite_count;
-	int16_t  sprite_x;             /* projected x-pos of sprite */
-	int16_t  sprite_y;             /* projected y-pos of sprite */
-	int16_t  view_dx;              /* view x-delta factor */
-	int16_t  view_dy;              /* view y-delta factor */
-	int16_t  view_turnoff_dx;      /* road turnoff delta factor */
-	int16_t  view_turnoff_x;       /* road turnoff data */
-	int16_t  view_x1;              /* current viewer-x */
-	int16_t  view_xofs1;           /* current viewer x-vertical scroll */
-	int16_t  view_x2;              /* future viewer-x */
-	int16_t  view_xofs2;           /* future viewer x-vertical scroll */
-	int16_t  view_y1;              /* current viewer-y */
-	int16_t  view_yofs1;           /* current viewer y-vertical scroll */
-	int16_t  view_y2;              /* future viewer-y */
-	int16_t  view_yofs2;           /* future viewer y-vertical scroll */
-	int16_t  view_yofsenv;         /* y-scroll shaping factor */
-	int16_t  viewport_cx;          /* x-center of viewport window */
-	int16_t  viewport_cy;          /* y-center of render window */
-	int16_t  viewport_left;        /* x-left of viewport */
-	int16_t  viewport_right;       /* x-right of viewport */
-	int16_t  viewport_top;         /* y-top of viewport */
-	int16_t  viewport_bottom;      /* y-bottom of viewport */
-	int16_t  world_ddx;            /* x-delta increment */
-	int16_t  world_ddy;            /* y-delta increment */
-	int16_t  world_yofs;           /* world y-vertical scroll */
-	int16_t  OAM_attr[16];         /* OAM (size, MSB) data */
-	int16_t  OAM_Row[32];          /* current number of tiles per row */
-	int16_t  poly_plane[2];        /* previous z-plane distance */
-	int16_t  poly_clipLf[2][2];    /* left clip boundary */
-	int16_t  poly_clipRt[2][2];    /* right clip boundary */
-	int16_t  poly_cx[2][2];        /* center for left/right points */
-	int16_t  poly_ptr[2][2];       /* HDMA structure pointers */
-	int16_t  poly_raster[2][2];    /* current raster line below horizon */
-	int16_t  poly_start[2];        /* current projection points */
-	int16_t  poly_top[2][2];       /* top clip boundary */
-	int16_t  poly_bottom[2][2];    /* bottom clip boundary */
+	int16_t  sprite_x;          /* projected x-pos of sprite */
+	int16_t  sprite_y;          /* projected y-pos of sprite */
+	int16_t  view_dx;           /* view x-delta factor */
+	int16_t  view_dy;           /* view y-delta factor */
+	int16_t  view_turnoff_dx;   /* road turnoff delta factor */
+	int16_t  view_turnoff_x;    /* road turnoff data */
+	int16_t  view_x1;           /* current viewer-x */
+	int16_t  view_xofs1;        /* current viewer x-vertical scroll */
+	int16_t  view_x2;           /* future viewer-x */
+	int16_t  view_xofs2;        /* future viewer x-vertical scroll */
+	int16_t  view_y1;           /* current viewer-y */
+	int16_t  view_yofs1;        /* current viewer y-vertical scroll */
+	int16_t  view_y2;           /* future viewer-y */
+	int16_t  view_yofs2;        /* future viewer y-vertical scroll */
+	int16_t  view_yofsenv;      /* y-scroll shaping factor */
+	int16_t  viewport_cx;       /* x-center of viewport window */
+	int16_t  viewport_cy;       /* y-center of render window */
+	int16_t  viewport_left;     /* x-left of viewport */
+	int16_t  viewport_right;    /* x-right of viewport */
+	int16_t  viewport_top;      /* y-top of viewport */
+	int16_t  viewport_bottom;   /* y-bottom of viewport */
+	int16_t  world_ddx;         /* x-delta increment */
+	int16_t  world_ddy;         /* y-delta increment */
+	int16_t  world_yofs;        /* world y-vertical scroll */
 	uint16_t address;
 	uint16_t command;
-	int32_t  world_dx;             /* projection line x-delta */
-	int32_t  world_dy;             /* projection line y-delta */
-	int32_t  world_x;              /* line of x-projection in world */
-	int32_t  world_y;              /* line of y-projection in world */
-	int32_t  world_xenv;           /* world x-shaping factor */
+	int16_t  poly_plane[2];     /* previous z-plane distance */
+	int16_t  poly_clipLf[2][2]; /* left clip boundary */
+	int16_t  poly_clipRt[2][2]; /* right clip boundary */
+	int16_t  poly_cx[2][2];     /* center for left/right points */
+	int16_t  poly_ptr[2][2];    /* HDMA structure pointers */
+	int16_t  poly_raster[2][2]; /* current raster line below horizon */
+	int16_t  poly_start[2];     /* current projection points */
+	int16_t  poly_top[2][2];    /* top clip boundary */
+	int16_t  poly_bottom[2][2]; /* bottom clip boundary */
+	int16_t  OAM_attr[16];      /* OAM (size, MSB) data */
+	int16_t  OAM_Row[32];       /* current number of tiles per row */
+		int32_t  world_dx;          /* projection line x-delta */
+	int32_t  world_dy;          /* projection line y-delta */
+	int32_t  world_x;           /* line of x-projection in world */
+	int32_t  world_y;           /* line of y-projection in world */
+	int32_t  world_xenv;        /* world x-shaping factor */
 	uint32_t in_count;
 	uint32_t in_index;
 	uint32_t out_count;
@@ -392,14 +392,14 @@ extern SDSP2 DSP2;
 extern SDSP3 DSP3;
 extern SDSP4 DSP4;
 
-void    ResetDSP();
+void    ResetDSP   (void);
 uint8_t DSP1GetByte(uint16_t);
 void    DSP1SetByte(uint8_t, uint16_t);
 uint8_t DSP2GetByte(uint16_t);
 void    DSP2SetByte(uint8_t, uint16_t);
 uint8_t DSP3GetByte(uint16_t);
 void    DSP3SetByte(uint8_t, uint16_t);
-void    DSP3_Reset();
+void    DSP3_Reset (void);
 uint8_t DSP4GetByte(uint16_t);
 void    DSP4SetByte(uint8_t, uint16_t);
 

@@ -229,7 +229,7 @@ void ST011Command(void)
 		case 0x0E: /* List valid moves of player color $20 */
 			ST011Op0e();
 			break;
-		default: /* Unknown ops */
+		default:   /* Unknown ops */
 			ST011UnknownOpOutputs();
 			break;
 	}

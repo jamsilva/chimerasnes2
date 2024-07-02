@@ -4,7 +4,7 @@
 
 #include "memmap.h"
 
-static const int16_t M7Scale[176] = /* Mode 7 scaling constants for all raster lines */
+static const int16_t M7Scale[] = /* Mode 7 scaling constants for all raster lines */
 {
 	0x0380, 0x0325, 0x02da, 0x029c, 0x0268, 0x023b, 0x0215, 0x01f3,
 	0x01d5, 0x01bb, 0x01a3, 0x018e, 0x017b, 0x016a, 0x015a, 0x014b,
@@ -30,7 +30,7 @@ static const int16_t M7Scale[176] = /* Mode 7 scaling constants for all raster l
 	0x002d, 0x002c, 0x002c, 0x002c, 0x002c, 0x002b, 0x002b, 0x002b
 };
 
-static const uint8_t ST010AtanTable[32][32] =
+static const int8_t ST010AtanTable[32][32] =
 {
 	{0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,
 	 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80},
@@ -128,28 +128,28 @@ static void ST010Op01(int16_t x0, int16_t y0, int16_t* x1, int16_t* y1, int16_t*
 	while ((*x1 > 0x1f) || (*y1 > 0x1f))
 	{
 		if (*x1 > 1)
-			*x1 >>= 1;
+			*x1 = ShiftRight16s(*x1, 1);
 
 		if (*y1 > 1)
-			*y1 >>= 1;
+			*y1 = ShiftRight16s(*y1, 1);
 	}
 
 	if (*y1 == 0)
 		*quadrant += 0x4000;
 
-	*theta = (ST010AtanTable[*y1][*x1] << 8) ^ *quadrant;
+	*theta = ShiftLeft16s(ST010AtanTable[*y1][*x1], 8) ^ *quadrant;
 }
 
 static void ST010Scale(int16_t multiplier, int16_t x0, int16_t y0, int32_t* x1, int32_t* y1)
 {
-	*x1 = x0 * multiplier << 1;
-	*y1 = y0 * multiplier << 1;
+	*x1 = ShiftLeft32s(x0 * multiplier, 1);
+	*y1 = ShiftLeft32s(y0 * multiplier, 1);
 }
 
 static void ST010Rotate(int16_t theta, int16_t x0, int16_t y0, int16_t* x1, int16_t* y1)
 {
-	*x1 = (y0 * Sin16s(theta) >> 15) + (x0 * Cos16s(theta) >> 15);
-	*y1 = (y0 * Cos16s(theta) >> 15) - (x0 * Sin16s(theta) >> 15);
+	*x1 = (int16_t) (ShiftRight32s(y0 * Sin16s(theta), 15) + ShiftRight32s(x0 * Cos16s(theta), 15));
+	*y1 = (int16_t) (ShiftRight32s(y0 * Cos16s(theta), 15) - ShiftRight32s(x0 * Sin16s(theta), 15));
 }
 
 static void ST010SortDrivers(uint16_t positions, uint16_t* places, uint16_t* drivers)
@@ -267,7 +267,7 @@ void ST010Set(uint8_t byte, uint32_t address)
 			 * Output
 			 *   0x0010-0x0013 : Product (signed) */
 			int32_t product = Read16s(Memory->SRAM) * Read16s(Memory->SRAM + 0x02);
-			Write32s(Memory->SRAM + 0x10, product << 1);
+			Write32s(Memory->SRAM + 0x10, ShiftLeft32s(product, 1));
 			break;
 		}
 		case 0x07:
@@ -286,12 +286,12 @@ void ST010Set(uint8_t byte, uint32_t address)
 			for (line = 0; line < 176; line++, offset += 2)
 			{
 				/* Calculate Mode 7 Matrix A/D data */
-				int16_t data = M7Scale[line] * Cos16s(theta) >> 15;
+				int16_t data = (int16_t) ShiftRight32s(M7Scale[line] * Cos16s(theta), 15);
 				Write16s(Memory->SRAM + 0x0f0 + offset, data);
 				Write16s(Memory->SRAM + 0x510 + offset, data);
 
 				/* Calculate Mode 7 Matrix B/C data */
-				data = M7Scale[line] * Sin16s(theta) >> 15;
+				data = (int16_t) ShiftRight32s(M7Scale[line] * Sin16s(theta), 15);
 				Write16s(Memory->SRAM + 0x250  + offset, data);
 				Write16s(Memory->SRAM + 0x3b0  + offset, data ? ~data : 0);
 			}
@@ -375,8 +375,8 @@ void ST010Set(uint8_t byte, uint32_t address)
 			xpos_new &= 0x7fff;
 
 			/* get the current distance */
-			dx = xpos_max - (xpos >> 16);
-			dy = ypos_max - (ypos >> 16);
+			dx = xpos_max - ShiftRight32s(xpos, 16);
+			dy = ypos_max - ShiftRight32s(ypos, 16);
 
 			/* quirk: clear and move in9 */
 			Write32u(Memory->SRAM + 0xd2, 0xffff);
@@ -431,10 +431,8 @@ void ST010Set(uint8_t byte, uint32_t address)
 				rot -= 0x8000;
 
 			/* now check the distances (store for later) */
-			dx = (xpos_max << 16) - xpos;
-			dy = (ypos_max << 16) - ypos;
-			dx >>= 16;
-			dy >>= 16;
+			dx = ShiftRight32s(ShiftLeft32s(xpos_max, 16) - xpos, 16);
+			dy = ShiftRight32s(ShiftLeft32s(ypos_max, 16) - ypos, 16);
 
 			if ((system && (dy <= 6 && dy >= -8) && (dx <= 126 && dx >= -128)) || (!system && (dx <= 6 && dx >= -8) && (dy <= 126 && dy >= -128))) /* if we're in so many units of the target, signal it */
 			{
@@ -445,8 +443,8 @@ void ST010Set(uint8_t byte, uint32_t address)
 			}
 
 			/* update position */
-			xpos -= (Cos16s(rot) * 0x400 >> 15) * (speed >> 8) << 1;
-			ypos -= (Sin16s(rot) * 0x400 >> 15) * (speed >> 8) << 1;
+			xpos -= ShiftRight32s(Cos16s(rot) * 0x400, 15) * ((speed >> 8) << 1);
+			ypos -= ShiftRight32s(Sin16s(rot) * 0x400, 15) * ((speed >> 8) << 1);
 			Write16s(Memory->SRAM + 0xc0, ypos_max);
 			Write16s(Memory->SRAM + 0xc2, xpos_max);
 			Write32s(Memory->SRAM + 0xc4, ypos & 0x1fffffff); /* quirk: mask upper byte */

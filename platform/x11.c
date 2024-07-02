@@ -8,6 +8,7 @@
 #include "x11.h"
 #include "apu.h"
 #include "new/apu.h"
+#include "cpuexec.h"
 
 #include "new/config.h"
 #include "new/input.h"
@@ -425,6 +426,9 @@ void ProcessEvents(void)
 				break;
 			case XK_Escape:
 				Exit();
+				break;
+			case XK_o:
+				Reset(false);
 				break;
 			default:
 				break;

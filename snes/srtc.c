@@ -110,8 +110,8 @@ static void srtc_update_time()
 /* usage: weekday(2008, 1, 1) returns weekday of January 1st, 2008 */
 static uint32_t srtc_weekday(uint32_t year, uint32_t month, uint32_t day)
 {
-	uint32_t y = 1900u;
-	uint32_t m = 1u;   /* epoch is 1900-01-01 */
+	uint32_t y   = 1900u;
+	uint32_t m   = 1u; /* epoch is 1900-01-01 */
 	uint32_t sum = 0u; /* number of days passed since epoch */
 	year  = Max32u(1900u,             year);
 	month = Max32u(1u,    Min32u(12u, month));
@@ -154,6 +154,7 @@ void ResetSRTC()
 
 void SetSRTC(uint8_t data, uint16_t address)
 {
+	uint32_t i, day, month, year;
 	address &= 0xffff;
 
 	if (address != 0x2801)
@@ -179,38 +180,40 @@ void SetSRTC(uint8_t data, uint16_t address)
 
 	if (srtcsnap.rtc_mode == RTCM_WRITE)
 	{
-		if (srtcsnap.rtc_index >= 0 && srtcsnap.rtc_index < 12)
-		{
-			RTCData.reg[srtcsnap.rtc_index++] = data;
+		if (srtcsnap.rtc_index < 0 || srtcsnap.rtc_index > 11)
+			return;
 
-			if (srtcsnap.rtc_index == 12) /* day of week is automatically calculated and written */
-			{
-				uint32_t day = RTCData.reg[6] + RTCData.reg[7] * 10;
-				uint32_t month = RTCData.reg[8];
-				uint32_t year = RTCData.reg[9] + RTCData.reg[10] * 10 + RTCData.reg[11] * 100 + 1000;
-				RTCData.reg[srtcsnap.rtc_index++] = srtc_weekday(year, month, day);
-			}
-		}
+		RTCData.reg[srtcsnap.rtc_index++] = data;
+
+		if (srtcsnap.rtc_index != 12) /* day of week is automatically calculated and written */
+			return;
+
+		day = RTCData.reg[6] + RTCData.reg[7] * 10;
+		month = RTCData.reg[8];
+		year = RTCData.reg[9] + RTCData.reg[10] * 10 + RTCData.reg[11] * 100 + 1000;
+		RTCData.reg[srtcsnap.rtc_index++] = srtc_weekday(year, month, day);
+		return;
 	}
-	else if (srtcsnap.rtc_mode == RTCM_COMMAND)
+
+	if (srtcsnap.rtc_mode != RTCM_COMMAND)
+		return;
+
+	if (data == 0)
 	{
-		if (data == 0)
-		{
-			srtcsnap.rtc_mode = RTCM_WRITE;
-			srtcsnap.rtc_index = 0;
-		}
-		else if (data == 4)
-		{
-			uint32_t i;
-			srtcsnap.rtc_mode = RTCM_READY;
-			srtcsnap.rtc_index = -1;
-
-			for (i = 0; i < 13; i++)
-				RTCData.reg[i] = 0;
-		}
-		else /* unknown behavior */
-			srtcsnap.rtc_mode = RTCM_READY;
+		srtcsnap.rtc_mode = RTCM_WRITE;
+		srtcsnap.rtc_index = 0;
+		return;
 	}
+
+	srtcsnap.rtc_mode = RTCM_READY;
+
+	if (data != 4) /* unknown behavior */
+		return;
+
+	srtcsnap.rtc_index = -1;
+
+	for (i = 0; i < 13; i++)
+		RTCData.reg[i] = 0;
 }
 
 uint8_t GetSRTC(uint16_t address)

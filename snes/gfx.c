@@ -2025,8 +2025,8 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 			yy = Line;                                                                                      \
 		                                                                                                    \
 		yy += CLIP_10_BIT_SIGNED(VOffset - CentreY);                                                        \
-		BB = l->MatrixB * yy + (CentreX << 8);                                                              \
-		DD = l->MatrixD * yy + (CentreY << 8);                                                              \
+		BB = l->MatrixB * yy + ShiftLeft32s(CentreX, 8);                                                    \
+		DD = l->MatrixD * yy + ShiftLeft32s(CentreY, 8);                                                    \
 		                                                                                                    \
 		for (clip = 0; clip < ClipCount; clip++)                                                            \
 		{                                                                                                   \
@@ -2211,14 +2211,14 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 		/* can be done much more quickly without special effects */                                                     \
 		if (allowSimpleCase && !l->MatrixB && !l->MatrixC && (l->MatrixA == 0x0100) && (l->MatrixD == 0x0100))          \
 		{                                                                                                               \
-			BB         = CentreX << 8;                                                                                  \
-			DD         = (yy + CentreY) << 8;                                                                           \
+			BB         = ShiftLeft32s(CentreX,      8);                                                                 \
+			DD         = ShiftLeft32s(yy + CentreY, 8);                                                                 \
 			simpleCase = true;                                                                                          \
 		}                                                                                                               \
 		else                                                                                                            \
 		{                                                                                                               \
-			BB = l->MatrixB * yy + (CentreX << 8);                                                                      \
-			DD = l->MatrixD * yy + (CentreY << 8);                                                                      \
+			BB = l->MatrixB * yy + ShiftLeft32s(CentreX, 8);                                                            \
+			DD = l->MatrixD * yy + ShiftLeft32s(CentreY, 8);                                                            \
 		}                                                                                                               \
 		                                                                                                                \
 		for (clip = 0; clip < ClipCount; clip++)                                                                        \
@@ -2265,7 +2265,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 				CC = l->MatrixC * xx;                                                                                   \
 			}                                                                                                           \
 			else                                                                                                        \
-				AA = xx << 8;                                                                                           \
+				AA = ShiftLeft32s(xx, 8);                                                                               \
 			                                                                                                            \
 			if (simpleCase)                                                                                             \
 			{                                                                                                           \
@@ -2730,7 +2730,7 @@ void UpdateScreen()
 	{
 		if (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.Interlace)
 		{
-			IPPU.RenderedScreenWidth = SNES_WIDTH << 1;
+			IPPU.RenderedScreenWidth = ShiftLeft32s(SNES_WIDTH, 1);
 			x2 = 2;
 		}
 
@@ -2763,7 +2763,7 @@ void UpdateScreen()
 			int32_t y;
 			starty                    = GFX.StartY * 2;
 			endy                      = GFX.EndY * 2 + 1;
-			IPPU.RenderedScreenHeight = PPU.ScreenHeight << 1;
+			IPPU.RenderedScreenHeight = ShiftLeft32s(PPU.ScreenHeight, 1);
 			IPPU.DoubleHeightPixels   = true;
 			GFX.Pitch                 = GFX.RealPPL * 2;
 			GFX.PPL                   = GFX.RealPPL;
