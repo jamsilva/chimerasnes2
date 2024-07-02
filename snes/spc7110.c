@@ -6,8 +6,8 @@
 #include "memmap.h"
 #include "new/config.h"
 
-SPC7110Regs s7r; /* SPC7110 registers, about 33KB */
-S7RTC rtc_f9; /* FEOEZ (and Shounen Jump no Shou) RTC */
+SPC7110Regs s7r;    /* SPC7110 registers, about 33KB */
+S7RTC       rtc_f9; /* FEOEZ (and Shounen Jump no Shou) RTC */
 
 void UpdateRTC(); /* S-RTC function hacked to work with the RTC */
 
@@ -20,6 +20,7 @@ void InitSPC7110() /* Emulate power on state */
 	s7r.reg4832 = 1;
 	s7r.reg4833 = 2;
 	s7r.AlignBy = 1;
+	Settings.SRAMInitialValue = 0xff;
 }
 
 static void SetSPC7110SRAMMap(uint8_t newstate)
@@ -496,9 +497,9 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 						i += s7r.reg4814;
 
 					i %= s7r.DataRomSize;
-					s7r.reg4811 =  i & 0x00FF;
-					s7r.reg4812 = (i & 0x00FF00) >> 8;
-					s7r.reg4813 = (i & 0xFF0000) >> 16;
+					s7r.reg4811 =  i        & 0xFF;
+					s7r.reg4812 = (i >>  8) & 0xFF;
+					s7r.reg4813 = (i >> 16) & 0xFF;
 				}
 			}
 			else if ((s7r.reg4818 & 0x40) && !(s7r.reg4818 & 0x20))
@@ -515,9 +516,9 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 						i += (s7r.reg4815 << 8) | s7r.reg4814;
 
 					i %= s7r.DataRomSize;
-					s7r.reg4811 =  i & 0x00FF;
-					s7r.reg4812 = (i & 0x00FF00) >> 8;
-					s7r.reg4813 = (i & 0xFF0000) >> 16;
+					s7r.reg4811 =  i        & 0xFF;
+					s7r.reg4812 = (i >>  8) & 0xFF;
+					s7r.reg4813 = (i >> 16) & 0xFF;
 				}
 			}
 
@@ -546,9 +547,9 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 						i += s7r.reg4814;
 
 					i %= s7r.DataRomSize;
-					s7r.reg4811 =  i & 0x00FF;
-					s7r.reg4812 = (i & 0x00FF00) >> 8;
-					s7r.reg4813 = (i & 0xFF0000) >> 16;
+					s7r.reg4811 =  i        & 0xFF;
+					s7r.reg4812 = (i >>  8) & 0xFF;
+					s7r.reg4813 = (i >> 16) & 0xFF;
 				}
 			}
 			else if (s7r.reg4818 & 0x40 && !(s7r.reg4818 & 0x20))
@@ -565,9 +566,9 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 						i += (s7r.reg4815 << 8) | s7r.reg4814;
 
 					i %= s7r.DataRomSize;
-					s7r.reg4811 =  i & 0x00FF;
-					s7r.reg4812 = (i & 0x00FF00) >> 8;
-					s7r.reg4813 = (i & 0xFF0000) >> 16;
+					s7r.reg4811 =  i        & 0xFF;
+					s7r.reg4812 = (i >>  8) & 0xFF;
+					s7r.reg4813 = (i >> 16) & 0xFF;
 				}
 			}
 
@@ -606,23 +607,23 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 
 			if (s7r.reg482E & 0x01)
 			{
-				int16_t m1 = (int16_t) ((s7r.reg4824) | (s7r.reg4825 << 8));
-				int16_t m2 = (int16_t) ((s7r.reg4820) | (s7r.reg4821 << 8));
-				int32_t mul = m1 * m2;
-				s7r.reg4828 = (uint8_t)  (mul & 0x000000FF);
-				s7r.reg4829 = (uint8_t) ((mul & 0x0000FF00) >> 8);
-				s7r.reg482A = (uint8_t) ((mul & 0x00FF0000) >> 16);
-				s7r.reg482B = (uint8_t) ((mul & 0xFF000000) >> 24);
+				int16_t m1  = (int16_t) ((s7r.reg4824) | (s7r.reg4825 << 8));
+				int16_t m2  = (int16_t) ((s7r.reg4820) | (s7r.reg4821 << 8));
+				int32_t mul = (int32_t) m1 * m2;
+				s7r.reg4828 = (uint8_t)               mul      & 0xFF;
+				s7r.reg4829 = (uint8_t) ShiftRight32s(mul,  8) & 0xFF;
+				s7r.reg482A = (uint8_t) ShiftRight32s(mul, 16) & 0xFF;
+				s7r.reg482B = (uint8_t) ShiftRight32s(mul, 24) & 0xFF;
 			}
 			else
 			{
-				uint16_t m1 = (uint16_t) ((s7r.reg4824) | (s7r.reg4825 << 8));
-				uint16_t m2 = (uint16_t) ((s7r.reg4820) | (s7r.reg4821 << 8));
-				uint32_t mul = m1 * m2;
-				s7r.reg4828 = (uint8_t)  (mul & 0x000000FF);
-				s7r.reg4829 = (uint8_t) ((mul & 0x0000FF00) >> 8);
-				s7r.reg482A = (uint8_t) ((mul & 0x00FF0000) >> 16);
-				s7r.reg482B = (uint8_t) ((mul & 0xFF000000) >> 24);
+				uint16_t m1  = (uint16_t) ((s7r.reg4824) | (s7r.reg4825 << 8));
+				uint16_t m2  = (uint16_t) ((s7r.reg4820) | (s7r.reg4821 << 8));
+				uint32_t mul = (uint32_t) m1 * m2;
+				s7r.reg4828  = (uint8_t)  mul        & 0xFF;
+				s7r.reg4829  = (uint8_t) (mul >>  8) & 0xFF;
+				s7r.reg482A  = (uint8_t) (mul >> 16) & 0xFF;
+				s7r.reg482B  = (uint8_t) (mul >> 24) & 0xFF;
 			}
 
 			s7r.reg482F = 0x80;
@@ -637,7 +638,7 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 			{
 				int32_t quotient;
 				int16_t remainder;
-				int32_t dividend = (int32_t) (s7r.reg4820 | (s7r.reg4821 << 8) | (s7r.reg4822 << 16) | (s7r.reg4823 << 24));
+				int32_t dividend = s7r.reg4820 | (s7r.reg4821 << 8) | (s7r.reg4822 << 16) | ShiftLeft32s(s7r.reg4823, 24);
 				int16_t divisor = (int16_t) (s7r.reg4826 | (s7r.reg4827 << 8));
 
 				if (divisor != 0)
@@ -662,7 +663,7 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 			{
 				uint32_t quotient;
 				uint16_t remainder;
-				uint32_t dividend = (uint32_t) (s7r.reg4820 | (s7r.reg4821 << 8) | (s7r.reg4822 << 16) | (s7r.reg4823 << 24));
+				uint32_t dividend = s7r.reg4820 | (s7r.reg4821 << 8) | (s7r.reg4822 << 16) | ((uint32_t) s7r.reg4823 << 24);
 				uint16_t divisor = (uint16_t) (s7r.reg4826 | (s7r.reg4827 << 8));
 
 				if (divisor != 0)

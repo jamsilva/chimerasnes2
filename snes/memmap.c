@@ -1070,7 +1070,6 @@ void InitROM(void)
 
 	if ((Settings.Chip & BS) == BS)
 	{
-		Settings.SRAMInitialValue = 0x00;
 	}
 	else if (Memory->LoROM)
 	{
@@ -1688,7 +1687,11 @@ bool LoadSRTC(void)
 	if (!fp)
 		return false;
 
-	(void) fread(RTCData.reg, 1, 20, fp);
+	if (Settings.Chip == S_RTC)
+		(void) fread(RTCData.reg, 1, sizeof(RTCData.reg), fp);
+	else if (Settings.Chip == SPC7110RTC)
+		(void) fread(&rtc_f9, 1, sizeof(rtc_f9), fp);
+
 	fclose(fp);
 	return true;
 }
@@ -1722,6 +1725,9 @@ bool LoadSRAM(const char* filename)
 
 	memset(Memory->SRAM + len, Settings.SRAMInitialValue, SRAM_SIZE - len);
 
+	if ((Settings.Chip & SPC7110) == SPC7110)
+		memcpy(Memory->SRAM + 0x1ff0, "SPC7110 CHECK OK", 0x10);
+
 	if ((Settings.Chip & S_RTC) == S_RTC)
 		loadedExtra = LoadSRTC();
 	else if ((Settings.Chip & BS) == BS)
@@ -1737,7 +1743,11 @@ bool SaveSRTC(void)
 	if (!fp)
 		return false;
 
-	(void) fwrite(RTCData.reg, 1, 20, fp);
+	if (Settings.Chip == S_RTC)
+		(void) fwrite(RTCData.reg, 1, sizeof(RTCData.reg), fp);
+	else if (Settings.Chip == SPC7110RTC)
+		(void) fwrite(&rtc_f9, 1, sizeof(rtc_f9), fp);
+
 	fclose(fp);
 	return true;
 }

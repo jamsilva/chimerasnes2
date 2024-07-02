@@ -184,14 +184,14 @@ void spc7110dec_mode0(bool init)
 			if (val <= span - prob) /* mps */
 			{
 				span = span - prob;
-				out = (out << 1) + mps;
+				out = ShiftLeft32s(out, 1) + mps;
 				flag_lps = 0;
 			}
 			else /* lps */
 			{
 				val = val - (span - (prob - 1));
 				span = prob - 1;
-				out = (out << 1) + 1 - mps;
+				out = ShiftLeft32s(out, 1) + 1 - mps;
 				flag_lps = 1;
 			}
 
@@ -210,8 +210,8 @@ void spc7110dec_mode0(bool init)
 			}
 
 			/* Update processing info */
-			lps = (lps << 1) + flag_lps;
-			inverts = (inverts << 1) + decomp.context[con].invert;
+			lps = ShiftLeft32s(lps, 1) + flag_lps;
+			inverts = ShiftLeft32s(inverts, 1) + decomp.context[con].invert;
 
 			if (flag_lps & spc7110dec_toggle_invert(con)) /* Update context state */
 				decomp.context[con].invert = !decomp.context[con].invert;
@@ -335,8 +335,8 @@ void spc7110dec_mode1(bool init)
 				}
 
 				/* Update processing info */
-				lps = (lps << 1) + flag_lps;
-				inverts = (inverts << 1) + decomp.context[con].invert;
+				lps = ShiftLeft32s(lps, 1) + flag_lps;
+				inverts = ShiftLeft32s(inverts, 1) + decomp.context[con].invert;
 
 				if (flag_lps & spc7110dec_toggle_invert(con)) /* Update context state */
 					decomp.context[con].invert = !decomp.context[con].invert;
@@ -352,7 +352,7 @@ void spc7110dec_mode1(bool init)
 
 			/* Get pixel */
 			b = realorder[(lps ^ inverts) & 3];
-			out = (out << 2) + b;
+			out = ShiftLeft32s(out, 2) + b;
 		}
 
 		/* Turn pixel data into bitplanes */
@@ -364,11 +364,11 @@ void spc7110dec_mode1(bool init)
 
 void spc7110dec_mode2(bool init)
 {
-	uint32_t i;
 	static uint32_t pixelorder[16], realorder[16];
 	static uint8_t bitplanebuffer[16], buffer_index;
 	static uint8_t in, val, span;
 	static int32_t out0, out1, inverts, lps, in_count;
+	uint32_t i;
 
 	if (init)
 	{
@@ -473,9 +473,9 @@ void spc7110dec_mode2(bool init)
 				}
 
 				/* Update processing info */
-				lps = (lps << 1) + flag_lps;
+				lps = ShiftLeft32s(lps, 1) + flag_lps;
 				invertbit = decomp.context[con].invert;
-				inverts = (inverts << 1) + invertbit;
+				inverts = ShiftLeft32s(inverts, 1) + invertbit;
 
 				if (flag_lps & spc7110dec_toggle_invert(con)) /* Update decomp.context state */
 					decomp.context[con].invert = !decomp.context[con].invert;
@@ -491,14 +491,14 @@ void spc7110dec_mode2(bool init)
 
 			/* Get pixel */
 			b = realorder[(lps ^ inverts) & 0x0f];
-			out1 = (out1 << 4) + ((out0 >> 28) & 0x0f);
-			out0 = (out0 << 4) + b;
+			out1 = ShiftLeft32s(out1, 4) + (ShiftRight32s(out0, 28) & 0x0f);
+			out0 = ShiftLeft32s(out0, 4) + b;
 		}
 
 		/* Convert pixel data into bitplanes */
 		data = spc7110dec_morton_4x8(out0);
-		spc7110dec_write(data >> 24);
-		spc7110dec_write(data >> 16);
+		spc7110dec_write((uint8_t) (data >> 24));
+		spc7110dec_write((uint8_t) (data >> 16));
 		bitplanebuffer[buffer_index++] = data >> 8;
 		bitplanebuffer[buffer_index++] = data >> 0;
 
@@ -560,7 +560,7 @@ void spc7110dec_reset()
 	decomp.buffer_length = 0;
 }
 
-static inline int32_t spc7110_map(int32_t i, int32_t x, int32_t y)
+static inline uint32_t spc7110_map(uint32_t i, uint32_t x, uint32_t y)
 {
 	return ((i >> x) & 1) << y;
 }

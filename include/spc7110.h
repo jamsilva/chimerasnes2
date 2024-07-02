@@ -16,11 +16,11 @@ int32_t  RTCDaysInMonth(int32_t month, int32_t year);
 
 typedef struct
 {
-	time_t  last_used;
-	bool    init        : 1;
-	uint8_t control;
+	BIT(    init);
+	BITS(4, control);
+	int8_t  index;
 	uint8_t reg[16];
-	int16_t index;
+	time_t  last_used;
 } S7RTC;
 
 typedef struct
