@@ -7,7 +7,6 @@
 #include "snesapu.h"
 #include "display.h"
 #include "utils/base.h"
-#include "new/apu.h"
 #include "new/config.h"
 
 enum /* Envelope mode masks */
@@ -55,7 +54,6 @@ enum
 {
 	FIRBUF       = 0x10,
 	ECHOBUF      = 0x8000,
-	SYNCBUF      = RATE_64K,
 	DSP_CHANNELS = 2, /* stereo */
 	PITCH_ADJ    = FIXED_POINT << 4
 };
@@ -69,7 +67,6 @@ VoiceMix        mix[8];      /* Mixing settings for each voice and waveform play
 static uint8_t  voiceKon;    /* Voices that are currently being key on, == APU.KeyedChannels */
 static uint8_t  voiceKoff;   //
 static uint32_t rateTab[32]; /* Update Rate Table */
-static int32_t  lag;
 
 /* Volume */
 static int32_t volAdj;   /* Amount to adjust main volumes [-15. 16] */
@@ -376,10 +373,8 @@ static inline void InitReg(int32_t reg, uint8_t val)
 	int32_t i = (reg & 0x70) >> 4;
 	APU.DSP[reg] = val;
 
-	if ((~reg) & MFLG_OFF & mix[i].mFlg)
-		return;
-
-	(*dspRegs[reg])(i, val);
+	if (!((~reg) & MFLG_OFF & mix[i].mFlg))
+		(*dspRegs[reg])(i, val);
 }
 
 static inline void SetAPUDSPOpt()
@@ -407,9 +402,6 @@ static inline void SetAPUDSPOpt()
 		mix[i].eRate    = rateTab[mix[i].eRIdx];
 		mix[i].eDec     = 0;
 	}
-
-	int64_t time_ratio = ((int64_t) RATE_64K) * RESAMPLER_STEPS / (SNES_SAMPLE_RATE * DSP_CHANNELS);
-	resampler_time_ratio_steps(time_ratio);
 
 	for (i = 0; i < 8; i++) /* Fix volumes and filter */
 	{
@@ -473,14 +465,8 @@ bool InitAPUDSP()
 		gaussTab[(i << 2) + 0] = gaussPre[255 - i];
 	}
 
-	resampler_resize(SYNCBUF * DSP_CHANNELS);
 	SetAPUDSPOpt();
 	return true;
-}
-
-void DeinitAPUDSP()
-{
-	resampler_resize(0);
 }
 
 void ResetAPUDSP()
@@ -1271,46 +1257,9 @@ static inline void EchoFilter(int32_t* l, int32_t* r, int32_t ll, int32_t rr)
 	echoSample = (echoSample + 2) % echoDelay;
 }
 
-void ClearSamples()
-{
-	resampler_clear();
-}
-
-void SetBufferSize(int32_t ms)
-{
-	resampler_resize(65 * ms * DSP_CHANNELS);
-}
-
-void EmuAPUDSP(int16_t* buf, int32_t num) /* Emulate DSP - Emulates the DSP of the SNES */
-{
-	static int16_t s[SYNCBUF * DSP_CHANNELS];
-
-	if (resampler_available_samples() >= num * DSP_CHANNELS + lag)
-	{
-		resampler_read(s, num * DSP_CHANNELS);
-
-		if (lag != 0)
-			lag = 0;
-	}
-	else
-	{
-		memset(s, 0, num * sizeof(int16_t) * DSP_CHANNELS);
-
-		if (lag == 0)
-			lag = num * DSP_CHANNELS - resampler_available_samples();
-	}
-
-	for (int32_t cnt = 0; cnt < num; cnt++, buf += DSP_CHANNELS)
-	{
-		buf[0] = s[cnt * DSP_CHANNELS];
-		buf[1] = s[cnt * DSP_CHANNELS + 1];
-	}
-}
-
 void smpdsp_run()
 {
 	/* Erase current samples */
-	int16_t samples[2] = {0, 0};
 	int32_t MixSampleL = 0, MixSampleR = 0;
 	int32_t EchoSampleL = 0, EchoSampleR = 0;
 	int32_t l, r, ch;
@@ -1390,7 +1339,7 @@ void smpdsp_run()
 
 	if (APU.DSP[APU_FLG] & APU_MUTE) /* Is the DSP muted? */
 	{
-		resampler_push(samples, 2);
+		AddSample(0, 0);
 		return;
 	}
 
@@ -1404,9 +1353,7 @@ void smpdsp_run()
 		MixSampleR += (r * volEchoR) >> 7;
 	}
 
-	samples[0] = Clamp16s(MixSampleL);
-	samples[1] = Clamp16s(MixSampleR);
-	resampler_push(samples, 2);
+	AddSample(Clamp16s(MixSampleL), Clamp16s(MixSampleR));
 }
 
 /* Decompress Sound Source - Decompresses a 9-byte bit-rate reduced block into 16 16-bit samples

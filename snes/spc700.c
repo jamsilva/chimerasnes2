@@ -419,24 +419,24 @@ static void ApuF2()
 }
 
 /* BBS */
-bOp(03, Relative2, APUGetByteDP(Op1()) & (1 << 0), 3);
-bOp(23, Relative2, APUGetByteDP(Op1()) & (1 << 1), 3);
-bOp(43, Relative2, APUGetByteDP(Op1()) & (1 << 2), 3);
-bOp(63, Relative2, APUGetByteDP(Op1()) & (1 << 3), 3);
-bOp(83, Relative2, APUGetByteDP(Op1()) & (1 << 4), 3);
-bOp(A3, Relative2, APUGetByteDP(Op1()) & (1 << 5), 3);
-bOp(C3, Relative2, APUGetByteDP(Op1()) & (1 << 6), 3);
-bOp(E3, Relative2, APUGetByteDP(Op1()) & (1 << 7), 3);
+bOp(03, Relative2, APUGetByteDP(Op1()) & (1 << 0), 3)
+bOp(23, Relative2, APUGetByteDP(Op1()) & (1 << 1), 3)
+bOp(43, Relative2, APUGetByteDP(Op1()) & (1 << 2), 3)
+bOp(63, Relative2, APUGetByteDP(Op1()) & (1 << 3), 3)
+bOp(83, Relative2, APUGetByteDP(Op1()) & (1 << 4), 3)
+bOp(A3, Relative2, APUGetByteDP(Op1()) & (1 << 5), 3)
+bOp(C3, Relative2, APUGetByteDP(Op1()) & (1 << 6), 3)
+bOp(E3, Relative2, APUGetByteDP(Op1()) & (1 << 7), 3)
 
 /* BBC */
-bOp(13, Relative2, !(APUGetByteDP(Op1()) & (1 << 0)), 3);
-bOp(33, Relative2, !(APUGetByteDP(Op1()) & (1 << 1)), 3);
-bOp(53, Relative2, !(APUGetByteDP(Op1()) & (1 << 2)), 3);
-bOp(73, Relative2, !(APUGetByteDP(Op1()) & (1 << 3)), 3);
-bOp(93, Relative2, !(APUGetByteDP(Op1()) & (1 << 4)), 3);
-bOp(B3, Relative2, !(APUGetByteDP(Op1()) & (1 << 5)), 3);
-bOp(D3, Relative2, !(APUGetByteDP(Op1()) & (1 << 6)), 3);
-bOp(F3, Relative2, !(APUGetByteDP(Op1()) & (1 << 7)), 3);
+bOp(13, Relative2, !(APUGetByteDP(Op1()) & (1 << 0)), 3)
+bOp(33, Relative2, !(APUGetByteDP(Op1()) & (1 << 1)), 3)
+bOp(53, Relative2, !(APUGetByteDP(Op1()) & (1 << 2)), 3)
+bOp(73, Relative2, !(APUGetByteDP(Op1()) & (1 << 3)), 3)
+bOp(93, Relative2, !(APUGetByteDP(Op1()) & (1 << 4)), 3)
+bOp(B3, Relative2, !(APUGetByteDP(Op1()) & (1 << 5)), 3)
+bOp(D3, Relative2, !(APUGetByteDP(Op1()) & (1 << 6)), 3)
+bOp(F3, Relative2, !(APUGetByteDP(Op1()) & (1 << 7)), 3)
 
 static void Apu04() /* OR A,dp */
 {
@@ -755,15 +755,15 @@ static void ApuEF_FF() /* SLEEP / STOP */
 {
 }
 
-bOp(10, Relative, !APUCheckNegative(), 2); /* BPL */
-bOp(30, Relative,  APUCheckNegative(), 2); /* BMI */
-bOp(90, Relative, !APUCheckCarry(),    2); /* BCC */
-bOp(B0, Relative,  APUCheckCarry(),    2); /* BCS */
-bOp(D0, Relative, !APUCheckZero(),     2); /* BNE */
-bOp(F0, Relative,  APUCheckZero(),     2); /* BEQ */
-bOp(50, Relative, !APUCheckOverflow(), 2); /* BVC */
-bOp(70, Relative,  APUCheckOverflow(), 2); /* BVS */
-bOp(2F, Relative,  true,               2); /* BRA */
+bOp(10, Relative, !APUCheckNegative(), 2) /* BPL */
+bOp(30, Relative,  APUCheckNegative(), 2) /* BMI */
+bOp(90, Relative, !APUCheckCarry(),    2) /* BCC */
+bOp(B0, Relative,  APUCheckCarry(),    2) /* BCS */
+bOp(D0, Relative, !APUCheckZero(),     2) /* BNE */
+bOp(F0, Relative,  APUCheckZero(),     2) /* BEQ */
+bOp(50, Relative, !APUCheckOverflow(), 2) /* BVC */
+bOp(70, Relative,  APUCheckOverflow(), 2) /* BVS */
+bOp(2F, Relative,  true,               2) /* BRA */
 
 static void Apu80() /* SETC */
 {

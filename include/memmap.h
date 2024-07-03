@@ -82,7 +82,7 @@ typedef struct
 
 extern CMemory* Memory;
 
-bool     LoadROM(const char*);
+bool     LoadROM(const uint8_t* data, size_t size, char* info_buf);
 void     InitROM(void);
 bool     InitMemory(void);
 void     DeinitMemory(void);

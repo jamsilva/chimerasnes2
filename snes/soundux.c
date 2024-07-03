@@ -37,9 +37,5 @@ void ResetSound()
 bool InitSound(int32_t mode, bool stereo, int32_t buffer_size)
 {
 	ResetSound();
-
-	if (!(mode & 7))
-		return 1;
-
-	return !!OpenSoundDevice(stereo, buffer_size);
+	return true;
 }

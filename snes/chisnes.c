@@ -22,8 +22,8 @@ void LoadSettings()
 
 	/* ROM timing options (see also H_Max above) */
 	Settings.PAL           = false;
-	Settings.FrameTimePAL  = 20;
-	Settings.FrameTimeNTSC = 16;
+	Settings.FrameTimePAL  = 20000;
+	Settings.FrameTimeNTSC = 16667;
 
 	Settings.SRAMInitialValue = 0x60;
 	Settings.RAMInitialValue  = 0x55;

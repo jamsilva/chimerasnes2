@@ -1,7 +1,5 @@
 #pragma once
 
-#define SNES_SAMPLE_RATE 32000
-
 #define NUM_CHANNELS 8
 
 typedef struct

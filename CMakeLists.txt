@@ -21,10 +21,10 @@ if (CMAKE_C_COMPILER_ID MATCHES "MSVC")
 	endif ()
 else ()
 	if (CMAKE_C_COMPILER_ID MATCHES "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang")
-		add_compile_options(-Wall -Wextra -fvisibility=protected)
+		add_compile_options(-Wall -Wextra -pedantic -Wno-sign-compare -Wno-unused-parameter)
 
 		if (CMAKE_BUILD_TYPE STREQUAL "Release")
-			string(APPEND CMAKE_C_FLAGS " -Ofast")
+			string(APPEND CMAKE_C_FLAGS " -Ofast -DNDEBUG -fomit-frame-pointer -fno-stack-protector -fvisibility=protected -fno-ident -fmerge-all-constants -ffast-math -fno-math-errno -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -fdata-sections -ffunction-sections -Wl,--gc-sections")
 		elseif (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
 			string(APPEND CMAKE_C_FLAGS " -Ofast -g")
 		elseif (CMAKE_BUILD_TYPE STREQUAL "MinSizeRel")
@@ -61,10 +61,7 @@ if (CMAKE_BUILD_TYPE STREQUAL "Release")
 endif ()
 
 include_directories(platform include)
-add_executable(uosnes
-platform/unix.c
-platform/x11.c
-
+add_library(uosnes SHARED
 snes/apu.c
 snes/chisnes.c
 snes/cheats.c
@@ -81,7 +78,6 @@ snes/ppu/event.c
 snes/clip.c snes/gfx.c snes/ppu.c snes/tile.c
 
 # APU-related functionality
-snes/apu/resampler.c
 snes/apuexec.c snes/snesapu.c snes/soundux.c snes/spc700.c
 
 # BS-X peripheral
@@ -124,4 +120,3 @@ snes/seta/st010.c snes/seta/st011.c snes/seta/state.c
 # XBAND peripheral
 snes/xband/getset.c)
 set_property(TARGET uosnes PROPERTY ENABLE_EXPORTS ON)
-target_link_libraries(uosnes X11)

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "new/libretro.h"
+
 #define DSP_NOECHO 0x10 // Disable echo (must not be bit 0 or 5, see disEcho)
 
 // Mixing flags
@@ -46,6 +48,7 @@ typedef struct
 } VoiceMix;
 
 extern VoiceMix mix[8]; // Mixing structures for each voice
+extern retro_audio_sample_t AddSample;
 
 void APUSeparateEcho(bool separate);
 bool InitAPUDSP();

@@ -87,7 +87,7 @@ typedef struct
 
 extern SAPU    APU;
 extern uint8_t APUROM[64];
-extern int32_t APUCycleLengths[256];
+extern uint8_t APUCycleLengths[256];
 extern void  (*ApuOpcodes[256])();
 
 void    APUMainLoop();

@@ -693,7 +693,7 @@ bool match_id(const char* str)
 	return !strncmp(Memory->ROMId, str, strlen(str));
 }
 
-bool LoadROMX(const uint8_t* data, size_t size, char* info_buf)
+bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 {
 	int32_t TotalFileSize = size;
 	bool interleaved = false;
@@ -902,28 +902,6 @@ void ParseSNESHeader(uint8_t* RomHeader)
 		int32_t r2 = (r > '9') ? r - '7' : r - '0';
 		Memory->CompanyId = l2 * 36 + r2;
 	}
-}
-
-static size_t FileLoader(uint8_t* buffer, const char* filename, size_t maxsize)
-{
-	size_t size;
-	FILE* fp = fopen(filename, "rb");
-
-	if (!fp)
-		return 0;
-
-	size = fread(buffer, 1, maxsize, fp);
-	fclose(fp);
-	return size;
-}
-
-bool LoadROM(const char* filename)
-{
-	char info_buf[256];
-	size_t size = FileLoader(Memory->ROM, filename, MAX_ROM_SIZE);
-	bool status = LoadROMX(Memory->ROM, size, info_buf);
-	fputs(info_buf, stdout);
-	return status;
 }
 
 void InitROM(void)

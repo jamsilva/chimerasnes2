@@ -61,7 +61,6 @@
 #define SMP_MASTER_CLOCK 24607104
 #define SMP_ONE_CYCLE    24
 #define FREQ_64K         384
-#define RATE_64K         64081
 
 #define HBLANK_START (ONE_DOT_CYCLE * (22 + 256))
 #define HBLANK_END   (ONE_DOT_CYCLE * 22)
