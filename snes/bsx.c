@@ -907,7 +907,7 @@ bool InitBSX(void)
 		 * else the game will error out on BS-X) */
 		for (; ((header[0x10] & 1) == 0) && header[0x10] != 0; header[0x10] >>= 1);
 
-		if (!BSX_LoadBIOS() && !is_BSX_BIOS(BSX.BIOSROM, BIOS_SIZE))
+		if (!BSX_LoadBIOS() || !is_BSX_BIOS(BSX.BIOSROM, BIOS_SIZE))
 			memset(BSX.BIOSROM, 0, BIOS_SIZE);
 		else
 			Settings.Chip = BS;

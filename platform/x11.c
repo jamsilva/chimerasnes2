@@ -449,33 +449,13 @@ int16_t InputState(unsigned port, unsigned device, unsigned index, unsigned id)
 	return keys[port] & BIT_AT(id);
 }
 
-void KeyboardSetup() /* Construct the keyboard setup upon program start. */
-{
-	memset(keys, 0, sizeof(keys));
-	memset(mouse, 0, sizeof(mouse));
-	retro_set_input_state(&InputState);
-	retro_set_controller_port_device(0, DEV_JOYPAD);
-	//retro_set_controller_port_device(0, DEV_MOUSE);
-	//retro_set_controller_port_device(0, DEV_MULTITAP);
-	//retro_set_controller_port_device(0, DEV_SUPERSCOPE);
-	//retro_set_controller_port_device(0, DEV_JUSTIFIER);
-	//retro_set_controller_port_device(0, DEV_MACSRIFLE);
-	//retro_set_controller_port_device(1, DEV_JOYPAD);
-	retro_set_controller_port_device(1, DEV_MOUSE);
-	//retro_set_controller_port_device(1, DEV_MULTITAP);
-	//retro_set_controller_port_device(1, DEV_JUSTIFIER);
-
-	for (uint8_t i = 2; i < 8; i++)
-		retro_set_controller_port_device(i, DEV_JOYPAD);
-}
-
-void PutImage(int32_t snes_width, int32_t snes_height)
+void DoRefreshScreen(const void* data, unsigned snes_width, unsigned snes_height, size_t pitch)
 {
 	int32_t width   = snes_width;
 	int32_t height  = snes_height;
 	int32_t cheight = (height > SNES_HEIGHT_EXTENDED) ? SNES_HEIGHT_EXTENDED * 2 : SNES_HEIGHT_EXTENDED;
-	GUI.output_screen = GFX.Screen;
-	GUI.output_pitch  = GFX.Pitch;
+	GUI.output_screen = data;
+	GUI.output_pitch  = pitch;
 	width             = snes_width;
 	height            = snes_height;
 	cheight           = (height > SNES_HEIGHT_EXTENDED) ? SNES_HEIGHT_EXTENDED << 1 : SNES_HEIGHT_EXTENDED;
@@ -597,6 +577,27 @@ void PutImage(int32_t snes_width, int32_t snes_height)
 
 		GUI.mouse_buttons = ((mask & 0x100) >> 8) | ((mask & 0x200) >> 7) | ((mask & 0x400) >> 9) | ((mask & 0x800) >> 8);
 	}
+}
+
+void KeyboardSetup() /* Keyboard setup and callbacks set upon program start. */
+{
+	memset(keys, 0, sizeof(keys));
+	memset(mouse, 0, sizeof(mouse));
+	retro_set_input_state(&InputState);
+	retro_set_video_refresh(&DoRefreshScreen);
+	retro_set_controller_port_device(0, DEV_JOYPAD);
+	//retro_set_controller_port_device(0, DEV_MOUSE);
+	//retro_set_controller_port_device(0, DEV_MULTITAP);
+	//retro_set_controller_port_device(0, DEV_SUPERSCOPE);
+	//retro_set_controller_port_device(0, DEV_JUSTIFIER);
+	//retro_set_controller_port_device(0, DEV_MACSRIFLE);
+	//retro_set_controller_port_device(1, DEV_JOYPAD);
+	retro_set_controller_port_device(1, DEV_MOUSE);
+	//retro_set_controller_port_device(1, DEV_MULTITAP);
+	//retro_set_controller_port_device(1, DEV_JUSTIFIER);
+
+	for (uint8_t i = 2; i < 8; i++)
+		retro_set_controller_port_device(i, DEV_JOYPAD);
 }
 
 void SetPalette()

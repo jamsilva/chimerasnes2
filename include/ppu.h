@@ -36,30 +36,29 @@ enum
 
 typedef struct
 {
-	BIT(      ColorsChanged);
-	BIT(      DirectColourMapsNeedRebuild);
-	BIT(      DoubleWidthPixels);
-	BIT(      DoubleHeightPixels);
-	BIT(      FirstVRAMRead);
-	BIT(      HalfWidthPixels);
-	BIT(      Interlace);
-	BIT(      OBJChanged);
-	BIT(      RenderThisFrame);
-	uint8_t   HDMA;
-	uint8_t   MaxBrightness;
-	uint16_t  ScreenColors[256];
-	int32_t   CurrentLine;
-	int32_t   PreviousLine;
-	int32_t   RenderedScreenWidth;
-	int32_t   RenderedScreenHeight;
-	uint32_t  SkippedFrames;
-	uint32_t  Red[256];
-	uint32_t  Green[256];
-	uint32_t  Blue[256];
-	ClipData  Clip[2];
-	uint8_t*  XB;
-	uint8_t*  TileCache[3];
-	uint8_t*  TileCached[3];
+	BIT(     ColorsChanged);
+	BIT(     DirectColourMapsNeedRebuild);
+	BIT(     DoubleWidthPixels);
+	BIT(     DoubleHeightPixels);
+	BIT(     FirstVRAMRead);
+	BIT(     HalfWidthPixels);
+	BIT(     Interlace);
+	BIT(     OBJChanged);
+	BIT(     RenderThisFrame);
+	uint8_t  HDMA;
+	uint8_t  MaxBrightness;
+	uint8_t  Red[256];
+	uint8_t  Green[256];
+	uint8_t  Blue[256];
+	uint16_t RenderedScreenWidth;
+	uint16_t RenderedScreenHeight;
+	uint16_t ScreenColors[256];
+	uint16_t CurrentLine;
+	uint16_t PreviousLine;
+	ClipData Clip[2];
+	uint8_t* XB;
+	uint8_t* TileCache[3];
+	uint8_t* TileCached[3];
 } InternalPPU;
 
 typedef struct

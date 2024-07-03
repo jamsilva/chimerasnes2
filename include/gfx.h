@@ -1,6 +1,7 @@
 #pragma once
 
 #include "utils/base.h"
+#include "new/libretro.h"
 
 #include "port.h"
 #include "ppu.h"
@@ -108,6 +109,8 @@ typedef struct
 extern SBG      BG;
 extern uint16_t DirectColourMaps[8][256];
 extern uint8_t  mul_brightness[16][32];
+
+extern retro_video_refresh_t RefreshScreen;
 
 #define SUB_SCREEN_DEPTH  0
 #define MAIN_SCREEN_DEPTH 32

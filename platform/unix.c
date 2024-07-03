@@ -369,12 +369,10 @@ void SyncSpeed()
 	 * only if there's excess time.
 	 * Otherwise we'll display the defined amount of frames.
 	 */
-	uint32_t limit = timercmp(&next1, &now, <) ? 10 : 1;
-	IPPU.RenderThisFrame = ++IPPU.SkippedFrames >= limit;
+	IPPU.RenderThisFrame = true;
 
 	if (IPPU.RenderThisFrame)
 	{
-		IPPU.SkippedFrames = 0;
 	}
 	else if (timercmp(&next1, &now, <)) /* If we were behind the schedule, check how much it is */
 	{
@@ -477,11 +475,6 @@ static volatile bool block_generate_sound = false;
 static volatile bool pending_signal       = false;
 static int32_t play_position = 0;
 
-void MixSamplesO(uint8_t* buffer, int32_t sample_count, int32_t byte_offset)
-{
-	MixSamples(buffer + byte_offset, sample_count);
-}
-
 void* ProcessSound(void*)
 {
 	/* If threads in use, this is to loop indefinitely */
@@ -500,7 +493,7 @@ void* ProcessSound(void*)
 	 */
 	sample_count >>= 1;
 	uint32_t byte_offset = play_position;
-	MixSamplesO(Buf, sample_count, byte_offset & SOUND_BUFFER_SIZE_MASK);
+	MixSamples(Buf + (byte_offset & SOUND_BUFFER_SIZE_MASK), sample_count);
 	uint32_t bytes_to_write = sample_count << 1;
 	play_position += bytes_to_write;
 	play_position &= SOUND_BUFFER_SIZE_MASK; /* wrap to beginning */

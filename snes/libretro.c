@@ -1,8 +1,9 @@
 #include "utils/base.h"
 #include "new/input.h"
 
-retro_input_state_t ReadInput       = NULL;
-retro_environment_t EnvironmentCall = NULL;
+retro_environment_t   EnvironmentCall = NULL;
+retro_input_state_t   ReadInput       = NULL;
+retro_video_refresh_t RefreshScreen   = NULL;
 
 static const struct retro_controller_description controller_description[] =
 {
@@ -52,4 +53,9 @@ void retro_set_environment(retro_environment_t cb)
 	EnvironmentCall = cb;
 	retro_set_core_options();
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO, (void*) controller_info);
+}
+
+void retro_set_video_refresh(retro_video_refresh_t cb)
+{
+	RefreshScreen = cb;
 }

@@ -394,7 +394,7 @@ void EndScreenRefresh()
 	}
 
 	ControlEOF();
-	PutImage(IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight);
+	RefreshScreen(GFX.Screen, IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight, GFX.Pitch);
 	ApplyCheats();
 
 	if (!CPUExtra.SRAMModified)
@@ -2730,7 +2730,7 @@ void UpdateScreen()
 	{
 		if (PPU.BGMode == 5 || PPU.BGMode == 6 || IPPU.Interlace)
 		{
-			IPPU.RenderedScreenWidth = ShiftLeft32s(SNES_WIDTH, 1);
+			IPPU.RenderedScreenWidth = SNES_WIDTH << 1;
 			x2 = 2;
 		}
 
@@ -2763,7 +2763,7 @@ void UpdateScreen()
 			int32_t y;
 			starty                    = GFX.StartY * 2;
 			endy                      = GFX.EndY * 2 + 1;
-			IPPU.RenderedScreenHeight = ShiftLeft32s(PPU.ScreenHeight, 1);
+			IPPU.RenderedScreenHeight = PPU.ScreenHeight << 1;
 			IPPU.DoubleHeightPixels   = true;
 			GFX.Pitch                 = GFX.RealPPL * 2;
 			GFX.PPL                   = GFX.RealPPL;
