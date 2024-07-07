@@ -83,7 +83,7 @@ void CheckMissingHTimerRange(int32_t hc_from, int32_t range)
 		CPUSetIRQSource(PPU_IRQ_SOURCE);
 }
 
-static inline void DeleteHTimerEvent()
+static inline void DeleteHTimerEvent(void)
 {
 	switch (CPUExtra.WhichEvent)
 	{
@@ -114,7 +114,7 @@ static inline void DeleteHTimerEvent()
 	}
 }
 
-void UpdateHVTimerPosition()
+void UpdateHVTimerPosition(void)
 {
 	// IRQ_read
 	PPU.HTimerPosition = PPU.IRQHBeamPos * ONE_DOT_CYCLE;
@@ -174,7 +174,7 @@ void UpdateHVTimerPosition()
 	}
 }
 
-void FixColourBrightness()
+void FixColourBrightness(void)
 {
 	int32_t i;
 	IPPU.XB = mul_brightness[PPU.Brightness];
@@ -1043,7 +1043,7 @@ void ResetPPU(bool full)
 	PPU.OpenBus2 = 0;
 
 	for (c = 0; c < 2; c++)
-		memset(&IPPU.Clip[c], 0, sizeof(ClipData));
+		memset(IPPU.Clip + c, 0, sizeof(ClipData));
 
 	IPPU.HDMA = 0;
 	IPPU.ColorsChanged = true;
@@ -1066,6 +1066,7 @@ void ResetPPU(bool full)
 
 	IPPU.MaxBrightness = 0;
 	IPPU.RenderThisFrame = true;
+	IPPU.FinishedFrame = false;
 	IPPU.RenderedScreenWidth = SNES_WIDTH;
 	IPPU.RenderedScreenHeight = SNES_HEIGHT;
 	FixColourBrightness();
@@ -1073,15 +1074,13 @@ void ResetPPU(bool full)
 	for (c = 0; c < 0x8000; c += 0x100)
 		memset(Memory->FillRAM + c, c >> 8, 0x100);
 
-	memset(&Memory->FillRAM[0x2100], 0, 0x100);
-	memset(&Memory->FillRAM[0x4200], 0, 0x100);
-	memset(&Memory->FillRAM[0x4000], 0, 0x100);
-	memset(&Memory->FillRAM[0x1000], 0, 0x1000);
-
+	memset(Memory->FillRAM + 0x2100, 0, 0x100);
+	memset(Memory->FillRAM + 0x4200, 0, 0x100);
+	memset(Memory->FillRAM + 0x4000, 0, 0x100);
+	memset(Memory->FillRAM + 0x1000, 0, 0x1000);
 	Memory->FillRAM[0x4201] = Memory->FillRAM[0x4213] = 0xff;
 	Memory->FillRAM[0x2126] = Memory->FillRAM[0x2128] = 1;
-
-	memset(GFX.ZBuffer, 0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
+	memset(GFX.ZBuffer,    0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
 	memset(GFX.SubZBuffer, 0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
 
 	if (full)

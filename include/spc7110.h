@@ -1,8 +1,11 @@
 #pragma once
 
-#include "port.h"
+#include "utils/base.h"
 
-#define DECOMP_BUFFER_SIZE 0x10000
+enum
+{
+	DECOMP_BUFFER_SIZE = 0x10000
+};
 
 uint8_t  GetSPC7110(uint16_t Address);
 uint8_t  GetSPC7110Byte(uint32_t Address);

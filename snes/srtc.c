@@ -6,7 +6,6 @@
 #include "memmap.h"
 #include "srtc.h"
 #include "spc7110dec.h"
-#include "utils/base.h"
 
 enum
 {
@@ -19,7 +18,7 @@ enum
 SSRTCSnap srtcsnap;
 static const uint32_t months[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
-static void srtc_update_time()
+static void srtc_update_time(void)
 {
 	time_t rtc_time = Read32u(RTCData.reg + 16);
 	time_t current_time = time(0);
@@ -138,14 +137,14 @@ static uint32_t srtc_weekday(uint32_t year, uint32_t month, uint32_t day)
 	return sum % 7; /* 1900-01-01 was a Monday */
 }
 
-void InitSRTC()
+void InitSRTC(void)
 {
 	spc7110dec_init();
 	ResetSRTC();
 	memset(RTCData.reg, 0, 20);
 }
 
-void ResetSRTC()
+void ResetSRTC(void)
 {
 	srtcsnap.rtc_mode  = RTCM_READ;
 	srtcsnap.rtc_index = -1;
@@ -241,7 +240,7 @@ uint8_t GetSRTC(uint16_t address)
 	return RTCData.reg[srtcsnap.rtc_index++];
 }
 
-void SRTCPostLoadState()
+void SRTCPostLoadState(void)
 {
 	srtc_update_time();
 }

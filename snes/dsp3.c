@@ -2,7 +2,7 @@
 #include "dsp.h"
 #include "memmap.h"
 
-static void (*SetDSP3)();
+static void (*SetDSP3)(void);
 
 static const uint16_t DSP3_DataROM[1024] =
 {
@@ -137,58 +137,58 @@ static const uint16_t DSP3_DataROM[1024] =
 };
 
 static bool DSP3_GetBits(uint8_t);
-static void DSP3_TestMemory();
-static void DSP3_DumpDataROM();
-static void DSP3_MemoryDump();
-static void DSP3_Coordinate();
-static void DSP3_Command();
-static void DSP3_Decode_Data();
-static void DSP3_Decode_Tree();
-static void DSP3_Decode_Symbols();
-static void DSP3_Decode();
-static void DSP3_Decode_A();
-static void DSP3_Convert();
-static void DSP3_Convert_A();
-static void DSP3_OP03();
-static void DSP3_OP06();
-static void DSP3_OP07();
-static void DSP3_OP07_A();
-static void DSP3_OP07_B();
-static void DSP3_OP0C();
-static void DSP3_OP10();
-static void DSP3_OP1C();
-static void DSP3_OP1C_A();
-static void DSP3_OP1C_B();
-static void DSP3_OP1C_C();
-static void DSP3_OP1E();
-static void DSP3_OP1E_A();
-static void DSP3_OP1E_A1();
-static void DSP3_OP1E_A2();
-static void DSP3_OP1E_A3();
-static void DSP3_OP1E_B();
-static void DSP3_OP1E_B1();
-static void DSP3_OP1E_B2();
-static void DSP3_OP1E_C();
-static void DSP3_OP1E_C1();
-static void DSP3_OP1E_C2();
+static void DSP3_TestMemory(void);
+static void DSP3_DumpDataROM(void);
+static void DSP3_MemoryDump(void);
+static void DSP3_Coordinate(void);
+static void DSP3_Command(void);
+static void DSP3_Decode_Data(void);
+static void DSP3_Decode_Tree(void);
+static void DSP3_Decode_Symbols(void);
+static void DSP3_Decode(void);
+static void DSP3_Decode_A(void);
+static void DSP3_Convert(void);
+static void DSP3_Convert_A(void);
+static void DSP3_OP03(void);
+static void DSP3_OP06(void);
+static void DSP3_OP07(void);
+static void DSP3_OP07_A(void);
+static void DSP3_OP07_B(void);
+static void DSP3_OP0C(void);
+static void DSP3_OP10(void);
+static void DSP3_OP1C(void);
+static void DSP3_OP1C_A(void);
+static void DSP3_OP1C_B(void);
+static void DSP3_OP1C_C(void);
+static void DSP3_OP1E(void);
+static void DSP3_OP1E_A(void);
+static void DSP3_OP1E_A1(void);
+static void DSP3_OP1E_A2(void);
+static void DSP3_OP1E_A3(void);
+static void DSP3_OP1E_B(void);
+static void DSP3_OP1E_B1(void);
+static void DSP3_OP1E_B2(void);
+static void DSP3_OP1E_C(void);
+static void DSP3_OP1E_C1(void);
+static void DSP3_OP1E_C2(void);
 static void DSP3_OP1E_D(int16_t, int16_t*, int16_t*);
 static void DSP3_OP1E_D1(int16_t, int16_t*, int16_t*);
-static void DSP3_OP3E();
+static void DSP3_OP3E(void);
 
-void DSP3_Reset()
+void DSP3_Reset(void)
 {
 	DSP3.DR = 0x0080;
 	DSP3.SR = 0x0084;
 	SetDSP3 = &DSP3_Command;
 }
 
-static void DSP3_TestMemory()
+static void DSP3_TestMemory(void)
 {
 	DSP3.DR = 0x0000;
 	SetDSP3 = &DSP3_Reset;
 }
 
-static void DSP3_DumpDataROM()
+static void DSP3_DumpDataROM(void)
 {
 	DSP3.DR = DSP3_DataROM[DSP3.MemoryIndex++];
 
@@ -196,21 +196,21 @@ static void DSP3_DumpDataROM()
 		SetDSP3 = &DSP3_Reset;
 }
 
-static void DSP3_MemoryDump()
+static void DSP3_MemoryDump(void)
 {
 	DSP3.MemoryIndex = 0;
 	SetDSP3 = &DSP3_DumpDataROM;
 	DSP3_DumpDataROM();
 }
 
-static void DSP3_OP06()
+static void DSP3_OP06(void)
 {
 	DSP3.WinLo = (uint8_t)  DSP3.DR;
 	DSP3.WinHi = (uint8_t) (DSP3.DR >> 8);
 	DSP3_Reset();
 }
 
-static void DSP3_OP03()
+static void DSP3_OP03(void)
 {
 	int16_t Lo = (uint8_t)  DSP3.DR;
 	int16_t Hi = (uint8_t) (DSP3.DR >> 8);
@@ -219,14 +219,14 @@ static void DSP3_OP03()
 	SetDSP3 = &DSP3_Reset;
 }
 
-static void DSP3_OP07_B()
+static void DSP3_OP07_B(void)
 {
 	int16_t Ofs = (DSP3.WinLo * DSP3.AddHi << 1) + (DSP3.AddLo << 1);
 	DSP3.DR = Ofs >> 1;
 	SetDSP3 = &DSP3_Reset;
 }
 
-static void DSP3_OP07_A()
+static void DSP3_OP07_A(void)
 {
 	int16_t Lo = (uint8_t)  DSP3.DR;
 	int16_t Hi = (uint8_t) (DSP3.DR >> 8);
@@ -251,7 +251,7 @@ static void DSP3_OP07_A()
 	SetDSP3 = &DSP3_OP07_B;
 }
 
-static void DSP3_OP07()
+static void DSP3_OP07(void)
 {
 	uint32_t dataOfs = ((DSP3.DR << 1) + 0x03b2) & 0x03ff;
 	DSP3.AddHi = DSP3_DataROM[dataOfs];
@@ -260,7 +260,7 @@ static void DSP3_OP07()
 	DSP3.SR = 0x0080;
 }
 
-static void DSP3_Coordinate()
+static void DSP3_Coordinate(void)
 {
 	DSP3.Index++;
 
@@ -288,7 +288,7 @@ static void DSP3_Coordinate()
 	}
 }
 
-static void DSP3_Convert_A()
+static void DSP3_Convert_A(void)
 {
 	if (DSP3.BMIndex < 8)
 	{
@@ -328,7 +328,7 @@ static void DSP3_Convert_A()
 	}
 }
 
-static void DSP3_Convert()
+static void DSP3_Convert(void)
 {
 	DSP3.Count = DSP3.DR;
 	DSP3.BMIndex = 0;
@@ -364,7 +364,7 @@ static bool DSP3_GetBits(uint8_t Count)
 	return true;
 }
 
-static void DSP3_Decode_Data()
+static void DSP3_Decode_Data(void)
 {
 	if (!DSP3.BitCount)
 	{
@@ -440,7 +440,7 @@ static void DSP3_Decode_Data()
 	DSP3.DR = DSP3.Symbol;
 }
 
-static void DSP3_Decode_Tree()
+static void DSP3_Decode_Tree(void)
 {
 	if (!DSP3.BitCount)
 	{
@@ -473,7 +473,7 @@ static void DSP3_Decode_Tree()
 		DSP3.CodeLengths[DSP3.Index] = (uint8_t) DSP3.ReqBits;
 		DSP3.CodeOffsets[DSP3.Index] = DSP3.Symbol;
 		DSP3.Index++;
-		DSP3.Symbol += 1 << DSP3.ReqBits;
+		DSP3.Symbol += BIT_AT(DSP3.ReqBits);
 		DSP3.BaseCodes--;
 	}
 
@@ -485,7 +485,7 @@ static void DSP3_Decode_Tree()
 		DSP3_Decode_Data();
 }
 
-static void DSP3_Decode_Symbols()
+static void DSP3_Decode_Symbols(void)
 {
 	DSP3.ReqData = DSP3.DR;
 	DSP3.BitCount += 16;
@@ -539,7 +539,7 @@ static void DSP3_Decode_Symbols()
 		DSP3_Decode_Tree();
 }
 
-static void DSP3_Decode_A()
+static void DSP3_Decode_A(void)
 {
 	DSP3.Outwords = DSP3.DR;
 	SetDSP3 = &DSP3_Decode_Symbols;
@@ -551,14 +551,14 @@ static void DSP3_Decode_A()
 	DSP3.SR = 0xC0;
 }
 
-static void DSP3_Decode()
+static void DSP3_Decode(void)
 {
 	DSP3.Codewords = DSP3.DR;
 	SetDSP3 = &DSP3_Decode_A;
 }
 
 /* Opcodes 1E/3E bit-perfect to 'dsp3-intro' log, source adapted from SD Gundam X/G-Next */
-static void DSP3_OP3E()
+static void DSP3_OP3E(void)
 {
 	DSP3.op3e_x = (uint8_t) (DSP3.DR & 0x00ff);
 	DSP3.op3e_y = (uint8_t) ((DSP3.DR & 0xff00) >> 8);
@@ -570,7 +570,7 @@ static void DSP3_OP3E()
 	DSP3.op1e_max_path_radius = 0;
 }
 
-static void DSP3_OP1E()
+static void DSP3_OP1E(void)
 {
 	DSP3.op1e_min_radius = (uint8_t) (DSP3.DR & 0x00ff);
 	DSP3.op1e_max_radius = (uint8_t) ((DSP3.DR & 0xff00) >> 8);
@@ -597,7 +597,7 @@ static void DSP3_OP1E()
 	DSP3_OP1E_A();
 }
 
-static void DSP3_OP1E_A()
+static void DSP3_OP1E_A(void)
 {
 	if (DSP3.op1e_lcv_steps == 0)
 	{
@@ -638,20 +638,20 @@ static void DSP3_OP1E_A()
 	SetDSP3 = &DSP3_OP1E_A1;
 }
 
-static void DSP3_OP1E_A1()
+static void DSP3_OP1E_A1(void)
 {
 	DSP3.SR = 0x0084;
 	SetDSP3 = &DSP3_OP1E_A2;
 }
 
-static void DSP3_OP1E_A2()
+static void DSP3_OP1E_A2(void)
 {
 	DSP3.op1e_terrain[DSP3.op1e_cell] = (uint8_t) (DSP3.DR & 0x00ff);
 	DSP3.SR = 0x0084;
 	SetDSP3 = &DSP3_OP1E_A3;
 }
 
-static void DSP3_OP1E_A3()
+static void DSP3_OP1E_A3(void)
 {
 	DSP3.op1e_cost[DSP3.op1e_cell] = (uint8_t) (DSP3.DR & 0x00ff);
 
@@ -668,7 +668,7 @@ static void DSP3_OP1E_A3()
 	DSP3_OP1E_A();
 }
 
-static void DSP3_OP1E_B()
+static void DSP3_OP1E_B(void)
 {
 	DSP3.op1e_x = DSP3.op3e_x;
 	DSP3.op1e_y = DSP3.op3e_y;
@@ -678,7 +678,7 @@ static void DSP3_OP1E_B()
 	SetDSP3 = &DSP3_OP1E_C;
 }
 
-static void DSP3_OP1E_B1()
+static void DSP3_OP1E_B1(void)
 {
 	while (DSP3.op1e_lcv_radius < DSP3.op1e_max_radius)
 	{
@@ -718,7 +718,7 @@ static void DSP3_OP1E_B1()
 	} /* end radius search */
 }
 
-static void DSP3_OP1E_B2()
+static void DSP3_OP1E_B2(void)
 {
 	int16_t cell, x, y;
 	int16_t path = 0xff;
@@ -745,7 +745,7 @@ static void DSP3_OP1E_B2()
 		DSP3.op1e_weight[DSP3.op1e_cell] = path + DSP3.op1e_cost[DSP3.op1e_cell];
 }
 
-static void DSP3_OP1E_C()
+static void DSP3_OP1E_C(void)
 {
 	DSP3.op1e_min_radius = (uint8_t) (DSP3.DR & 0x00ff);
 	DSP3.op1e_max_radius = (uint8_t) ((DSP3.DR & 0xff00) >> 8);
@@ -772,7 +772,7 @@ static void DSP3_OP1E_C()
 	DSP3_OP1E_C1();
 }
 
-static void DSP3_OP1E_C1()
+static void DSP3_OP1E_C1(void)
 {
 	if (DSP3.op1e_lcv_steps == 0)
 	{
@@ -813,7 +813,7 @@ static void DSP3_OP1E_C1()
 	SetDSP3 = &DSP3_OP1E_C2;
 }
 
-static void DSP3_OP1E_C2()
+static void DSP3_OP1E_C2(void)
 {
 	DSP3.DR = DSP3.op1e_weight[DSP3.op1e_cell];
 	DSP3_OP1E_D((int16_t) (DSP3.op1e_turn + 2), &DSP3.op1e_x, &DSP3.op1e_y);
@@ -863,7 +863,7 @@ static void DSP3_OP1E_D1(int16_t move, int16_t* lo, int16_t* hi)
 	int16_t Lo = (uint8_t) *lo;
 	int16_t Hi = (uint8_t) *hi;
 
-	if ((*lo) & 1)
+	if (*lo & 1)
 		DSP3.AddHi = HiAdd[move + 8];
 	else
 		DSP3.AddHi = HiAdd[move + 0];
@@ -879,41 +879,41 @@ static void DSP3_OP1E_D1(int16_t move, int16_t* lo, int16_t* hi)
 	*hi = DSP3.AddHi;
 }
 
-static void DSP3_OP10()
+static void DSP3_OP10(void)
 {
 	if (DSP3.DR == 0xffff)
 		DSP3_Reset();
 }
 
-static void DSP3_OP0C() /* absorb 2 bytes */
+static void DSP3_OP0C(void) /* absorb 2 bytes */
 {
 	DSP3.DR = 0;
 	SetDSP3 = &DSP3_Reset;
 }
 
-static void DSP3_OP1C_C() /* return 2 bytes */
+static void DSP3_OP1C_C(void) /* return 2 bytes */
 {
 	DSP3.DR = 0;
 	SetDSP3 = &DSP3_Reset;
 }
 
-static void DSP3_OP1C_B() /* return 2 bytes */
+static void DSP3_OP1C_B(void) /* return 2 bytes */
 {
 	DSP3.DR = 0;
 	SetDSP3 = &DSP3_OP1C_C;
 }
 
-static void DSP3_OP1C_A() /* absorb 2 bytes */
+static void DSP3_OP1C_A(void) /* absorb 2 bytes */
 {
 	SetDSP3 = &DSP3_OP1C_B;
 }
 
-static void DSP3_OP1C() /* absorb 2 bytes */
+static void DSP3_OP1C(void) /* absorb 2 bytes */
 {
 	SetDSP3 = &DSP3_OP1C_A;
 }
 
-static void DSP3_Command()
+static void DSP3_Command(void)
 {
 	if (DSP3.DR >= 0x40)
 		return;
@@ -975,7 +975,7 @@ void DSP3SetByte(uint8_t byte, uint16_t address)
 	if (DSP3.SR & 0x04)
 	{
 		DSP3.DR = (DSP3.DR & 0xff00) + byte;
-		(*SetDSP3)();
+		SetDSP3();
 	}
 	else
 	{
@@ -988,7 +988,7 @@ void DSP3SetByte(uint8_t byte, uint16_t address)
 		}
 
 		DSP3.DR = (DSP3.DR & 0x00ff) + (byte << 8);
-		(*SetDSP3)();
+		SetDSP3();
 	}
 }
 
@@ -1002,7 +1002,7 @@ uint8_t DSP3GetByte(uint16_t address)
 	if (DSP3.SR & 0x04)
 	{
 		byte = (uint8_t) DSP3.DR;
-		(*SetDSP3)();
+		SetDSP3();
 	}
 	else
 	{
@@ -1012,7 +1012,7 @@ uint8_t DSP3GetByte(uint16_t address)
 			return (uint8_t) DSP3.DR;
 
 		byte = (uint8_t) (DSP3.DR >> 8);
-		(*SetDSP3)();
+		SetDSP3();
 	}
 
 	return byte;

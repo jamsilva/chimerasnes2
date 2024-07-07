@@ -125,8 +125,7 @@ static inline uint16_t COLOR_ADD(uint16_t C1, uint16_t C2)
 	int32_t  g                = (C1 & (GREEN_MASK)) + (C2 & (GREEN_MASK));
 	int32_t  rgbsaturate      = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;
 	uint16_t retval           = (rb & (RED_MASK | BLUE_MASK)) | (g & GREEN_MASK) | rgbsaturate;
-	retval |= (retval & 0x0400) >> 5;
-	return retval;
+	return retval | (retval & 0x0400) >> 5;
 }
 
 static inline uint16_t COLOR_ADD1_2(uint16_t C1, uint16_t C2)

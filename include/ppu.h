@@ -44,6 +44,7 @@ typedef struct
 	BIT(     HalfWidthPixels);
 	BIT(     Interlace);
 	BIT(     OBJChanged);
+	BIT(     FinishedFrame);
 	BIT(     RenderThisFrame);
 	uint8_t  HDMA;
 	uint8_t  MaxBrightness;
@@ -85,7 +86,8 @@ typedef struct
 	BIT(         HTimerEnabled);
 	BIT(         VTimerEnabled);
 	BIT(         BG3Priority);
-	BITS(3,      BGMode); /* At most 7. */
+	BITS(2,      OAMFlip); /* At most 3. */
+	BITS(3,      BGMode);  /* At most 7. */
 	BIT_ARRAY(8, BGMosaic);
 	BIT_ARRAY(8, ClipWindow1Enable);
 	BIT_ARRAY(8, ClipWindow2Enable);
@@ -106,7 +108,6 @@ typedef struct
 	uint8_t      M7byte;
 	uint8_t      Mode7Repeat;
 	uint8_t      Mosaic;
-	uint8_t      OAMFlip;
 	uint8_t      OAMPriorityRotation;
 	uint8_t      OBJSizeSelect;
 	uint8_t      OpenBus1;
@@ -171,24 +172,27 @@ void    SetPPU(uint8_t, uint16_t);
 uint8_t GetPPU(uint16_t);
 void    CPUSet(uint8_t, uint16_t);
 uint8_t CPUGet(uint16_t);
-void    UpdateHVTimerPosition();
+void    UpdateHVTimerPosition(void);
 void    CheckMissingHTimerPosition(int32_t);
 void    CheckMissingHTimerRange(int32_t, int32_t);
 void    CheckMissingHTimerHalt(int32_t, int32_t);
-void    FixColourBrightness();
-void    DoAutoJoypad();
+void    FixColourBrightness(void);
+void    DoAutoJoypad(void);
 void    LatchCounters(bool force);
 void    TryGunLatch(bool force);
 
-#define BlankCheck() (PPU.ForcedBlanking || (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE))
+static inline bool BlankCheck(void)
+{
+	return PPU.ForcedBlanking || (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE);
+}
 
-static inline void FlushRedraw()
+static inline void FlushRedraw(void)
 {
 	if (IPPU.PreviousLine != IPPU.CurrentLine)
 		UpdateScreen();
 }
 
-static inline void ClearRedraw()
+static inline void ClearRedraw(void)
 {
 	if (IPPU.PreviousLine != CPUExtra.VCounter && CPUExtra.VCounter > SNES_HEIGHT && CPUExtra.VCounter <= SNES_HEIGHT_EXTENDED)
 		IPPU.PreviousLine = IPPU.CurrentLine = (int32_t) CPUExtra.VCounter;
@@ -197,6 +201,8 @@ static inline void ClearRedraw()
 static inline void Register2104(uint8_t Byte)
 {
 	static uint16_t SignExtend[2] = { 0x0000, 0xff00 };
+	uint8_t lowbyte, highbyte;
+	int32_t addr;
 
 	// OAM format
 	// 4 bytes
@@ -221,7 +227,7 @@ static inline void Register2104(uint8_t Byte)
 			IPPU.OBJChanged   = true;
 
 			// X position high bit, and sprite size (x4)
-			SOBJ* pObj   = &PPU.OBJ[(addr & 0x1f) * 4];
+			SOBJ* pObj   = PPU.OBJ + (addr & 0x1f) * 4;
 			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 0) & 1];
 			pObj++->Size = Byte & 2;
 			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 2) & 1];
@@ -262,7 +268,7 @@ static inline void Register2104(uint8_t Byte)
 			IPPU.OBJChanged   = true;
 
 			// X position high bit, and sprite size (x4)
-			SOBJ* pObj   = &PPU.OBJ[(addr & 0x1f) * 4];
+			SOBJ* pObj   = PPU.OBJ + (addr & 0x1f) * 4;
 			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 0) & 1];
 			pObj++->Size = Byte & 2;
 			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 2) & 1];
@@ -288,58 +294,62 @@ static inline void Register2104(uint8_t Byte)
 		}
 		else if (PPU.OAMPriorityRotation && (PPU.OAMAddr & 1))
 			IPPU.OBJChanged = true;
+
+		return;
 	}
-	else if (!(PPU.OAMFlip & 1))
+
+	if (!(PPU.OAMFlip & 1))
 	{
 		PPU.OAMWriteRegister &= 0xff00;
 		PPU.OAMWriteRegister |= Byte;
 		PPU.OAMFlip |= 1;
+
 		if (PPU.OAMPriorityRotation && (PPU.OAMAddr & 1))
 			IPPU.OBJChanged = true;
+
+		return;
 	}
-	else
+
+	PPU.OAMWriteRegister &= 0x00ff;
+	lowbyte  = (uint8_t) (PPU.OAMWriteRegister);
+	highbyte = Byte;
+	PPU.OAMWriteRegister |= Byte << 8;
+	addr = (PPU.OAMAddr << 1);
+
+	if (lowbyte != PPU.OAMData[addr] || highbyte != PPU.OAMData[addr + 1])
 	{
-		PPU.OAMWriteRegister &= 0x00ff;
-		uint8_t lowbyte  = (uint8_t) (PPU.OAMWriteRegister);
-		uint8_t highbyte = Byte;
-		PPU.OAMWriteRegister |= Byte << 8;
-		int32_t addr = (PPU.OAMAddr << 1);
+		FlushRedraw();
+		PPU.OAMData[addr]     = lowbyte;
+		PPU.OAMData[addr + 1] = highbyte;
+		IPPU.OBJChanged       = true;
 
-		if (lowbyte != PPU.OAMData[addr] || highbyte != PPU.OAMData[addr + 1])
+		if (addr & 2)
 		{
-			FlushRedraw();
-			PPU.OAMData[addr]     = lowbyte;
-			PPU.OAMData[addr + 1] = highbyte;
-			IPPU.OBJChanged       = true;
-
-			if (addr & 2)
-			{
-				// Tile
-				PPU.OBJ[addr = PPU.OAMAddr >> 1].Name = PPU.OAMWriteRegister & 0x1ff;
-				// priority, h and v flip.
-				PPU.OBJ[addr].Palette  = (highbyte >> 1) & 7;
-				PPU.OBJ[addr].Priority = (highbyte >> 4) & 3;
-				PPU.OBJ[addr].HFlip    = (highbyte >> 6) & 1;
-				PPU.OBJ[addr].VFlip    = (highbyte >> 7) & 1;
-			}
-			else
-			{
-				// X position (low)
-				PPU.OBJ[addr = PPU.OAMAddr >> 1].HPos &= 0xff00;
-				PPU.OBJ[addr].HPos |= lowbyte;
-				// Sprite Y position
-				PPU.OBJ[addr].VPos = highbyte;
-			}
+			// Tile
+			PPU.OBJ[addr = PPU.OAMAddr >> 1].Name = PPU.OAMWriteRegister & 0x1ff;
+			// priority, h and v flip.
+			PPU.OBJ[addr].Palette  = (highbyte >> 1) & 7;
+			PPU.OBJ[addr].Priority = (highbyte >> 4) & 3;
+			PPU.OBJ[addr].HFlip    = (highbyte >> 6) & 1;
+			PPU.OBJ[addr].VFlip    = (highbyte >> 7) & 1;
 		}
-
-		PPU.OAMFlip &= ~1;
-		++PPU.OAMAddr;
-
-		if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
+		else
 		{
-			PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
-			IPPU.OBJChanged = true;
+			// X position (low)
+			PPU.OBJ[addr = PPU.OAMAddr >> 1].HPos &= 0xff00;
+			PPU.OBJ[addr].HPos |= lowbyte;
+			// Sprite Y position
+			PPU.OBJ[addr].VPos = highbyte;
 		}
+	}
+
+	PPU.OAMFlip &= ~1;
+	++PPU.OAMAddr;
+
+	if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
+	{
+		PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
+		IPPU.OBJChanged = true;
 	}
 }
 
@@ -349,22 +359,23 @@ static inline void Register2118(uint8_t Byte)
 
 	if (PPU.VMA.FullGraphicCount)
 	{
-		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
-		address    = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
+		uint32_t rem = PPU.VMA.Address &  PPU.VMA.Mask1;
+		address   = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
+
 		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
 			Memory->VRAM[address] = Byte;
 	}
 	else
 	{
+		address = (PPU.VMA.Address << 1) & 0xffff;
+
 		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
 			Memory->VRAM[address = (PPU.VMA.Address << 1) & 0xffff] = Byte;
-		else
-			address = (PPU.VMA.Address << 1) & 0xffff;
 	}
 
-	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
+	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
+	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
+	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
 
 	if (!PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -376,7 +387,7 @@ static inline void Register2119(uint8_t Byte)
 
 	if (PPU.VMA.FullGraphicCount)
 	{
-		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
+		uint32_t rem =   PPU.VMA.Address &  PPU.VMA.Mask1;
 		address    = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
 
 		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
@@ -384,15 +395,15 @@ static inline void Register2119(uint8_t Byte)
 	}
 	else
 	{
+		address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
+
 		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-			Memory->VRAM[address = ((PPU.VMA.Address << 1) + 1) & 0xffff] = Byte;
-		else
-			address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
+			Memory->VRAM[address] = Byte;
 	}
 
-	IPPU.TileCached[TILE_2BIT][address >> 4]                                     = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5]                                     = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6]                                     = false;
+	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
+	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
+	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
 
 	if (PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -400,7 +411,7 @@ static inline void Register2119(uint8_t Byte)
 
 static inline void Register2118Tile(uint8_t Byte)
 {
-	uint32_t rem     = PPU.VMA.Address & PPU.VMA.Mask1;
+	uint32_t rem     =    PPU.VMA.Address &  PPU.VMA.Mask1;
 	uint32_t address = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
 
 	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
@@ -416,7 +427,7 @@ static inline void Register2118Tile(uint8_t Byte)
 
 static inline void Register2119Tile(uint8_t Byte)
 {
-	uint32_t rem     = PPU.VMA.Address & PPU.VMA.Mask1;
+	uint32_t rem     =     PPU.VMA.Address &  PPU.VMA.Mask1;
 	uint32_t address = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
 
 	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
@@ -432,12 +443,10 @@ static inline void Register2119Tile(uint8_t Byte)
 
 static inline void Register2118Linear(uint8_t Byte)
 {
-	uint32_t address;
+	uint32_t address = (PPU.VMA.Address << 1) & 0xffff;
 
 	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-		Memory->VRAM[address = (PPU.VMA.Address << 1) & 0xffff] = Byte;
-	else
-		address = (PPU.VMA.Address << 1) & 0xffff;
+		Memory->VRAM[address] = Byte;
 
 	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
@@ -449,12 +458,10 @@ static inline void Register2118Linear(uint8_t Byte)
 
 static inline void Register2119Linear(uint8_t Byte)
 {
-	uint32_t address;
+	uint32_t address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
 
 	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-		Memory->VRAM[address = ((PPU.VMA.Address << 1) + 1) & 0xffff] = Byte;
-	else
-		address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
+		Memory->VRAM[address] = Byte;
 
 	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
@@ -466,25 +473,26 @@ static inline void Register2119Linear(uint8_t Byte)
 
 static inline void Register2122(uint8_t Byte)
 {
+	PPU.CGFLIP = !PPU.CGFLIP;
+
 	if (PPU.CGFLIP)
 	{
-		if ((Byte & 0x7f) != (PPU.CGDATA[PPU.CGADD] >> 8) || PPU.CGSavedByte != (uint8_t) (PPU.CGDATA[PPU.CGADD] & 0xff))
-		{
-			FlushRedraw();
-			PPU.CGDATA[PPU.CGADD] = (Byte & 0x7f) << 8 | PPU.CGSavedByte;
-			IPPU.ColorsChanged = true;
-			IPPU.Red[PPU.CGADD] = IPPU.XB[PPU.CGSavedByte & 0x1f];
-			IPPU.Blue[PPU.CGADD] = IPPU.XB[(Byte >> 2) & 0x1f];
-			IPPU.Green[PPU.CGADD] = IPPU.XB[(PPU.CGDATA[PPU.CGADD] >> 5) & 0x1f];
-			IPPU.ScreenColors[PPU.CGADD] = (uint16_t) BUILD_PIXEL(IPPU.Red[PPU.CGADD], IPPU.Green[PPU.CGADD], IPPU.Blue[PPU.CGADD]);
-		}
-
-		PPU.CGADD++;
-	}
-	else
 		PPU.CGSavedByte = Byte;
+		return;
+	}
 
-	PPU.CGFLIP = !PPU.CGFLIP;
+	if ((Byte & 0x7f) != (PPU.CGDATA[PPU.CGADD] >> 8) || PPU.CGSavedByte != (uint8_t) (PPU.CGDATA[PPU.CGADD] & 0xff))
+	{
+		FlushRedraw();
+		PPU.CGDATA[PPU.CGADD] = (Byte & 0x7f) << 8 | PPU.CGSavedByte;
+		IPPU.ColorsChanged = true;
+		IPPU.Red[PPU.CGADD] = IPPU.XB[PPU.CGSavedByte & 0x1f];
+		IPPU.Blue[PPU.CGADD] = IPPU.XB[(Byte >> 2) & 0x1f];
+		IPPU.Green[PPU.CGADD] = IPPU.XB[(PPU.CGDATA[PPU.CGADD] >> 5) & 0x1f];
+		IPPU.ScreenColors[PPU.CGADD] = (uint16_t) BUILD_PIXEL(IPPU.Red[PPU.CGADD], IPPU.Green[PPU.CGADD], IPPU.Blue[PPU.CGADD]);
+	}
+
+	PPU.CGADD++;
 }
 
 static inline void Register2180(uint8_t Byte)
@@ -498,7 +506,7 @@ static inline uint8_t Register4212()
 	uint8_t byte = 0;
 
 	if (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE && CPUExtra.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE + 3)
-		byte = 1;
+		byte  = 0x01;
 
 	if (CPUExtra.Cycles < SNES_HBLANK_END_HC || CPUExtra.Cycles >= Timings.HBlankStart)
 		byte |= 0x40;

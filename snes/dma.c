@@ -40,7 +40,6 @@ static inline bool AddCyclesInDMA(uint8_t dmaChannel)
 	 * If HDMA was done in HEventProcessingLoop(), check if it used the same channel as DMA. */
 	CPUAddCycles(Timings.SlowOneCycle);
 	HEventProcessingLoop();
-	APUMainLoop();
 
 	if (CPUExtra.HDMARanInDMA & BIT_AT(dmaChannel)) /* Isn't it sad when stopping on the way? */
 	{
@@ -115,7 +114,7 @@ static inline void SelectNext(uint16_t (**next)(uint8_t*), uint8_t transferMode)
 
 static inline bool UpdateCounters(uint8_t channel, int32_t inc)
 {
-	SDMA* d = &DMA[channel];
+	SDMA* d = DMA + channel;
 	d->DMACountOrHDMAIndirectAddress--;
 	d->AAddress += inc;
 
@@ -131,7 +130,7 @@ static inline bool UpdateCounters(uint8_t channel, int32_t inc)
 
 static inline bool DMAFromCPUToPPU(uint16_t (*next)(uint8_t*), uint8_t (*getByte)(SDMA*, uint8_t*, uint16_t), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp, uint16_t* pp, uint8_t* base)
 {
-	SDMA* d = &DMA[channel];
+	SDMA* d = DMA + channel;
 	uint16_t p = *pp;
 	uint16_t address = 0x2100 | *bp;
 
@@ -179,7 +178,7 @@ static inline void SetNothing(SDMA* d)
 
 static inline void DMAFromPPUToCPU(uint16_t (*next)(uint8_t*), void (*setter)(SDMA*), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp)
 {
-	SDMA* d = &DMA[channel];
+	SDMA* d = DMA + channel;
 	uint16_t address = 0x2100 | *bp;
 
 	do
@@ -195,7 +194,7 @@ bool DoDMA(uint8_t channel)
 {
 	int32_t inc;
 	uint32_t count;
-	SDMA* d = &DMA[channel];
+	SDMA* d = DMA + channel;
 	uint8_t* inSDD1DMA = NULL;
 	uint8_t* spc7110DMA = NULL;
 	bool inSA1DMA = false;
@@ -304,7 +303,7 @@ bool DoDMA(uint8_t channel)
 			uint32_t charLineLine = bytesPerChar * numChars;
 			uint32_t addr = (d->AAddress / charLineLine) * charLineLine;
 			uint8_t* base = GetBasePointer((d->ABank << 16) + addr);
-			uint8_t* buffer = &Memory->ROM[MAX_ROM_SIZE - 0x10000];
+			uint8_t* buffer = Memory->ROM + MAX_ROM_SIZE - 0x10000;
 			uint8_t* p = buffer;
 			uint32_t incSA1 = charLineLine - (d->AAddress % charLineLine);
 			uint32_t charCount = incSA1 / bytesPerChar;
@@ -507,7 +506,7 @@ bool DoDMA(uint8_t channel)
 		DMAFromPPUToCPU(next, setter, channel, inc, count, &b);
 	}
 
-	if (!(CPU.Flags & NMI_FLAG) || Timings.NMITriggerPos == 0xffff)
+	if (!(CPU.Flags & NMI_FLAG) || Timings.NMITriggerPos == -1)
 	{
 		Timings.NMITriggerPos = CPUExtra.Cycles + NMI_DMA_DELAY;
 
@@ -582,7 +581,7 @@ static inline bool HDMAReadLineCount(int32_t d)
 	return true;
 }
 
-void StartHDMA()
+void StartHDMA(void)
 {
 	int32_t tmpch = CPUExtra.CurrentDMAorHDMAChannel;
 	PPU.HDMA = Memory->FillRAM[0x420c];
@@ -762,7 +761,7 @@ uint8_t DoHDMA(uint8_t byte)
 	return byte;
 }
 
-void ResetDMA()
+void ResetDMA(void)
 {
 	int16_t d;
 

@@ -618,7 +618,7 @@ void DSP1SetByte(uint8_t byte, uint16_t address)
 			case 0x2a:
 			case 0x3a:
 				DSP1.command = 0x1a;
-				/* fall through */
+				fallthrough;
 			case 0x07:
 			case 0x0a:
 			case 0x0f:
@@ -694,7 +694,7 @@ void DSP1SetByte(uint8_t byte, uint16_t address)
 			case 0x37:
 			case 0x3F:
 				DSP1.command = 0x1f;
-				/* fall through */
+				fallthrough;
 			default:
 				DSP1.in_count = 0;
 				DSP1.waiting4command = true;

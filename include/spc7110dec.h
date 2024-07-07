@@ -1,8 +1,6 @@
 #pragma once
 
-#include <stdbool.h>
-
-#include "port.h"
+#include "utils/base.h"
 
 void     spc7110dec_init();
 void     spc7110dec_deinit();

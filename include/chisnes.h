@@ -14,16 +14,10 @@
 #define SNES_HEIGHT_EXTENDED 239
 #define MAX_SNES_WIDTH       (SNES_WIDTH << 1)
 #define MAX_SNES_HEIGHT      (SNES_HEIGHT_EXTENDED << 1)
-#define IMAGE_WIDTH          MAX_SNES_WIDTH
-#define IMAGE_HEIGHT         MAX_SNES_HEIGHT
 
 #define EXT_WIDTH  (MAX_SNES_WIDTH + 4)
 #define EXT_PITCH  (EXT_WIDTH * 2)
 #define EXT_HEIGHT (MAX_SNES_HEIGHT + 4)
-// Offset into buffer to allow a two pixel border around the whole rendered
-// SNES image. This is a speed up hack to allow some of the image processing
-// routines to access black pixel data outside the normal bounds of the buffer.
-#define EXT_OFFSET (EXT_PITCH * 2 + 2 * 2)
 
 #define NTSC_MASTER_CLOCK 21477272.0
 #define PAL_MASTER_CLOCK  21281370.0
@@ -53,17 +47,12 @@
 
 #define SNES_CYCLES_PER_SCANLINE (SNES_HCOUNTER_MAX * ONE_DOT_CYCLE)
 
-// 0.000063509 second
-#define SNES_SCANLINE_TIME (SNES_CYCLES_PER_SCANLINE / NTSC_MASTER_CLOCK)
-
 // SPC700 Master Clock, defined by bsnes
 // 32040.5 * 768
 #define SMP_MASTER_CLOCK 24607104
 #define SMP_ONE_CYCLE    24
 #define FREQ_64K         384
 
-#define HBLANK_START (ONE_DOT_CYCLE * (22 + 256))
-#define HBLANK_END   (ONE_DOT_CYCLE * 22)
 // NTSC/PAL Differences, It referred to nesdev.
 //
 // Consoles in the USA and Europe run at different speeds due to the different television standards used.
@@ -76,48 +65,15 @@
 // 26601712 * 4 / 5 == 21281369.6
 #define SNES_PAL_CYCLES_PER_SECOND  21281370
 #define SNES_CYCLES_PER_SECOND     (Settings.PAL ? SNES_PAL_CYCLES_PER_SECOND : SNES_NTSC_CYCLES_PER_SECOND)
-//
-// old definition End
-///////////////////////
 
 #define SNES_WRAM_REFRESH_HC     538
 #define SNES_WRAM_REFRESH_CYCLES 40
 
-#define SNES_HBLANK_START_HC 1096                 // H=274
-#define SNES_HDMA_START_HC   1106                 // FIXME: not true
-#define SNES_HBLANK_END_HC   4                    // H=1
-#define SNES_HDMA_INIT_HC    20                   // FIXME: not true
+#define SNES_HBLANK_START_HC  1096                 // H=274
+#define SNES_HDMA_START_HC    1106                 // FIXME: not true
+#define SNES_HBLANK_END_HC    4                    // H=1
+#define SNES_HDMA_INIT_HC     20                   // FIXME: not true
 #define SNES_RENDER_START_HC (48 * ONE_DOT_CYCLE) // FIXME: Snes9x renders a line at a time.
-
-enum
-{
-	SNES_TR_MASK     = BIT_AT(4),
-	SNES_TL_MASK     = BIT_AT(5),
-	SNES_X_MASK      = BIT_AT(6),
-	SNES_A_MASK      = BIT_AT(7),
-	SNES_RIGHT_MASK  = BIT_AT(8),
-	SNES_LEFT_MASK   = BIT_AT(9),
-	SNES_DOWN_MASK   = BIT_AT(10),
-	SNES_UP_MASK     = BIT_AT(11),
-	SNES_START_MASK  = BIT_AT(12),
-	SNES_SELECT_MASK = BIT_AT(13),
-	SNES_Y_MASK      = BIT_AT(14),
-	SNES_B_MASK      = BIT_AT(15)
-};
-
-enum
-{
-	SNES_JOYPAD,
-	SNES_MOUSE,
-	SNES_SUPERSCOPE,
-	SNES_MULTIPLAYER5,
-	SNES_JUSTIFIER,
-	SNES_MOUSE_SWAPPED,
-	SNES_MULTIPLAYER8,
-	SNES_JUSTIFIER_2,
-	SNES_MACSRIFLE,
-	SNES_MAX_CONTROLLER_OPTIONS
-};
 
 typedef struct
 {
@@ -140,7 +96,6 @@ enum
 	HC_IRQ_A_1_EVENT
 };
 
-void Exit();
-void LoadSettings(); // old
+void LoadSettings(void);
 
 extern SEXTState EXT; // old

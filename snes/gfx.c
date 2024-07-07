@@ -6,7 +6,6 @@
 #include "cpuexec.h"
 #include "display.h"
 #include "gfx.h"
-#include "apu.h"
 #include "cheats.h"
 #include "math.h"
 #include "pixform.h"
@@ -16,7 +15,7 @@
 
 #define M7 19
 
-void ComputeClipWindows();
+void ComputeClipWindows(void);
 
 extern uint32_t odd_high[4][16];
 extern uint32_t odd_low[4][16];
@@ -97,18 +96,18 @@ extern SLineMatrixData LineMatrixData[240];
 uint8_t Mode7Depths[2];
 
 #define CLIP_10_BIT_SIGNED(a) \
-	((a) & ((1 << 10) - 1)) + (((((a) & (1 << 13)) ^ (1 << 13)) - (1 << 13)) >> 3)
+	((a) & (BIT_AT(10) - 1)) + (((((a) & BIT_AT(13)) ^ BIT_AT(13)) - BIT_AT(13)) >> 3)
 
 #define ON_MAIN(N) \
-	(GFX.r212c & (1 << (N)))
+	(GFX.r212c & BIT_AT(N))
 
 #define SUB_OR_ADD(N) \
-	(GFX.r2131 & (1 << (N)))
+	(GFX.r2131 & BIT_AT(N))
 
 #define ON_SUB(N)                  \
 	((GFX.r2130 & 0x30) != 0x30 && \
 	 (GFX.r2130 & 2) &&            \
-	 (GFX.r212d & (1 << N)))
+	 (GFX.r212d & BIT_AT(N)))
 
 #define ANYTHING_ON_SUB            \
 	((GFX.r2130 & 0x30) != 0x30 && \
@@ -167,7 +166,7 @@ void DrawLargePixel16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, 
 void DrawLargePixel16Sub(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
 void DrawLargePixel16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
 
-bool GraphicsInit()
+bool GraphicsInit(void)
 {
 	uint32_t r, g, b;
 	uint32_t pixelOdd  = 1;
@@ -305,7 +304,7 @@ bool GraphicsInit()
 	return true;
 }
 
-void GraphicsDeinit() /* Free any memory allocated in InitGFX */
+void GraphicsDeinit(void) /* Free any memory allocated in GraphicsInit */
 {
 	if (!GFX.Zero)
 		return;
@@ -314,7 +313,7 @@ void GraphicsDeinit() /* Free any memory allocated in InitGFX */
 	GFX.Zero = NULL;
 }
 
-void BuildDirectColourMaps()
+void BuildDirectColourMaps(void)
 {
 	uint32_t p, c;
 	IPPU.XB = mul_brightness[PPU.Brightness];
@@ -326,7 +325,7 @@ void BuildDirectColourMaps()
 	IPPU.DirectColourMapsNeedRebuild = false;
 }
 
-void StartScreenRefresh()
+void StartScreenRefresh(void)
 {
 	if (!IPPU.RenderThisFrame)
 		return;
@@ -352,10 +351,10 @@ void StartScreenRefresh()
 		else
 		{
 			IPPU.RenderedScreenHeight = PPU.ScreenHeight;
-			GFX.Pitch               = GFX.RealPPL;
-			IPPU.DoubleHeightPixels = false;
-			GFX.PPL                 = GFX.Pitch >> 1;
-			GFX.PPLx2               = GFX.PPL << 1;
+			GFX.Pitch                 = GFX.RealPPL;
+			IPPU.DoubleHeightPixels   = false;
+			GFX.PPL                   = GFX.Pitch >> 1;
+			GFX.PPLx2                 = GFX.PPL << 1;
 		}
 	}
 	else
@@ -376,7 +375,7 @@ void StartScreenRefresh()
 	GFX.Delta                = (GFX.SubScreen - GFX.Screen) >> 1;
 }
 
-void EndScreenRefresh()
+void EndScreenRefresh(void)
 {
 	if (IPPU.RenderThisFrame)
 	{
@@ -393,6 +392,7 @@ void EndScreenRefresh()
 		GFX.PPL   = GFX.PPLx2 >> 1;
 	}
 
+	IPPU.FinishedFrame = true;
 	ControlEOF();
 	RefreshScreen(GFX.Screen, IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight, GFX.Pitch);
 	ApplyCheats();
@@ -506,7 +506,7 @@ static inline void SelectTileRenderer(bool normal)
 	}
 }
 
-void SetupOBJ()
+void SetupOBJ(void)
 {
 	uint8_t S, FirstSprite;
 	int32_t Height, SmallWidth, SmallHeight, LargeWidth, LargeHeight;
@@ -1188,7 +1188,7 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 	if (((uint8_t*) SC3 - Memory->VRAM) >= 0x10000)
 		SC3 -= 0x08000;
 
-	OffsetEnableMask = 1 << (bg + 13);
+	OffsetEnableMask = BIT_AT(bg + 13);
 
 	if (BG.TileSize == 16)
 	{
@@ -1391,12 +1391,12 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 				Tile = Read32u(t);
 				GFX.Z1 = GFX.Z2 = depths[(Tile & 0x2000) >> 13];
 
-				if (BG.TileSize == 8)
-					DrawClippedTilePtr(Tile, s, Offset, Count, VirtAlign, Lines);
-				else
+				if (BG.TileSize != 8)
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
+					{
 						DrawClippedTilePtr(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+					}
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
@@ -1407,6 +1407,8 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 					else /* V flip only */
 						DrawClippedTilePtr(Tile + t2 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 				}
+				else
+					DrawClippedTilePtr(Tile, s, Offset, Count, VirtAlign, Lines);
 
 				Left += Count;
 				TotalCount += Count;
@@ -1563,24 +1565,21 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 			if (HPos & 7)
 			{
 				int32_t Offset = (HPos & 7);
-				Count          = 8 - Offset;
+				Count = 8 - Offset;
+
 				if (Count > Width)
 					Count = Width;
+
 				s -= (IPPU.HalfWidthPixels ? Offset >> 1 : Offset);
 				Tile   = Read32u(t);
 				GFX.Z1 = GFX.Z2 = depths[(Tile & 0x2000) >> 13];
 
-				if (BG.TileSize == 8)
-				{
-					if (!(Tile & H_FLIP)) /* Normal, unflipped */
-						DrawHiResClippedTilePtr(Tile + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
-					else /* H flip */
-						DrawHiResClippedTilePtr(Tile + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
-				}
-				else
+				if (BG.TileSize != 8)
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
+					{
 						DrawHiResClippedTilePtr(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+					}
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
@@ -1591,6 +1590,10 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 					else /* V flip only */
 						DrawHiResClippedTilePtr(Tile + t2 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 				}
+				else if (!(Tile & H_FLIP)) /* Normal, unflipped */
+					DrawHiResClippedTilePtr(Tile + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
+				else /* H flip */
+					DrawHiResClippedTilePtr(Tile + 1 - (Quot & 1), s, Offset, Count, VirtAlign, Lines);
 
 				t += Quot & 1;
 
@@ -1737,7 +1740,7 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 		SC1 = SC0;
 
 	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
-		SC1 = (uint16_t*) (Memory->VRAM + (((uint8_t*) SC1 - &Memory->VRAM[0]) % 0x10000));
+		SC1 = (uint16_t*) (Memory->VRAM + (((uint8_t*) SC1 - Memory->VRAM) % 0x10000));
 
 	if (PPU.BG[bg].SCSize & 2)
 		SC2 = SC1 + 1024;
@@ -1956,12 +1959,12 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 				Tile   = Read32u(t);
 				GFX.Z1 = GFX.Z2 = depths[(Tile & 0x2000) >> 13];
 
-				if (BG.TileSize == 8)
-					DrawClippedTilePtr(Tile, s, 0, Count, VirtAlign, Lines);
-				else
+				if (BG.TileSize != 8)
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
+					{
 						DrawClippedTilePtr(Tile + t1 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
+					}
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
@@ -1972,6 +1975,8 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 					else /* V flip only */
 						DrawClippedTilePtr(Tile + t2 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
 				}
+				else
+					DrawClippedTilePtr(Tile, s, 0, Count, VirtAlign, Lines);
 			}
 		}
 	}
@@ -2576,7 +2581,7 @@ static void RenderScreen(uint8_t* Screen, bool sub, bool force_no_add, uint8_t D
 
 	if (!sub)
 	{
-		GFX.CurrentClip = &GFX.Clip[0];
+		GFX.CurrentClip = GFX.Clip;
 		BG0             = ON_MAIN(0);
 		BG1             = ON_MAIN(1);
 		BG2             = ON_MAIN(2);
@@ -2585,7 +2590,7 @@ static void RenderScreen(uint8_t* Screen, bool sub, bool force_no_add, uint8_t D
 	}
 	else
 	{
-		GFX.CurrentClip = &GFX.Clip[1];
+		GFX.CurrentClip = GFX.Clip + 1;
 		BG0             = ON_SUB(0);
 		BG1             = ON_SUB(1);
 		BG2             = ON_SUB(2);
@@ -2698,7 +2703,7 @@ static void RenderScreen(uint8_t* Screen, bool sub, bool force_no_add, uint8_t D
 	}
 }
 
-void UpdateScreen()
+void UpdateScreen(void)
 {
 	int32_t x2 = 1;
 	uint32_t starty, endy, black;
@@ -2796,7 +2801,7 @@ void UpdateScreen()
 		GFX.FixedColour = BUILD_PIXEL(IPPU.XB[PPU.FixedColourRed], IPPU.XB[PPU.FixedColourGreen], IPPU.XB[PPU.FixedColourBlue]);
 
 		/* Clear the z-buffer, marking areas 'covered' by the fixed colour as depth 1. */
-		pClip = &GFX.Clip[1];
+		pClip = GFX.Clip + 1;
 
 		if (pClip->Count[5]) /* Colour window enabled. */
 		{
@@ -2900,7 +2905,7 @@ void UpdateScreen()
 			uint32_t Left  = 0;
 			uint32_t Right = 256;
 			uint32_t Count;
-			pClip = &GFX.Clip[0];
+			pClip = GFX.Clip;
 
 			for (y = starty; y <= endy; y++)
 			{
@@ -3064,7 +3069,7 @@ void UpdateScreen()
 		else
 		{
 			uint32_t y, back = IPPU.ScreenColors[0] | ((uint32_t) IPPU.ScreenColors[0] << 16); /* Subscreen not being added to back */
-			pClip = &GFX.Clip[0];
+			pClip = GFX.Clip;
 
 			if (pClip->Count[5])
 			{

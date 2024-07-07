@@ -803,7 +803,7 @@ void SetBSXPPU(uint8_t byte, uint16_t address)
 		case 0x2189: /* Stream 1 - Logical Channel 2 (R/W) [6bit] */
 		case 0x218F: /* Stream 2 - Logical Channel 2 (R/W) [6bit]  */
 			byte &= 0x3F;
-			/* fall through */
+			fallthrough;
 		case 0x2188: /* Stream 1 - Logical Channel 1 + Data Structure (R/W) */
 		case 0x218E: /* Stream 2 */
 			if (BSX.PPU[address - BSXPPUBASE] == byte)
@@ -824,7 +824,7 @@ void SetBSXPPU(uint8_t byte, uint16_t address)
 			break;
 		case 0x2194: /* Satellaview LED / Stream Enable (R/W) [4bit] */
 			byte &= 0x0F;
-			/* fall through */
+			fallthrough;
 		case 0x2197: /* Soundlink Settings (R/W) */
 			BSX.PPU[address - BSXPPUBASE] = byte;
 			break;

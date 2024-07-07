@@ -113,11 +113,11 @@ typedef struct
 	BIT(           WaitingForInterrupt);
 	uint8_t        Negative;
 	uint8_t        OpenBus;
+	uint8_t        WaitCounter;
+	uint32_t       WaitAddress;
 	uint32_t       ShiftedDB;
 	uint32_t       ShiftedPB;
 	uint32_t       PBPCAtOpcodeStart;
-	uint32_t       WaitAddress;
-	uint32_t       WaitCounter;
 	SRegisters     Registers;
 	uint8_t*       OpLengths;
 	uint8_t*       PCBase;

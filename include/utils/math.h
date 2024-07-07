@@ -2,8 +2,8 @@
 
 #include "utils/base.h"
 
-extern const int16_t mulTable[256];
-extern const int16_t sinTable[256];
+extern const int16_t MulTable[256];
+extern const int16_t SinTable[256];
 
 static inline int16_t Cos16s(int16_t angle) /* Cosine extracted from dsp1.c */
 {
@@ -19,7 +19,7 @@ static inline int16_t Cos16s(int16_t angle) /* Cosine extracted from dsp1.c */
 	}
 
 	angleS8 = ShiftRight16s(angle, 8);
-	s = sinTable[0x40 + angleS8] - ShiftRight32s(mulTable[angle & 0xff] * sinTable[angleS8], 15);
+	s = SinTable[0x40 + angleS8] - ShiftRight32s(MulTable[angle & 0xff] * SinTable[angleS8], 15);
 
 	if (s < -32768)
 		s = -32767;
@@ -43,7 +43,7 @@ static inline int16_t Sin16s(int16_t angle) /* Sine extracted from dsp1.c */
 	}
 
 	angleS8 = ShiftRight16s(angle, 8);
-	s = sinTable[angleS8] + ShiftRight32s(mulTable[angle & 0xff] * sinTable[0x40 + angleS8], 15);
+	s = SinTable[angleS8] + ShiftRight32s(MulTable[angle & 0xff] * SinTable[0x40 + angleS8], 15);
 
 	if (s > 32767)
 		s = 32767;

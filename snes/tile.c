@@ -8,7 +8,7 @@
 #include "tile.h"
 
 #define RIGHT_BYTES_EXCEPT(Count) SNES32u(0xFFFFFFFFU << ((Count) * 8))
-#define LEFT_BYTES(Count)         SNES32u((1 << ((Count) * 8)) - 1)
+#define LEFT_BYTES(Count)         SNES32u(BIT_AT((Count) * 8) - 1)
 
 #define TILE_PREAMBLE_VARS() \
 	uint32_t  l;             \
@@ -181,7 +181,7 @@
 	{                                                                             \
 		case H_FLIP:                                                              \
 			StartPixel = 7 - StartPixel;                                          \
-			/* fall through */                                                    \
+			fallthrough;                                                          \
 		case 0: /* no-flip case - above was a horizontal flip */                  \
 			if ((pixel = pCache[StartLine + StartPixel]))                         \
 			{                                                                     \
@@ -205,7 +205,7 @@
 			break;                                                                \
 		case H_FLIP | V_FLIP:                                                     \
 			StartPixel = 7 - StartPixel;                                          \
-			/* fall through */                                                    \
+			fallthrough;                                                          \
 		case V_FLIP: /* V_FLIP-only case - above was a horizontal flip */         \
 			if ((pixel = pCache[56 - StartLine + StartPixel]))                    \
 			{                                                                     \
@@ -236,7 +236,7 @@
 	{                                                                             \
 		case H_FLIP:                                                              \
 			StartPixel = 7 - StartPixel;                                          \
-			/* fall through */                                                    \
+			fallthrough;                                                          \
 		case 0: /* no-flip case - above was a horizontal flip */                  \
 			if ((pixel = pCache[StartLine + StartPixel]))                         \
 			{                                                                     \
@@ -260,7 +260,7 @@
 			break;                                                                \
 		case H_FLIP | V_FLIP:                                                     \
 			StartPixel = 7 - StartPixel;                                          \
-			/* fall through */                                                    \
+			fallthrough;                                                          \
 		case V_FLIP: /* V_FLIP-only case - above was a horizontal flip */         \
 			if ((pixel = pCache[56 - StartLine + StartPixel]))                    \
 			{                                                                     \

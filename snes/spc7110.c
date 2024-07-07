@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <time.h>
 
 #include "spc7110.h"
@@ -456,7 +455,7 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 				case 0x01:
 				case 0x02:
 				case 0x03:
-					s7r.AlignBy = 1 << Memory->ROM[j];
+					s7r.AlignBy = BIT_AT(Memory->ROM[j]);
 					break;
 			}
 

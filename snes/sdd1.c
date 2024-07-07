@@ -111,7 +111,7 @@ static inline uint8_t GetCodeword(int32_t bits)
 	in_stream ^= 0x8000;
 
 	if (in_stream & 0x8000)
-		return 0x80 + (1 << bits);
+		return 0x80 + BIT_AT(bits);
 
 	tmp = (in_stream >> 8) | (0x7f >> bits);
 	in_stream <<= bits;

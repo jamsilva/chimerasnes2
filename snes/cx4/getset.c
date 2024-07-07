@@ -79,7 +79,7 @@ static inline int64_t SAR64s(const int64_t b, const int32_t n)
 	return b >> n;
 }
 
-static void Cx4TransfWireFrameCommon()
+static void Cx4TransfWireFrameCommon(void)
 {
 	Cx4.X = Cx4.FXValW;
 	Cx4.Y = Cx4.FYValW;
@@ -100,7 +100,7 @@ static void Cx4TransfWireFrameCommon()
 	Cx4.Y = ShiftRight32s(Cx4.X2 * Sin16s(Cx4.TanVal) + Cx4.Y2 * Cos16s(Cx4.TanVal), 15);
 }
 
-static void Cx4TransfWireFrame()
+static void Cx4TransfWireFrame(void)
 {
 	int32_t scale, div;
 	Cx4.Z = Cx4.FZValW - 0x95;
@@ -113,7 +113,7 @@ static void Cx4TransfWireFrame()
 	Cx4.FYValW = (int16_t) (Cx4.Y * scale / div);
 }
 
-static void Cx4TransfWireFrame2()
+static void Cx4TransfWireFrame2(void)
 {
 	Cx4.Z = Cx4.FZValW;
 	Cx4TransfWireFrameCommon();
@@ -123,7 +123,7 @@ static void Cx4TransfWireFrame2()
 	Cx4.FYValW = (int16_t) ShiftRight32s((int32_t) Cx4.Y * Cx4.FScaleW, 8);
 }
 
-static void Cx4CalcWireFrame()
+static void Cx4CalcWireFrame(void)
 {
 	Cx4.FXValW = Cx4.FX2ValW - Cx4.FXValW;
 	Cx4.FYValW = Cx4.FY2ValW - Cx4.FYValW;
@@ -152,7 +152,7 @@ static void Cx4CalcWireFrame()
 		Cx4.FDistW = 0;
 }
 
-static void Cx4ConvOAM()
+static void Cx4ConvOAM(void)
 {
 	uint16_t globalX, globalY;
 	uint8_t* OAMptr2;
@@ -225,7 +225,7 @@ static void Cx4ConvOAM()
 					*OAMptr2 &= ~(3 << offset);
 
 					if (X & 0x100)
-						*OAMptr2 |= 1 << offset;
+						*OAMptr2 |= BIT_AT(offset);
 
 					if (sprptr[0] & 0x20)
 						*OAMptr2 |= 2 << offset;
@@ -315,10 +315,10 @@ static void Cx4DoScaleRotate(int32_t row_padding)
 		int16_t AngleS = (Read16u(Cx4.RAM + 0x1f80) + 1) & 0x1ff;
 		int16_t AngleC = ShiftRight16s(Cx4CosToSinAngle(AngleS), 1);
 		AngleS = ShiftRight16s(AngleS, 1);
-		A = (int16_t)   SAR32s(sinTable[AngleC] * XScale, 15);
-		B = (int16_t) (-SAR32s(sinTable[AngleS] * YScale, 15));
-		C = (int16_t)   SAR32s(sinTable[AngleS] * XScale, 15);
-		D = (int16_t)   SAR32s(sinTable[AngleC] * YScale, 15);
+		A = (int16_t)   SAR32s(SinTable[AngleC] * XScale, 15);
+		B = (int16_t) (-SAR32s(SinTable[AngleS] * YScale, 15));
+		C = (int16_t)   SAR32s(SinTable[AngleS] * XScale, 15);
+		D = (int16_t)   SAR32s(SinTable[AngleC] * YScale, 15);
 	}
 
 	/* Calculate Pixel Resolution */
@@ -443,7 +443,7 @@ static void Cx4DrawLine(int32_t X1, int32_t Y1, int16_t Z1, int32_t X2, int32_t 
 	}
 }
 
-static void Cx4DrawWireFrame()
+static void Cx4DrawWireFrame(void)
 {
 	uint8_t* line = GetMemPointer(Read24u(Cx4.RAM + 0x1f80));
 	uint8_t* point1;
@@ -479,7 +479,7 @@ static void Cx4DrawWireFrame()
 	}
 }
 
-static void Cx4TransformLines()
+static void Cx4TransformLines(void)
 {
 	int32_t i;
 	uint8_t* ptr = Cx4.RAM;
@@ -530,7 +530,7 @@ static inline uint16_t Cx4BitmapData(uint16_t index)
 	return ((index & 7u) << 1) | ((index & ~7u) << 6);
 }
 
-static void Cx4BitPlaneWave()
+static void Cx4BitPlaneWave(void)
 {
 	uint8_t* dst = Cx4.RAM;
 	uint32_t waveptr = Cx4.RAM[0x1f83];
@@ -569,7 +569,7 @@ static void Cx4BitPlaneWave()
 	}
 }
 
-static void Cx4SprDisintegrate()
+static void Cx4SprDisintegrate(void)
 {
 	uint32_t x, y, i, j;
 	uint8_t width  = Cx4.RAM[0x1f89];
@@ -612,7 +612,7 @@ static void Cx4SprDisintegrate()
 	}
 }
 
-static void Cx4ProcessSprites()
+static void Cx4ProcessSprites(void)
 {
 	switch (Cx4.RAM[0x1f4d])
 	{
@@ -711,9 +711,9 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 				r1 &= 0x7fff;
 
 			r1 <<= 1;
-			tmp = SAR32s(r1 * sinTable[AngleC], 16);
+			tmp = SAR32s(r1 * SinTable[AngleC], 16);
 			Write24u(Cx4.RAM + 0x1f86, tmp);
-			tmp = SAR32s(r1 * sinTable[AngleS], 16);
+			tmp = SAR32s(r1 * SinTable[AngleS], 16);
 			Write24u(Cx4.RAM + 0x1f89, (tmp - SAR32s(tmp, 6)));
 			break;
 		}
@@ -722,9 +722,9 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			int16_t AngleS = (Read16u(Cx4.RAM + 0x1f80) + 1) & 0x1ff;
 			int16_t AngleC = Cx4CosToSinAngle(AngleS) >> 1;
 			AngleS >>= 1;
-			tmp = SAR32s((int32_t) Read16u(Cx4.RAM + 0x1f83) * sinTable[AngleC] * 2, 8);
+			tmp = SAR32s((int32_t) Read16u(Cx4.RAM + 0x1f83) * SinTable[AngleC] * 2, 8);
 			Write24u(Cx4.RAM + 0x1f86, tmp);
-			tmp = SAR32s((int32_t) Read16u(Cx4.RAM + 0x1f83) * sinTable[AngleS] * 2, 8);
+			tmp = SAR32s((int32_t) Read16u(Cx4.RAM + 0x1f83) * SinTable[AngleS] * 2, 8);
 			Write24u(Cx4.RAM + 0x1f89, tmp);
 			break;
 		}
@@ -764,8 +764,8 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			int16_t y, left, right;
 			angleS1 >>= 1;
 			angleS2 >>= 1;
-			tan1 = (sinTable[angleC1] != 0) ? ((((int32_t) sinTable[angleS1]) << 16) / sinTable[angleC1]) : (int32_t) 0x80000000;
-			tan2 = (sinTable[angleC2] != 0) ? ((((int32_t) sinTable[angleS2]) << 16) / sinTable[angleC2]) : (int32_t) 0x80000000;
+			tan1 = (SinTable[angleC1] != 0) ? ((((int32_t) SinTable[angleS1]) << 16) / SinTable[angleC1]) : (int32_t) 0x80000000;
+			tan2 = (SinTable[angleC2] != 0) ? ((((int32_t) SinTable[angleS2]) << 16) / SinTable[angleC2]) : (int32_t) 0x80000000;
 			y = Read16u(Cx4.RAM + 0x1f83) - Read16u(Cx4.RAM + 0x1f89);
 
 			for (j = 0; j < 225; j++)

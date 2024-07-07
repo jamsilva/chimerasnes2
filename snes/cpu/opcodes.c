@@ -2,20 +2,14 @@
 
 #include "new/config.h"
 
-#include "apu.h"
 #include "memmap.h"
 
 static inline void CPUForceShutdown(void)
 {
 	CPU.WaitAddress = 0xffffffff;
 
-	if (CPUExtra.Cycles >= CPUExtra.NextEvent)
-		return;
-
-	CPUExtra.Cycles = CPUExtra.NextEvent;
-	CPU.Executing = false;
-	APUMainLoop();
-	CPU.Executing = true;
+	if (CPUExtra.Cycles < CPUExtra.NextEvent)
+		CPUExtra.Cycles = CPUExtra.NextEvent;
 }
 
 static inline void CPUShutdown(void)
@@ -102,13 +96,8 @@ static inline void CPUOpCBExtra(void)
 		return;
 	}
 
-	if (CPUExtra.Cycles >= CPUExtra.NextEvent)
-		return;
-
-	CPUExtra.Cycles = CPUExtra.NextEvent - ((CPUExtra.NextEvent - CPUExtra.Cycles) % CPUExtra.MemSpeed);
-	CPU.Executing = false;
-	APUMainLoop();
-	CPU.Executing = true;
+	if (CPUExtra.Cycles < CPUExtra.NextEvent)
+		CPUExtra.Cycles = CPUExtra.NextEvent - ((CPUExtra.NextEvent - CPUExtra.Cycles) % CPUExtra.MemSpeed);
 }
 
 #define NAME CPU

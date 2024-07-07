@@ -57,34 +57,32 @@ static struct retro_controller_info controller_info[] =
 	INPUT(index, JUSTIFIER, LIGHTGUN_START,   "Start")
 
 static struct retro_input_descriptor input_description[] =
-{
-	JOYPAD_BUTTON_LIST   (0),
-	JOYPAD_BUTTON_LIST   (1),
-	JOYPAD_BUTTON_LIST   (2),
-	JOYPAD_BUTTON_LIST   (3),
-	JOYPAD_BUTTON_LIST   (4),
-	JOYPAD_BUTTON_LIST   (5),
-	JOYPAD_BUTTON_LIST   (6),
-	JOYPAD_BUTTON_LIST   (7),
-	MOUSE_BUTTON_LIST    (0),
-	MOUSE_BUTTON_LIST    (1),
-	JUSTIFIER_BUTTON_LIST(0),
-	JUSTIFIER_BUTTON_LIST(1),
-	INPUT(0, MACSRIFLE,  LIGHTGUN_TRIGGER, "Fire"),
-	INPUT(0, SUPERSCOPE, LIGHTGUN_TRIGGER, "Fire"),
-	INPUT(0, SUPERSCOPE, LIGHTGUN_AUX_A,   "Cursor"),
-	INPUT(0, SUPERSCOPE, LIGHTGUN_AUX_B,   "Turbo"),
-	INPUT(0, SUPERSCOPE, LIGHTGUN_PAUSE,   "Pause"),
-	INPUT(0, SUPERSCOPE, LIGHTGUN_START,   "Pause"),
-	INPUT(0, SUPERSCOPE, LIGHTGUN_SELECT,  "Offscreen"),
-	{0, 0, 0, 0, NULL}
-};
+{JOYPAD_BUTTON_LIST   (0),
+ JOYPAD_BUTTON_LIST   (1),
+ JOYPAD_BUTTON_LIST   (2),
+ JOYPAD_BUTTON_LIST   (3),
+ JOYPAD_BUTTON_LIST   (4),
+ JOYPAD_BUTTON_LIST   (5),
+ JOYPAD_BUTTON_LIST   (6),
+ JOYPAD_BUTTON_LIST   (7),
+ MOUSE_BUTTON_LIST    (0),
+ MOUSE_BUTTON_LIST    (1),
+ JUSTIFIER_BUTTON_LIST(0),
+ JUSTIFIER_BUTTON_LIST(1),
+ INPUT(0, MACSRIFLE,  LIGHTGUN_TRIGGER, "Fire"),
+ INPUT(0, SUPERSCOPE, LIGHTGUN_TRIGGER, "Fire"),
+ INPUT(0, SUPERSCOPE, LIGHTGUN_AUX_A,   "Cursor"),
+ INPUT(0, SUPERSCOPE, LIGHTGUN_AUX_B,   "Turbo"),
+ INPUT(0, SUPERSCOPE, LIGHTGUN_PAUSE,   "Pause"),
+ INPUT(0, SUPERSCOPE, LIGHTGUN_START,   "Pause"),
+ INPUT(0, SUPERSCOPE, LIGHTGUN_SELECT,  "Offscreen"),
+ {0, 0, 0, 0, NULL}};
 
 retro_audio_sample_t  AddSample       = NULL;
-retro_environment_t   EnvironmentCall = NULL;
 retro_input_state_t   ReadInput       = NULL;
-retro_input_poll_t    CheckInput      = NULL;
 retro_video_refresh_t RefreshScreen   = NULL;
+static retro_input_poll_t  CheckInput      = NULL;
+static retro_environment_t EnvironmentCall = NULL;
 
 void retro_set_audio_sample      (retro_audio_sample_t cb)       { AddSample       = cb; }
 void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { (void)            cb; }
@@ -93,7 +91,7 @@ void retro_set_input_poll        (retro_input_poll_t cb)         { CheckInput   
 void retro_set_input_state       (retro_input_state_t cb)        { ReadInput       = cb; }
 void retro_set_video_refresh     (retro_video_refresh_t cb)      { RefreshScreen   = cb; }
 
-static inline double refresh_rate()
+static inline double refresh_rate(void)
 {
 	return Settings.PAL ?
 		(PAL_MASTER_CLOCK  / (double) (SNES_CYCLES_PER_SCANLINE * SNES_MAX_PAL_VCOUNTER)) :
@@ -114,7 +112,7 @@ void retro_get_system_info(struct retro_system_info* info)
 	info->valid_extensions = "bs|bsx|dx2|sfc|smc|swc|fig|gd3|gd7|st";
 }
 
-void set_core_options() {}
+void set_core_options(void) {}
 
 void AutoSaveSRAM(void) {}
 
@@ -128,6 +126,7 @@ bool retro_load_game(const struct retro_game_info* game)
 
 	msg.frames = refresh_rate() * 2;
 	msg.msg    = info_buf;
+	printf("%s", info_buf);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_MESSAGE, (void*) &msg);
 	return true;
 }
@@ -139,20 +138,14 @@ void retro_run(void)
 	CPUMainLoop();
 }
 
-void SyncSpeed()
-{
-	IPPU.RenderThisFrame = true;
-}
-
 void retro_init(void)
 {
 	set_core_options();
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,   controller_info);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, input_description);
 	LoadSettings();
-	Settings.APUEnabled    = true;
-	Settings.ApplyCheats   = false;
-
+	Settings.APUEnabled  = true;
+	Settings.ApplyCheats = false;
 
 	const uint32_t safety = 32;
 	GFX.Screen     = (uint8_t*) malloc(safety +  EXT_PITCH       * EXT_HEIGHT) + safety;
@@ -164,10 +157,7 @@ void retro_init(void)
 	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &rgb565);
 
-	if (!InitMemory() || !InitAPU())
-		;
-
-	if (!GraphicsInit())
+	if (!InitMemory() || !InitAPU() || !GraphicsInit())
 		;
 
 	InitSound(4, true, 0);
@@ -197,7 +187,7 @@ size_t retro_get_memory_size(unsigned type)
 void retro_get_system_av_info(struct retro_system_av_info* info)
 {
 	info->geometry.base_width   = SNES_WIDTH;
-	info->geometry.base_height  = PPU.ScreenHeight;
+	info->geometry.base_height  = SNES_HEIGHT;
 	info->geometry.max_width    = MAX_SNES_WIDTH;
 	info->geometry.max_height   = MAX_SNES_HEIGHT;
 	info->geometry.aspect_ratio = SNES_WIDTH / PPU.ScreenHeight;

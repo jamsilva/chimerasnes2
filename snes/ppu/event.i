@@ -19,7 +19,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			CPUExtra.Cycles -= Timings.HMax;
 			APU.Cycles -= Timings.HMax;
 
-			if ((Timings.NMITriggerPos != 0xffff) && (Timings.NMITriggerPos >= Timings.HMax))
+			if ((Timings.NMITriggerPos != -1) && (Timings.NMITriggerPos >= Timings.HMax))
 				Timings.NMITriggerPos -= Timings.HMax;
 
 			CheckMissingHTimerPosition(CPUExtra.NextEvent);
@@ -89,7 +89,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 				PPU.RangeTimeOver = 0;
 				Memory->FillRAM[0x4210] = CPU_VER;
 				CPU.Flags &= ~NMI_FLAG; /* FIXME: reading $4210 will wait 2 cycles, then perform reading, then wait 4 more cycles. */
-				Timings.NMITriggerPos = 0xffff;
+				Timings.NMITriggerPos = -1;
 				CPU.Flags |= SCAN_KEYS_FLAG;
 			}
 

@@ -621,7 +621,7 @@ static char* CartSize(char* buf)
 		romSize -= 10;
 	}
 
-	return buf + sprintf(buf, "%d%cB cartridge", 1 << romSize, prefix);
+	return buf + sprintf(buf, "%d%cB cartridge", BIT_AT(romSize), prefix);
 }
 
 static char* SRAMSize(char* buf)
@@ -775,7 +775,7 @@ bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 			{
 				case 5:
 					tales = true;
-					/* fall through */
+					fallthrough;
 				case 1:
 					interleaved = true;
 					break;
@@ -1089,7 +1089,7 @@ void InitROM(void)
 	}
 
 	Settings.PAL = (Settings.Chip & BS) != BS && (((Memory->ROMRegion >= 2) && (Memory->ROMRegion <= 12)) || Memory->ROMRegion == 18);
-	Memory->SRAMMask = Memory->SRAMSize ? ((1 << (Memory->SRAMSize + 3)) * 128) - 1 : 0;
+	Memory->SRAMMask = Memory->SRAMSize ? (BIT_AT(Memory->SRAMSize + 3) * 128) - 1 : 0;
 
 	if (Memory->ROMName[20] == ' ')
 		Memory->ROMName[21] = '\0';
@@ -1571,7 +1571,7 @@ void ApplyROMFixes(void)
 	if (match_na("Nested Emulator"))
 	{
 		Memory->SRAMSize = Min8u(Memory->SRAMSize, 7); /* Limit SRAM to 128KB */
-		Memory->SRAMMask = Memory->SRAMSize ? ((1 << (Memory->SRAMSize + 3)) * 128) - 1 : 0;
+		Memory->SRAMMask = Memory->SRAMSize ? (BIT_AT(Memory->SRAMSize + 3) * 128) - 1 : 0;
 		Settings.DisableOpcodeSpeedHack = true;
 	}
 

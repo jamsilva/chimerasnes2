@@ -5,7 +5,7 @@
 uint8_t (*GetDSP)(uint16_t) = NULL;
 void (*SetDSP)(uint8_t, uint16_t) = NULL;
 
-void ResetDSP()
+void ResetDSP(void)
 {
 	memset(&DSP1, 0, sizeof(DSP1));
 	DSP1.waiting4command = true;

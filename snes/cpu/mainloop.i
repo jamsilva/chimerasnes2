@@ -2,68 +2,53 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 {
 	do
 	{
-		bool execInterrupt = false;
-
-		if (CPU.Flags)
-		{
-			if (CPU.Flags & SCAN_KEYS_FLAG)
-			{
-				SyncSpeed();
-				CPU.Flags &= ~SCAN_KEYS_FLAG;
-				return;
-			}
-
-			if (CPU.Flags & NMI_FLAG)
-			{
-				if (Timings.NMITriggerPos <= CPUExtra.Cycles)
-				{
-					CPU.Flags &= ~NMI_FLAG;
-					Timings.NMITriggerPos = 0xffff;
-
-					if (CPU.WaitingForInterrupt)
-					{
-						CPU.WaitingForInterrupt = false;
-						CPU.Registers.PCw++;
-					}
-
-					CPUOpcodeNMI();
-					execInterrupt = true;
-				}
-			}
-
-			if (CPU.Flags & IRQ_FLAG)
-			{
-				if (CPUExtra.IRQPending == 0)
-				{
-					if (CPU.WaitingForInterrupt)
-					{
-						CPU.WaitingForInterrupt = false;
-						CPU.Registers.PCw++;
-					}
-
-					if (CPU.IRQActive)
-					{
-						if (!CPUCheckIRQ())
-						{
-							CPUOpcodeIRQ();
-							goto noOpcode;
-						}
-					}
-					else
-						CPU.Flags &= ~IRQ_FLAG;
-				}
-				else
-					CPUExtra.IRQPending--;
-			}
-
-			if (execInterrupt)
-				goto noOpcode;
-		}
-
-		if (CPUExtra.Cycles <= APU.Cycles)
+		do
 		{
 			uint8_t CPUOp;
 			const SOpcode* CPUOpcodes;
+
+			if (CPU.Flags)
+			{
+				if (CPU.Flags & NMI_FLAG)
+				{
+					if (Timings.NMITriggerPos <= CPUExtra.Cycles)
+					{
+						CPU.Flags &= ~NMI_FLAG;
+						Timings.NMITriggerPos = -1;
+
+						if (CPU.WaitingForInterrupt)
+						{
+							CPU.WaitingForInterrupt = false;
+							CPU.Registers.PCw++;
+						}
+
+						CPUOpcodeNMI();
+					}
+				}
+
+				if (CPU.Flags & IRQ_FLAG)
+				{
+					if (!CPUExtra.IRQPending)
+					{
+						if (CPU.WaitingForInterrupt)
+						{
+							CPU.WaitingForInterrupt = false;
+							CPU.Registers.PCw++;
+						}
+
+						if (!CPU.IRQActive)
+							CPU.Flags &= ~IRQ_FLAG;
+						else if (!CPUCheckIRQ())
+							CPUOpcodeIRQ();
+					}
+					else
+						CPUExtra.IRQPending--;
+				}
+
+				if (CPU.Flags & SCAN_KEYS_FLAG)
+					break;
+			}
+
 			CPU.PBPCAtOpcodeStart = CPU.Registers.PBPC;
 			CPUExtra.PrevCycles = CPUExtra.Cycles;
 
@@ -91,14 +76,28 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 
 			CPU.Registers.PCw++;
 			CPUOpcodes[CPUOp]();
+			RUN_SA1
+
+			while (CPUExtra.Cycles >= CPUExtra.NextEvent)
+				HEVENT_PROCESSING
+
+			APUMainLoop();
+		
+			if (IPPU.FinishedFrame)
+				break;
+		} while (true);
+
+		if (IPPU.FinishedFrame)
+		{
+			IPPU.FinishedFrame = false;
+			break;
 		}
 
-	noOpcode:
-		RUN_SA1
+		CPUPackStatus();
 
-		if (CPUExtra.Cycles >= CPUExtra.NextEvent)
-			HEVENT_PROCESSING
+		if (!(CPU.Flags & SCAN_KEYS_FLAG))
+			continue;
 
-		APUMainLoop();
+		CPU.Flags &= ~SCAN_KEYS_FLAG;
 	} while (true);
 }

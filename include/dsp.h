@@ -375,7 +375,7 @@ typedef struct
 	int16_t  poly_bottom[2][2]; /* bottom clip boundary */
 	int16_t  OAM_attr[16];      /* OAM (size, MSB) data */
 	int16_t  OAM_Row[32];       /* current number of tiles per row */
-		int32_t  world_dx;          /* projection line x-delta */
+	int32_t  world_dx;          /* projection line x-delta */
 	int32_t  world_dy;          /* projection line y-delta */
 	int32_t  world_x;           /* line of x-projection in world */
 	int32_t  world_y;           /* line of y-projection in world */

@@ -63,13 +63,13 @@ typedef struct
 	BITS(3, OneCycle);     /* At most 6. */
 	BITS(4, SlowOneCycle); /* At most 8. */
 	BITS(4, TwoCycles);    /* At most 12. */
-	int32_t HMax;
-	int32_t VMaxMaster;
-	int32_t VMax;
-	int32_t HBlankStart;
-	int32_t HDMAStart;
-	int32_t NMITriggerPos;
-	int32_t WRAMRefreshPos;
+	int16_t HMax;
+	int16_t VMaxMaster;
+	int16_t VMax;
+	int16_t HBlankStart;
+	int16_t HDMAStart;
+	int16_t NMITriggerPos;
+	int16_t WRAMRefreshPos;
 } STimings;
 
 extern STimings Timings;
@@ -86,12 +86,10 @@ typedef struct
 	BIT(         DisableOpcodeSpeedHack);
 	BIT(         FastAPUCycleHack);
 	BITS(7,      Chip); /* Bitmask, see the related enum above */
-	BIT_ARRAY(8, JoystickConnected);
 	uint8_t      SRAMInitialValue;
 	uint8_t      RAMInitialValue;
-	uint8_t      ControllerOption; /* uosnes */
-	uint32_t     FrameTimePAL;
-	uint32_t     FrameTimeNTSC;
+	uint16_t     FrameTimePAL;
+	uint16_t     FrameTimeNTSC;
 } SSettings;
 
 extern SSettings Settings;

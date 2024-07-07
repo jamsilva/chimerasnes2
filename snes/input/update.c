@@ -2,7 +2,6 @@
 
 #include "chisnes.h"
 #include "memmap.h"
-#include "apu.h" //uosnes
 #include "display.h"
 #include "ppu.h"
 #include "new/config.h"
@@ -99,7 +98,7 @@ static inline uint8_t ReadJOYSERnLatched(uint8_t n)
 			return !!(ControlState.joypadButtons[n] & 0x8000);
 		case MOUSE_PORT2:
 			mouse = 0;
-			/* fall through */
+			fallthrough;
 		case MOUSE_PORT1:
 		case MICE:
 			ControlState.miscButtons[mouse] += 0x10;
@@ -139,7 +138,7 @@ uint8_t ReadJOYSERn(uint8_t n)
 	{
 		case MULTI8:
 			multiBase = 4 * n;
-			/* fall through */
+			fallthrough;
 		case MULTI5:
 			read = IncreaseReadIdx(n, FlagIOBit(n) ? 0 : 1);
 			multiBase += FlagIOBit(n) ? 0 : 2;
@@ -153,7 +152,7 @@ uint8_t ReadJOYSERn(uint8_t n)
 			return bits | ((read >= 16) || (ControlState.joypadButtons[n] & (0x8000 >> read)));
 		case MOUSE_PORT2:
 			mouse = 0;
-			/* fall through */
+			fallthrough;
 		case MOUSE_PORT1:
 		case MICE:
 			read = IncreaseReadIdx(n, 0);
@@ -226,7 +225,7 @@ void DoAutoJoypad(void)
 	{
 		case MULTI8:
 			multiBase = 4;
-			/* fall through */
+			fallthrough;
 		case MULTI5:
 			j = FlagIOBit(1) ? multiBase : multiBase + 2;
 

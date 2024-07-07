@@ -1,5 +1,5 @@
-#include "spc7110dec.h"
 #include "memmap.h"
+#include "spc7110dec.h"
 
 enum
 {
@@ -170,7 +170,7 @@ void spc7110dec_mode0(bool init)
 			uint32_t prob, mps;
 
 			/* Get decomp.context */
-			uint8_t mask = (1 << (bit & 3)) - 1;
+			uint8_t mask = BIT_AT(bit & 3) - 1;
 			uint8_t con = mask + ((inverts & mask) ^ (lps & mask));
 
 			if (bit > 3)

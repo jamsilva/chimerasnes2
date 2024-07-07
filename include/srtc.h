@@ -1,5 +1,7 @@
 #pragma once
 
+#include "utils/base.h"
+
 typedef struct
 {
 	uint8_t reg[20];

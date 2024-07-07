@@ -1,8 +1,8 @@
 #include "chisnes.h"
 #include "memmap.h"
 #include "dma.h"
-#include "apu.h"     //uosnes
-#include "soundux.h" //uosnes
+#include "apu.h"
+#include "soundux.h"
 #include "fxinst.h"
 #include "fxemu.h"
 #include "srtc.h"
@@ -31,10 +31,10 @@ SRTCData        RTCData;
 SSettings       Settings;
 CMemory*        Memory;
 
-SEXTState  EXT;          // uosnes
-SAPU       APU;          // uosnes
-SIAPU      IAPU;         // uosnes
-SSoundData SoundData;    // uosnes
+SEXTState  EXT;
+SAPU       APU;
+SIAPU      IAPU;
+SSoundData SoundData;
 
 uint8_t* HDMAMemPointers[8];
 uint16_t BlackColourMap[256];

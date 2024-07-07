@@ -59,7 +59,7 @@ void CPUReset(bool full)
 	Timings.InterlaceField = false;
 	Timings.HMax = SNES_CYCLES_PER_SCANLINE;
 	Timings.VMax = Timings.VMaxMaster;
-	Timings.NMITriggerPos = 0xffff;
+	Timings.NMITriggerPos = -1;
 	Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC;
 	CPUSetPCBase(CPU.Registers.PCw);
 	CPU.Opcodes = CPUOpcodesE1;

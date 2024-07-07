@@ -46,7 +46,7 @@ uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
 			if (includeBSX)
 				return GetBasePointerBSX(address);
 
-			/* fall through */
+			fallthrough;
 		default:
 			return NULL;
 	}

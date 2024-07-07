@@ -88,7 +88,7 @@ void ComputeClipWindows()
 					continue;
 			}
 
-			if (w == 5 || pClip->Count[5] || (Memory->FillRAM[0x212c + c] & Memory->FillRAM[0x212e + c] & (1 << w)))
+			if (w == 5 || pClip->Count[5] || (Memory->FillRAM[0x212c + c] & Memory->FillRAM[0x212e + c] & BIT_AT(w)))
 			{
 				Band     Win1[3];
 				Band     Win2[3];
@@ -96,7 +96,7 @@ void ComputeClipWindows()
 				uint32_t Window2Enabled = 0;
 				bool     invert         = (w == 5 && ((c == 1 && (Memory->FillRAM[0x2130] & 0x30) == 0x10) || (c == 0 && (Memory->FillRAM[0x2130] & 0xc0) == 0x40)));
 
-				if (w == 5 || (Memory->FillRAM[0x212c + c] & Memory->FillRAM[0x212e + c] & (1 << w)))
+				if (w == 5 || (Memory->FillRAM[0x212c + c] & Memory->FillRAM[0x212e + c] & BIT_AT(w)))
 				{
 					if (PPU.ClipWindow1Enable & BIT_AT(w))
 					{
@@ -360,7 +360,7 @@ void ComputeClipWindows()
 							break;
 						case CLIP_XNOR:
 							invert = !invert;
-							/* fall through */
+							fallthrough;
 						case CLIP_XOR:
 							if (Window1Enabled == 1 && BAND_EMPTY(Win1[0]))
 							{

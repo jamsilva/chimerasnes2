@@ -1,6 +1,6 @@
 #include "new/sa1.h"
 
-void SA1MainLoop()
+void SA1MainLoop(void)
 {
 	int32_t i;
 
