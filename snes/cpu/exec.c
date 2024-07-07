@@ -5,7 +5,6 @@
 #include "new/sa1.h"
 
 #include "chisnes.h"
-#include "apu.h"
 #include "ppu.h"
 #include "dma.h"
 #include "cpuexec.h"

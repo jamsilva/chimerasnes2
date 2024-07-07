@@ -36,9 +36,7 @@
 /* NTSC master clock signal 21.477272MHz
  * PPU: master clock / 4
  * 1 / PPU clock * 341 -> 63.509us
- * 63.509us / (1 / 3.579545MHz) -> 228 cycles per scanline
- * From Earth Worm Jim: APU executes an average of 65.14285714 cycles per
- * scanline giving an APU clock speed of 1.022731096MHz                    */
+ * 63.509us / (1 / 3.579545MHz) -> 228 cycles per scanline */
 
 /* PAL master clock signal 21.28137MHz
  * PPU: master clock / 4
@@ -46,25 +44,6 @@
  * 64.093us / (1 / 3.546895MHz) -> 228 cycles per scanline.  */
 
 #define SNES_CYCLES_PER_SCANLINE (SNES_HCOUNTER_MAX * ONE_DOT_CYCLE)
-
-// SPC700 Master Clock, defined by bsnes
-// 32040.5 * 768
-#define SMP_MASTER_CLOCK 24607104
-#define SMP_ONE_CYCLE    24
-#define FREQ_64K         384
-
-// NTSC/PAL Differences, It referred to nesdev.
-//
-// Consoles in the USA and Europe run at different speeds due to the different television standards used.
-// The main differences between the NTSC and PAL PPUs is as follows:
-//
-// Property 	        NTSC                PAL
-// Clock speed       21.477272MHz / 4    26.601712MHz / 5
-// Length of VBLANK 	20 scanlines        70 scanlines
-#define SNES_NTSC_CYCLES_PER_SECOND 21477272
-// 26601712 * 4 / 5 == 21281369.6
-#define SNES_PAL_CYCLES_PER_SECOND  21281370
-#define SNES_CYCLES_PER_SECOND     (Settings.PAL ? SNES_PAL_CYCLES_PER_SECOND : SNES_NTSC_CYCLES_PER_SECOND)
 
 #define SNES_WRAM_REFRESH_HC     538
 #define SNES_WRAM_REFRESH_CYCLES 40
@@ -74,11 +53,6 @@
 #define SNES_HBLANK_END_HC    4                    // H=1
 #define SNES_HDMA_INIT_HC     20                   // FIXME: not true
 #define SNES_RENDER_START_HC (48 * ONE_DOT_CYCLE) // FIXME: Snes9x renders a line at a time.
-
-typedef struct
-{
-	uint32_t t64Cnt;
-} SEXTState;
 
 enum
 {
@@ -97,5 +71,3 @@ enum
 };
 
 void LoadSettings(void);
-
-extern SEXTState EXT; // old

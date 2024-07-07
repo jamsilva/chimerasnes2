@@ -3,7 +3,6 @@
 #include "cpuexec.h"
 #include "memmap.h"
 #include "dma.h"
-#include "apu.h" //uosnes
 #include "fxemu.h"
 #include "sdd1.h"
 #include "srtc.h"
@@ -12,6 +11,7 @@
 #include "display.h"
 #include "utils/base.h"
 
+#include "new/apu.h"
 #include "new/config.h"
 #include "new/input.h"
 #include "new/sa1.h"
@@ -201,10 +201,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 
 	if ((Address & 0xffc0) == 0x2140) /* APUIO{0,1,2,3} */
 	{
-		if (Settings.APUEnabled)
-			APUMainLoop(); /* write_port will run the APU until given clock before writing value */
-
-		IAPU.RAM[(Address & 3) | 0xf4] = Byte;
+		APUWritePort(Address & 3, Byte);
 		Memory->FillRAM[Address] = Byte;
 		return;
 	}
@@ -731,13 +728,7 @@ uint8_t GetPPU(uint16_t Address)
 	}
 
 	if ((Address & 0xffc0) == 0x2140) /* APUIO{0,1,2,3} */
-	{
-		if (Settings.APUEnabled)
-			return APU.OutPorts[Address & 3];
-
-		CPUExtra.BranchSkip = true;
-		return Memory->FillRAM[Address];
-	}
+		return APUReadPort(Address & 3);
 
 	if (Address >= 0x2188)
 	{

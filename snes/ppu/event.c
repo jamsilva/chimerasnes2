@@ -1,6 +1,6 @@
+#include "new/apu.h"
 #include "new/ppu.h"
 
-#include "apu.h"
 #include "chisnes.h"
 #include "fxemu.h"
 #include "ppu.h"

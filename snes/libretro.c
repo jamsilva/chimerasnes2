@@ -1,9 +1,8 @@
-#include "utils/base.h"
+#include "new/apu.h"
 #include "new/input.h"
 #include "new/libretro.h"
 #include "new/config.h"
 
-#include "apu.h"
 #include "memmap.h"
 #include "ppu.h"
 #include "gfx.h"
@@ -136,6 +135,7 @@ void retro_run(void)
 	CheckInput();
 	ProcessInput();
 	CPUMainLoop();
+	MixSamples();
 }
 
 void retro_init(void)
@@ -157,10 +157,10 @@ void retro_init(void)
 	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &rgb565);
 
-	if (!InitMemory() || !InitAPU() || !GraphicsInit())
+	if (!InitMemory() || !GraphicsInit())
 		;
 
-	InitSound(4, true, 0);
+	InitAPU();
 }
 
 unsigned retro_api_version(void)

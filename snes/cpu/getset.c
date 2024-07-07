@@ -768,8 +768,8 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 			}
 			else
 			{
-				AddCyclesInMemAccess(address); /* We do this a bit early here, fixes Cho Aniki */
 				CPUSet((uint8_t) word, address & 0xffff);
+				AddCyclesInMemAccess(address);
 				CPUSet(word >> 8, (address + 1) & 0xffff);
 			}
 
@@ -787,19 +787,20 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 				return;
 			}
 
-			AddCyclesX2InMemAccess(address); /* We do this a bit early here, fixes Circuit USA */
-
 			if (o)
 			{
 				SetPPU(word >> 8, (address + 1) & 0xffff);
+				AddCyclesInMemAccess(address);
 				SetPPU((uint8_t) word, address & 0xffff);
 			}
 			else
 			{
 				SetPPU((uint8_t) word, address & 0xffff);
+				AddCyclesInMemAccess(address);
 				SetPPU(word >> 8, (address + 1) & 0xffff);
 			}
 
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_LOROM_SRAM:
 			if (Memory->SRAMMask)

@@ -1,0 +1,87 @@
+#pragma once
+
+#include "chisnes.h"
+
+#include "new/cpu.h"
+#include "new/sdsp.h"
+#include "new/ssmp.h"
+
+enum
+{
+	APU_DEFAULT_INPUT_RATE   = 32040,
+	APU_MINIMUM_SAMPLE_COUNT = 512 * 8,
+	APU_MINIMUM_SAMPLE_BLOCK = 128 * 8,
+	APU_NUMERATOR_NTSC       = 15664,
+	APU_DENOMINATOR_NTSC     = 328125,
+	APU_NUMERATOR_PAL        = 34176,
+	APU_DENOMINATOR_PAL      = 709379
+};
+
+typedef struct
+{
+	int32_t    buffer_size;
+	int32_t    lag_master;
+	int32_t    lag;
+	int32_t    reference_time;
+	int32_t    ratio_numerator;
+	int32_t    ratio_denominator;
+	int32_t    timing_hack_denominator;
+	uint32_t   ssmp_remainder;
+	int16_t*   landing_buffer;
+} apu_state_t;
+
+extern apu_state_t apu_state;
+
+void InitSound          (void);
+void DeinitAPU          (void);
+void CommonResetAPU     (void);
+void APUExecute         (void);
+void APUTimingSetSpeedup(int32_t ticks);
+void MixSamples         (void);
+
+static inline void InitAPU(void)
+{
+	ssmp_init();
+	apu_state.landing_buffer = NULL;
+	InitSound();
+}
+
+static inline void ResetAPU(void)
+{
+	ssmp_reset();
+	CommonResetAPU();
+}
+
+static inline void SoftResetAPU(void)
+{
+	ssmp_soft_reset();
+	CommonResetAPU();
+}
+
+static inline int32_t APUGetClock(void)
+{
+	return (apu_state.ratio_numerator * (CPUExtra.Cycles - apu_state.reference_time) + apu_state.ssmp_remainder) / apu_state.ratio_denominator;
+}
+
+static inline uint8_t APUReadPort(int32_t port) /* Emulated port read at specified time */
+{
+	return ((uint8_t) ssmp_run_until(APUGetClock())[port]);
+}
+
+static inline void APUWritePort(int32_t port, uint8_t byte) /* Emulated port write at specified time */
+{
+	ssmp_run_until(APUGetClock())[0x10 + port] = byte;
+	ssmp_state.ram[0xF4 + port] = byte;
+}
+
+static inline void APUSetReferenceTime(int32_t cpu_cycles)
+{
+	apu_state.reference_time = cpu_cycles;
+}
+
+static inline void APUSetHacks(bool enable_echo_ram_separation, bool allow_time_overflow, bool do_not_clear_cpuio0)
+{
+	sdsp_enable_echo_ram_separation(enable_echo_ram_separation);
+	ssmp_allow_time_overflow(allow_time_overflow);
+	ssmp_do_not_clear_cpuio0(do_not_clear_cpuio0);
+}

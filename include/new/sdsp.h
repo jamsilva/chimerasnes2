@@ -1,0 +1,198 @@
+#pragma once
+
+#include "utils/base.h"
+
+enum
+{
+	EXTRA_BUFFER_SIZE = 16
+};
+
+typedef int16_t sample_t;
+
+enum
+{
+	SDSP_VOICE_COUNT    = 8,
+	SDSP_REGISTER_COUNT = 128,
+	SDSP_ECHO_HIST_SIZE = 8,
+	SDSP_BRR_BLOCK_SIZE = 9,
+	SDSP_BRR_BUF_SIZE   = 12,
+	SDSP_COUNTER_RANGE  = 2048 * 5 * 3 /* 30720 */
+};
+
+enum /* Global registers */
+{
+	SDSP_R_MVOLL = 0x0C,
+	SDSP_R_MVOLR = 0x1C,
+	SDSP_R_EVOLL = 0x2C,
+	SDSP_R_EVOLR = 0x3C,
+	SDSP_R_KON   = 0x4C,
+	SDSP_R_KOFF  = 0x5C,
+	SDSP_R_FLG   = 0x6C,
+	SDSP_R_ENDX  = 0x7C,
+	SDSP_R_EFB   = 0x0D,
+	SDSP_R_PMON  = 0x2D,
+	SDSP_R_NON   = 0x3D,
+	SDSP_R_EON   = 0x4D,
+	SDSP_R_DIR   = 0x5D,
+	SDSP_R_ESA   = 0x6D,
+	SDSP_R_EDL   = 0x7D,
+	SDSP_R_FIR   = 0x0F /* 8 coefficients at 0x0F, 0x1F ... 0x7F */
+};
+
+enum /* Voice registers */
+{
+	SDSP_V_VOLL   = 0x00,
+	SDSP_V_VOLR   = 0x01,
+	SDSP_V_PITCHL = 0x02,
+	SDSP_V_PITCHH = 0x03,
+	SDSP_V_SRCN   = 0x04,
+	SDSP_V_ADSR0  = 0x05,
+	SDSP_V_ADSR1  = 0x06,
+	SDSP_V_GAIN   = 0x07,
+	SDSP_V_ENVX   = 0x08,
+	SDSP_V_OUTX   = 0x09
+};
+
+enum /* Envelope modes */
+{
+	SDSP_ENV_RELEASE,
+	SDSP_ENV_ATTACK,
+	SDSP_ENV_DECAY,
+	SDSP_ENV_SUSTAIN
+};
+
+typedef struct
+{
+	BITS(2,  env_mode);                  /* one of the SDSP_ENV_* values */
+	BITS(4,  brr_offset);                /* current decoding offset in BRR block, at most SDSP_BRR_BUF_SIZE - 1. */
+	BITS(3,  kon_delay);                 /* KON delay/current setup phase, at most 7. */
+	BITS(5,  buf_pos);                   /* place in buffer where next samples will be decoded, at most SDSP_BRR_BUF_SIZE * 2 - 1. */
+	uint8_t  t_envx_out;
+	int32_t  vbit;                       /* bitmask for voice: 0x01 for voice 0, 0x02 for voice 1, etc. */
+	int32_t  brr_addr;                   /* address of current BRR block. */
+	int32_t  interp_pos;                 /* relative fractional position in sample (0x1000 = 1.0). */
+	int32_t  env;                        /* current envelope level. */
+	int32_t  hidden_env;                 /* used by GAIN mode 7, very obscure quirk. */
+	int32_t  buf[SDSP_BRR_BUF_SIZE * 2]; /* decoded samples (twice the size to simplify wrap handling). */
+	uint8_t* regs;                       /* pointer to voice's DSP registers. */
+} sdsp_voice_t;
+
+typedef struct
+{
+	BIT(     every_other_sample); /* toggles every sample */
+	BITS(5,  phase);              /* next clock cycle to run (0-31) */
+	uint8_t  endx_buf;
+	uint8_t  envx_buf;
+	uint8_t  outx_buf;
+	uint8_t  regs[SDSP_REGISTER_COUNT];
+	uint8_t  echo_buffer[64 * 1024]; /* Separate echo buffer */
+	sample_t extra[EXTRA_BUFFER_SIZE];
+
+	int32_t echo_hist[SDSP_ECHO_HIST_SIZE * 2][2]; /* Echo history keeps most recent 8 samples (twice the size to simplify wrap handling) */
+
+	int32_t kon;                 /* KON value when last checked */
+	int32_t noise;
+	int32_t counter;
+	int32_t echo_offset;         /* offset from ESA in echo buffer */
+	int32_t echo_length;         /* number of bytes that echo_offset will stop at */
+	int32_t new_kon;
+
+	/* read once per sample */
+	int32_t t_pmon;
+	int32_t t_non;
+	int32_t t_eon;
+	int32_t t_dir;
+	int32_t t_koff;
+
+	/* read a few clocks ahead then used */
+	int32_t t_brr_next_addr;
+	int32_t t_adsr0;
+	int32_t t_brr_header;
+	int32_t t_brr_byte;
+	int32_t t_srcn;
+	int32_t t_esa;
+	int32_t t_echo_enabled;
+
+	/* internal state that is recalculated every sample */
+	int32_t t_dir_addr;
+	int32_t t_pitch;
+	int32_t t_output;
+	int32_t t_looped;
+	int32_t t_echo_ptr;
+
+	/* left/right sums */
+	int32_t t_echo_in[2];
+	int32_t t_echo_out[2];
+	int32_t t_main_out[2];
+
+	sdsp_voice_t voices[SDSP_VOICE_COUNT];
+
+	int32_t (*echo_hist_pos)[2]; /* &echo_hist[0 to 7] */
+	uint8_t*  ram;               /* 64K shared RAM between DSP and SMP */
+	uint8_t*  echo_ram;          /* Same as ram or echo_buffer */
+	sample_t* out;
+	sample_t* out_end;
+	sample_t* out_begin;
+} sdsp_state_t;
+
+extern sdsp_state_t sdsp_state;
+
+/* Setup */
+void sdsp_init      (uint8_t* ram64k); /* Initializes DSP and has it use the 64K RAM provided */
+void sdsp_load      (void); /* Resets DSP */
+void sdsp_set_output(sample_t* out, int32_t size); /* Sets destination for output samples. If out is NULL or out_size is 0, doesn't generate any. */
+
+static inline void sdsp_enable_echo_ram_separation(bool enable) /* Enables/disables separate echo RAM. Compatibility hack for ROM hacks that expect ZSNES behavior. */
+{
+	sdsp_state.echo_ram = enable ? sdsp_state.echo_buffer : sdsp_state.ram;
+}
+
+static inline int32_t sdsp_sample_count(void) /* Number of samples written to output since it was last set, always a multiple of 2. Undefined if more samples were generated than output buffer could hold. */
+{
+	return sdsp_state.out - sdsp_state.out_begin;
+}
+
+/* Emulation */
+
+void sdsp_soft_reset_common(void);
+
+static inline void sdsp_reset(void) /* Resets DSP to power-on state */
+{
+	sdsp_load();
+}
+
+static inline void sdsp_soft_reset(void) /* Emulates pressing reset switch on SNES */
+{
+	sdsp_state.regs[SDSP_R_FLG] = 0xE0;
+	sdsp_soft_reset_common();
+}
+
+static inline int32_t sdsp_read(uint16_t addr) /* Reads DSP registers. For accuracy, you must first call sdsp_run() to catch the DSP up to present. */
+{
+	return sdsp_state.regs[addr];
+}
+
+static inline void sdsp_write(uint16_t addr, int32_t data) /* Writes DSP registers. For accuracy, you must first call sdsp_run() to catch the DSP up to present. */
+{
+	sdsp_state.regs[addr] = (uint8_t) data;
+
+	switch (addr & 0x0F)
+	{
+		case SDSP_V_ENVX:
+			sdsp_state.envx_buf = (uint8_t) data;
+			break;
+		case SDSP_V_OUTX:
+			sdsp_state.outx_buf = (uint8_t) data;
+			break;
+		case 0x0C:
+			if (addr == SDSP_R_KON)
+				sdsp_state.new_kon = (uint8_t) data;
+
+			if (addr == SDSP_R_ENDX) /* always cleared, regardless of data written */
+				sdsp_state.endx_buf = sdsp_state.regs[SDSP_R_ENDX] = 0;
+
+			break;
+	}
+}
+
+void sdsp_run(int32_t clock_count); /* Runs DSP for specified number of clocks (~1024000 per second). Every 32 clocks a pair of samples is generated. */

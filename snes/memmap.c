@@ -5,7 +5,6 @@
 #include <ctype.h>
 
 #include "chisnes.h"
-#include "apu.h"
 #include "fxemu.h"
 #include "fxinst.h"
 #include "dsp.h"
@@ -17,8 +16,8 @@
 #include "display.h"
 #include "ppu.h"
 #include "cpuexec.h"
-#include "snesapu.h"
 
+#include "new/apu.h"
 #include "new/config.h"
 #include "new/cpu.h"
 #include "new/sa1.h"
@@ -1564,9 +1563,84 @@ void Map_SPC7110HiROMMap(void)
 	map_WRAM();
 }
 
+void APUHacks(void)
+{
+	int32_t apu_speedup = 0;
+	bool allow_time_overflow = false;
+	bool do_not_clear_cpuio0 = false;
+	bool enable_echo_ram_separation = false;
+
+	if (match_id("AVCJ"))                                      /* Rendering Ranger R2 - fixes freeze */
+		apu_speedup = 4;
+
+	if (match_na("ZENKI TENCHIMEIDOU"))                        /* Kishin Douji Zenki - Tenchi Meidou - fixes boot */
+		apu_speedup = 3;
+
+	if (match_na("GAIA GENSOUKI 1 JPN")                     || /* Gaia Gensouki */
+	    match_id("JG  ")                                    || /* Illusion of Gaia */
+	    match_id("CQ  ")                                    || /* Stunt Race FX */
+	    match_na("SOULBLADER - 1")                          || /* Soul Blader */
+	    match_na("SOULBLAZER - 1 USA")                      || /* Soul Blazer */
+	    match_na("SLAP STICK 1 JPN")                        || /* Slap Stick */
+	    match_id("E9 ")                                     || /* Robotrek */
+	    match_na("ACTRAISER")                               || /* Actraiser */
+	    match_na("ActRaiser-2")                             || /* Actraiser 2 */
+	    match_id("AQT")                                     || /* Tenchi Souzou, Terranigma */
+	    match_id("ATV")                                     || /* Tales of Phantasia - freezes if uncommented */
+	    match_id("ARF")                                     || /* Star Ocean - freezes if uncommented */
+	    match_id("APR")                                     || /* Zen-Nippon Pro Wrestling 2 - 3-4 Budoukan */
+	    match_id("A4B")                                     || /* Super Bomberman 4 - fixes sound */
+	    match_id("Y7 ")                                     || /* U.F.O. Kamen Yakisoban - Present Ban */
+	    match_id("Y9 ")                                     || /* U.F.O. Kamen Yakisoban - Shihan Ban */
+	    match_id("APB")                                     || /* Super Bomberman - Panic Bomber W */
+	    match_id("AANJ")                                    || /* Chou Aniki - fixes boot */
+	    match_na("DARK KINGDOM")                            || /* Dark Kingdom */
+	    match_na("ZAN3 SFC")                                || /* Zan III Spirits */
+	    match_na("HIOUDEN")                                 || /* Hiouden - Mamono-tachi Tono Chikai */
+	    match_na("\xC3\xDD\xBC\xC9\xB3\xC0")                || /* Tenshi no Uta */
+	    match_na("FORTUNE QUEST")                           || /* Fortune Quest - Dice wo Korogase */
+	    match_na("FISHING TO BASSING")                      || /* Shimono Masaki no Fishing To Bassing */
+	    match_na("OHMONO BLACKBASS")                        || /* Oomono Black Bass Fishing - Jinzouko Hen */
+	    match_na("MASTERS")                                 || /* Harukanaru Augusta 2 - Masters */
+	    match_na("SFC \xB6\xD2\xDD\xD7\xB2\xC0\xDE\xB0")    || /* Kamen Rider */
+	    match_na("TokyoDome '95Battle 7")                   || /* Shin Nippon Pro Wrestling Kounin '95 - Tokyo Dome Battle 7 */
+	    match_na("SWORD WORLD SFC")                         || /* Sword World SFC/2 */
+	    match_na("LETs PACHINKO(")                          || /* BS Lets Pachinko Nante Gindama 1/2/3/4 */
+	    match_na("THE FISHING MASTER")                      || /* Mark Davis The Fishing Master */
+	    match_na("Parlor")                                  || /* Parlor mini/2/3/4/5/6/7, Parlor Parlor!/2/3/4/5 */
+	    match_na("HEIWA Parlor!Mini8")                      || /* Parlor mini 8 */
+	    match_na("SANKYO Fever! \xCC\xA8\xB0\xCA\xDE\xB0!"))   /* SANKYO Fever! Fever! */
+		apu_speedup = 1;
+
+	if (match_na("CIRCUIT USA"))                               /* Circuit USA - fixes graphics */
+		apu_speedup = -2;
+
+	APUTimingSetSpeedup(apu_speedup);
+
+	if (match_na("EARTHWORM JIM 2")                        || /* Earthworm Jim 2 */
+	    match_na("NBA Hangtime")                           || /* NBA Hang Time */
+	    match_na("MSPACMAN")                               || /* Ms Pacman */
+	    match_na("THE MASK")                               || /* The Mask */
+	    match_na("PRIMAL RAGE")                            || /* Primal Rage */
+	    match_na("DOOM TROOPERS")                          || /* Doom Troopers */
+	    match_na("PORKY PIGS HAUNTED")                     || /* Porky Pig's Haunted Holiday */
+	    match_na("Big Sky Trooper")                        || /* Big Sky Trooper */
+	    match_na("A35"))                                      /* Mechwarrior 3050/Battle Tech 3050 */
+	allow_time_overflow = true;
+
+	if (match_na("SECRET OF EVERMORE") && Settings.PAL) /* PAL Secret of Evermore - fixes random freezes */
+		do_not_clear_cpuio0 = true;
+
+	if (match_na("SUPER MARIOWORLD")) /* Better compatibility with old SMW ROM hacks */
+		enable_echo_ram_separation = true;
+
+	APUSetHacks(enable_echo_ram_separation, allow_time_overflow, do_not_clear_cpuio0);
+}
+
 void ApplyROMFixes(void)
 {
 	Settings.DisableOpcodeSpeedHack = false;
+	APUHacks();
 
 	if (match_na("Nested Emulator"))
 	{
@@ -1623,9 +1697,6 @@ void ApplyROMFixes(void)
 	if (match_na("X-MEN") ||          // Spider-Man and the X-Men
 	    match_na("SUPER MARIOWORLD")) // Super Mario World - this hack is for old SMW rom hacks
 		Settings.BlockInvalidVRAMAccess = false;
-
-	APUSeparateEcho(match_na("SUPER MARIOWORLD"));
-	Settings.FastAPUCycleHack = match_na("ZENKI TENCHIMEIDOU");
 
 	if (Settings.Chip == SA_1)
 		SA1ShutdownAddressHacks();

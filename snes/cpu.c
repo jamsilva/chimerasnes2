@@ -3,7 +3,6 @@
 #include "ppu.h"
 #include "dsp.h"
 #include "cpuexec.h"
-#include "apu.h"
 #include "dma.h"
 #include "fxemu.h"
 #include "srtc.h"
@@ -11,6 +10,7 @@
 #include "spc7110.h"
 #include "bsx.h"
 
+#include "new/apu.h"
 #include "new/cx4.h"
 #include "new/obc1.h"
 #include "new/sa1.h"

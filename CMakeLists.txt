@@ -62,7 +62,6 @@ endif ()
 
 include_directories(platform include)
 add_library(uosnes SHARED
-snes/apu.c
 snes/chisnes.c
 snes/cheats.c
 snes/cpu.c
@@ -78,7 +77,9 @@ snes/ppu/event.c
 snes/clip.c snes/gfx.c snes/ppu.c snes/tile.c
 
 # APU-related functionality
-snes/apuexec.c snes/snesapu.c snes/soundux.c snes/spc700.c
+snes/apu/apu.c
+snes/apu/sdsp.c
+snes/apu/ssmp.c
 
 # BS-X peripheral
 snes/bsx.c
