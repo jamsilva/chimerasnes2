@@ -13,8 +13,8 @@ enum
 };
 
 SControlState ControlState;
-uint8_t ControlConfig = 0;
-uint8_t PendingControlConfig = 0;
+uint8_t ControlConfig        = JOYPADS;
+uint8_t PendingControlConfig = JOYPADS;
 
 static inline uint8_t FlagIOBit(uint8_t n)
 {

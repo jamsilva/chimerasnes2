@@ -1,5 +1,7 @@
 #pragma once
 
+#include "utils/base.h"
+
 #include "chisnes.h"
 
 enum
@@ -99,7 +101,7 @@ bool     SaveSRTC(void);
 void     LoadBSXBIOS(void);
 uint32_t CalculateROM(uint32_t data_size);
 void     ResetSpeedMap(void);
-void     AutoSaveSRAM(void);
+uint32_t GetSRAMSize(void);
 
 uint32_t map_mirror(uint32_t size, uint32_t pos);
 void     map_lorom(uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_e, uint32_t size);

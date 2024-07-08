@@ -1,7 +1,8 @@
 #pragma once
 
 #include "utils/base.h"
-#include "new/libretro.h"
+
+#include "libretro.h"
 
 enum
 {

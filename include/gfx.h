@@ -1,8 +1,8 @@
 #pragma once
 
 #include "utils/base.h"
-#include "new/libretro.h"
 
+#include "libretro.h"
 #include "port.h"
 #include "ppu.h"
 #include "chisnes.h"

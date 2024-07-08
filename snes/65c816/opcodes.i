@@ -1502,6 +1502,7 @@ static void NAMED(Op58)(void) /* CLI */
 {
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(ClearIRQ)();
+	NAMED(Op58Extra)();
 }
 
 static void NAMED(Op78)(void) /* SEI */

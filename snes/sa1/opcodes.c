@@ -53,6 +53,7 @@ static inline void SA1Op4CExtra(void)
 	SA1Shutdown();
 }
 
+static inline void SA1Op58Extra(void) {}
 static inline void SA1OpCBExtra(void) {}
 
 #define NAME SA1

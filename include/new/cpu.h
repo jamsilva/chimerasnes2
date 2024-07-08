@@ -12,7 +12,6 @@ typedef struct
 	BIT(     InHDMA);
 	BIT(     InDMAorHDMA);
 	BIT(     InWRAMDMAorHDMA);
-	BIT(     SRAMModified);
 	uint8_t  HDMARanInDMA;
 	uint8_t  WhichEvent;
 	uint16_t VCounter;

@@ -1,8 +1,9 @@
 #include "new/apu.h"
 #include "new/config.h"
-#include "new/libretro.h"
 #include "new/ppu.h"
 #include "new/sdsp.h"
+
+#include "libretro.h"
 
 extern retro_audio_sample_batch_t AddSamples;
 

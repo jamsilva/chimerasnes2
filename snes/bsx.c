@@ -77,10 +77,10 @@ static void stream_close(stream_t* s)
 	s->file = NULL;
 }
 
-static void stream_open(stream_t* s, const char* path)
+static void stream_open(stream_t* s, const char* file)
 {
 	int32_t strsize;
-	s->file = fopen(path, "rb");
+	s->file = OpenAssetFile(file);
 
 	if (!s->file)
 		return;
@@ -629,18 +629,9 @@ void SetBSX(uint8_t byte, uint32_t address)
 
 static void BSXSetStream(uint8_t count, stream_t* stream, uint32_t firstreg)
 {
-	char     path[PATH_MAX + 1];
-	char*    pathp = path;
-	char*    directory = ""; //GetDirectory(SAT_DIR);
-	uint32_t dirlen = strlen(directory);
-	uint32_t slashlen = strlen("/"); // FIXME: platform-specific separator
-	stream_close(stream);
-	memcpy(pathp, directory, dirlen);
-	pathp += dirlen;
-	memcpy(pathp, "/", slashlen);  // FIXME: platform-specific separator
-	pathp += slashlen;
-	pathp += snprintf(pathp, sizeof(path) - dirlen - slashlen, "BSX%04X-%d.bin", (BSX.PPU[firstreg - BSXPPUBASE] | (BSX.PPU[firstreg + 1 - BSXPPUBASE] * 256)), count); /* BSXHHHH-DDD.bin */
-	stream_open(stream, path);
+	char file[20];
+	sprintf(file, "BSX%04X-%d.bin", (BSX.PPU[firstreg - BSXPPUBASE] | (BSX.PPU[firstreg + 1 - BSXPPUBASE] * 256)), count); /* BSXHHHH-DDD.bin */
+	stream_open(stream, file);
 
 	if (stream->file)
 		BSX.PPU[firstreg + 5 - BSXPPUBASE] = 0;
@@ -839,27 +830,14 @@ static bool BSX_LoadBIOS(void)
 {
 	FILE* fp;
 	size_t size;
-	char path[PATH_MAX + 1];
-	char* pathp = path;
-	const char* dir = "."; // FIXME: GetBIOSDir();
-	uint32_t dirlen = strlen(dir);
-	uint32_t slashlen = strlen("/"); // FIXME: platform-specific separator
 
 	if (!Settings.LoadBSXBIOS)
 		return false;
 
-	memcpy(pathp, dir, dirlen);
-	pathp += dirlen;
-	memcpy(pathp, "/", slashlen); // FIXME: platform-specific separator
-	pathp += slashlen;
-	strcpy(pathp, "BS-X.bin");
-	fp = fopen(path, "rb");
+	fp = OpenSystemFile("BS-X.bin");
 
 	if (!fp)
-	{
-		strcpy(pathp, "BS-X.bios");
-		fp = fopen(path, "rb");
-	}
+		fp = OpenSystemFile("BS-X.bios");
 
 	if (!fp)
 		return false;
@@ -905,10 +883,10 @@ bool InitBSX(void)
 		 * else the game will error out on BS-X) */
 		for (; ((header[0x10] & 1) == 0) && header[0x10] != 0; header[0x10] >>= 1);
 
-		if (!BSX_LoadBIOS() || !is_BSX_BIOS(BSX.BIOSROM, BIOS_SIZE))
-			memset(BSX.BIOSROM, 0, BIOS_SIZE);
-		else
+		if (BSX_LoadBIOS() && is_BSX_BIOS(BSX.BIOSROM, BIOS_SIZE))
 			Settings.Chip = BS;
+		else
+			memset(BSX.BIOSROM, 0, BIOS_SIZE);
 	}
 
 	memset(&BSX.sat_stream1, 0, sizeof(BSX.sat_stream1));
@@ -963,6 +941,34 @@ void BSXPostLoadState(void)
 	memcpy(BSX.MMC, temp,        sizeof(BSX.MMC));
 	BSX.dirty  = pd1;
 	BSX.dirty2 = pd2;
+}
+
+bool BSXLoadUserData(void)
+{
+	FILE* fp = OpenSaveFile("BS-X.bsr", "rb");
+
+	if (!fp)
+		return false;
+
+	(void) fread(Memory->SRAM,         1, 0x20,  fp);
+	(void) fread(Memory->SRAM + 0x96a, 1, 0x538, fp);
+	memcpy(Memory->SRAM + 0x3000, Memory->SRAM,         0x20);
+	memcpy(Memory->SRAM + 0x396a, Memory->SRAM + 0x96a, 0x538);
+	fclose(fp);
+	return true;
+}
+
+bool BSXSaveUserData(void)
+{
+	FILE* fp = OpenSaveFile("BS-X.bsr", "wb");
+
+	if (!fp)
+		return false;
+
+	(void) fwrite(Memory->SRAM,         1, 0x20,  fp);
+	(void) fwrite(Memory->SRAM + 0x96a, 1, 0x538, fp);
+	fclose(fp);
+	return true;
 }
 
 static bool valid_normal_bank(uint8_t bankbyte)

@@ -28,7 +28,6 @@ void CPUReset(bool full)
 	CPUExtra.NextEvent = SNES_RENDER_START_HC;
 	CPU.WaitingForInterrupt = false;
 	CPUResetWait();
-	CPUExtra.SRAMModified  = false;
 	CPU.PBPCAtOpcodeStart = 0xffffffff;
 	CPUExtra.BranchSkip = false;
 	CPU.Registers.PBPC = CPUGetWord(0xfffc, WRAP_NONE);

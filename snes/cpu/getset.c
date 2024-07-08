@@ -638,25 +638,18 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			return;
 		case MAP_LOROM_SRAM:
 			if (Memory->SRAMMask)
-			{
 				Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = byte;
-				CPUExtra.SRAMModified = true;
-			}
 
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_HIROM_SRAM:
 			if (Memory->SRAMMask)
-			{
 				Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask] = byte;
-				CPUExtra.SRAMModified = true;
-			}
 
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_BWRAM:
 			Memory->BWRAM[(address & 0x7fff) - 0x6000] = byte;
-			CPUExtra.SRAMModified = true;
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_SA1RAM:
@@ -812,8 +805,6 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 				}
 				else
 					Write16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask), word);
-
-				CPUExtra.SRAMModified = true;
 			}
 
 			AddCyclesX2InMemAccess(address);
@@ -828,15 +819,12 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 				}
 				else
 					Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask), word);
-
-				CPUExtra.SRAMModified = true;
 			}
 
 			AddCyclesX2InMemAccess(address);
 			return;
 		case MAP_BWRAM:
 			Write16u(Memory->BWRAM + (address & 0x7fff) - 0x6000, word);
-			CPUExtra.SRAMModified = true;
 			AddCyclesX2InMemAccess(address);
 			return;
 		case MAP_SA1RAM:

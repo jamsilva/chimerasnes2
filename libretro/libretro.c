@@ -1,12 +1,19 @@
 #include "new/apu.h"
 #include "new/input.h"
-#include "new/libretro.h"
 #include "new/config.h"
 
+#include "bsx.h"
+#include "cpuexec.h"
+#include "gfx.h"
+#include "libretro.h"
 #include "memmap.h"
 #include "ppu.h"
-#include "gfx.h"
-#include "cpuexec.h"
+#include "spc7110.h"
+#include "srtc.h"
+
+#ifndef GIT_VERSION
+	#define GIT_VERSION ""
+#endif
 
 static struct retro_controller_description controller_description[] =
 {{ "Gamepad",    DEV_JOYPAD     },
@@ -104,16 +111,14 @@ void retro_set_controller_port_device(unsigned port, unsigned type)
 
 void retro_get_system_info(struct retro_system_info* info)
 {
-	info->block_extract    = false;
-	info->library_name     = "ChimeraSNES";
-	info->library_version  = "2";
-	info->need_fullpath    = false;
+	info->block_extract    =  false;
+	info->library_name     = "ChimeraSNES2";
+	info->library_version  =  GIT_VERSION;
+	info->need_fullpath    =  false;
 	info->valid_extensions = "bs|bsx|dx2|sfc|smc|swc|fig|gd3|gd7|st";
 }
 
 void set_core_options(void) {}
-
-void AutoSaveSRAM(void) {}
 
 bool retro_load_game(const struct retro_game_info* game)
 {
@@ -136,26 +141,19 @@ void retro_run(void)
 	ProcessInput();
 	CPUMainLoop();
 	MixSamples();
+
+	if ((Settings.Chip & BS) == BS)
+		BSXLoadUserData();
 }
 
 void retro_init(void)
 {
+	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
 	set_core_options();
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,   controller_info);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, input_description);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,      &rgb565);
 	LoadSettings();
-	Settings.APUEnabled  = true;
-	Settings.ApplyCheats = false;
-
-	const uint32_t safety = 32;
-	GFX.Screen     = (uint8_t*) malloc(safety +  EXT_PITCH       * EXT_HEIGHT) + safety;
-	GFX.SubScreen  = (uint8_t*) malloc(safety +  EXT_PITCH       * EXT_HEIGHT) + safety;
-	GFX.ZBuffer    = (uint8_t*) malloc(safety + (EXT_PITCH >> 1) * EXT_HEIGHT) + safety;
-	GFX.SubZBuffer = (uint8_t*) malloc(safety + (EXT_PITCH >> 1) * EXT_HEIGHT) + safety;
-	GFX.Pitch      = EXT_PITCH;
-
-	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &rgb565);
 
 	if (!InitMemory() || !GraphicsInit())
 		;
@@ -168,20 +166,48 @@ unsigned retro_api_version(void)
 	return RETRO_API_VERSION;
 }
 
-
-
-
-
-
-
 void* retro_get_memory_data(unsigned type)
 {
-	return NULL;
+	switch(type)
+	{
+		case RETRO_MEMORY_SAVE_RAM:
+			return Memory->SRAM;
+		case RETRO_MEMORY_RTC:
+			if (Settings.Chip == S_RTC)
+				return RTCData.reg;
+			else if (Settings.Chip == SPC7110RTC)
+				return &rtc_f9;
+			else
+				return NULL;
+		case RETRO_MEMORY_SYSTEM_RAM:
+			return Memory->RAM;
+		case RETRO_MEMORY_VIDEO_RAM:
+			return Memory->VRAM;
+		default:
+			return NULL;
+	}
 }
 
 size_t retro_get_memory_size(unsigned type)
 {
-	return 0;
+	switch(type)
+	{
+		case RETRO_MEMORY_SAVE_RAM:
+			return GetSRAMSize();
+		case RETRO_MEMORY_RTC:
+			if (Settings.Chip == S_RTC)
+				return sizeof(RTCData.reg);
+			else if (Settings.Chip == SPC7110RTC)
+				return sizeof(rtc_f9);
+			else
+				return 0;
+		case RETRO_MEMORY_SYSTEM_RAM:
+			return RAM_SIZE;
+		case RETRO_MEMORY_VIDEO_RAM:
+			return VRAM_SIZE;
+		default:
+			return 0;
+	}
 }
 
 void retro_get_system_av_info(struct retro_system_av_info* info)
@@ -239,4 +265,50 @@ void retro_unload_game(void)
 unsigned retro_get_region(void)
 {
 	return Settings.PAL ? RETRO_REGION_PAL : RETRO_REGION_NTSC;
+}
+
+static FILE* OpenRelativeFile(int type, const char* file, const char* mode)
+{
+	char* at;
+	char* fullPath;
+	const char* dir = NULL;
+	size_t dlen, flen = strlen(file);
+	FILE* f;
+
+	if (!EnvironmentCall(type, &dir) || !dir)
+		return NULL;
+
+	dlen = strlen(dir);
+	fullPath = malloc(dlen + flen + 2);
+
+	if (!fullPath)
+		return NULL;
+
+	at = fullPath;
+	memcpy(at, dir, dlen);
+	at += dlen;
+#ifdef _WIN32
+	*at++ = '\\';
+#else
+	*at++ = '/';
+#endif
+	strcpy(at, file);
+	f = fopen(fullPath, mode);
+	free(fullPath);
+	return f;
+}
+
+FILE* OpenAssetFile(const char* file)
+{
+	return OpenRelativeFile(RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY, file, "rb");
+}
+
+FILE* OpenSystemFile(const char* file)
+{
+	return OpenRelativeFile(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, file, "rb");
+}
+
+FILE* OpenSaveFile(const char* file, const char* mode)
+{
+	return OpenRelativeFile(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, file, mode);
 }

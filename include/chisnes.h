@@ -70,4 +70,7 @@ enum
 	HC_IRQ_A_1_EVENT
 };
 
-void LoadSettings(void);
+void  LoadSettings  (void);
+FILE* OpenAssetFile (const char* file);
+FILE* OpenSystemFile(const char* file);
+FILE* OpenSaveFile  (const char* file, const char* mode);

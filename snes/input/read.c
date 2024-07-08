@@ -1,6 +1,8 @@
 #include "new/input.h"
 
-static uint32_t DeviceTypes[8];
+static uint32_t DeviceTypes[8] =
+{DEV_JOYPAD, DEV_NONE, DEV_NONE, DEV_NONE,
+ DEV_NONE,   DEV_NONE, DEV_NONE, DEV_NONE};
 
 static uint16_t JoypadLUT[] =
 {

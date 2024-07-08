@@ -23,7 +23,8 @@ void LoadSettings(void)
 	Settings.RAMInitialValue  = 0x55;
 
 	/* Sound options */
-	Settings.Mute = false;
+	Settings.APUEnabled = true;
+	Settings.Mute       = false;
 
 	/* Others */
 	Settings.ApplyCheats = false;

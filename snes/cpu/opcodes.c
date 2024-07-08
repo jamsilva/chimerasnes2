@@ -88,6 +88,12 @@ static inline void CPUOpcodeNMIExtra(bool emulation)
 
 static inline void CPUOp4CExtra(void) {}
 
+static inline void CPUOp58Extra(void)
+{
+	if (CPU.IRQActive)
+		CPUExtra.IRQPending = 1;
+}
+
 static inline void CPUOpCBExtra(void)
 {
 	if (CPU.Flags & (IRQ_FLAG | NMI_FLAG))
