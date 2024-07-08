@@ -77,14 +77,14 @@ static struct retro_input_descriptor input_description[] =
  INPUT(0, SUPERSCOPE, LIGHTGUN_SELECT,  "Offscreen"),
  {0, 0, 0, 0, NULL}};
 
-retro_audio_sample_t  AddSample       = NULL;
-retro_input_state_t   ReadInput       = NULL;
-retro_video_refresh_t RefreshScreen   = NULL;
+retro_audio_sample_batch_t AddSamples      = NULL;
+retro_input_state_t        ReadInput       = NULL;
+retro_video_refresh_t      RefreshScreen   = NULL;
 static retro_input_poll_t  CheckInput      = NULL;
 static retro_environment_t EnvironmentCall = NULL;
 
-void retro_set_audio_sample      (retro_audio_sample_t cb)       { AddSample       = cb; }
-void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { (void)            cb; }
+void retro_set_audio_sample      (retro_audio_sample_t cb)       { (void)            cb; }
+void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { AddSamples      = cb; }
 void retro_set_environment       (retro_environment_t cb)        { EnvironmentCall = cb; }
 void retro_set_input_poll        (retro_input_poll_t cb)         { CheckInput      = cb; }
 void retro_set_input_state       (retro_input_state_t cb)        { ReadInput       = cb; }

@@ -4,7 +4,7 @@
 #include "new/ppu.h"
 #include "new/sdsp.h"
 
-extern retro_audio_sample_t AddSample;
+extern retro_audio_sample_batch_t AddSamples;
 
 apu_state_t apu_state;
 
@@ -54,7 +54,7 @@ void APUExecute(void)
 	apu_state.reference_time = CPUExtra.Cycles;
 }
 
-void APUTimingSetSpeedup(int32_t ticks)
+void APUTimingSetSpeedup(int8_t ticks)
 {
 	apu_state.timing_hack_denominator = SSMP_TEMPO_UNIT - ticks;
 	ssmp_set_tempo(apu_state.timing_hack_denominator);
@@ -64,11 +64,7 @@ void APUTimingSetSpeedup(int32_t ticks)
 
 void MixSamples(void)
 {
-	int32_t i, n = ssmp_sample_count();
-
-	for (i = 0; i < n; i += 2)
-		AddSample(apu_state.landing_buffer[i], apu_state.landing_buffer[i + 1]);
-
+	AddSamples(apu_state.landing_buffer, ssmp_sample_count() >> 1);
 	ssmp_state.extra_clocks &= SSMP_CLOCKS_PER_SAMPLE - 1;
 	ssmp_set_output(apu_state.landing_buffer, apu_state.buffer_size);
 }

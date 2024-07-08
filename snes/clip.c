@@ -38,7 +38,7 @@ static int32_t BandCompare(const void* d1, const void* d2)
 	return ((Band*) d1)->Left - ((Band*) d2)->Left;
 }
 
-void ComputeClipWindows()
+void ComputeClipWindows(void)
 {
 	ClipData* pClip = GFX.Clip;
 	int32_t   c, w, i;

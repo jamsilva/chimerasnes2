@@ -13,7 +13,6 @@
 #include "spc7110.h"
 #include "bsx.h"
 #include "cheats.h"
-#include "display.h"
 #include "ppu.h"
 #include "cpuexec.h"
 
@@ -1731,7 +1730,7 @@ uint32_t GetSRAMSize(void)
 
 bool LoadSRTC(void)
 {
-	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "rb");
+	FILE* fp = NULL; //fopen(GetFilename(".rtc", SRAM_DIR), "rb");
 
 	if (!fp)
 		return false;
@@ -1787,7 +1786,7 @@ bool LoadSRAM(const char* filename)
 
 bool SaveSRTC(void)
 {
-	FILE* fp = fopen(GetFilename(".rtc", SRAM_DIR), "wb");
+	FILE* fp = NULL; //fopen(GetFilename(".rtc", SRAM_DIR), "wb");
 
 	if (!fp)
 		return false;

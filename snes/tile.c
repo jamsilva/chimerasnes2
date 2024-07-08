@@ -1,9 +1,6 @@
-#include "utils/base.h"
-
 #include "chisnes.h"
 #include "memmap.h"
 #include "ppu.h"
-#include "display.h"
 #include "gfx.h"
 #include "tile.h"
 
@@ -434,7 +431,7 @@ static uint8_t ConvertTile2bpp(uint8_t* pCache, uint32_t TileAddr)
 	return non_zero ? 1 : BLANK_TILE;
 }
 
-void SelectConvertTile()
+void SelectConvertTile(void)
 {
 	switch (BG.BitShift)
 	{

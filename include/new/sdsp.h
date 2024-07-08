@@ -68,66 +68,56 @@ typedef struct
 	BITS(3,  kon_delay);                 /* KON delay/current setup phase, at most 7. */
 	BITS(5,  buf_pos);                   /* place in buffer where next samples will be decoded, at most SDSP_BRR_BUF_SIZE * 2 - 1. */
 	uint8_t  t_envx_out;
-	int32_t  vbit;                       /* bitmask for voice: 0x01 for voice 0, 0x02 for voice 1, etc. */
-	int32_t  brr_addr;                   /* address of current BRR block. */
-	int32_t  interp_pos;                 /* relative fractional position in sample (0x1000 = 1.0). */
-	int32_t  env;                        /* current envelope level. */
-	int32_t  hidden_env;                 /* used by GAIN mode 7, very obscure quirk. */
-	int32_t  buf[SDSP_BRR_BUF_SIZE * 2]; /* decoded samples (twice the size to simplify wrap handling). */
+	uint8_t  vbit;                       /* bitmask for voice: 0x01 for voice 0, 0x02 for voice 1, etc. */
+	uint16_t brr_addr;                   /* address of current BRR block. */
+	uint16_t interp_pos;                 /* relative fractional position in sample (0x1000 = 1.0). */
+	int16_t  env;                        /* current envelope level. */
+	int16_t  hidden_env;                 /* used by GAIN mode 7, very obscure quirk. */
+	int16_t  buf[SDSP_BRR_BUF_SIZE * 2]; /* decoded samples (twice the size to simplify wrap handling). */
 	uint8_t* regs;                       /* pointer to voice's DSP registers. */
 } sdsp_voice_t;
 
 typedef struct
 {
-	BIT(     every_other_sample); /* toggles every sample */
-	BITS(5,  phase);              /* next clock cycle to run (0-31) */
+	BIT(     every_other_sample);    /* toggles every sample */
+	BITS(5,  phase);                 /* next clock cycle to run (0-31) */
 	uint8_t  endx_buf;
 	uint8_t  envx_buf;
 	uint8_t  outx_buf;
 	uint8_t  regs[SDSP_REGISTER_COUNT];
 	uint8_t  echo_buffer[64 * 1024]; /* Separate echo buffer */
+	uint8_t  kon;                    /* KON value when last checked */
+	uint8_t  new_kon;
+	uint8_t  t_pmon;
+	uint8_t  t_non;
+	uint8_t  t_eon;
+	uint8_t  t_dir;
+	uint8_t  t_koff;
+	uint8_t  t_adsr0;
+	uint8_t  t_brr_header;
+	uint8_t  t_brr_byte;
+	uint8_t  t_srcn;
+	uint8_t  t_esa;
+	uint8_t  t_echo_enabled;
+	uint8_t  t_looped;
+	uint16_t t_brr_next_addr;
+	uint16_t noise;
+	uint16_t echo_offset;            /* offset from ESA in echo buffer */
+	uint16_t echo_length;            /* number of bytes that echo_offset will stop at */
+	uint16_t t_dir_addr;
+	uint16_t t_pitch;
+	uint16_t t_echo_ptr;
+	int16_t  counter;
+	int16_t  t_output;
+	int16_t  t_echo_in[2];
+	int16_t  t_echo_out[2];
+	int16_t  t_main_out[2];
+	int16_t  echo_hist[SDSP_ECHO_HIST_SIZE * 2][2]; /* Echo history keeps most recent 8 samples (twice the size to simplify wrap handling) */
 	sample_t extra[EXTRA_BUFFER_SIZE];
-
-	int32_t echo_hist[SDSP_ECHO_HIST_SIZE * 2][2]; /* Echo history keeps most recent 8 samples (twice the size to simplify wrap handling) */
-
-	int32_t kon;                 /* KON value when last checked */
-	int32_t noise;
-	int32_t counter;
-	int32_t echo_offset;         /* offset from ESA in echo buffer */
-	int32_t echo_length;         /* number of bytes that echo_offset will stop at */
-	int32_t new_kon;
-
-	/* read once per sample */
-	int32_t t_pmon;
-	int32_t t_non;
-	int32_t t_eon;
-	int32_t t_dir;
-	int32_t t_koff;
-
-	/* read a few clocks ahead then used */
-	int32_t t_brr_next_addr;
-	int32_t t_adsr0;
-	int32_t t_brr_header;
-	int32_t t_brr_byte;
-	int32_t t_srcn;
-	int32_t t_esa;
-	int32_t t_echo_enabled;
-
-	/* internal state that is recalculated every sample */
-	int32_t t_dir_addr;
-	int32_t t_pitch;
-	int32_t t_output;
-	int32_t t_looped;
-	int32_t t_echo_ptr;
-
-	/* left/right sums */
-	int32_t t_echo_in[2];
-	int32_t t_echo_out[2];
-	int32_t t_main_out[2];
 
 	sdsp_voice_t voices[SDSP_VOICE_COUNT];
 
-	int32_t (*echo_hist_pos)[2]; /* &echo_hist[0 to 7] */
+	int16_t (*echo_hist_pos)[2]; /* &echo_hist[0 to 7] */
 	uint8_t*  ram;               /* 64K shared RAM between DSP and SMP */
 	uint8_t*  echo_ram;          /* Same as ram or echo_buffer */
 	sample_t* out;
@@ -137,24 +127,25 @@ typedef struct
 
 extern sdsp_state_t sdsp_state;
 
+void sdsp_init             (uint8_t* ram64k);              /* Initializes DSP and has it use the 64K RAM provided */
+void sdsp_load             (void);                         /* Resets DSP */
+void sdsp_set_output       (sample_t* out, uint16_t size); /* Sets destination for output samples. If out is NULL or out_size is 0, doesn't generate any. */
+void sdsp_soft_reset_common(void);
+void sdsp_run              (int16_t clock_count);          /* Runs DSP for specified number of clocks (~1024000 per second). Every 32 clocks a pair of samples is generated. */
+
 /* Setup */
-void sdsp_init      (uint8_t* ram64k); /* Initializes DSP and has it use the 64K RAM provided */
-void sdsp_load      (void); /* Resets DSP */
-void sdsp_set_output(sample_t* out, int32_t size); /* Sets destination for output samples. If out is NULL or out_size is 0, doesn't generate any. */
 
 static inline void sdsp_enable_echo_ram_separation(bool enable) /* Enables/disables separate echo RAM. Compatibility hack for ROM hacks that expect ZSNES behavior. */
 {
 	sdsp_state.echo_ram = enable ? sdsp_state.echo_buffer : sdsp_state.ram;
 }
 
-static inline int32_t sdsp_sample_count(void) /* Number of samples written to output since it was last set, always a multiple of 2. Undefined if more samples were generated than output buffer could hold. */
+static inline uint16_t sdsp_sample_count(void) /* Number of samples written to output since it was last set, always a multiple of 2. Undefined if more samples were generated than output buffer could hold. */
 {
 	return sdsp_state.out - sdsp_state.out_begin;
 }
 
 /* Emulation */
-
-void sdsp_soft_reset_common(void);
 
 static inline void sdsp_reset(void) /* Resets DSP to power-on state */
 {
@@ -167,26 +158,26 @@ static inline void sdsp_soft_reset(void) /* Emulates pressing reset switch on SN
 	sdsp_soft_reset_common();
 }
 
-static inline int32_t sdsp_read(uint16_t addr) /* Reads DSP registers. For accuracy, you must first call sdsp_run() to catch the DSP up to present. */
+static inline uint8_t sdsp_read(uint16_t addr) /* Reads DSP registers. For accuracy, you must first call sdsp_run() to catch the DSP up to present. */
 {
 	return sdsp_state.regs[addr];
 }
 
-static inline void sdsp_write(uint16_t addr, int32_t data) /* Writes DSP registers. For accuracy, you must first call sdsp_run() to catch the DSP up to present. */
+static inline void sdsp_write(uint16_t addr, uint8_t data) /* Writes DSP registers. For accuracy, you must first call sdsp_run() to catch the DSP up to present. */
 {
-	sdsp_state.regs[addr] = (uint8_t) data;
+	sdsp_state.regs[addr] = data;
 
 	switch (addr & 0x0F)
 	{
 		case SDSP_V_ENVX:
-			sdsp_state.envx_buf = (uint8_t) data;
+			sdsp_state.envx_buf = data;
 			break;
 		case SDSP_V_OUTX:
-			sdsp_state.outx_buf = (uint8_t) data;
+			sdsp_state.outx_buf = data;
 			break;
 		case 0x0C:
 			if (addr == SDSP_R_KON)
-				sdsp_state.new_kon = (uint8_t) data;
+				sdsp_state.new_kon = data;
 
 			if (addr == SDSP_R_ENDX) /* always cleared, regardless of data written */
 				sdsp_state.endx_buf = sdsp_state.regs[SDSP_R_ENDX] = 0;
@@ -194,5 +185,3 @@ static inline void sdsp_write(uint16_t addr, int32_t data) /* Writes DSP registe
 			break;
 	}
 }
-
-void sdsp_run(int32_t clock_count); /* Runs DSP for specified number of clocks (~1024000 per second). Every 32 clocks a pair of samples is generated. */

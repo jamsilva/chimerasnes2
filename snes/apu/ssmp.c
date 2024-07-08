@@ -61,7 +61,7 @@ static const uint8_t ssmp_cycle_table[] =
 	/* F */ 0x4, 0x8, 0x4, 0x7, 0x4, 0x5, 0x5, 0x6, 0x3, 0x4, 0x5, 0x4, 0x2, 0x2, 0x6, 0x0
 };
 
-static inline uint16_t if_0_then_256(int32_t n)
+static inline uint16_t if_0_then_256(uint16_t n)
 {
 	return (uint8_t) ((n) - 1) + 1;
 }
@@ -70,8 +70,9 @@ static inline uint16_t if_0_then_256(int32_t n)
 
 ssmp_timer_t* ssmp_run_timer_helper(ssmp_timer_t* t, ssmp_rel_time_t time)
 {
-	int32_t remain, divider, over;
-	int32_t elapsed = ((time - t->next_time) >> t->prescaler) + 1;
+	uint8_t divider;
+	uint16_t remain;
+	int32_t over, elapsed = ((time - t->next_time) >> t->prescaler) + 1;
 	t->next_time += elapsed << t->prescaler;
 
 	if (!t->enabled)
@@ -88,7 +89,7 @@ ssmp_timer_t* ssmp_run_timer_helper(ssmp_timer_t* t, ssmp_rel_time_t time)
 		divider = over - n * t->period;
 	}
 
-	t->divider = (uint8_t) divider;
+	t->divider = divider;
 	return t;
 }
 
@@ -112,8 +113,8 @@ static inline void ssmp_enable_rom(bool enable)
 
 static inline bool ssmp_run_dsp(ssmp_rel_time_t time, int8_t offset)
 {
-	int32_t clock_count;
-	int32_t count = time - offset - ssmp_state.sdsp_time;
+	int16_t clock_count;
+	int16_t count = time - offset - ssmp_state.sdsp_time;
 
 	if (count < 0)
 		return false;
@@ -142,7 +143,7 @@ static inline void ssmp_sdsp_write(int32_t data, ssmp_rel_time_t time)
  * separate so often-used functionality can be optimized better by the compiler */
 static inline void ssmp_cpu_write_smp_reg_helper(int32_t data, ssmp_rel_time_t time, uint16_t addr)
 {
-	int32_t i;
+	uint8_t i;
 
 	switch (addr)
 	{
@@ -151,7 +152,7 @@ static inline void ssmp_cpu_write_smp_reg_helper(int32_t data, ssmp_rel_time_t t
 		case SSMP_R_T2TARGET:
 		{
 			ssmp_timer_t* t = ssmp_state.timers + addr - SSMP_R_T0TARGET;
-			int32_t period = if_0_then_256(data);
+			uint16_t period = if_0_then_256(data);
 
 			if (t->period != period)
 			{
@@ -192,7 +193,7 @@ static inline void ssmp_cpu_write_smp_reg_helper(int32_t data, ssmp_rel_time_t t
 			for (i = 0; i < SSMP_TIMER_COUNT; i++) /* timers */
 			{
 				ssmp_timer_t* t = ssmp_state.timers + i;
-				int32_t enabled = (data >> i) & 1;
+				uint8_t enabled = (data >> i) & 1;
 
 				if (t->enabled != enabled)
 				{
@@ -332,8 +333,8 @@ static inline void ssmp_push8(uint8_t* ram, uint8_t* sp, uint8_t data)
 
 static inline void ssmp_push16(uint8_t* ram, uint8_t* sp, uint16_t data)
 {
-	ssmp_push8(ram, sp, data >> 8);
-	ssmp_push8(ram, sp, data & 0xff);
+	Write16u(ram + *sp + 0x100 - 1, data);
+	*sp -= 2;
 }
 
 static inline uint8_t ssmp_pop8(const uint8_t* ram, uint8_t* sp)
@@ -344,9 +345,9 @@ static inline uint8_t ssmp_pop8(const uint8_t* ram, uint8_t* sp)
 
 static inline uint16_t ssmp_pop16(const uint8_t* ram, uint8_t* sp)
 {
-	uint16_t l = ssmp_pop8(ram, sp);
-	uint16_t h = ssmp_pop8(ram, sp);
-	return (h << 8) | l;
+	uint16_t v = Read16u(ram + *sp + 0x100 + 1);
+	*sp += 2;
+	return v;
 }
 
 static inline uint32_t ssmp_cpu_mem_bit(uint8_t* ram, uint16_t pc, ssmp_rel_time_t rel_time)
@@ -474,7 +475,6 @@ static inline void ssmp_cbranch(uint16_t* pc, const uint8_t* ram, ssmp_rel_time_
 		uint16_t uaddr2 = pc + 1;                          \
 		pc += 2;                                           \
 		uaddr = ram[uaddr2] + dp;                          \
-		fallthrough;                                       \
 	}                                                      \
 	addr_##op:                                             \
 		nz = data func ssmp_cpu_read(uaddr, rel_time - 1); \
@@ -941,7 +941,7 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			c = ~temp;
 			nz &= 0xFF;
 			goto inc_pc_loop;
-		/* 10. MULTIPLICATION & DIVISON Commands */
+		/* 10. Multiplication & Division Commands */
 		case 0xCF: /* MUL YA */
 			utemp = y * a;
 			a = (uint8_t) utemp;
@@ -1279,7 +1279,7 @@ static void ssmp_reset_buf(void)
 	sdsp_set_output(NULL, 0);
 }
 
-void ssmp_set_output(sample_t* out, int32_t size)
+void ssmp_set_output(sample_t* out, uint16_t size)
 {
 	sample_t* in;
 	sample_t* out_end;
@@ -1369,10 +1369,10 @@ void ssmp_init(void)
 	ssmp_reset();
 }
 
-void ssmp_set_tempo(int32_t t)
+void ssmp_set_tempo(uint16_t t)
 {
-	const int32_t timer2_shift = 4; /* 64 kHz */
-	const int32_t other_shift  = 3; /*  8 kHz */
+	const uint16_t timer2_shift = 4; /* 64 kHz */
+	const uint16_t other_shift  = 3; /*  8 kHz */
 	ssmp_state.tempo = t;
 	ssmp_state.timers[2].prescaler = timer2_shift;
 	ssmp_state.timers[1].prescaler = timer2_shift + other_shift;
@@ -1447,9 +1447,9 @@ static inline void ssmp_reset_time_regs(void)
 	ssmp_reset_buf();
 }
 
-void ssmp_reset_common(int32_t timer_counter_init)
+void ssmp_reset_common(uint8_t timer_counter_init)
 {
-	int32_t i;
+	uint8_t i;
 
 	if (timer_counter_init != 0)
 		ssmp_ram_loaded();

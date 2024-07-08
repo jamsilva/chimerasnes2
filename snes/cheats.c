@@ -28,7 +28,7 @@ static SCheatData Cheat;
 
 static inline uint8_t CPUGetByteFree(uint32_t address)
 {
-	uint32_t Cycles = CPUExtra.Cycles;
+	int32_t  Cycles = CPUExtra.Cycles;
 	uint32_t WaitAddress = CPU.WaitAddress;
 	uint8_t  byte = CPUGetByte(address);
 	CPU.WaitAddress = WaitAddress;
@@ -38,7 +38,7 @@ static inline uint8_t CPUGetByteFree(uint32_t address)
 
 static inline void CPUSetByteFree(uint8_t byte, uint32_t address)
 {
-	uint32_t Cycles = CPUExtra.Cycles;
+	int32_t  Cycles = CPUExtra.Cycles;
 	uint32_t WaitAddress = CPU.WaitAddress;
 	CPUSetByte(byte, address);
 	CPU.WaitAddress = WaitAddress;

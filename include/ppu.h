@@ -501,7 +501,7 @@ static inline void Register2180(uint8_t Byte)
 	PPU.WRAM &= 0x1ffff;
 }
 
-static inline uint8_t Register4212()
+static inline uint8_t Register4212(void)
 {
 	uint8_t byte = 0;
 

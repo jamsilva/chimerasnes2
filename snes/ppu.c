@@ -8,8 +8,6 @@
 #include "srtc.h"
 #include "bsx.h"
 #include "spc7110.h"
-#include "display.h"
-#include "utils/base.h"
 
 #include "new/apu.h"
 #include "new/config.h"

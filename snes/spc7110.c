@@ -5,12 +5,19 @@
 #include "memmap.h"
 #include "new/config.h"
 
+enum
+{
+	MINUTETICKS =  60,
+	HOURTICKS   = (60 * MINUTETICKS),
+	DAYTICKS    = (24 * HOURTICKS)
+};
+
 SPC7110Regs s7r;    /* SPC7110 registers, about 33KB */
 S7RTC       rtc_f9; /* FEOEZ (and Shounen Jump no Shou) RTC */
 
-void UpdateRTC(); /* S-RTC function hacked to work with the RTC */
+void UpdateRTC(void); /* S-RTC function hacked to work with the RTC */
 
-void InitSPC7110() /* Emulate power on state */
+void InitSPC7110(void) /* Emulate power on state */
 {
 	spc7110dec_init();
 	memset(&s7r, 0, sizeof(SPC7110Regs));
@@ -141,7 +148,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 			if (s7r.reg4818 & 0x02)
 			{
 				i %= s7r.DataRomSize;
-				s7r.reg4811 = i & 0x00FF;
+				s7r.reg4811 =  i & 0x0000FF;
 				s7r.reg4812 = (i & 0x00FF00) >> 8;
 				s7r.reg4813 = (i & 0xFF0000) >> 16;
 				return tmp;
@@ -222,7 +229,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 			}
 
 			i %= s7r.DataRomSize;
-			s7r.reg4811 = i & 0x00FF;
+			s7r.reg4811 =  i & 0x0000FF;
 			s7r.reg4812 = (i & 0x00FF00) >> 8;
 			s7r.reg4813 = (i & 0xFF0000) >> 16;
 			return tmp;
@@ -281,8 +288,8 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 				}
 
 				i %= s7r.DataRomSize;
-				s7r.reg4811 = i & 0x00FF;
-				s7r.reg4812 = (i & 0x00FF00) >> 8;
+				s7r.reg4811 =   i & 0x0000FF;
+				s7r.reg4812 =  (i & 0x00FF00) >> 8;
 				s7r.reg4813 = ((i & 0xFF0000) >> 16);
 			}
 			else if (s7r.reg4818 & 0x08)
@@ -290,7 +297,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 				int16_t adj = ((int16_t) (s7r.reg4815 << 8)) | s7r.reg4814;
 				adj += adj;
 				s7r.reg4815 = (adj & 0xFF00) >> 8;
-				s7r.reg4814 = adj & 0xFF;
+				s7r.reg4814 =  adj & 0x00FF;
 			}
 			else
 			{
@@ -298,7 +305,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 				adj = (s7r.reg4815 << 8) | s7r.reg4814;
 				adj += adj;
 				s7r.reg4815 = (adj & 0xFF00) >> 8;
-				s7r.reg4814 = adj & 0xFF;
+				s7r.reg4814 =  adj & 0x00FF;
 			}
 
 			return tmp;
@@ -363,7 +370,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 			UpdateRTC();
 			tmp = rtc_f9.reg[rtc_f9.index];
 			rtc_f9.index++;
-			rtc_f9.index %= 0x10;
+			rtc_f9.index &= 0xF;
 			return tmp;
 		case 0x4842: /* RTC done flag */
 			if (Settings.Chip != SPC7110RTC)
@@ -857,11 +864,7 @@ int32_t RTCDaysInMonth(int32_t month, int32_t year)
 	}
 }
 
-#define MINUTETICKS 60
-#define HOURTICKS  (60 * MINUTETICKS)
-#define DAYTICKS   (24 * HOURTICKS)
-
-void UpdateRTC() /* Advance the RTC time */
+void UpdateRTC(void) /* Advance the RTC time */
 {
 	time_t cur_systime;
 	int32_t seconds, minutes, hours, days, month, year, temp_days, year_tens, year_ones, time_diff;
@@ -994,13 +997,13 @@ uint8_t* GetBasePointerSPC7110(uint32_t Address) /* allows DMA from the ROM (is 
 	return Memory->ROM + i;
 }
 
-void DeinitSPC7110()
+void DeinitSPC7110(void)
 {
 	spc7110dec_deinit();
 	Settings.Chip = NOCHIP;
 }
 
-void ResetSPC7110() /* emulate a reset. */
+void ResetSPC7110(void) /* emulate a reset. */
 {
 	memset(&s7r, 0, sizeof(SPC7110Regs));
 	s7r.DataRomOffset = 0x00100000; /* handy constant! */

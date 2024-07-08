@@ -1,10 +1,10 @@
 #include "new/input.h"
 
+#include "new/config.h"
+
 #include "chisnes.h"
 #include "memmap.h"
-#include "display.h"
 #include "ppu.h"
-#include "new/config.h"
 #include "cpuexec.h"
 
 enum

@@ -25,7 +25,7 @@ typedef struct
 extern SDMA     DMA[8];
 extern uint8_t* HDMAMemPointers[8];
 
-void    StartHDMA();
-uint8_t DoHDMA(uint8_t byte);
-void    ResetDMA();
-bool    DoDMA(uint8_t Channel);
+void    StartHDMA(void);
+uint8_t DoHDMA   (uint8_t byte);
+void    ResetDMA (void);
+bool    DoDMA    (uint8_t Channel);

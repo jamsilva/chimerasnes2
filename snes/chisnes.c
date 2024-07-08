@@ -4,7 +4,6 @@
 
 #include "chisnes.h"
 #include "memmap.h"
-#include "display.h"
 #include "cheats.h"
 #include "new/config.h"
 

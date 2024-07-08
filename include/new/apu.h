@@ -23,9 +23,9 @@ typedef struct
 	int32_t    lag_master;
 	int32_t    lag;
 	int32_t    reference_time;
-	int32_t    ratio_numerator;
-	int32_t    ratio_denominator;
-	int32_t    timing_hack_denominator;
+	uint16_t   ratio_numerator;
+	uint32_t   ratio_denominator;
+	uint16_t   timing_hack_denominator;
 	uint32_t   ssmp_remainder;
 	int16_t*   landing_buffer;
 } apu_state_t;
@@ -36,7 +36,7 @@ void InitSound          (void);
 void DeinitAPU          (void);
 void CommonResetAPU     (void);
 void APUExecute         (void);
-void APUTimingSetSpeedup(int32_t ticks);
+void APUTimingSetSpeedup(int8_t ticks);
 void MixSamples         (void);
 
 static inline void InitAPU(void)

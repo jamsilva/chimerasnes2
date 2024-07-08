@@ -158,17 +158,17 @@ static inline uint16_t COLOR_SUB1_2(uint16_t C1, uint16_t C2)
 	return GFX.Zero[((C1 | RGB_HI_BITS_MASKx2) - (C2 & RGB_REMOVE_LOW_BITS_MASK)) >> 1];
 }
 
-typedef void (*NormalTileRenderer)(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+typedef void (*NormalTileRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
 typedef void (*ClippedTileRenderer)(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-typedef void (*LargePixelRenderer)(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
+typedef void (*LargePixelRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
 
-void StartScreenRefresh();
-void DrawScanLine(uint8_t Line);
-void EndScreenRefresh();
-void SetupOBJ();
-void UpdateScreen();
-void RenderLine(uint8_t line);
-void BuildDirectColourMaps();
-bool GraphicsInit();
-void GraphicsDeinit();
-void SyncSpeed();
+void StartScreenRefresh   (void);
+void DrawScanLine         (uint8_t Line);
+void EndScreenRefresh     (void);
+void SetupOBJ             (void);
+void UpdateScreen         (void);
+void RenderLine           (uint8_t line);
+void BuildDirectColourMaps(void);
+bool GraphicsInit         (void);
+void GraphicsDeinit       (void);
+void SyncSpeed            (void);

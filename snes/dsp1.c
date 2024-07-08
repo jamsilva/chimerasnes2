@@ -447,7 +447,7 @@ static void DSP1_Project(int16_t X, int16_t Y, int16_t Z, int16_t* H, int16_t* V
 	*M = DSP1_Truncate(C6, E4 + DSP1.E_Les - E2 - 7); /* M is the scale factor divided by 2^7 */
 }
 
-static void DSP1_Op01()
+static void DSP1_Op01(void)
 {
 	int16_t SinAz = Sin16s(DSP1.Op01Zr);
 	int16_t CosAz = Cos16s(DSP1.Op01Zr);
@@ -467,7 +467,7 @@ static void DSP1_Op01()
 	DSP1.matrixA[2][2] = (DSP1.Op01m * CosAx >> 15) * CosAy >> 15;
 }
 
-static void DSP1_Op11()
+static void DSP1_Op11(void)
 {
 	int16_t SinAz = Sin16s(DSP1.Op11Zr);
 	int16_t CosAz = Cos16s(DSP1.Op11Zr);
@@ -487,7 +487,7 @@ static void DSP1_Op11()
 	DSP1.matrixB[2][2] = (DSP1.Op11m * CosAx >> 15) * CosAy >> 15;
 }
 
-static void DSP1_Op21()
+static void DSP1_Op21(void)
 {
 	int16_t SinAz = Sin16s(DSP1.Op21Zr);
 	int16_t CosAz = Cos16s(DSP1.Op21Zr);
@@ -507,7 +507,7 @@ static void DSP1_Op21()
 	DSP1.matrixC[2][2] = (DSP1.Op21m * CosAx >> 15) * CosAy >> 15;
 }
 
-static void DSP1_Op14()
+static void DSP1_Op14(void)
 {
 	int16_t CSec, ESec, CTan, CSin, C, E;
 	DSP1_Inverse(Cos16s(DSP1.Op14Xr), 0, &CSec, &ESec);
@@ -549,7 +549,7 @@ static void DSP1_Target(int16_t H, int16_t V, int16_t* X, int16_t* Y)
 	*Y += (int16_t) ShiftRight32s(C *  DSP1.CosAas, 15);
 }
 
-static void DSP1_Op28()
+static void DSP1_Op28(void)
 {
 	int32_t Radius = DSP1.Op28X * DSP1.Op28X + DSP1.Op28Y * DSP1.Op28Y + DSP1.Op28Z * DSP1.Op28Z;
 	int16_t C, E, Pos, Node1, Node2;
@@ -572,7 +572,7 @@ static void DSP1_Op28()
 	DSP1.Op28R >>= ShiftRight16s(E, 1);
 }
 
-static void DSP1_Op1C()
+static void DSP1_Op1C(void)
 {
 	/* Rotate Around Op1CZ1 */
 	DSP1.Op1CX1 = (int16_t) (ShiftRight32s(DSP1.Op1CYBR * Sin16s(DSP1.Op1CZ), 15) + ShiftRight32s(DSP1.Op1CXBR * Cos16s(DSP1.Op1CZ), 15));

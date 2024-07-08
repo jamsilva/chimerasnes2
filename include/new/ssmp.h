@@ -41,11 +41,11 @@ typedef ssmp_time_t ssmp_rel_time_t; /* Time relative to m_ssmp_time. Speeds up 
 
 typedef struct
 {
-	int32_t         divider;
-	int32_t         enabled;
-	int32_t         counter;
-	int32_t         period;
-	int32_t         prescaler;
+	uint8_t         divider;
+	uint8_t         enabled;
+	uint16_t        counter;
+	uint16_t        period;
+	uint16_t        prescaler;
 	ssmp_rel_time_t next_time; /* time of next event */
 } ssmp_timer_t;
 
@@ -57,10 +57,10 @@ typedef struct
 	uint8_t          hi_ram[SSMP_ROM_SIZE];
 	uint8_t          rom[SSMP_ROM_SIZE];
 	uint8_t          regs[2][SSMP_REGISTER_COUNT];
+	uint16_t         extra_clocks;
+	uint16_t         tempo;
 	ssmp_rel_time_t  sdsp_time;
 	ssmp_time_t      ssmp_time;
-	int32_t          extra_clocks;
-	int32_t          tempo;
 	sample_t         extra_buf[EXTRA_BUFFER_SIZE];
 	ssmp_timer_t     timers[SSMP_TIMER_COUNT];
 
@@ -88,15 +88,20 @@ typedef struct
 
 extern ssmp_state_t ssmp_state;
 
-void ssmp_init      (void);                        /* Must be called once before using */
-void ssmp_set_output(sample_t* out, int32_t size); /* Sets destination for output samples */
+void          ssmp_init            (void);                         /* Must be called once before using */
+void          ssmp_set_output      (sample_t* out, uint16_t size); /* Sets destination for output samples */
+void          ssmp_reset_common    (uint8_t timer_counter_init);
+void          ssmp_cpu_write       (int32_t data, uint16_t addr, ssmp_rel_time_t time);
+int32_t       ssmp_cpu_read        (uint16_t addr, ssmp_rel_time_t time);
+uint8_t*      ssmp_run_until       (ssmp_time_t end_time);
+void          ssmp_end_frame       (ssmp_time_t end_time);         /* Runs SPC to end_time and starts a new time frame at 0 */
+void          ssmp_set_tempo       (uint16_t t);                   /* Sets tempo, where tempo_unit = normal, tempo_unit / 2 = half speed, etc. */
+ssmp_timer_t* ssmp_run_timer_helper(ssmp_timer_t* t, ssmp_rel_time_t time);
 
-static inline int32_t ssmp_sample_count(void) /* Number of samples written to output since last set */
+static inline uint16_t ssmp_sample_count(void) /* Number of samples written to output since last set */
 {
 	return (ssmp_state.extra_clocks >> 4) & ~1;
 }
-
-void ssmp_reset_common(int32_t timer_counter_init);
 
 static inline void ssmp_reset(void) /* Resets SPC to power-on state. This resets your output buffer, so you must call set_output() after this. */
 {
@@ -121,11 +126,8 @@ static inline void ssmp_do_not_clear_cpuio0(bool do_not_clear)
 	ssmp_state.do_not_clear_cpuio0 = do_not_clear;
 }
 
-void     ssmp_cpu_write(int32_t data, uint16_t addr, ssmp_rel_time_t time);
-int32_t  ssmp_cpu_read (uint16_t addr, ssmp_rel_time_t time);
-uint8_t* ssmp_run_until(ssmp_time_t end_time);
-
 /* Emulated port read/write at specified time */
+
 static inline int8_t ssmp_read_port(ssmp_time_t t, uint8_t port)
 {
 	return ssmp_run_until(t)[port];
@@ -136,13 +138,7 @@ static inline void ssmp_write_port(ssmp_time_t t, uint8_t port, int8_t byte)
 	ssmp_run_until(t)[0x10 + port] = byte;
 }
 
-void ssmp_end_frame(ssmp_time_t end_time); /* Runs SPC to end_time and starts a new time frame at 0 */
-
 /* Sound control */
-
-void ssmp_set_tempo(int32_t t); /* Sets tempo, where tempo_unit = normal, tempo_unit / 2 = half speed, etc. */
-
-ssmp_timer_t* ssmp_run_timer_helper(ssmp_timer_t* t, ssmp_rel_time_t time);
 
 static inline ssmp_timer_t* ssmp_run_timer(ssmp_timer_t* t, ssmp_rel_time_t time)
 {

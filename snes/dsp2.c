@@ -2,11 +2,7 @@
 #include "dsp.h"
 #include "memmap.h"
 
-static void DSP2_Op01();
-static void DSP2_Op05();
-static void DSP2_Op0D();
-
-static void DSP2_Op01() /* convert bitmap to bitplane tile */
+static void DSP2_Op01(void) /* convert bitmap to bitplane tile */
 {
 	/* Op01 size is always 32 bytes input and output. The hardware does strange things if you vary the size */
 	int32_t j;
@@ -28,7 +24,7 @@ static void DSP2_Op01() /* convert bitmap to bitplane tile */
 	}
 }
 
-static void DSP2_Op05() /* replace bitmap using transparent color */
+static void DSP2_Op05(void) /* replace bitmap using transparent color */
 {
 	/* Overlay bitmap with transparency.
 	   Input:
@@ -64,7 +60,7 @@ static void DSP2_Op05() /* replace bitmap using transparent color */
 	}
 }
 
-static void DSP2_Op0D() /* scale bitmap */
+static void DSP2_Op0D(void) /* scale bitmap */
 {
 	int32_t i;
 

@@ -37,9 +37,7 @@ typedef struct
 	uint8_t  MMC[16];
 	uint8_t  prevMMC[16];
 	uint8_t  PPU[32];
-	uint32_t flash_command; /* Flash command */
-	uint32_t old_write;     /* Previous flash write address */
-	uint32_t new_write;     /* Current flash write address */
+	uint16_t flash_command; /* Flash command */
 	stream_t sat_stream1;
 	stream_t sat_stream2;
 	uint8_t* BIOSROM;
@@ -648,7 +646,7 @@ static void BSXSetStream(uint8_t count, stream_t* stream, uint32_t firstreg)
 		BSX.PPU[firstreg + 5 - BSXPPUBASE] = 0;
 }
 
-uint8_t BSXGetRTC() /* Get Time */
+uint8_t BSXGetRTC(void) /* Get Time */
 {
 	static struct tm* tmr;
 	time_t t;
@@ -932,8 +930,6 @@ void ResetBSX(void)
 	BSX.write_enable  = false;
 	BSX.read_enable   = false;
 	BSX.flash_command = 0;
-	BSX.old_write     = 0;
-	BSX.new_write     = 0;
 	BSX.out_index     = 0;
 
 	/* starting from the bios */

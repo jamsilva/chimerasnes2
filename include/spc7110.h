@@ -7,15 +7,15 @@ enum
 	DECOMP_BUFFER_SIZE = 0x10000
 };
 
-uint8_t  GetSPC7110(uint16_t Address);
-uint8_t  GetSPC7110Byte(uint32_t Address);
+uint8_t  GetSPC7110           (uint16_t Address);
+uint8_t  GetSPC7110Byte       (uint32_t Address);
 uint8_t* GetBasePointerSPC7110(uint32_t Address);
-void     SetSPC7110(uint8_t data, uint16_t Address);
-void     InitSPC7110();
-void     ResetSPC7110();
-void     DeinitSPC7110();
-void     UpdateRTC();
-int32_t  RTCDaysInMonth(int32_t month, int32_t year);
+void     SetSPC7110           (uint8_t data, uint16_t Address);
+void     InitSPC7110          (void);
+void     ResetSPC7110         (void);
+void     DeinitSPC7110        (void);
+void     UpdateRTC            (void);
+int32_t  RTCDaysInMonth       (int32_t month, int32_t year);
 
 typedef struct
 {

@@ -52,7 +52,7 @@ static const int16_t sdsp_interleaved_gauss[] =
 	0,   401,  0,   397,  0,   393,  0,   389,  0,   385,  0,   381,  0,   378,  0,   374
 };
 
-static const uint32_t sdsp_counter_rates[] =
+static const uint16_t sdsp_counter_rates[] =
 {
 	SDSP_COUNTER_RANGE + 1, 2048, 1536, 1280, 1024, 768, 640, 512,
 	384,                    320,  256,  192,  160,  128, 96,  80,
@@ -60,7 +60,7 @@ static const uint32_t sdsp_counter_rates[] =
 	10,                     8,    6,    5,    4,    3,   2,   1
 };
 
-static const uint32_t sdsp_counter_offsets[] =
+static const uint16_t sdsp_counter_offsets[] =
 {
 	1,   0, 1040,
 	536, 0, 1040,
@@ -75,7 +75,7 @@ static const uint32_t sdsp_counter_offsets[] =
 	0,   0
 };
 
-static inline void sdsp_write_samples(int32_t l, int32_t r)
+static inline void sdsp_write_samples(int16_t l, int16_t r)
 {
 	sample_t* out = sdsp_state.out;
 	out[0] = l;
@@ -91,7 +91,7 @@ static inline void sdsp_write_samples(int32_t l, int32_t r)
 	sdsp_state.out = out;
 }
 
-void sdsp_set_output(sample_t* out, int32_t size)
+void sdsp_set_output(sample_t* out, uint16_t size)
 {
 	if (!out)
 	{
@@ -107,12 +107,14 @@ void sdsp_set_output(sample_t* out, int32_t size)
 /* Volume registers and efb are signed! Easy to forget int8_t cast.
  * Prefixes are to avoid accidental use of locals with same names. */
 
-static inline int32_t sdsp_interpolate(const sdsp_voice_t* v)
+static inline int16_t sdsp_interpolate(const sdsp_voice_t* v)
 {
-	int32_t offset, slow_gaussian, out;
+	uint16_t offset;
+	uint8_t  slow_gaussian;
+	int32_t  out;
 	const int16_t* fwd;
 	const int16_t* rev;
-	const int32_t* in;
+	const int16_t* in;
 
 	if (!v->env)
 		return 0;
@@ -120,7 +122,7 @@ static inline int32_t sdsp_interpolate(const sdsp_voice_t* v)
 	/* Make pointers into gaussian based on fractional position between samples */
 	in = &v->buf[(v->interp_pos >> 12) + v->buf_pos];
 	slow_gaussian = (sdsp_state.regs[SDSP_R_PMON] >> 1) | sdsp_state.regs[SDSP_R_NON];
-	offset = (uint32_t) (v->interp_pos >> 3) & 0x1FE;
+	offset = (uint16_t) (v->interp_pos >> 3) & 0x1FE;
 	fwd = sdsp_interleaved_gauss + offset;
 	rev = sdsp_interleaved_gauss + 510 - offset; /* mirror left half of gaussian */
 
@@ -148,18 +150,18 @@ static inline void sdsp_run_counters(void)
 		sdsp_state.counter = SDSP_COUNTER_RANGE - 1;
 }
 
-static inline uint32_t sdsp_read_counter(int32_t rate)
+static inline uint16_t sdsp_read_counter(uint8_t rate)
 {
-	return ((uint32_t) sdsp_state.counter + sdsp_counter_offsets[rate]) % sdsp_counter_rates[rate];
+	return (sdsp_state.counter + sdsp_counter_offsets[rate]) % sdsp_counter_rates[rate];
 }
 
 /* Envelope */
 
 static inline void sdsp_run_envelope(sdsp_voice_t* v)
 {
-	int32_t rate;
-	int32_t env_data;
-	int32_t env = v->env;
+	uint8_t rate;
+	uint8_t env_data;
+	int16_t env = v->env;
 
 	if (v->env_mode == SDSP_ENV_RELEASE) /* 60% */
 	{
@@ -193,7 +195,7 @@ static inline void sdsp_run_envelope(sdsp_voice_t* v)
 	}
 	else /* GAIN */
 	{
-		int32_t mode;
+		uint8_t mode;
 		env_data = v->regs[SDSP_V_GAIN];
 		mode = env_data >> 5;
 
@@ -219,7 +221,7 @@ static inline void sdsp_run_envelope(sdsp_voice_t* v)
 			{
 				env += 0x20;
 
-				if (mode > 6 && (uint32_t) v->hidden_env >= 0x600) /* 7: two-slope linear increase */
+				if (mode > 6 && (uint16_t) v->hidden_env >= 0x600) /* 7: two-slope linear increase */
 					env += 0x8 - 0x20;
 			}
 		}
@@ -230,7 +232,7 @@ static inline void sdsp_run_envelope(sdsp_voice_t* v)
 
 	v->hidden_env = env;
 
-	if ((uint32_t) env > 0x7FF) /* unsigned cast because linear decrease going negative also triggers this */
+	if ((uint16_t) env > 0x7FF) /* unsigned cast because linear decrease going negative also triggers this */
 	{
 		env = (env < 0 ? 0 : 0x7FF);
 
@@ -247,9 +249,9 @@ static inline void sdsp_run_envelope(sdsp_voice_t* v)
 static inline void sdsp_decode_brr(sdsp_voice_t* v)
 {
 	const int32_t header = sdsp_state.t_brr_header;
-	int32_t nybbles = sdsp_state.t_brr_byte * 0x100 + sdsp_state.ram[(v->brr_addr + v->brr_offset + 1) & 0xFFFF]; /* Arrange the four input nybbles in 0xABCD order for easy decoding */
-	int32_t* pos = &v->buf[v->buf_pos];
-	int32_t* end;
+	int32_t nybbles = (sdsp_state.t_brr_byte << 8) + sdsp_state.ram[(v->brr_addr + v->brr_offset + 1) & 0xFFFF]; /* Arrange the four input nybbles in 0xABCD order for easy decoding */
+	int16_t* pos = &v->buf[v->buf_pos];
+	int16_t* end;
 	v->buf_pos += 4;
 
 	if (v->buf_pos >= SDSP_BRR_BUF_SIZE) /* Write to next four samples in circular buffer */
@@ -259,8 +261,8 @@ static inline void sdsp_decode_brr(sdsp_voice_t* v)
 	{
 		const int32_t shift = header >> 4;
 		const int32_t filter = header & 0x0C;
-		const int32_t p1 = pos[SDSP_BRR_BUF_SIZE - 1];
-		const int32_t p2 = pos[SDSP_BRR_BUF_SIZE - 2] >> 1;
+		const int16_t p1 = pos[SDSP_BRR_BUF_SIZE - 1];
+		const int16_t p2 = pos[SDSP_BRR_BUF_SIZE - 2] >> 1;
 		int32_t s = (int16_t) nybbles >> 12; /* Extract nybble and sign-extend */
 		s = (s << shift) >> 1; /* Shift sample based on header */
 
@@ -289,7 +291,7 @@ static inline void sdsp_decode_brr(sdsp_voice_t* v)
 			s += (-p1) >> 5;
 		}
 
-		pos[SDSP_BRR_BUF_SIZE] = pos[0] = (int16_t) (Clamp16s(s) * 2); /* Adjust and write sample; second copy simplifies wrap-around */
+		pos[SDSP_BRR_BUF_SIZE] = pos[0] = Clamp16s(s) << 1; /* Adjust and write sample; second copy simplifies wrap-around */
 	}
 }
 
@@ -336,7 +338,7 @@ static inline void sdsp_misc_30(void)
 
 static inline void sdsp_voice_v1(const sdsp_voice_t* v)
 {
-	sdsp_state.t_dir_addr = sdsp_state.t_dir * 0x100 + sdsp_state.t_srcn * 4;
+	sdsp_state.t_dir_addr = (sdsp_state.t_dir << 8) + (sdsp_state.t_srcn << 2);
 	sdsp_state.t_srcn = v->regs[SDSP_V_SRCN];
 }
 
@@ -365,7 +367,7 @@ static inline void sdsp_voice_v3b(const sdsp_voice_t* v) /* Read BRR header and 
 
 static void sdsp_voice_v3c(sdsp_voice_t* v)
 {
-	int32_t output;
+	int16_t output;
 
 	if (sdsp_state.t_pmon & v->vbit) /* Pitch modulation using previous voice's output */
 		sdsp_state.t_pitch += ((sdsp_state.t_output >> 5) * sdsp_state.t_pitch) >> 10;
@@ -391,7 +393,7 @@ static void sdsp_voice_v3c(sdsp_voice_t* v)
 	}
 
 	if (sdsp_state.t_non & v->vbit) /* Noise */
-		output = (int16_t) (sdsp_state.noise * 2);
+		output = (int16_t) (sdsp_state.noise << 1);
 	else
 		output = sdsp_interpolate(v); /* Gaussian interpolation */
 
@@ -420,7 +422,7 @@ static void sdsp_voice_v3c(sdsp_voice_t* v)
 		sdsp_run_envelope(v);
 }
 
-static inline void sdsp_voice_output(const sdsp_voice_t* const v, int32_t ch)
+static inline void sdsp_voice_output(const sdsp_voice_t* const v, uint8_t ch)
 {
 	int32_t amp = (sdsp_state.t_output * (int8_t) v->regs[SDSP_V_VOLL + ch]) >> 7; /* Apply left/right volume */
 	sdsp_state.t_main_out[ch] = Clamp16s(sdsp_state.t_main_out[ch] + amp); /* Add to output total */
@@ -462,14 +464,14 @@ static void sdsp_voice_v4(sdsp_voice_t* v)
 
 static inline void sdsp_voice_v5(const sdsp_voice_t* v)
 {
-	int32_t endx_buf;
+	uint8_t endx_buf;
 	sdsp_voice_output(v, 1); /* Output right */
 	endx_buf = sdsp_state.regs[SDSP_R_ENDX] | sdsp_state.t_looped; /* ENDX, OUTX, and ENVX won't update if you wrote to them 1-2 clocks earlier */
 
 	if (v->kon_delay == 5) /* Clear bit in ENDX if KON just began */
 		endx_buf &= ~v->vbit;
 
-	sdsp_state.endx_buf = (uint8_t) endx_buf;
+	sdsp_state.endx_buf = endx_buf;
 }
 
 static inline void sdsp_voice_v6(void)
@@ -525,17 +527,17 @@ static void sdsp_voice_v9_v6_v3(sdsp_voice_t* v)
 
 /* Echo */
 
-static inline uint8_t* sdsp_echo_ptr(int32_t ch) /* Current echo buffer pointer for left/right channel */
+static inline uint8_t* sdsp_echo_ptr(uint8_t ch) /* Current echo buffer pointer for left/right channel */
 {
-	return sdsp_state.echo_ram + sdsp_state.t_echo_ptr + ch * 2;
+	return sdsp_state.echo_ram + sdsp_state.t_echo_ptr + (ch << 1);
 }
 
-static inline int32_t sdsp_calc_fir(int32_t i, int32_t ch) /* Calculate FIR point for left/right channel */
+static inline int16_t sdsp_calc_fir(uint8_t i, uint8_t ch) /* Calculate FIR point for left/right channel */
 {
 	return (sdsp_state.echo_hist_pos[i + 1][ch] * (int8_t) sdsp_state.regs[SDSP_R_FIR + i * 0x10]) >> 6;
 }
 
-static inline void sdsp_echo_read(int32_t ch)
+static inline void sdsp_echo_read(uint8_t ch)
 {
 	int16_t s = Read16s(sdsp_echo_ptr(ch));
 	sdsp_state.echo_hist_pos[0][ch] = sdsp_state.echo_hist_pos[8][ch] = s >> 1; /* second copy simplifies wrap-around handling */
@@ -543,12 +545,12 @@ static inline void sdsp_echo_read(int32_t ch)
 
 static inline void sdsp_echo_22(void)
 {
-	int32_t l, r;
+	int16_t l, r;
 
 	if (++sdsp_state.echo_hist_pos >= sdsp_state.echo_hist + SDSP_ECHO_HIST_SIZE) /* History */
 		sdsp_state.echo_hist_pos = sdsp_state.echo_hist;
 
-	sdsp_state.t_echo_ptr = (sdsp_state.t_esa * 0x100 + sdsp_state.echo_offset) & 0xFFFF;
+	sdsp_state.t_echo_ptr = ((sdsp_state.t_esa << 8) + sdsp_state.echo_offset) & 0xFFFF;
 	sdsp_echo_read(0);
 
 	/* FIR (using l and r temporaries below helps compiler optimize) */
@@ -585,7 +587,7 @@ static inline void sdsp_echo_25(void)
 	sdsp_state.t_echo_in[1] = Clamp16s(r);
 }
 
-static inline int32_t sdsp_echo_output(int32_t ch)
+static inline int16_t sdsp_echo_output(uint8_t ch)
 {
 	return Clamp16s(((sdsp_state.t_main_out[ch] * (int8_t) sdsp_state.regs[SDSP_R_MVOLL + ch * 0x10]) >> 7) +
 	      (int16_t) ((sdsp_state.t_echo_in[ch]  * (int8_t) sdsp_state.regs[SDSP_R_EVOLL + ch * 0x10]) >> 7));
@@ -605,7 +607,7 @@ static inline void sdsp_echo_26(void)
 
 static inline void sdsp_echo_27(void)
 {
-	int32_t l, r; /* Output */
+	int16_t l, r; /* Output */
 
 	/* TODO: global muting isn't this simple (turns DAC on and off
 	 * or something, causing small ~37-sample pulse when first muted) */
@@ -630,7 +632,7 @@ static inline void sdsp_echo_28(void)
 	sdsp_state.t_echo_enabled = sdsp_state.regs[SDSP_R_FLG];
 }
 
-static inline void sdsp_echo_write(int32_t ch)
+static inline void sdsp_echo_write(uint8_t ch)
 {
 	if (!(sdsp_state.t_echo_enabled & 0x20))
 		Write16u(sdsp_echo_ptr(ch), sdsp_state.t_echo_out[ch]);
@@ -661,9 +663,9 @@ static inline void sdsp_echo_30(void)
 
 /* Timing */
 
-void sdsp_run(int32_t clock_count)
+void sdsp_run(int16_t clock_count)
 {
-	int32_t phase = sdsp_state.phase;
+	uint8_t phase = sdsp_state.phase;
 	sdsp_state.phase = (phase + clock_count) & 31;
 
 	while (clock_count > 0)

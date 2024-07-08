@@ -35,7 +35,7 @@ uint8_t Cx4Get(uint16_t Address);
 void    Cx4Set(uint8_t byte, uint16_t Address);
 
 /* state.c */
-void Cx4Reset();
+void Cx4Reset(void);
 
 static inline uint8_t* Cx4GetBasePointer(uint16_t Address)
 {

@@ -1,3 +1,3 @@
 #pragma once
 
-void SelectConvertTile();
+void SelectConvertTile(void);
