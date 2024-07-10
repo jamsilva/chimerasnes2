@@ -80,7 +80,7 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 
 			while (CPUExtra.Cycles >= CPUExtra.NextEvent)
 				HEVENT_PROCESSING
-		
+
 			if (IPPU.FinishedFrame)
 				break;
 		} while (true);

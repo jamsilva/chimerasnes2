@@ -169,14 +169,15 @@ void ComputeClipWindows(void)
 						}
 					}
 				}
+
 				if (Window1Enabled && Window2Enabled)
 				{
 					/* Overlap logic
-   					 *
-     				 * Each window will be in one of three states:
-     				 * 1. <no range> (Left > Right. One band)
-     				 * 2. |    ----------------             | (Left >= 0, Right <= 255, Left <= Right. One band)
-     				 * 3. |------------           ----------| (Left1 == 0, Right1 < Left2; Left2 > Right1, Right2 == 255. Two bands) */
+					 *
+					 * Each window will be in one of three states:
+					 * 1. <no range> (Left > Right. One band)
+					 * 2. |    ----------------             | (Left >= 0, Right <= 255, Left <= Right. One band)
+					 * 3. |------------           ----------| (Left1 == 0, Right1 < Left2; Left2 > Right1, Right2 == 255. Two bands) */
 					Band    Bands[6];
 					int32_t B = 0;
 					switch (PPU.ClipWindowOverlapLogic[w] ^ 1)

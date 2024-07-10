@@ -1711,16 +1711,15 @@ uint32_t GetSRAMSize(void)
 		return 0;
 
 	if (Memory->LoROM && size > 0x70000)
-		size = 0x70000;
+		return 0x70000;
 	else if (!Memory->LoROM && size > 0x40000)
-		size = 0x40000;
+		return 0x40000;
 
 	return size;
 }
 
-void SA1ShutdownAddressHacks(void)
+void SA1ShutdownAddressHacks(void) /* SA-1 Speedup settings */
 {
-	/* SA-1 Speedup settings */
 	SA1.WaitAddress = 0xffffffff;
 	SA1Extra.WaitByteAddress1 = NULL;
 	SA1Extra.WaitByteAddress2 = NULL;

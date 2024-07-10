@@ -470,9 +470,7 @@ else
         WARNINGS_DEFINES = \
             -Wall \
             -Wextra \
-            -pedantic \
-            -Wno-sign-compare \
-            -Wno-unused-parameter
+            -pedantic
 
         CODE_DEFINES = \
             -Ofast -DNDEBUG -fomit-frame-pointer \

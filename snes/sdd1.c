@@ -155,7 +155,7 @@ static inline bool ProbGetBit(uint8_t context)
 		else
 			return !(context_MPS & BIT_AT(context));
 	}
-	
+
 	if (bit)
 		context_states[context] = evolution_table[state].MPS_next;
 

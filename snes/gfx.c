@@ -142,32 +142,54 @@ uint8_t Mode7Depths[2];
 #define BLACK \
 	BUILD_PIXEL(0, 0, 0)
 
-void DrawTile16(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
-void DrawClippedTile16(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawTile16HalfWidth(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
-void DrawClippedTile16HalfWidth(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawTile16x2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
-void DrawClippedTile16x2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawTile16x2x2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
-void DrawClippedTile16x2x2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawLargePixel16(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
-void DrawLargePixel16HalfWidth(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
-void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
-void DrawClippedTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawTile16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
-void DrawClippedTile16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawTile16FixedAdd1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16                  (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawClippedTile16           (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16HalfWidth         (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawClippedTile16HalfWidth  (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16x2                (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawClippedTile16x2         (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16x2x2              (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawClippedTile16x2x2       (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
+void DrawLargePixel16            (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
+void DrawLargePixel16HalfWidth   (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16Add               (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawClippedTile16Add        (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16Add1_2            (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawClippedTile16Add1_2     (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16FixedAdd1_2       (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
 void DrawClippedTile16FixedAdd1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawTile16Sub(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
-void DrawClippedTile16Sub(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawTile16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
-void DrawClippedTile16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawTile16FixedSub1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16Sub               (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawClippedTile16Sub        (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16Sub1_2            (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+void DrawClippedTile16Sub1_2     (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
+void DrawTile16FixedSub1_2       (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
 void DrawClippedTile16FixedSub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-void DrawLargePixel16Add(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
-void DrawLargePixel16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
-void DrawLargePixel16Sub(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
-void DrawLargePixel16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
+void DrawLargePixel16Add         (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
+void DrawLargePixel16Add1_2      (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
+void DrawLargePixel16Sub         (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
+void DrawLargePixel16Sub1_2      (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
+
+static inline uint8_t* AllocWithSafety(size_t size)
+{
+	uint8_t* alloc8 = calloc(size + SAFETY, 1);
+
+	if (alloc8)
+		alloc8 += SAFETY;
+
+	return alloc8;
+}
+
+static inline void FreeWithSafety(uint8_t** alloc)
+{
+	uint8_t* alloc8 = *alloc;
+
+	if (!alloc8)
+		return;
+
+	alloc8 -= SAFETY;
+	free(alloc8);
+	*alloc = NULL;
+}
 
 bool GraphicsInit(void)
 {
@@ -247,19 +269,19 @@ bool GraphicsInit(void)
 		pixelOdd <<= 2;
 	}
 
-	GFX.Zero       = (uint16_t*) calloc(0x10000,                                sizeof(uint16_t));
-	GFX.Screen     = (uint8_t*)  calloc(SAFETY +  EXT_PITCH       * EXT_HEIGHT, sizeof(uint8_t)) + SAFETY;
-	GFX.SubScreen  = (uint8_t*)  calloc(SAFETY +  EXT_PITCH       * EXT_HEIGHT, sizeof(uint8_t)) + SAFETY;
-	GFX.ZBuffer    = (uint8_t*)  calloc(SAFETY + (EXT_PITCH >> 1) * EXT_HEIGHT, sizeof(uint8_t)) + SAFETY;
-	GFX.SubZBuffer = (uint8_t*)  calloc(SAFETY + (EXT_PITCH >> 1) * EXT_HEIGHT, sizeof(uint8_t)) + SAFETY;
-	GFX.Pitch      = EXT_PITCH;
+	GFX.Zero       = calloc(0x10000, sizeof(uint16_t));
+	GFX.Screen     = AllocWithSafety( EXT_PITCH       * EXT_HEIGHT);
+	GFX.SubScreen  = AllocWithSafety( EXT_PITCH       * EXT_HEIGHT);
+	GFX.ZBuffer    = AllocWithSafety((EXT_PITCH >> 1) * EXT_HEIGHT);
+	GFX.SubZBuffer = AllocWithSafety((EXT_PITCH >> 1) * EXT_HEIGHT);
 
-	if (!GFX.Zero || GFX.Screen == (uint8_t*) SAFETY || GFX.SubScreen == (uint8_t*) SAFETY || GFX.ZBuffer == (uint8_t*) SAFETY || GFX.SubZBuffer == (uint8_t*) SAFETY)
+	if (!GFX.Zero || !GFX.Screen || !GFX.SubScreen || !GFX.ZBuffer || !GFX.SubZBuffer)
 	{
 		GraphicsDeinit();
 		return false;
 	}
 
+	GFX.Pitch = EXT_PITCH;
 	GFX.RealPPL = GFX.Pitch;
 	GFX.ZPitch = GFX.Pitch;
 	GFX.ZPitch >>= 1;
@@ -317,20 +339,12 @@ bool GraphicsInit(void)
 
 void GraphicsDeinit(void) /* Free any memory allocated in GraphicsInit */
 {
-	GFX.Screen     -= SAFETY;
-	GFX.SubScreen  -= SAFETY;
-	GFX.ZBuffer    -= SAFETY;
-	GFX.SubZBuffer -= SAFETY;
 	free(GFX.Zero);
-	free(GFX.Screen);
-	free(GFX.SubScreen);
-	free(GFX.ZBuffer);
-	free(GFX.SubZBuffer);
-	GFX.Zero       = NULL;
-	GFX.Screen     = NULL;
-	GFX.SubScreen  = NULL;
-	GFX.ZBuffer    = NULL;
-	GFX.SubZBuffer = NULL;
+	FreeWithSafety(&GFX.Screen);
+	FreeWithSafety(&GFX.SubScreen);
+	FreeWithSafety(&GFX.ZBuffer);
+	FreeWithSafety(&GFX.SubZBuffer);
+	GFX.Zero = NULL;
 }
 
 void BuildDirectColourMaps(void)
@@ -2819,7 +2833,7 @@ void UpdateScreen(void)
 			for (y = (int32_t) GFX.StartY - 1; y >= 0; y--)
 			{
 				/* memmove converted: Same malloc, different addresses, and identical addresses at line 0 [Neb] */
-				memcpy(GFX.Screen + y * 2 * GFX.RealPPL, GFX.Screen + y * GFX.RealPPL, GFX.RealPPL);
+				memcpy(GFX.Screen +  y * 2      * GFX.RealPPL, GFX.Screen + y * GFX.RealPPL, GFX.RealPPL);
 				/* memmove converted: Same malloc, different addresses [Neb] */
 				memcpy(GFX.Screen + (y * 2 + 1) * GFX.RealPPL, GFX.Screen + y * GFX.RealPPL, GFX.RealPPL);
 			}
@@ -2846,11 +2860,10 @@ void UpdateScreen(void)
 
 		if (pClip->Count[5]) /* Colour window enabled. */
 		{
-			uint32_t y;
+			uint32_t y, c;
 
 			for (y = starty; y <= endy; y++)
 			{
-				uint32_t c;
 				memset(GFX.SubZBuffer + y * GFX.ZPitch, 0, IPPU.RenderedScreenWidth);
 				memset(GFX.ZBuffer + y * GFX.ZPitch, 0, IPPU.RenderedScreenWidth);
 
@@ -2865,32 +2878,34 @@ void UpdateScreen(void)
 
 				for (c = 0; c < pClip->Count[5]; c++)
 				{
+					uint16_t* p;
+					uint16_t* q;
+
 					if (pClip->Right[c][5] <= pClip->Left[c][5])
 						continue;
 
 					memset(GFX.SubZBuffer + y * GFX.ZPitch + pClip->Left[c][5] * x2, 1, (pClip->Right[c][5] - pClip->Left[c][5]) * x2);
 
-					if (GFX.Clip[0].Count[5])
-					{
-						/* Blast, have to clear the sub-screen to the fixed-colour because there is a colour window in effect clipping
-							* the main screen that will allow the sub-screen 'underneath' to show through. */
-						uint16_t* p = (uint16_t*) (GFX.SubScreen + y * GFX.RealPPL);
-						uint16_t* q = p + pClip->Right[c][5] * x2;
-						p += pClip->Left[c][5] * x2;
+					if (!GFX.Clip[0].Count[5])
+						continue;
 
-						while (p < q)
-							*p++ = (uint16_t) GFX.FixedColour;
-					}
+					/* Blast, have to clear the sub-screen to the fixed-colour because there is a colour window in effect clipping
+					 * the main screen that will allow the sub-screen 'underneath' to show through. */
+					p = (uint16_t*) (GFX.SubScreen + y * GFX.RealPPL);
+					q = p + pClip->Right[c][5] * x2;
+					p += pClip->Left[c][5] * x2;
+
+					while (p < q)
+						*p++ = (uint16_t) GFX.FixedColour;
 				}
 			}
 		}
 		else
 		{
-			uint32_t y;
+			uint32_t y, b;
 
 			for (y = starty; y <= endy; y++)
 			{
-				uint32_t  b;
 				uint32_t* p;
 				uint32_t* q;
 				memset(GFX.ZBuffer + y * GFX.ZPitch, 0, IPPU.RenderedScreenWidth);
@@ -2944,11 +2959,10 @@ void UpdateScreen(void)
 
 		if (SUB_OR_ADD(5))
 		{
-			uint32_t y, b;
+			uint32_t y, b, Count;
 			uint32_t back  = IPPU.ScreenColors[0];
 			uint32_t Left  = 0;
 			uint32_t Right = 256;
-			uint32_t Count;
 			pClip = GFX.Clip;
 
 			for (y = starty; y <= endy; y++)

@@ -30,12 +30,16 @@ enum
 
 typedef struct
 {
-	BIT     (latch);
+	BIT(     latch);
+	BITS(3,  turboCounter);
+	BITS(3,  turboMax);
 	uint8_t  miscButtons[2];
 	uint8_t  readIndex[2][2];
 	int16_t  x[2];
 	int16_t  y[2];
 	uint16_t joypadButtons[8];
+	uint16_t turboMask[8];
+	uint16_t turboLast[8];
 } SControlState;
 
 extern SControlState ControlState;

@@ -27,24 +27,24 @@ static void DSP2_Op01(void) /* convert bitmap to bitplane tile */
 static void DSP2_Op05(void) /* replace bitmap using transparent color */
 {
 	/* Overlay bitmap with transparency.
-	   Input:
-	     Bitmap 1:  i[0] <=> i[size-1]
-	     Bitmap 2:  i[size] <=> i[2*size-1]
-
-	   Output:
-	     Bitmap 3:  o[0] <=> o[size-1]
-
-	   Processing: Process all 4-bit pixels (nibbles) in the bitmap
-	     if ( BM2_pixel == transparent_color )
-	        pixelout = BM1_pixel
-	     else
-	        pixelout = BM2_pixel */
+	 * Input:
+	 *   Bitmap 1:  i[0] <=> i[size-1]
+	 *   Bitmap 2:  i[size] <=> i[2*size-1]
+	 *
+	 * Output:
+	 *   Bitmap 3:  o[0] <=> o[size-1]
+	 *
+	 * Processing: Process all 4-bit pixels (nibbles) in the bitmap
+	 *   if ( BM2_pixel == transparent_color )
+	 *      pixelout = BM1_pixel
+	 *   else
+	 *      pixelout = BM2_pixel */
 
 	/* The max size bitmap is limited to 255 because the size parameter is a byte
-	   I think size=0 is an error.  The behavior of the chip on size=0 is to
-	   return the last value written to DR if you read DR on Op05 with
-	   size = 0.  I don't think it's worth implementing this quirk unless it's
-	   proven necessary. */
+	 * I think size=0 is an error.  The behavior of the chip on size=0 is to
+	 * return the last value written to DR if you read DR on Op05 with
+	 * size = 0.  I don't think it's worth implementing this quirk unless it's
+	 * proven necessary. */
 	uint8_t  c1, c2;
 	int32_t  n;
 	uint8_t* p1    = DSP2.parameters;

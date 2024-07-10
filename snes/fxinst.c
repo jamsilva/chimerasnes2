@@ -165,7 +165,7 @@ static inline void FXToMove(uint8_t reg)
 
 		if (reg == 14)
 			FX.ROMBuffer = FX.ROMBank[FX.R[14]];
-		
+
 		if (reg != 15)
 			FX.R[15]++;
 	}

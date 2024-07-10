@@ -8,9 +8,9 @@
 
 enum
 {
-	FX_RAM_SHIFT = 16,
+	FX_RAM_SHIFT     = 16,
 	FX_RAM_BANK_MASK = FX_RAM_BANKS - 1,
-	FX_RAM_SIZE = FX_RAM_BANKS << FX_RAM_SHIFT
+	FX_RAM_SIZE      = FX_RAM_BANKS << FX_RAM_SHIFT
 };
 
 /* The FX chip emulator's internal variables */

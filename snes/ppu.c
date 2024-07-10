@@ -48,17 +48,17 @@ void LatchCounters(bool force)
 
 void TryGunLatch(bool force)
 {
-	if (CPUExtra.VCounter > PPU.GunVLatch || (CPUExtra.VCounter == PPU.GunVLatch && CPUExtra.Cycles >= PPU.GunHLatch * ONE_DOT_CYCLE))
-	{
-		if (force || (Memory->FillRAM[0x4213] & 0x80))
-		{
-			PPU.VBeamPosLatched = (uint16_t) PPU.GunVLatch;
-			PPU.HBeamPosLatched = (uint16_t) PPU.GunHLatch;
-			Memory->FillRAM[0x213f] |= 0x40;
-		}
+	if (CPUExtra.VCounter <= PPU.GunVLatch && (CPUExtra.VCounter != PPU.GunVLatch || CPUExtra.Cycles < PPU.GunHLatch * ONE_DOT_CYCLE))
+		return;
 
-		PPU.GunVLatch = 1000;
+	if (force || (Memory->FillRAM[0x4213] & 0x80))
+	{
+		PPU.VBeamPosLatched = (uint16_t) PPU.GunVLatch;
+		PPU.HBeamPosLatched = (uint16_t) PPU.GunHLatch;
+		Memory->FillRAM[0x213f] |= 0x40;
 	}
+
+	PPU.GunVLatch = 1000;
 }
 
 void CheckMissingHTimerPosition(int32_t hc)
@@ -66,9 +66,7 @@ void CheckMissingHTimerPosition(int32_t hc)
 	if (!PPU.HTimerEnabled || PPU.HTimerPosition != hc)
 		return;
 
-	if (!PPU.VTimerEnabled)
-		CPUSetIRQSource(PPU_IRQ_SOURCE);
-	else if (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition)
+	if (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.VTimerPosition)
 		CPUSetIRQSource(PPU_IRQ_SOURCE);
 }
 

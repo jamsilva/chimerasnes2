@@ -3,9 +3,9 @@
 #include "utils/base.h"
 
 #include "libretro.h"
-#include "port.h"
 #include "ppu.h"
 #include "chisnes.h"
+#include "pixform.h"
 
 typedef struct
 {
@@ -35,19 +35,15 @@ typedef struct
 	uint32_t  StartY;
 	uint32_t  EndY;
 	uint32_t  Pitch;
-	uint32_t  RealPPL; /* True pitch of Screen buffer. */
+	uint32_t  RealPPL;   /* True pitch of Screen buffer. */
 	uint32_t  ZPitch;    /* Pitch of ZBuffer */
 	ptrdiff_t DepthDelta;
 	uint8_t*  DB;
 	uint8_t*  S;
 	uint8_t*  Screen;
-	uint8_t*  Screen_buffer;
 	uint8_t*  SubScreen;
-	uint8_t*  SubScreen_buffer;
 	uint8_t*  SubZBuffer;
-	uint8_t*  SubZBuffer_buffer;
 	uint8_t*  ZBuffer;
-	uint8_t*  ZBuffer_buffer;
 	uint16_t* Zero;
 	ClipData  Clip[2];
 	ClipData* CurrentClip;

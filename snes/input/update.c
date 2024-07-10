@@ -59,7 +59,8 @@ void SetJoypadLatch(bool latch)
 			return;
 
 		ControlConfig = PendingControlConfig;
-		memset(ControlState.miscButtons, 0, sizeof(ControlState.miscButtons));
+		ControlState.miscButtons[0] = (ControlConfig == MOUSE_PORT1 || ControlConfig == MICE);
+		ControlState.miscButtons[1] = (ControlConfig == MOUSE_PORT2 || ControlConfig == MICE);
 		return;
 	}
 
@@ -128,7 +129,7 @@ uint8_t ReadJOYSERn(uint8_t n)
 		return bits | ReadJOYSERnLatched(n);
 
 	if ((n == 1 && ControlConfig == MOUSE_PORT1) ||
-	    (n == 0 && ControlConfig != MULTI8 && ControlConfig != MICE))
+	    (n == 0 && ControlConfig != MOUSE_PORT1 && ControlConfig != MULTI8 && ControlConfig != MICE))
 	{
 		read = IncreaseReadIdx(n, 0);
 		return (read >= 16) || (ControlState.joypadButtons[0] & (0x8000 >> read));
@@ -201,7 +202,7 @@ void DoAutoJoypad(void)
 			for (i = 0; i < 8; i += 4, j++)
 				Write16u(Memory->FillRAM + 0x4218 + i, ControlState.joypadButtons[j]);
 
-			ControlState.readIndex[0][FlagIOBit(0) ? 0 : 1] = 16;
+			ControlState.readIndex[0][!FlagIOBit(0)] = 16;
 			break;
 		case MOUSE_PORT1:
 		case MICE:
@@ -232,7 +233,7 @@ void DoAutoJoypad(void)
 			for (i = 0; i < 8; i += 4, j++)
 				Write16u(Memory->FillRAM + 0x421a + i, ControlState.joypadButtons[j]);
 
-			ControlState.readIndex[1][FlagIOBit(1) ? 0 : 1] = 16;
+			ControlState.readIndex[1][!FlagIOBit(1)] = 16;
 			break;
 		case MOUSE_PORT2:
 		case MICE:

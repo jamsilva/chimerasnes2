@@ -425,7 +425,7 @@ bool DoDMA(uint8_t channel)
 			}
 			else /* DMA slow path */
 				getByte = &DMAGetByteFromCPU;
-			
+
 			if (base && (d->TransferMode == 0 || d->TransferMode == 2 || d->TransferMode == 6))
 			{
 				switch (d->BAddress)

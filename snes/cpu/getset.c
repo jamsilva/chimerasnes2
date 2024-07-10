@@ -23,9 +23,6 @@ uint8_t CPUGet(uint16_t address)
 
 	if (address < 0x4200)
 	{
-		if (!CPUExtra.InDMAorHDMA)
-			CPUAddCycles(Timings.OneCycle); /* XSlow */
-
 		if ((address & ~0x1) == 0x4016) /* JOYSER{0,1} */
 			return ReadJOYSERn(address & 0x1);
 

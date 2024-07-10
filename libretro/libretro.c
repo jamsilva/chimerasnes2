@@ -143,7 +143,7 @@ void retro_run(void)
 	MixSamples();
 
 	if ((Settings.Chip & BS) == BS)
-		BSXLoadUserData();
+		BSXSaveUserData();
 }
 
 void retro_init(void)

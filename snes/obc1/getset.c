@@ -18,6 +18,8 @@ uint8_t OBC1Get(uint16_t address)
 
 void OBC1Set(uint8_t Byte, uint16_t address)
 {
+	uint8_t temp;
+
 	switch (address)
 	{
 		case 0x7ff0:
@@ -27,13 +29,10 @@ void OBC1Set(uint8_t Byte, uint16_t address)
 			OBC1.RAM[OBC1.basePtr + (OBC1.address << 2) + (address & 3)] = Byte;
 			break;
 		case 0x7ff4:
-		{
-			uint8_t Temp;
-			Temp = OBC1.RAM[OBC1.basePtr + (OBC1.address >> 2) + 0x200];
-			Temp = (Temp & ~(3 << OBC1.shift)) | ((Byte & 3) << OBC1.shift);
-			OBC1.RAM[OBC1.basePtr + (OBC1.address >> 2) + 0x200] = Temp;
+			temp = OBC1.RAM[OBC1.basePtr + (OBC1.address >> 2) + 0x200];
+			temp = (temp & ~(3 << OBC1.shift)) | ((Byte & 3) << OBC1.shift);
+			OBC1.RAM[OBC1.basePtr + (OBC1.address >> 2) + 0x200] = temp;
 			break;
-		}
 		case 0x7ff5:
 			if (Byte & 1)
 				OBC1.basePtr = 0x1800;

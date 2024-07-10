@@ -1,7 +1,8 @@
 #pragma once
 
-#include "port.h"
 #include "new/cpu.h"
+
+#include <stdio.h>
 
 #define ROM_NAME_LEN        (22 + 1)
 #define ROM_ID_LEN          (4 + 1)

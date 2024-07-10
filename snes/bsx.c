@@ -47,27 +47,25 @@ typedef struct
 static SBSX BSX;
 
 static const uint8_t flashcard[20] = /* flash card vendor information */
-{
-	0x4D, 0x00, 0x50, 0x00, /* vendor id */
-	0x00, 0x00,             /* ? */
-	0x1A, 0x00,             /* 2MB Flash (1MB = 0x2A) */
-	0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-	0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-};
+{0x4D, 0x00, 0x50, 0x00, /* vendor id */
+ 0x00, 0x00,             /* ? */
+ 0x1A, 0x00,             /* 2MB Flash (1MB = 0x2A) */
+ 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+ 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
-static void BSX_Map_SNES(void);
-static void BSX_Map_LoROM(void);
-static void BSX_Map_HiROM(void);
-static void BSX_Map_MMC(void);
-static void BSX_Map_FlashIO(void);
-static void BSX_Map_SRAM(void);
-static void BSX_Map_PSRAM(void);
-static void BSX_Map_BIOS(void);
-static void BSX_Map_RAM(void);
-static void BSX_Map(void);
-static bool BSX_LoadBIOS(void);
+static void BSX_Map_SNES        (void);
+static void BSX_Map_LoROM       (void);
+static void BSX_Map_HiROM       (void);
+static void BSX_Map_MMC         (void);
+static void BSX_Map_FlashIO     (void);
+static void BSX_Map_SRAM        (void);
+static void BSX_Map_PSRAM       (void);
+static void BSX_Map_BIOS        (void);
+static void BSX_Map_RAM         (void);
+static void BSX_Map             (void);
+static bool BSX_LoadBIOS        (void);
 static void map_psram_mirror_sub(uint32_t bank);
-static bool is_bsx(uint8_t* p);
+static bool is_bsx              (uint8_t* p);
 
 static void stream_close(stream_t* s)
 {
