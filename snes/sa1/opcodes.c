@@ -25,12 +25,6 @@ static inline void SA1Shutdown(void)
 		SA1.WaitCounter++;
 }
 
-static inline bool SA1BranchCheck(uint16_t opAddress)
-{
-	(void) opAddress;
-	return false;
-}
-
 static inline void SA1SetWaitCounter(void) {}
 static inline void SA1ResetWait(void)      {}
 

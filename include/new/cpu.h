@@ -7,7 +7,7 @@ typedef struct
 	BITS(4,  FastROMSpeed); /* At most SlowOneCycle -> 8. */
 	BITS(4,  MemSpeed);     /* At most SlowOneCycle -> 8. */
 	BITS(5,  MemSpeedX2);   /* At most SlowOneCycle * 2 -> 16 */
-	BIT(     BranchSkip);   /* old */
+	BITS(2,  IRQPending);   /* At most 2 */
 	BIT(     InDMA);
 	BIT(     InHDMA);
 	BIT(     InDMAorHDMA);
@@ -17,7 +17,6 @@ typedef struct
 	uint16_t VCounter;
 	int32_t  Cycles;
 	int32_t  PrevCycles;
-	int32_t  IRQPending;
 	int32_t  CurrentDMAorHDMAChannel;
 	int32_t  NextEvent;
 } SCPUExtra;

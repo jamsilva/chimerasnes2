@@ -1099,6 +1099,7 @@ void InitROM(void)
 	 * XXX: We can't emulate this timing :( so let's use the average value... */
 	Timings.DMACPUSync = 18;
 	Timings.IRQPendCount = 0;
+	Settings.KeepIRQActiveOnCLIHack = false;
 	Settings.BlockInvalidVRAMAccess = true;
 	SetHCycles();
 	CleanupString(Memory->ROMName);
@@ -1109,7 +1110,6 @@ void InitROM(void)
 
 uint32_t map_mirror(uint32_t size, uint32_t pos)
 {
-	/* from bsnes */
 	uint32_t mask = BIT_AT(31);
 
 	if (size == 0)
@@ -1575,8 +1575,8 @@ void APUHacks(void)
 	    match_na("ACTRAISER")              || /* Actraiser */
 	    match_na("ActRaiser-2")            || /* Actraiser 2 */
 	    match_id("AQT")                    || /* Tenchi Souzou, Terranigma */
-	    match_id("ATV")                    || /* Tales of Phantasia - freezes if uncommented */
-	    match_id("ARF")                    || /* Star Ocean - freezes if uncommented */
+	    match_id("ATV")                    || /* Tales of Phantasia */
+	    match_id("ARF")                    || /* Star Ocean */
 	    match_id("APR")                    || /* Zen-Nippon Pro Wrestling 2 - 3-4 Budoukan */
 	    match_id("A4B")                    || /* Super Bomberman 4 - fixes sound */
 	    match_id("Y7")                     || /* U.F.O. Kamen Yakisoban - Present Ban */
@@ -1614,7 +1614,7 @@ void APUHacks(void)
 	    match_na("DOOM TROOPERS")          || /* Doom Troopers */
 	    match_na("PORKY PIGS HAUNTED")     || /* Porky Pig's Haunted Holiday */
 	    match_na("Big Sky Trooper")        || /* Big Sky Trooper */
-	    match_na("A35"))                      /* Mechwarrior 3050/Battle Tech 3050 */
+	    match_id("A35"))                      /* Mechwarrior 3050/Battle Tech 3050 */
 	allow_time_overflow = true;
 
 	if (match_na("SECRET OF EVERMORE") && Settings.PAL) /* PAL Secret of Evermore - fixes random freezes */
@@ -1628,58 +1628,21 @@ void APUHacks(void)
 
 void ApplyROMFixes(void)
 {
-	Settings.DisableOpcodeSpeedHack = false;
 	APUHacks();
 
-	if (match_na("Nested Emulator"))
-	{
-		Memory->SRAMSize = Min8u(Memory->SRAMSize, 7); /* Limit SRAM to 128KB */
-		Memory->SRAMMask = Memory->SRAMSize ? (BIT_AT(Memory->SRAMSize + 3) * 128) - 1 : 0;
-		Settings.DisableOpcodeSpeedHack = true;
-	}
+	if (match_na("CHOHMAKAIMURA")         || /* Super Ghouls'n Ghosts Japan */
+	    match_na("SUPER GHOULS'N GHOSTS") || /* Super Ghouls'n Ghosts */
+		match_na("MECAROBOT GOLF"))          /* Mecarobot Golf */
+		Settings.KeepIRQActiveOnCLIHack = true;
 
-	// The HC counter (CPUExtra.Cycles) passes over the WRAM refresh point (HC~536)
-	// while preparing to jump to the IRQ vector address.
-	// That is to say, the WRAM refresh point is passed over in CPUOpcodeIRQ().
-	// Then, HDMA starts just after $210e is half updated, and it causes the flicker of the ground.
-	// IRQ timing is bad? HDMA timing is bad? else?
-	if (match_na("GUNDAMW ENDLESSDUEL")) // Shin Kidou Senki Gundam W - Endless Duel
-	{
-		Timings.HDMAStart -= 10;
-		Timings.HBlankStart -= 10;
-	}
-
-	// Due to our very inaccurate timings,
-	// HDMA transfer to $210D-$2114 between the first and second writings to the same addresses.
-	if (match_na("POWER RANGERS FIGHT")) // Mighty Morphin Power Rangers - The Fighting Edition
-	{
-		Timings.HDMAStart -= 10;
-		Timings.HBlankStart -= 10;
-	}
-
-	if (match_na("SFX SUPERBUTOUDEN2")) // Dragon Ball Z - Super Butouden 2
-	{
-		Timings.HDMAStart += 20;
-		Timings.HBlankStart += 20;
-	}
-
-	// The delay to sync CPU and DMA which we cannot emulate.
-	// Some games need really severe delay timing...
-	if (match_na("BATTLE GRANDPRIX") || // Battle Grandprix
-	    match_na("KORYU NO MIMI ENG"))  // Koryu no Mimi translation by rpgone
-		Timings.DMACPUSync = 20;
-
-	// Opcode-based emulators cannot escape from "reading $4211/BPL" infinite loop...
-	// The true IRQ can be triggered inside an opcode.
-	if (match_na("TRAVERSE") ||   // Traverse - Starlight & Prairie
-	    match_na("BATTLE BLAZE")) // Battle Blaze
+	if (match_na("TRAVERSE") ||   /* Traverse - Starlight & Prairie */
+	    match_na("BATTLE BLAZE")) /* Battle Blaze */
 		Timings.IRQPendCount = 1;
 
-	// An infinite loop reads $4212 and waits V-blank end, whereas VIRQ is set V=0.
-	// If we succeed to escape from the loop before jumping into the IRQ handler, the game goes further.
-	// If we jump into the IRQ handler before escaping from the loop,
-	// We cannot escape from the loop permanently because the RTI is in the next V-blank.
-	if (match_na("Aero the AcroBat 2"))
+	if (match_na("Aero the AcroBat 2")  || /* Aero the Acro-Bat 2 */
+		match_na("POWER RANGERS FIGHT") || /* Mighty Morphin Power Rangers - The Fighting Edition */
+		match_na("GUNDAMW ENDLESSDUEL") || /* Shin Kidou Senki Gundam W - Endless Duel */
+		match_id("AO3J"))                  /* Harukanaru Augusta 3 - Masters New (J) */
 		Timings.IRQPendCount = 2;
 
 	// XXX: What's happening?

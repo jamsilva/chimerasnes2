@@ -79,11 +79,10 @@ typedef struct
 	BIT(     LoadBSXBIOS);
 	BIT(     PAL);
 	BIT(     Mute);
-	BIT(     Paused);
 	BIT(     ApplyCheats);
 	BIT(     APUEnabled);
 	BIT(     BlockInvalidVRAMAccess);
-	BIT(     DisableOpcodeSpeedHack);
+	BIT(     KeepIRQActiveOnCLIHack);
 	BITS(7,  Chip); /* Bitmask, see the related enum above */
 	uint8_t  SRAMInitialValue;
 	uint8_t  RAMInitialValue;

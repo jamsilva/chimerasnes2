@@ -71,7 +71,8 @@ enum
 	HC_IRQ_A_1_EVENT
 };
 
-void  LoadSettings  (void);
-FILE* OpenAssetFile (const char* file);
-FILE* OpenSystemFile(const char* file);
-FILE* OpenSaveFile  (const char* file, const char* mode);
+void  LoadSettings      (void);
+FILE* OpenSaveFile      (const char* file, const char* mode);
+FILE* OpenSystemFile    (const char* file);
+FILE* OpenFileAtROMPath (const char* file);
+FILE* OpenROMRelatedFile(const char* suffix);

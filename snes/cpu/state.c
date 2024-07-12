@@ -29,7 +29,6 @@ void CPUReset(bool full)
 	CPU.WaitingForInterrupt = false;
 	CPUResetWait();
 	CPU.PBPCAtOpcodeStart = 0xffffffff;
-	CPUExtra.BranchSkip = false;
 	CPU.Registers.PBPC = CPUGetWord(0xfffc, WRAP_NONE);
 	CPU.OpenBus = CPU.Registers.PCh;
 

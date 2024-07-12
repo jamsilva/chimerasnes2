@@ -40,15 +40,6 @@ static inline void CPUShutdown(void)
 	CPUForceShutdown();
 }
 
-static inline bool CPUBranchCheck(uint16_t opAddress)
-{
-	if (!CPUExtra.BranchSkip)
-		return false;
-
-	CPUExtra.BranchSkip = false;
-	return CPU.Registers.PCw > opAddress;
-}
-
 static inline void CPUSetWaitCounter(void)
 {
 	CPU.WaitCounter = 1;
@@ -90,8 +81,8 @@ static inline void CPUOp4CExtra(void) {}
 
 static inline void CPUOp58Extra(void)
 {
-	if (CPU.IRQActive)
-		CPUExtra.IRQPending = 1;
+	if (!Settings.KeepIRQActiveOnCLIHack)
+		CPU.IRQActive = 0;
 }
 
 static inline void CPUOpCBExtra(void)

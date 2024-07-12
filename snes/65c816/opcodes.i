@@ -101,24 +101,15 @@ typedef enum
 #define wOpX(name, addressing, wrap, function) \
 	wOpC(name, Index, addressing, wrap, function)
 
-#define bOps(name, check, cond) \
-	static void NAMED(Op##name##E1)  (void) { NAMED(bOpBody)(NAMED(Relative)    (JUMP), check, cond, true); }  \
-	static void NAMED(Op##name##E0)  (void) { NAMED(bOpBody)(NAMED(Relative)    (JUMP), check, cond, false); } \
-	static void NAMED(Op##name##Slow)(void) { NAMED(bOpBody)(NAMED(RelativeSlow)(JUMP), check, cond, NAMED(CheckEmulation)()); }
+#define bOps(name, cond) \
+	static void NAMED(Op##name##E1)  (void) { NAMED(bOpBody)(NAMED(Relative)    (JUMP), cond, true); }  \
+	static void NAMED(Op##name##E0)  (void) { NAMED(bOpBody)(NAMED(Relative)    (JUMP), cond, false); } \
+	static void NAMED(Op##name##Slow)(void) { NAMED(bOpBody)(NAMED(RelativeSlow)(JUMP), cond, NAMED(CheckEmulation)()); }
 
-static inline bool NAMED(NoCheck)(uint16_t opAddress)
-{
-	(void) opAddress;
-	return false;
-}
-
-static inline void NAMED(bOpBody)(uint16_t newPCw, bool (*check)(uint16_t), bool condition, bool emulation)
+static inline void NAMED(bOpBody)(uint16_t newPCw, bool condition, bool emulation)
 {
 	pair newPC;
 	newPC.W = newPCw;
-
-	if (check(newPC.W))
-		return;
 
 	if (!condition)
 	{
@@ -1450,15 +1441,15 @@ mOp16(0CM0,     NAMED(Absolute),                         WRAP_BANK, TSB)
 mOpM (0CSlow,   NAMED(AbsoluteSlow),                     WRAP_BANK, TSB)
 
 /* Branch Instructions */
-bOps(90, NAMED(BranchCheck), !NAMED(CheckCarry)())    /* BCC */
-bOps(B0, NAMED(BranchCheck),  NAMED(CheckCarry)())    /* BCS */
-bOps(F0, NAMED(BranchCheck),  NAMED(CheckZero)())     /* BEQ */
-bOps(D0, NAMED(BranchCheck), !NAMED(CheckZero)())     /* BNE */
-bOps(30, NAMED(BranchCheck),  NAMED(CheckNegative)()) /* BMI */
-bOps(10, NAMED(BranchCheck), !NAMED(CheckNegative)()) /* BPL */
-bOps(50, NAMED(BranchCheck), !NAMED(CheckOverflow)()) /* BVC */
-bOps(70, NAMED(BranchCheck),  NAMED(CheckOverflow)()) /* BVS */
-bOps(80, NAMED(NoCheck),      true)                   /* BRA */
+bOps(90, !NAMED(CheckCarry)())    /* BCC */
+bOps(B0,  NAMED(CheckCarry)())    /* BCS */
+bOps(F0,  NAMED(CheckZero)())     /* BEQ */
+bOps(D0, !NAMED(CheckZero)())     /* BNE */
+bOps(30,  NAMED(CheckNegative)()) /* BMI */
+bOps(10, !NAMED(CheckNegative)()) /* BPL */
+bOps(50, !NAMED(CheckOverflow)()) /* BVC */
+bOps(70,  NAMED(CheckOverflow)()) /* BVS */
+bOps(80,  true)                   /* BRA */
 
 /* BRL */
 static void NAMED(Op82)(void)
@@ -3106,22 +3097,15 @@ static void NAMED(OpDB)(void) /* Usually an STP opcode; SNESAdvance speed hack, 
 	uint32_t OpAddress;
 	int8_t   BranchOffset;
 
-	if (Settings.DisableOpcodeSpeedHack)
-	{
-		NAME.Registers.PCw--;
-		NAME.Flags |= HALTED_FLAG;
-		return;
-	}
-
 	if (NAME.PCBase)
-		NextByte = NAME.PCBase[NAME.Registers.PCw++];
+		NextByte = NAME.PCBase[NAME.Registers.PBPC++];
 	else
 		NextByte = NAME.OpenBus = CPUGetByte(NAME.Registers.PBPC);
 
 	NAMED(ForceShutdown)();
 	BranchOffset = (NextByte & 0x7F) | ((NextByte & 0x40) << 1);
 	OpAddress = ((int32_t) NAME.Registers.PCw + BranchOffset) & 0xffff;
-	NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), NAMED(CheckZero)() == !!(NextByte & 0x80), NAMED(CheckEmulation)());
+	NAMED(bOpBody)(OpAddress, NAMED(CheckZero)() == !!(NextByte & 0x80), NAMED(CheckEmulation)());
 }
 
 static void NAMED(Op42)(void) /* SNESAdvance speed hack, as implemented in snes9xTYL / snes9x-euphoria (from the speed-hacks branch of CatSFC) */
@@ -3130,15 +3114,8 @@ static void NAMED(Op42)(void) /* SNESAdvance speed hack, as implemented in snes9
 	uint32_t OpAddress;
 	int8_t   BranchOffset;
 
-	if (Settings.DisableOpcodeSpeedHack)
-	{
-		NAMED(GetWord)(NAME.Registers.PBPC, WRAP_NONE);
-		NAME.Registers.PCw++;
-		return;
-	}
-
 	if (NAME.PCBase)
-		NextByte = NAME.PCBase[NAME.Registers.PCw++];
+		NextByte = NAME.PCBase[NAME.Registers.PBPC++];
 	else
 		NextByte = NAME.OpenBus = CPUGetByte(NAME.Registers.PBPC);
 
@@ -3149,31 +3126,31 @@ static void NAMED(Op42)(void) /* SNESAdvance speed hack, as implemented in snes9
 	switch (NextByte & 0xF0)
 	{
 		case 0x10: /* BPL */
-			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), !NAMED(CheckNegative)(), NAMED(CheckEmulation)());
+			NAMED(bOpBody)(OpAddress, !NAMED(CheckNegative)(), NAMED(CheckEmulation)());
 			return;
 		case 0x30: /* BMI */
-			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck),  NAMED(CheckNegative)(), NAMED(CheckEmulation)());
+			NAMED(bOpBody)(OpAddress,  NAMED(CheckNegative)(), NAMED(CheckEmulation)());
 			return;
 		case 0x50: /* BVC */
-			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), !NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
+			NAMED(bOpBody)(OpAddress, !NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
 			return;
 		case 0x70: /* BVS */
-			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck),  NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
+			NAMED(bOpBody)(OpAddress,  NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
 			return;
 		case 0x80: /* BRA */
-			NAMED(bOpBody)(OpAddress, NAMED(NoCheck),      true,                   NAMED(CheckEmulation)());
+			NAMED(bOpBody)(OpAddress,  true,                   NAMED(CheckEmulation)());
 			return;
 		case 0x90: /* BCC */
-			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), !NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
+			NAMED(bOpBody)(OpAddress, !NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
 			return;
 		case 0xB0: /* BCS */
-			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck),  NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
+			NAMED(bOpBody)(OpAddress,  NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
 			return;
 		case 0xD0: /* BNE */
-			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck), !NAMED(CheckZero)(),     NAMED(CheckEmulation)());
+			NAMED(bOpBody)(OpAddress, !NAMED(CheckZero)(),     NAMED(CheckEmulation)());
 			return;
 		case 0xF0: /* BEQ */
-			NAMED(bOpBody)(OpAddress, NAMED(BranchCheck),  NAMED(CheckZero)(),     NAMED(CheckEmulation)());
+			NAMED(bOpBody)(OpAddress,  NAMED(CheckZero)(),     NAMED(CheckEmulation)());
 			return;
 	}
 }

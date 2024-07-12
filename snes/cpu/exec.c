@@ -48,7 +48,7 @@ void CPUSetIRQSourceExtra(void)
 {
 	CPUExtra.IRQPending = Timings.IRQPendCount;
 
-	if (!CPUCheckIRQ() || !CPU.WaitingForInterrupt) /* Otherwise force IRQ to trigger immediately after WAI - Final Fantasy Mystic Quest crashes without this. */
+	if (!CPUCheckIRQ() || !CPU.WaitingForInterrupt) /* Force IRQ to trigger immediately after WAI - Final Fantasy Mystic Quest crashes without this. */
 		return;
 
 	CPUExtra.IRQPending = 0;

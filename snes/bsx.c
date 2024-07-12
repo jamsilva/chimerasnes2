@@ -78,7 +78,7 @@ static void stream_close(stream_t* s)
 static void stream_open(stream_t* s, const char* file)
 {
 	int32_t strsize;
-	s->file = OpenAssetFile(file);
+	s->file = OpenFileAtROMPath(file);
 
 	if (!s->file)
 		return;

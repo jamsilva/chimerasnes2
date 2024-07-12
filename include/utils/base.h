@@ -60,13 +60,14 @@
 #define ABS_DECL(bits)                                         \
 	static inline uint##bits##_t Abs##bits##s(int##bits##_t v) \
 	{                                                          \
-		return v < 0 ? -v : v;                                 \
+		int##bits##_t mask = v >> (bits - 1);                  \
+		return (v + mask) ^ mask;                              \
 	}
 
 #define SIGN_DECL(bits)                                        \
 	static inline int##bits##_t Sign##bits##s(int##bits##_t v) \
 	{                                                          \
-		return v < 0 ? -1 : 1;                                 \
+		return (v >> (bits - 1)) | 1;                          \
 	}
 
 #define MAX_DECL(bits, suffix, prefix)                                                                      \

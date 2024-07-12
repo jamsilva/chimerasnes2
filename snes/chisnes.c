@@ -11,9 +11,6 @@ void LoadSettings(void)
 {
 	memset(&Settings, 0, sizeof(Settings));
 
-	/* CPU options */
-	Settings.Paused = false;
-
 	/* ROM timing options (see also H_Max above) */
 	Settings.PAL           = false;
 	Settings.FrameTimePAL  = 20000;

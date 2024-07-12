@@ -15,6 +15,15 @@
 	#define GIT_VERSION ""
 #endif
 
+enum
+{
+#ifdef _WIN32
+	SEPARATOR = '\\'
+#else
+	SEPARATOR = '/'
+#endif
+};
+
 static struct retro_controller_description controller_description[] =
 {{ "Gamepad",    DEV_JOYPAD     },
  { "Multitap",   DEV_MULTITAP   },
@@ -90,6 +99,10 @@ retro_video_refresh_t      RefreshScreen   = NULL;
 static retro_input_poll_t  CheckInput      = NULL;
 static retro_environment_t EnvironmentCall = NULL;
 
+static char* ROMPathStorage  = NULL;
+static char* ROMDir          = NULL;
+static char* ROMFile         = NULL;
+
 void retro_set_audio_sample      (retro_audio_sample_t cb)       { (void)            cb; }
 void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { AddSamples      = cb; }
 void retro_set_environment       (retro_environment_t cb)        { EnvironmentCall = cb; }
@@ -120,10 +133,52 @@ void retro_get_system_info(struct retro_system_info* info)
 
 void set_core_options(void) {}
 
+static void TrimAndSaveROMFile(const char* path)
+{
+	char* namePtr;
+	ROMPathStorage = realloc(ROMPathStorage, strlen(path) + 1); /* Duplicate the path */
+	strcpy(ROMPathStorage, path);
+	namePtr = strrchr(ROMPathStorage, '#');
+
+	if (namePtr) /* End the pre-zip string */
+		*namePtr++ = '\0';
+	else /* Not a zip, split the real path */
+		namePtr = ROMPathStorage;
+
+	ROMFile = strrchr(namePtr, '/'); /* Try Unix paths */
+
+	if (!ROMFile)
+		ROMFile = strrchr(namePtr, '\\'); /* Then Windows paths */
+
+	if (ROMFile) /* Path to file */
+		ROMFile++;
+	else /* Just the file name itself */
+		ROMFile = namePtr;
+
+	namePtr = strrchr(ROMFile, '.'); /* Find the extension... */
+
+	if (namePtr) /* ... and trim it */
+		*namePtr = '\0';
+
+	namePtr = strrchr(ROMPathStorage, '/'); /* Try Unix paths */
+
+	if (!namePtr)
+		namePtr = strrchr(ROMPathStorage, '\\'); /* Then Windows paths */
+
+	if (namePtr)
+	{
+		*namePtr = '\0'; /* Remove the file name from the path */
+		ROMDir = ROMPathStorage;
+	}
+	else
+		ROMDir = "."; /* Local directory */
+}
+
 bool retro_load_game(const struct retro_game_info* game)
 {
 	char info_buf[256];
 	struct retro_message msg;
+	TrimAndSaveROMFile(game->path);
 
 	if (!LoadROM(game->data, game->size, info_buf))
 		return false;
@@ -267,40 +322,37 @@ unsigned retro_get_region(void)
 	return Settings.PAL ? RETRO_REGION_PAL : RETRO_REGION_NTSC;
 }
 
-static FILE* OpenRelativeFile(int type, const char* file, const char* mode)
+static FILE* OpenAllocatedPathFile(char* fullPath, const char* mode)
 {
-	char* at;
-	char* fullPath;
-	const char* dir = NULL;
-	size_t dlen, flen = strlen(file);
 	FILE* f;
-
-	if (!EnvironmentCall(type, &dir) || !dir)
-		return NULL;
-
-	dlen = strlen(dir);
-	fullPath = malloc(dlen + flen + 2);
 
 	if (!fullPath)
 		return NULL;
 
-	at = fullPath;
-	memcpy(at, dir, dlen);
-	at += dlen;
-#ifdef _WIN32
-	*at++ = '\\';
-#else
-	*at++ = '/';
-#endif
-	strcpy(at, file);
 	f = fopen(fullPath, mode);
 	free(fullPath);
 	return f;
 }
 
-FILE* OpenAssetFile(const char* file)
+static FILE* OpenRelativeFile(int type, const char* file, const char* mode)
 {
-	return OpenRelativeFile(RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY, file, "rb");
+	char* fullPath;
+	const char* dir = NULL;
+
+	if (!EnvironmentCall(type, &dir) || !dir)
+		return NULL;
+
+	fullPath = malloc(strlen(dir) + 1 + strlen(file) + 1);
+
+	if (fullPath)
+		sprintf(fullPath, "%s%c%s", dir, SEPARATOR, file);
+
+	return OpenAllocatedPathFile(fullPath, mode);
+}
+
+FILE* OpenSaveFile(const char* file, const char* mode)
+{
+	return OpenRelativeFile(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,   file, mode);
 }
 
 FILE* OpenSystemFile(const char* file)
@@ -308,7 +360,22 @@ FILE* OpenSystemFile(const char* file)
 	return OpenRelativeFile(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, file, "rb");
 }
 
-FILE* OpenSaveFile(const char* file, const char* mode)
+FILE* OpenFileAtROMPath(const char* file)
 {
-	return OpenRelativeFile(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, file, mode);
+	char* fullPath = malloc(strlen(ROMDir) + 1 + strlen(file) + 1);
+
+	if (fullPath)
+		sprintf(fullPath, "%s%c%s", ROMDir, SEPARATOR, file);
+
+	return OpenAllocatedPathFile(fullPath, "rb");
+}
+
+FILE* OpenROMRelatedFile(const char* suffix)
+{
+	char* fullPath = malloc(strlen(ROMDir) + 1 + strlen(ROMFile) + strlen(suffix) + 1);
+
+	if (fullPath)
+		sprintf(fullPath, "%s%c%s%s", ROMDir, SEPARATOR, ROMFile, suffix);
+
+	return OpenAllocatedPathFile(fullPath, "rb");
 }

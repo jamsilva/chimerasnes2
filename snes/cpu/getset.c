@@ -407,7 +407,7 @@ uint8_t CPUGetByte(uint32_t address)
 			return byte;
 		case MAP_HIROM_SRAM:
 		case MAP_RONLY_SRAM:
-			byte = Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask];
+			byte = Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask];
 			AddCyclesInMemAccess(address);
 			return byte;
 		case MAP_BWRAM:
@@ -526,9 +526,9 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 		case MAP_HIROM_SRAM:
 		case MAP_RONLY_SRAM:
 			if (Memory->SRAMMask >= MEMMAP_MASK)
-				word = Read16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask));
+				word = Read16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask));
 			else
-				word = Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask] | (Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0xf0000) >> 3)) & Memory->SRAMMask] << 8);
+				word = Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] | (Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] << 8);
 
 			AddCyclesX2InMemAccess(address);
 			return word;
@@ -641,7 +641,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			return;
 		case MAP_HIROM_SRAM:
 			if (Memory->SRAMMask)
-				Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask] = byte;
+				Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] = byte;
 
 			AddCyclesInMemAccess(address);
 			return;
@@ -811,11 +811,11 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 			{
 				if (Memory->SRAMMask < MEMMAP_MASK)
 				{
-					Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask] = (uint8_t) word;
-					Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0xf0000) >> 3)) & Memory->SRAMMask] = word >> 8;
+					Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] = (uint8_t) word;
+					Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] = word >> 8;
 				}
 				else
-					Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask), word);
+					Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask), word);
 			}
 
 			AddCyclesX2InMemAccess(address);

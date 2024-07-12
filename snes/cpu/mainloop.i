@@ -36,6 +36,8 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 							CPU.Registers.PCw++;
 						}
 
+						UpdateHVTimerPosition();
+
 						if (!CPU.IRQActive)
 							CPU.Flags &= ~IRQ_FLAG;
 						else if (!CPUCheckIRQ())
@@ -78,7 +80,7 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 			CPUOpcodes[CPUOp]();
 			RUN_SA1
 
-			while (CPUExtra.Cycles >= CPUExtra.NextEvent)
+			if (CPUExtra.Cycles >= CPUExtra.NextEvent)
 				HEVENT_PROCESSING
 
 			if (IPPU.FinishedFrame)
@@ -92,10 +94,6 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 		}
 
 		CPUPackStatus();
-
-		if (!(CPU.Flags & SCAN_KEYS_FLAG))
-			continue;
-
 		CPU.Flags &= ~SCAN_KEYS_FLAG;
-	} while (true);
+	} while (!IPPU.FinishedFrame);
 }
