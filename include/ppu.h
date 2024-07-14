@@ -37,7 +37,7 @@ enum
 typedef struct
 {
 	BIT(     ColorsChanged);
-	BIT(     DirectColourMapsNeedRebuild);
+	BIT(     DirectColorMapsNeedRebuild);
 	BIT(     DoubleWidthPixels);
 	BIT(     DoubleHeightPixels);
 	BIT(     FirstVRAMRead);
@@ -46,7 +46,6 @@ typedef struct
 	BIT(     OBJChanged);
 	BIT(     FinishedFrame);
 	BIT(     RenderThisFrame);
-	uint8_t  HDMA;
 	uint8_t  MaxBrightness;
 	uint8_t  Red[256];
 	uint8_t  Green[256];
@@ -98,9 +97,9 @@ typedef struct
 	uint8_t      CGADD;
 	uint8_t      CGSavedByte;
 	uint8_t      FirstSprite;
-	uint8_t      FixedColourRed;
-	uint8_t      FixedColourGreen;
-	uint8_t      FixedColourBlue;
+	uint8_t      FixedColorRed;
+	uint8_t      FixedColorGreen;
+	uint8_t      FixedColorBlue;
 	uint8_t      HDMA;
 	uint8_t      HDMAEnded;
 	uint8_t      HBeamFlip;
@@ -167,7 +166,6 @@ typedef struct
 extern SPPU        PPU;
 extern InternalPPU IPPU;
 
-void    ResetPPU(bool full);
 void    SetPPU(uint8_t, uint16_t);
 uint8_t GetPPU(uint16_t);
 void    CPUSet(uint8_t, uint16_t);
@@ -176,7 +174,7 @@ void    UpdateHVTimerPosition(void);
 void    CheckMissingHTimerPosition(int32_t);
 void    CheckMissingHTimerRange(int32_t, int32_t);
 void    CheckMissingHTimerHalt(int32_t, int32_t);
-void    FixColourBrightness(void);
+void    FixColorBrightness(void);
 void    DoAutoJoypad(void);
 void    LatchCounters(bool force);
 void    TryGunLatch(bool force);

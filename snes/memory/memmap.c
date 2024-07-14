@@ -516,7 +516,7 @@ static int32_t ScoreLoROM(bool skip_header, int32_t romoff)
 bool InitMemory(void)
 {
 	Memory      = calloc(1, sizeof(*Memory));
-	Memory->ROM = Memory->FillRAM + 0x8000;
+	Memory->ROM = Memory->FillRAM + FILLRAM_SIZE;
 	IPPU.TileCache[TILE_2BIT]  = (uint8_t*) calloc(MAX_2BIT_TILES, 128);
 	IPPU.TileCache[TILE_4BIT]  = (uint8_t*) calloc(MAX_4BIT_TILES, 128);
 	IPPU.TileCache[TILE_8BIT]  = (uint8_t*) calloc(MAX_8BIT_TILES, 128);
@@ -1110,7 +1110,7 @@ void InitROM(void)
 
 uint32_t map_mirror(uint32_t size, uint32_t pos)
 {
-	uint32_t mask = BIT_AT(31);
+	uint32_t mask = 1u << 31;
 
 	if (size == 0)
 		return 0;
@@ -1565,39 +1565,39 @@ void APUHacks(void)
 	if (match_na("ZENKI TENCHIMEIDOU"))       /* Kishin Douji Zenki - Tenchi Meidou - fixes boot */
 		apu_speedup = 3;
 
-	if (match_na("GAIA GENSOUKI 1 JPN")    || /* Gaia Gensouki */
-	    match_id("JG")                     || /* Illusion of Gaia */
-	    match_id("CQ")                     || /* Stunt Race FX */
-	    match_na("SOULBLADER - 1")         || /* Soul Blader */
-	    match_na("SOULBLAZER - 1 USA")     || /* Soul Blazer */
-	    match_na("SLAP STICK 1 JPN")       || /* Slap Stick */
-	    match_id("E9")                     || /* Robotrek */
-	    match_na("ACTRAISER")              || /* Actraiser */
-	    match_na("ActRaiser-2")            || /* Actraiser 2 */
-	    match_id("AQT")                    || /* Tenchi Souzou, Terranigma */
-	    match_id("ATV")                    || /* Tales of Phantasia */
-	    match_id("ARF")                    || /* Star Ocean */
-	    match_id("APR")                    || /* Zen-Nippon Pro Wrestling 2 - 3-4 Budoukan */
-	    match_id("A4B")                    || /* Super Bomberman 4 - fixes sound */
-	    match_id("Y7")                     || /* U.F.O. Kamen Yakisoban - Present Ban */
-	    match_id("Y9")                     || /* U.F.O. Kamen Yakisoban - Shihan Ban */
-	    match_id("APB")                    || /* Super Bomberman - Panic Bomber W */
-	    match_id("AANJ")                   || /* Chou Aniki - fixes boot */
-	    match_na("DARK KINGDOM")           || /* Dark Kingdom */
-	    match_na("ZAN3 SFC")               || /* Zan III Spirits */
-	    match_na("HIOUDEN")                || /* Hiouden - Mamono-tachi Tono Chikai */
-	    match_na("ﾃﾝｼﾉｳﾀ")                 || /* Tenshi no Uta */
-	    match_na("FORTUNE QUEST")          || /* Fortune Quest - Dice wo Korogase */
-	    match_na("FISHING TO BASSING")     || /* Shimono Masaki no Fishing To Bassing */
-	    match_na("OHMONO BLACKBASS")       || /* Oomono Black Bass Fishing - Jinzouko Hen */
-	    match_na("MASTERS")                || /* Harukanaru Augusta 2 - Masters */
-	    match_na("SFC ｶﾒﾝﾗｲﾀﾞｰ")           || /* Kamen Rider */
-	    match_na("TokyoDome '95Battle 7")  || /* Shin Nippon Pro Wrestling Kounin '95 - Tokyo Dome Battle 7 */
-	    match_na("SWORD WORLD SFC")        || /* Sword World SFC/2 */
-	    match_na("LETs PACHINKO(")         || /* BS Lets Pachinko Nante Gindama 1/2/3/4 */
-	    match_na("THE FISHING MASTER")     || /* Mark Davis The Fishing Master */
-	    match_na("Parlor")                 || /* Parlor mini/2/3/4/5/6/7, Parlor Parlor!/2/3/4/5 */
-	    match_na("HEIWA Parlor!Mini8")     || /* Parlor mini 8 */
+	if (match_na("GAIA GENSOUKI 1 JPN")   || /* Gaia Gensouki */
+	    match_id("JG")                    || /* Illusion of Gaia */
+	    match_id("CQ")                    || /* Stunt Race FX */
+	    match_na("SOULBLADER - 1")        || /* Soul Blader */
+	    match_na("SOULBLAZER - 1 USA")    || /* Soul Blazer */
+	    match_na("SLAP STICK 1 JPN")      || /* Slap Stick */
+	    match_id("E9")                    || /* Robotrek */
+	    match_na("ACTRAISER")             || /* Actraiser */
+	    match_na("ActRaiser-2")           || /* Actraiser 2 */
+	    match_id("AQT")                   || /* Tenchi Souzou, Terranigma */
+	    match_id("ATV")                   || /* Tales of Phantasia */
+	    match_id("ARF")                   || /* Star Ocean */
+	    match_id("APR")                   || /* Zen-Nippon Pro Wrestling 2 - 3-4 Budoukan */
+	    match_id("A4B")                   || /* Super Bomberman 4 - fixes sound */
+	    match_id("Y7")                    || /* U.F.O. Kamen Yakisoban - Present Ban */
+	    match_id("Y9")                    || /* U.F.O. Kamen Yakisoban - Shihan Ban */
+	    match_id("APB")                   || /* Super Bomberman - Panic Bomber W */
+	    match_id("AANJ")                  || /* Chou Aniki - fixes boot */
+	    match_na("DARK KINGDOM")          || /* Dark Kingdom */
+	    match_na("ZAN3 SFC")              || /* Zan III Spirits */
+	    match_na("HIOUDEN")               || /* Hiouden - Mamono-tachi Tono Chikai */
+	    match_na("ﾃﾝｼﾉｳﾀ")                || /* Tenshi no Uta */
+	    match_na("FORTUNE QUEST")         || /* Fortune Quest - Dice wo Korogase */
+	    match_na("FISHING TO BASSING")    || /* Shimono Masaki no Fishing To Bassing */
+	    match_na("OHMONO BLACKBASS")      || /* Oomono Black Bass Fishing - Jinzouko Hen */
+	    match_na("MASTERS")               || /* Harukanaru Augusta 2 - Masters */
+	    match_na("SFC ｶﾒﾝﾗｲﾀﾞｰ")          || /* Kamen Rider */
+	    match_na("TokyoDome '95Battle 7") || /* Shin Nippon Pro Wrestling Kounin '95 - Tokyo Dome Battle 7 */
+	    match_na("SWORD WORLD SFC")       || /* Sword World SFC/2 */
+	    match_na("LETs PACHINKO(")        || /* BS Lets Pachinko Nante Gindama 1/2/3/4 */
+	    match_na("THE FISHING MASTER")    || /* Mark Davis The Fishing Master */
+	    match_na("Parlor")                || /* Parlor mini/2/3/4/5/6/7, Parlor Parlor!/2/3/4/5 */
+	    match_na("HEIWA Parlor!Mini8")    || /* Parlor mini 8 */
 	    match_na("SANKYO Fever! ﾌｨｰﾊﾞｰ!"))    /* SANKYO Fever! Fever! */
 		apu_speedup = 1;
 
@@ -1606,14 +1606,15 @@ void APUHacks(void)
 
 	APUTimingSetSpeedup(apu_speedup);
 
-	if (match_na("EARTHWORM JIM 2")        || /* Earthworm Jim 2 */
-	    match_na("NBA Hangtime")           || /* NBA Hang Time */
-	    match_na("MSPACMAN")               || /* Ms Pacman */
-	    match_na("THE MASK")               || /* The Mask */
-	    match_na("PRIMAL RAGE")            || /* Primal Rage */
-	    match_na("DOOM TROOPERS")          || /* Doom Troopers */
-	    match_na("PORKY PIGS HAUNTED")     || /* Porky Pig's Haunted Holiday */
-	    match_na("Big Sky Trooper")        || /* Big Sky Trooper */
+	if (match_na("EARTHWORM JIM 2")    || /* Earthworm Jim 2 */
+	    match_na("NBA Hangtime")       || /* NBA Hang Time */
+	    match_na("MSPACMAN")           || /* Ms Pacman */
+	    match_na("THE MASK")           || /* The Mask */
+	    match_na("PRIMAL RAGE")        || /* Primal Rage */
+	    match_na("DOOM TROOPERS")      || /* Doom Troopers */
+	    match_na("PORKY PIGS HAUNTED") || /* Porky Pig's Haunted Holiday */
+	    match_na("Big Sky Trooper")    || /* Big Sky Trooper */
+	    match_na("Madden NFL 96")      || /* Madden NFL 96 */
 	    match_id("A35"))                      /* Mechwarrior 3050/Battle Tech 3050 */
 	allow_time_overflow = true;
 
@@ -1629,6 +1630,9 @@ void APUHacks(void)
 void ApplyROMFixes(void)
 {
 	APUHacks();
+
+	if (match_id("ASEE")) /* Speedy Gonzales - Los Gatos Bandidos - code fix */
+		Memory->ROM[0x69BF2] = 0xF4;
 
 	if (match_na("CHOHMAKAIMURA")         || /* Super Ghouls'n Ghosts Japan */
 	    match_na("SUPER GHOULS'N GHOSTS") || /* Super Ghouls'n Ghosts */

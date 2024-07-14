@@ -1315,7 +1315,7 @@ static inline void ssmp_save_extra(void)
 	if (ssmp_state.buf_begin <= sdsp_end && sdsp_end <= main_end) /* Get end pointers */
 	{
 		main_end = sdsp_end;
-		sdsp_end  = sdsp_state.extra; /* nothing in DSP's extra */
+		sdsp_end = sdsp_state.extra; /* nothing in DSP's extra */
 	}
 
 	/* Copy any extra samples at these ends into extra_buf */

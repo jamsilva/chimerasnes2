@@ -12,6 +12,11 @@ enum
 	DAYTICKS    = (24 * HOURTICKS)
 };
 
+enum
+{
+	DATA_ROM_OFFSET = 0x100000
+};
+
 SPC7110Regs s7r;    /* SPC7110 registers, about 33KB */
 S7RTC       rtc_f9; /* FEOEZ (and Shounen Jump no Shou) RTC */
 
@@ -21,8 +26,7 @@ void InitSPC7110(void) /* Emulate power on state */
 {
 	spc7110dec_init();
 	memset(&s7r, 0, sizeof(SPC7110Regs));
-	s7r.DataRomOffset = 0x00100000; /* handy constant! */
-	s7r.DataRomSize = Memory->CalculatedSize - s7r.DataRomOffset;
+	s7r.DataRomSize = Memory->CalculatedSize - DATA_ROM_OFFSET;
 	s7r.reg4832 = 1;
 	s7r.reg4833 = 2;
 	s7r.AlignBy = 1;
@@ -141,7 +145,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 				}
 			}
 
-			i += s7r.DataRomOffset;
+			i += DATA_ROM_OFFSET;
 			tmp = Memory->ROM[i];
 			i = (s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811;
 
@@ -265,7 +269,7 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 				i += (s7r.reg4815 << 8) | s7r.reg4814;
 
 			i %= s7r.DataRomSize;
-			i += s7r.DataRomOffset;
+			i += DATA_ROM_OFFSET;
 			tmp = Memory->ROM[i];
 
 			if ((s7r.reg4818 & 0x60) != 0x60)
@@ -446,7 +450,7 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 			int32_t table, j;
 			s7r.reg480B = data;
 			table = (s7r.reg4803 << 16) | (s7r.reg4802 << 8) | s7r.reg4801;
-			j = 4 * s7r.reg4804 + s7r.DataRomOffset + table;
+			j = 4 * s7r.reg4804 + DATA_ROM_OFFSET + table;
 
 			if (s7r.reg480B == 0)
 			{
@@ -841,7 +845,7 @@ uint8_t GetSPC7110Byte(uint32_t Address) /* emulate the SPC7110's ability to rem
 
 	i <<= 20;
 	i += Address & 0x0FFFFF;
-	i += s7r.DataRomOffset;
+	i += DATA_ROM_OFFSET;
 	return Memory->ROM[i];
 }
 
@@ -1006,8 +1010,7 @@ void DeinitSPC7110(void)
 void ResetSPC7110(void) /* emulate a reset. */
 {
 	memset(&s7r, 0, sizeof(SPC7110Regs));
-	s7r.DataRomOffset = 0x00100000; /* handy constant! */
-	s7r.DataRomSize = Memory->CalculatedSize - s7r.DataRomOffset;
+	s7r.DataRomSize = Memory->CalculatedSize - DATA_ROM_OFFSET;
 	s7r.reg4832 = 1;
 	s7r.reg4833 = 2;
 	s7r.AlignBy = 1;

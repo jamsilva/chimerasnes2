@@ -15,13 +15,13 @@ void InitSound(void)
 	apu_state.buffer_size = APU_MINIMUM_SAMPLE_COUNT << 2;
 	apu_state.timing_hack_denominator = SSMP_TEMPO_UNIT;
 
-	if (apu_state.landing_buffer)
-		free(apu_state.landing_buffer);
-
-	apu_state.landing_buffer = (int16_t*) malloc(apu_state.buffer_size);
-
 	if (!apu_state.landing_buffer)
-		return;
+	{
+		apu_state.landing_buffer = (int16_t*) malloc(apu_state.buffer_size);
+
+		if (!apu_state.landing_buffer)
+			return;
+	}
 
 	ssmp_state.extra_clocks &= SSMP_CLOCKS_PER_SAMPLE - 1;
 	ssmp_set_output(apu_state.landing_buffer, apu_state.buffer_size >> 1);

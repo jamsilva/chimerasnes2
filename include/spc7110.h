@@ -77,7 +77,6 @@ typedef struct
 	uint8_t  written;
 	uint8_t  offset_add;
 	uint8_t  bank50[DECOMP_BUFFER_SIZE];
-	uint32_t DataRomOffset;
 	uint32_t DataRomSize;
 } SPC7110Regs;
 

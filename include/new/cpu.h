@@ -28,7 +28,10 @@ void CPUSetMainLoop      (void);
 void CPUSetIRQSourceExtra(void);
 
 /* state.c */
-void CPUReset(bool full);
+void   CPUReset   (bool full);
+size_t CPUSaveSize(void);
+void   CPUSave    (uint8_t** buffer);
+void   CPULoad    (const uint8_t** buffer);
 
 #define NAME CPU
 #include "65c816/defs.i"

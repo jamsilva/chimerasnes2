@@ -44,7 +44,8 @@ typedef struct
 	uint8_t* PSRAM;
 } SBSX;
 
-static SBSX BSX;
+static SBSX    BSX;
+static uint8_t SaveBuf[0x20 + 0x538] = {0};
 
 static const uint8_t flashcard[20] = /* flash card vendor information */
 {0x4D, 0x00, 0x50, 0x00, /* vendor id */
@@ -948,23 +949,31 @@ bool BSXLoadUserData(void)
 	if (!fp)
 		return false;
 
-	(void) fread(Memory->SRAM,         1, 0x20,  fp);
-	(void) fread(Memory->SRAM + 0x96a, 1, 0x538, fp);
-	memcpy(Memory->SRAM + 0x3000, Memory->SRAM,         0x20);
-	memcpy(Memory->SRAM + 0x396a, Memory->SRAM + 0x96a, 0x538);
+	(void) fread(SaveBuf, 1, 0x20 + 0x538,  fp);
+	memcpy(Memory->SRAM,          SaveBuf,        0x20);
+	memcpy(Memory->SRAM + 0x96a,  SaveBuf + 0x20, 0x538);
+	memcpy(Memory->SRAM + 0x3000, SaveBuf,        0x20);
+	memcpy(Memory->SRAM + 0x396a, SaveBuf + 0x20, 0x538);
 	fclose(fp);
 	return true;
 }
 
 bool BSXSaveUserData(void)
 {
-	FILE* fp = OpenSaveFile("BS-X.bsr", "wb");
+	FILE* fp;
+
+	if (!memcmp(SaveBuf,        Memory->SRAM,         0x20) &&
+	    !memcmp(SaveBuf + 0x20, Memory->SRAM + 0x96a, 0x538))
+		return true;
+
+	fp = OpenSaveFile("BS-X.bsr", "wb");
 
 	if (!fp)
 		return false;
 
-	(void) fwrite(Memory->SRAM,         1, 0x20,  fp);
-	(void) fwrite(Memory->SRAM + 0x96a, 1, 0x538, fp);
+	memcpy(SaveBuf,        Memory->SRAM,         0x20);
+	memcpy(SaveBuf + 0x20, Memory->SRAM + 0x96a, 0x538);
+	(void) fwrite(SaveBuf, 1, 0x20 + 0x538,  fp);
 	fclose(fp);
 	return true;
 }

@@ -26,7 +26,7 @@ typedef struct
 	uint8_t   r2130;
 	uint8_t   r2131;
 	int32_t   Delta;
-	uint32_t  FixedColour;
+	uint32_t  FixedColor;
 	uint32_t  Mode7Mask;
 	uint32_t  Mode7PriorityMask;
 	uint32_t  PixSize;
@@ -78,7 +78,7 @@ typedef struct
 
 typedef struct
 {
-	BIT(     DirectColourMode);
+	BIT(     DirectColorMode);
 	uint32_t BitShift;
 	uint8_t* Buffer;
 	uint8_t* Buffered;
@@ -103,7 +103,7 @@ typedef struct
 } SLineMatrixData;
 
 extern SBG      BG;
-extern uint16_t DirectColourMaps[8][256];
+extern uint16_t DirectColorMaps[8][256];
 extern uint8_t  mul_brightness[16][32];
 
 extern retro_video_refresh_t RefreshScreen;
@@ -158,13 +158,13 @@ typedef void (*NormalTileRenderer) (uint32_t Tile, int32_t Offset, uint32_t Star
 typedef void (*ClippedTileRenderer)(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
 typedef void (*LargePixelRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
 
-void StartScreenRefresh   (void);
-void DrawScanLine         (uint8_t Line);
-void EndScreenRefresh     (void);
-void SetupOBJ             (void);
-void UpdateScreen         (void);
-void RenderLine           (uint8_t line);
-void BuildDirectColourMaps(void);
-bool GraphicsInit         (void);
-void GraphicsDeinit       (void);
-void SyncSpeed            (void);
+void StartScreenRefresh  (void);
+void DrawScanLine        (uint8_t Line);
+void EndScreenRefresh    (void);
+void SetupOBJ            (void);
+void UpdateScreen        (void);
+void RenderLine          (uint8_t line);
+void BuildDirectColorMaps(void);
+bool GraphicsInit        (void);
+void GraphicsDeinit      (void);
+void SyncSpeed           (void);

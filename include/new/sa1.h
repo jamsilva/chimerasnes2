@@ -29,8 +29,11 @@ void SA1Map     (int32_t which1, uint8_t map);
 void SA1MapBWRAM(uint8_t val);
 
 /* state.c */
-void SA1Reset(void);
-void SA1Init (void);
+void   SA1Reset   (void);
+void   SA1Init    (void);
+size_t SA1SaveSize(void);
+void   SA1Save    (uint8_t** buffer);
+void   SA1Load    (const uint8_t** buffer);
 
 static inline void SA1SetIRQSourceExtra(void) {}
 

@@ -19,15 +19,15 @@ enum
 
 typedef struct
 {
-	int32_t    buffer_size;
-	int32_t    lag_master;
-	int32_t    lag;
-	int32_t    reference_time;
-	uint16_t   ratio_numerator;
-	uint32_t   ratio_denominator;
-	uint16_t   timing_hack_denominator;
-	uint32_t   ssmp_remainder;
-	int16_t*   landing_buffer;
+	int32_t  buffer_size;
+	int32_t  lag_master;
+	int32_t  lag;
+	int32_t  reference_time;
+	uint16_t ratio_numerator;
+	uint32_t ratio_denominator;
+	uint16_t timing_hack_denominator;
+	uint32_t ssmp_remainder;
+	int16_t* landing_buffer;
 } apu_state_t;
 
 extern apu_state_t apu_state;
@@ -38,6 +38,11 @@ void CommonResetAPU     (void);
 void APUExecute         (void);
 void APUTimingSetSpeedup(int8_t ticks);
 void MixSamples         (void);
+
+/* state.c */
+size_t APUSaveSize(void);
+void   APUSave    (uint8_t** buffer);
+void   APULoad    (const uint8_t** buffer);
 
 static inline void InitAPU(void)
 {

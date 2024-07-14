@@ -249,17 +249,17 @@ static inline void sdsp_decode_brr(sdsp_voice_t* v)
 	if (v->buf_pos >= SDSP_BRR_BUF_SIZE) /* Write to next four samples in circular buffer */
 		v->buf_pos = 0;
 
-	for (end = pos + 4; pos < end; pos++, nybbles <<= 4) /* Decode four samples */
+	for (end = pos + 4; pos < end; pos++, nybbles = ShiftLeft32s(nybbles, 4)) /* Decode four samples */
 	{
 		const int32_t shift = header >> 4;
 		const int32_t filter = header & 0x0C;
 		const int16_t p1 = pos[SDSP_BRR_BUF_SIZE - 1];
 		const int16_t p2 = pos[SDSP_BRR_BUF_SIZE - 2] >> 1;
-		int32_t s = (int16_t) nybbles >> 12; /* Extract nybble and sign-extend */
-		s = (s << shift) >> 1; /* Shift sample based on header */
+		int32_t s = ShiftRight32s(SignExtend16s(nybbles), 12); /* Extract nybble and sign-extend */
+		s = ShiftRight32s(ShiftLeft32s(s, shift), 1); /* Shift sample based on header */
 
 		if (shift >= 0xD) /* handle invalid range */
-			s = (s >> 25) << 11; /* same as: s = (s < 0 ? -0x800 : 0) */
+			s = ShiftLeft32s(ShiftRight32s(s, 25), 11); /* same as: s = (s < 0 ? -0x800 : 0) */
 
 		if (filter >= 8) /* Apply IIR filter (8 is the most commonly used) */
 		{
@@ -283,7 +283,7 @@ static inline void sdsp_decode_brr(sdsp_voice_t* v)
 			s += (-p1) >> 5;
 		}
 
-		pos[SDSP_BRR_BUF_SIZE] = pos[0] = Clamp16s(s) << 1; /* Adjust and write sample; second copy simplifies wrap-around */
+		pos[SDSP_BRR_BUF_SIZE] = pos[0] = ShiftLeft16s(Clamp16s(s), 1); /* Adjust and write sample; second copy simplifies wrap-around */
 	}
 }
 

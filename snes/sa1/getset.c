@@ -641,7 +641,7 @@ void SA1SetPCBase(uint32_t address)
 			if ((Memory->SRAMMask & MEMMAP_MASK) != MEMMAP_MASK)
 				SA1.PCBase = NULL;
 			else
-				SA1.PCBase = Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0xf0000) >> 3)) & Memory->SRAMMask) - (address & 0xffff);
+				SA1.PCBase = Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask) - (address & 0xffff);
 
 			return;
 		case MAP_BWRAM:

@@ -50,17 +50,11 @@ void SA1Reset(void)
 
 size_t SA1SaveSize(void)
 {
-	if (Settings.Chip != SA_1)
-		return 0;
-
 	return offsetof(SCPU, OpLengths) + offsetof(SSA1Extra, BWRAM);
 }
 
 void SA1Save(uint8_t** buffer)
 {
-	if (Settings.Chip != SA_1)
-		return;
-
 	SA1PackStatus();
 	SaveToBuffer(buffer, &SA1,      offsetof(SCPU,      OpLengths));
 	SaveToBuffer(buffer, &SA1Extra, offsetof(SSA1Extra, BWRAM));
@@ -68,13 +62,10 @@ void SA1Save(uint8_t** buffer)
 
 void SA1Load(const uint8_t** buffer)
 {
-	if (Settings.Chip != SA_1)
-		return;
-
-	LoadFromBuffer(buffer, &SA1Extra, offsetof(SSA1Extra, BWRAM));
 	LoadFromBuffer(buffer, &SA1,      offsetof(SCPU,      OpLengths));
+	LoadFromBuffer(buffer, &SA1Extra, offsetof(SSA1Extra, BWRAM));
 	SA1UnpackStatus();
 	SA1MapBWRAM(Memory->FillRAM[0x2225]);
-	SA1FixCycles();
 	SA1SetPCBase(SA1.Registers.PBPC);
+	SA1FixCycles();
 }

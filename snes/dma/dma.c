@@ -19,6 +19,8 @@ enum
 static uint8_t SDD1DecodeBuffer[0x10000];
 static int32_t HDMAModeByteCounts[8] = {1, 2, 2, 4, 4, 4, 2, 4};
 
+SDMA DMA[8];
+
 static inline void HEventProcessingLoop(void)
 {
 	if (Settings.Chip == GSU)
@@ -725,7 +727,6 @@ uint8_t DoHDMA(uint8_t byte)
 					SetPPU(byte, dstAddr);
 					dstAddr = p->BAddress + (0x2100 | next(&b));
 					CPUAddCycles(Timings.SlowOneCycle);
-					CPU.OpenBus = byte; /* Speedy Gonzales fix */
 				}
 
 				HDMAMemPointers[d] += increment;

@@ -1,3 +1,5 @@
+#include "utils/state.h"
+
 #include "new/apu.h"
 #include "new/input.h"
 #include "new/config.h"
@@ -112,9 +114,7 @@ void retro_set_video_refresh     (retro_video_refresh_t cb)      { RefreshScreen
 
 static inline double refresh_rate(void)
 {
-	return Settings.PAL ?
-		(PAL_MASTER_CLOCK  / (double) (SNES_CYCLES_PER_SCANLINE * SNES_MAX_PAL_VCOUNTER)) :
-		(NTSC_MASTER_CLOCK / (double) (SNES_CYCLES_PER_SCANLINE * SNES_MAX_NTSC_VCOUNTER));
+	return Settings.PAL ? 50.006977968 : 60.09881389744051;
 }
 
 void retro_set_controller_port_device(unsigned port, unsigned type)
@@ -208,12 +208,7 @@ void retro_init(void)
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,   controller_info);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, input_description);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,      &rgb565);
-	LoadSettings();
-
-	if (!InitMemory() || !GraphicsInit())
-		;
-
-	InitAPU();
+	StateInit();
 }
 
 unsigned retro_api_version(void)
@@ -278,6 +273,9 @@ void retro_get_system_av_info(struct retro_system_av_info* info)
 
 void retro_deinit(void)
 {
+	StateDeinit();
+	free(ROMPathStorage);
+	ROMPathStorage = NULL;
 }
 
 void retro_reset(void)
@@ -287,17 +285,18 @@ void retro_reset(void)
 
 size_t retro_serialize_size(void)
 {
-	return 0;
+	return StateSize();
 }
 
 bool retro_serialize(void* data, size_t size)
 {
-	return false;
+	StateSave((uint8_t*) data);
+	return true;
 }
 
 bool retro_unserialize(const void* data, size_t size)
 {
-	return false;
+	return StateLoad((uint8_t*) data, size);
 }
 
 void retro_cheat_reset(void)

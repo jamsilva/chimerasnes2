@@ -29,12 +29,12 @@
 	if (BG.Buffered[TileNumber] == BLANK_TILE)                           \
 		return;                                                          \
 	                                                                     \
-	if (BG.DirectColourMode)                                             \
+	if (BG.DirectColorMode)                                              \
 	{                                                                    \
-		if (IPPU.DirectColourMapsNeedRebuild)                            \
-			BuildDirectColourMaps();                                     \
+		if (IPPU.DirectColorMapsNeedRebuild)                             \
+			BuildDirectColorMaps();                                      \
 		                                                                 \
-		ScreenColors = DirectColourMaps[(Tile >> 10) & BG.PaletteMask];  \
+		ScreenColors = DirectColorMaps[(Tile >> 10) & BG.PaletteMask];   \
 	}                                                                    \
 	else                                                                 \
 		ScreenColors = &IPPU.ScreenColors[(((Tile >> 10) & BG.PaletteMask) << BG.PaletteShift) + BG.StartPalette]
@@ -713,7 +713,7 @@ static void WRITE_4PIXELS16_ADD(int32_t Offset, uint8_t* Pixels, uint16_t* Scree
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
 				break;
 			default:
 				Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -744,7 +744,7 @@ static void WRITE_4PIXELS16_FLIPPED_ADD(int32_t Offset, uint8_t* Pixels, uint16_
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
 				break;
 			default:
 				Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -775,7 +775,7 @@ static void WRITE_4PIXELS16_ADD1_2(int32_t Offset, uint8_t* Pixels, uint16_t* Sc
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
 				break;
 			default:
 				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
@@ -806,7 +806,7 @@ static void WRITE_4PIXELS16_FLIPPED_ADD1_2(int32_t Offset, uint8_t* Pixels, uint
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
 				break;
 			default:
 				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
@@ -837,7 +837,7 @@ static void WRITE_4PIXELS16_SUB(int32_t Offset, uint8_t* Pixels, uint16_t* Scree
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColor);
 				break;
 			default:
 				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -868,7 +868,7 @@ static void WRITE_4PIXELS16_FLIPPED_SUB(int32_t Offset, uint8_t* Pixels, uint16_
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColor);
 				break;
 			default:
 				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -899,7 +899,7 @@ static void WRITE_4PIXELS16_SUB1_2(int32_t Offset, uint8_t* Pixels, uint16_t* Sc
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColor);
 				break;
 			default:
 				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -930,7 +930,7 @@ static void WRITE_4PIXELS16_FLIPPED_SUB1_2(int32_t Offset, uint8_t* Pixels, uint
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColour);
+				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColor);
 				break;
 			default:
 				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -972,7 +972,7 @@ void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t L
 							Screen[N] = ScreenColors[Pixel];
 							break;
 						case 1:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
 							break;
 						default:
 							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -1002,7 +1002,7 @@ void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t L
 							Screen[N] = ScreenColors[Pixel];
 							break;
 						case 1:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
 							break;
 						default:
 							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -1032,7 +1032,7 @@ void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t L
 							Screen[N] = ScreenColors[Pixel];
 							break;
 						case 1:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
 							break;
 						default:
 							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -1062,7 +1062,7 @@ void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t L
 							Screen[N] = ScreenColors[Pixel];
 							break;
 						case 1:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColour);
+							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
 							break;
 						default:
 							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
@@ -1162,7 +1162,7 @@ static void WRITE_4PIXELS16_ADDF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* S
 			continue;
 
 		if (SubDepth[N] == 1)
-			Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColour));
+			Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColor));
 		else
 			Screen[N] = ScreenColors[Pixel];
 
@@ -1185,7 +1185,7 @@ static void WRITE_4PIXELS16_FLIPPED_ADDF1_2(int32_t Offset, uint8_t* Pixels, uin
 			continue;
 
 		if (SubDepth[N] == 1)
-			Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColour));
+			Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], GFX.FixedColor));
 		else
 			Screen[N] = ScreenColors[Pixel];
 
@@ -1208,7 +1208,7 @@ static void WRITE_4PIXELS16_SUBF1_2(int32_t Offset, uint8_t* Pixels, uint16_t* S
 			continue;
 
 		if (SubDepth[N] == 1)
-			Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColour);
+			Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColor);
 		else
 			Screen[N] = ScreenColors[Pixel];
 
@@ -1231,7 +1231,7 @@ static void WRITE_4PIXELS16_FLIPPED_SUBF1_2(int32_t Offset, uint8_t* Pixels, uin
 			continue;
 
 		if (SubDepth[N] == 1)
-			Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColour);
+			Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], GFX.FixedColor);
 		else
 			Screen[N] = ScreenColors[Pixel];
 
@@ -1288,7 +1288,7 @@ void DrawLargePixel16Add(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uin
 #define LARGE_ADD_PIXEL(s, p)                                      \
 	(Depth[z + GFX.DepthDelta] ? (Depth[z + GFX.DepthDelta] != 1 ? \
 	COLOR_ADD(p, GFX.Delta[s]) :                                   \
-	COLOR_ADD(p, GFX.FixedColour)) : p)
+	COLOR_ADD(p, GFX.FixedColor)) : p)
 
 	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_ADD_PIXEL);
 }
@@ -1304,7 +1304,7 @@ void DrawLargePixel16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, 
 #define LARGE_ADD_PIXEL1_2(s, p)                                               \
 	((uint16_t) (Depth[z + GFX.DepthDelta] ? (Depth[z + GFX.DepthDelta] != 1 ? \
 	COLOR_ADD1_2(p, GFX.Delta[s]) :                                            \
-	COLOR_ADD(p, GFX.FixedColour)) : p))
+	COLOR_ADD(p, GFX.FixedColor)) : p))
 
 	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_ADD_PIXEL1_2);
 }
@@ -1320,7 +1320,7 @@ void DrawLargePixel16Sub(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uin
 #define LARGE_SUB_PIXEL(s, p)                                      \
 	(Depth[z + GFX.DepthDelta] ? (Depth[z + GFX.DepthDelta] != 1 ? \
 	COLOR_SUB(p, GFX.Delta[s]) :                                   \
-	COLOR_SUB(p, GFX.FixedColour)) : p)
+	COLOR_SUB(p, GFX.FixedColor)) : p)
 
 	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_SUB_PIXEL);
 }
@@ -1336,7 +1336,7 @@ void DrawLargePixel16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, 
 #define LARGE_SUB_PIXEL1_2(s, p)                                   \
 	(Depth[z + GFX.DepthDelta] ? (Depth[z + GFX.DepthDelta] != 1 ? \
 	COLOR_SUB1_2(p, GFX.Delta[s]) :                                \
-	COLOR_SUB(p, GFX.FixedColour)) : p)
+	COLOR_SUB(p, GFX.FixedColor)) : p)
 
 	RENDER_TILE_LARGE(ScreenColors[pixel], LARGE_SUB_PIXEL1_2);
 }

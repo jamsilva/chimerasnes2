@@ -1,5 +1,6 @@
 TARGET_NAME    := chimerasnes2
 DEBUG           = 0
+SANITIZE        = 0
 GIT_VERSION    := " $(shell git rev-parse --short HEAD)"
 STATIC_LINKING  = 0
 ROOT_DIR       := $(shell pwd)
@@ -457,15 +458,19 @@ else
         FLTO     =
     endif
 
-    ifeq ($(DEBUG), 1)
-        WARNINGS_DEFINES =
-        CODE_DEFINES     = -O0 -g
+    ifeq ($(SANITIZE), 1)
+        WARNINGS_DEFINES  =
+        CODE_DEFINES      = -O0 -g -fsanitize=address,undefined -fno-omit-frame-pointer -rdynamic
+        LIBS             += -lasan -lubsan
+    else ifeq ($(DEBUG), 1)
+        WARNINGS_DEFINES  =
+        CODE_DEFINES      = -O0 -g
     else ifeq ($(platform), ios)
-        WARNINGS_DEFINES = -Wall
-        CODE_DEFINES     = -Ofast -DNDEBUG
+        WARNINGS_DEFINES  = -Wall
+        CODE_DEFINES      = -Ofast -DNDEBUG
     else ifneq (,$(findstring msvc,$(platform)))
-        WARNINGS_DEFINES =
-        CODE_DEFINES     = -O2 -DNDEBUG
+        WARNINGS_DEFINES  =
+        CODE_DEFINES      = -O2 -DNDEBUG
     else
         WARNINGS_DEFINES = \
             -Wall \

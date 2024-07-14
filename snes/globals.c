@@ -14,7 +14,6 @@
 
 SPPU            PPU;
 InternalPPU     IPPU;
-SDMA            DMA[8];
 STimings        Timings;
 SGFX            GFX;
 SBG             BG;
@@ -30,8 +29,8 @@ SSettings       Settings;
 CMemory*        Memory;
 
 uint8_t* HDMAMemPointers[8];
-uint16_t BlackColourMap[256];
-uint16_t DirectColourMaps[8][256];
+uint16_t BlackColorMap[256];
+uint16_t DirectColorMaps[8][256];
 
 uint8_t mul_brightness[16][32] =
 {{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,

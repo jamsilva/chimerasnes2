@@ -634,7 +634,7 @@ void ComputeClipWindows(void)
 
 				if (w != 5 && pClip->Count[5])
 				{
-					/* Colour window enabled. Set the
+					/* Color window enabled. Set the
 					 * clip windows for all remaining backgrounds to be
 					 * the same as the colour window. */
 					if (pClip->Count[w] == 0)

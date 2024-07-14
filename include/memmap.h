@@ -45,6 +45,7 @@ enum
 
 enum
 {
+	FILLRAM_SIZE = 0x8000,
 	RAM_SIZE     = 0x20000,
 	SRAM_SIZE    = 0x80000,
 	VRAM_SIZE    = 0x10000,
@@ -73,7 +74,7 @@ typedef struct
 	uint8_t  RAM[RAM_SIZE];
 	uint8_t  SRAM[SRAM_SIZE];
 	uint8_t  VRAM[VRAM_SIZE];
-	uint8_t  FillRAM[MAX_ROM_SIZE + 0x200 + 0x8000];
+	uint8_t  FillRAM[FILLRAM_SIZE + MAX_ROM_SIZE + 0x200];
 	uint16_t CompanyId;
 	uint32_t CalculatedSize;
 	uint32_t SRAMMask;
@@ -131,5 +132,10 @@ void     Map_ExtendedHiROMMap         (void);
 void     Map_SPC7110HiROMMap          (void);
 
 /* string.c */
-size_t   AllPrintableASCIILength(uint8_t* b, size_t max);
-void     CleanupString          (char* s);
+size_t AllPrintableASCIILength(uint8_t* b, size_t max);
+void   CleanupString          (char* s);
+
+/* state.c */
+size_t MemorySaveSize(void);
+void   MemorySave    (uint8_t** buffer);
+void   MemoryLoad    (const uint8_t** buffer);

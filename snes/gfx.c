@@ -288,7 +288,7 @@ bool GraphicsInit(void)
 	GFX.Delta = (GFX.SubScreen - GFX.Screen) >> 1;
 	GFX.DepthDelta = GFX.SubZBuffer - GFX.ZBuffer;
 	IPPU.OBJChanged = true;
-	IPPU.DirectColourMapsNeedRebuild = true;
+	IPPU.DirectColorMapsNeedRebuild = true;
 	GFX.PixSize = 1;
 	DrawTilePtr = DrawTile16;
 	DrawClippedTilePtr = DrawClippedTile16;
@@ -297,7 +297,7 @@ bool GraphicsInit(void)
 	DrawHiResClippedTilePtr = DrawClippedTile16;
 	GFX.PPL = GFX.Pitch >> 1;
 	GFX.PPLx2 = GFX.Pitch;
-	FixColourBrightness();
+	FixColorBrightness();
 
 	/* Build a lookup table that if the top bit of the color value is zero
 	 * then the value is zero, otherwise its just the value. */
@@ -347,16 +347,16 @@ void GraphicsDeinit(void) /* Free any memory allocated in GraphicsInit */
 	GFX.Zero = NULL;
 }
 
-void BuildDirectColourMaps(void)
+void BuildDirectColorMaps(void)
 {
 	uint32_t p, c;
 	IPPU.XB = mul_brightness[PPU.Brightness];
 
 	for (p = 0; p < 8; p++)
 		for (c = 0; c < 256; c++)
-			DirectColourMaps[p][c] = BUILD_PIXEL(IPPU.XB[((c & 7) << 2) | ((p & 1) << 1)], IPPU.XB[((c & 0x38) >> 1) | (p & 2)], IPPU.XB[((c & 0xc0) >> 3) | (p & 4)]);
+			DirectColorMaps[p][c] = BUILD_PIXEL(IPPU.XB[((c & 7) << 2) | ((p & 1) << 1)], IPPU.XB[((c & 0x38) >> 1) | (p & 2)], IPPU.XB[((c & 0xc0) >> 3) | (p & 4)]);
 
-	IPPU.DirectColourMapsNeedRebuild = false;
+	IPPU.DirectColorMapsNeedRebuild = false;
 }
 
 void StartScreenRefresh(void)
@@ -770,17 +770,17 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 	uint32_t Y, Offset;
 	BG.BitShift         = 4;
 	SelectConvertTile();
-	BG.TileShift        = 5;
-	BG.TileAddress      = PPU.OBJNameBase;
-	BG.StartPalette     = 128;
-	BG.PaletteShift     = 4;
-	BG.PaletteMask      = 7;
-	BG.Buffer           = IPPU.TileCache[TILE_4BIT];
-	BG.Buffered         = IPPU.TileCached[TILE_4BIT];
-	BG.NameSelect       = PPU.OBJNameSelect;
-	BG.DirectColourMode = false;
-	GFX.PixSize         = 1;
-	clipcount           = GFX.CurrentClip->Count[4];
+	BG.TileShift       = 5;
+	BG.TileAddress     = PPU.OBJNameBase;
+	BG.StartPalette    = 128;
+	BG.PaletteShift    = 4;
+	BG.PaletteMask     = 7;
+	BG.Buffer          = IPPU.TileCache[TILE_4BIT];
+	BG.Buffered        = IPPU.TileCached[TILE_4BIT];
+	BG.NameSelect      = PPU.OBJNameSelect;
+	BG.DirectColorMode = false;
+	GFX.PixSize        = 1;
+	clipcount          = GFX.CurrentClip->Count[4];
 
 	if (!clipcount)
 	{
@@ -1746,7 +1746,7 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 	BG.Buffered = IPPU.TileCached[Depths[BGMode][bg]];
 	BG.PaletteShift = PaletteShifts[BGMode][bg];
 	BG.PaletteMask = PaletteMasks[BGMode][bg];
-	BG.DirectColourMode = (BGMode == 3 || BGMode == 4) && bg == 0 && (GFX.r2130 & 1);
+	BG.DirectColorMode = (BGMode == 3 || BGMode == 4) && bg == 0 && (GFX.r2130 & 1);
 
 	if ((PPU.BGMosaic & BIT_AT(bg)) && PPU.Mosaic > 1)
 	{
@@ -2049,10 +2049,10 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 	                                                                                                        \
 	if (GFX.r2130 & 1)                                                                                      \
 	{                                                                                                       \
-		if (IPPU.DirectColourMapsNeedRebuild)                                                               \
-			BuildDirectColourMaps();                                                                        \
+		if (IPPU.DirectColorMapsNeedRebuild)                                                                \
+			BuildDirectColorMaps();                                                                         \
 		                                                                                                    \
-		ScreenColors = DirectColourMaps[0];                                                                 \
+		ScreenColors = DirectColorMaps[0];                                                                  \
 	}                                                                                                       \
 	                                                                                                        \
 	ClipCount = GFX.CurrentClip->Count[bg];                                                                 \
@@ -2186,22 +2186,22 @@ static void DrawBGMode7Background16(uint8_t* Screen, int32_t bg)
 
 static void DrawBGMode7Background16Add(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask]);
 }
 
 static void DrawBGMode7Background16Add1_2(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask]);
 }
 
 static void DrawBGMode7Background16Sub(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask]);
 }
 
 static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColour)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask]);
 }
 
 #define RENDER_BACKGROUND_MODE7_i(TYPE, FUNC, COLORFUNC)                                                                \
@@ -2222,9 +2222,10 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 	                                                                                                                    \
 	if (GFX.r2130 & 1)                                                                                                  \
 	{                                                                                                                   \
-		if (IPPU.DirectColourMapsNeedRebuild)                                                                           \
-			BuildDirectColourMaps();                                                                                    \
-		ScreenColors = DirectColourMaps[0];                                                                             \
+		if (IPPU.DirectColorMapsNeedRebuild)                                                                            \
+			BuildDirectColorMaps();                                                                                     \
+		                                                                                                                \
+		ScreenColors = DirectColorMaps[0];                                                                              \
 	}                                                                                                                   \
 	else                                                                                                                \
 		ScreenColors = IPPU.ScreenColors;                                                                               \
@@ -2239,8 +2240,8 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 	l     = LineMatrixData + GFX.StartY;                                                                                \
 	                                                                                                                    \
 	if (!l->MatrixB && !l->MatrixC && (l->MatrixA == 0x0100) && (l->MatrixD == 0x0100) &&                               \
-		!LineMatrixData[GFX.EndY].MatrixB && !LineMatrixData[GFX.EndY].MatrixC &&                                       \
-		(LineMatrixData[GFX.EndY].MatrixA == 0x0100) && (LineMatrixData[GFX.EndY].MatrixD == 0x0100))                   \
+	    !LineMatrixData[GFX.EndY].MatrixB && !LineMatrixData[GFX.EndY].MatrixC &&                                       \
+	    (LineMatrixData[GFX.EndY].MatrixA == 0x0100) && (LineMatrixData[GFX.EndY].MatrixD == 0x0100))                   \
 		allowSimpleCase = true;                                                                                         \
 	                                                                                                                    \
 	for (Line = GFX.StartY; Line <= GFX.EndY; Line++, Screen += GFX.Pitch, Depth += GFX.PPL, l++)                       \
@@ -2853,12 +2854,12 @@ void UpdateScreen(void)
 	if (!PPU.ForcedBlanking && ADD_OR_SUB_ON_ANYTHING && (GFX.r2130 & 0x30) != 0x30 && !((GFX.r2130 & 0x30) == 0x10 && GFX.Clip[1].Count[5] == 0))
 	{
 		ClipData* pClip;
-		GFX.FixedColour = BUILD_PIXEL(IPPU.XB[PPU.FixedColourRed], IPPU.XB[PPU.FixedColourGreen], IPPU.XB[PPU.FixedColourBlue]);
+		GFX.FixedColor = BUILD_PIXEL(IPPU.XB[PPU.FixedColorRed], IPPU.XB[PPU.FixedColorGreen], IPPU.XB[PPU.FixedColorBlue]);
 
 		/* Clear the z-buffer, marking areas 'covered' by the fixed colour as depth 1. */
 		pClip = GFX.Clip + 1;
 
-		if (pClip->Count[5]) /* Colour window enabled. */
+		if (pClip->Count[5]) /* Color window enabled. */
 		{
 			uint32_t y, c;
 
@@ -2896,7 +2897,7 @@ void UpdateScreen(void)
 					p += pClip->Left[c][5] * x2;
 
 					while (p < q)
-						*p++ = (uint16_t) GFX.FixedColour;
+						*p++ = (uint16_t) GFX.FixedColor;
 				}
 			}
 		}
@@ -2916,7 +2917,7 @@ void UpdateScreen(void)
 
 				/* Blast, have to clear the sub-screen to the fixed-colour because there is a colour window in effect clipping
 					* the main screen that will allow the sub-screen 'underneath' to show through. */
-				b = GFX.FixedColour | (GFX.FixedColour << 16);
+				b = GFX.FixedColor | (GFX.FixedColor << 16);
 				p = (uint32_t*) (GFX.SubScreen + y * GFX.RealPPL);
 				q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
 
@@ -2994,7 +2995,7 @@ void UpdateScreen(void)
 							uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
 							uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
 							uint8_t*  e = d + Right;
-							uint16_t  back_fixed = COLOR_SUB(back, GFX.FixedColour);
+							uint16_t  back_fixed = COLOR_SUB(back, GFX.FixedColor);
 							d += Left;
 
 							while (d < e)
@@ -3021,7 +3022,7 @@ void UpdateScreen(void)
 							uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
 							uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
 							uint8_t*  e = d + Right;
-							uint16_t  back_fixed = COLOR_SUB(back, GFX.FixedColour);
+							uint16_t  back_fixed = COLOR_SUB(back, GFX.FixedColor);
 							d += Left;
 
 							while (d < e)
@@ -3048,7 +3049,7 @@ void UpdateScreen(void)
 						uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
 						uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
 						uint8_t*  e = d + Right;
-						uint16_t  back_fixed = COLOR_ADD(back, GFX.FixedColour);
+						uint16_t  back_fixed = COLOR_ADD(back, GFX.FixedColor);
 						d += Left;
 
 						while (d < e)
@@ -3074,7 +3075,7 @@ void UpdateScreen(void)
 						uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
 						uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
 						uint8_t*  e = d + Right;
-						uint16_t  back_fixed = COLOR_ADD(back, GFX.FixedColour);
+						uint16_t  back_fixed = COLOR_ADD(back, GFX.FixedColor);
 						d += Left;
 
 						while (d < e)
@@ -3113,7 +3114,7 @@ void UpdateScreen(void)
 								else if (*s != 1)
 									*p = GFX.Delta[p];
 								else
-									*p = GFX.FixedColour;
+									*p = GFX.FixedColor;
 							}
 
 							d++;

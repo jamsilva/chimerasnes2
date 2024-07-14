@@ -1,6 +1,5 @@
 #include "chisnes.h"
 #include "memmap.h"
-#include "ppu.h"
 #include "dsp.h"
 #include "cpuexec.h"
 #include "dma.h"
@@ -13,6 +12,7 @@
 #include "new/apu.h"
 #include "new/cx4.h"
 #include "new/obc1.h"
+#include "new/ppu.h"
 #include "new/sa1.h"
 #include "new/seta.h"
 
@@ -27,7 +27,7 @@ void Reset(bool full)
 		memset(Memory->RAM, Settings.RAMInitialValue, RAM_SIZE);
 
 	CPUReset(full);
-	ResetPPU(full);
+	PPUReset(full);
 	ResetDMA();
 	ResetAPU();
 

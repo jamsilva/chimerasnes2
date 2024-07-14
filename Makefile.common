@@ -6,11 +6,10 @@ SOURCES_C := \
 	$(CORE_DIR)/cpu.c \
 	$(CORE_DIR)/globals.c \
 	$(CORE_DIR)/getset.c \
-	$(CORE_DIR)/memmap.c \
+	$(CORE_DIR)/memory/memmap.c \
+	$(CORE_DIR)/memory/state.c \
 	$(CORE_DIR)/trigtables.c \
-	$(CORE_DIR)/dma.c \
 	$(CORE_DIR)/string.c \
-	$(CORE_DIR)/ppu/event.c \
 	$(CORE_DIR)/clip.c \
 	$(CORE_DIR)/gfx.c \
 	$(CORE_DIR)/ppu.c \
@@ -18,28 +17,33 @@ SOURCES_C := \
 	$(CORE_DIR)/apu/apu.c \
 	$(CORE_DIR)/apu/sdsp.c \
 	$(CORE_DIR)/apu/ssmp.c \
-	$(CORE_DIR)/bsx.c \
-	$(CORE_DIR)/dsp.c \
-	$(CORE_DIR)/dsp1.c \
-	$(CORE_DIR)/dsp2.c \
-	$(CORE_DIR)/dsp3.c \
-	$(CORE_DIR)/dsp4.c \
-	$(CORE_DIR)/fxinst.c \
-	$(CORE_DIR)/fxemu.c \
+	$(CORE_DIR)/apu/state.c \
+	$(CORE_DIR)/bsx/bsx.c \
+	$(CORE_DIR)/dsp/dsp.c \
+	$(CORE_DIR)/dsp/dsp1.c \
+	$(CORE_DIR)/dsp/dsp2.c \
+	$(CORE_DIR)/dsp/dsp3.c \
+	$(CORE_DIR)/dsp/dsp4.c \
+	$(CORE_DIR)/fx/fxinst.c \
+	$(CORE_DIR)/fx/fxemu.c \
 	$(CORE_DIR)/sdd1.c \
-	$(CORE_DIR)/spc7110.c \
-	$(CORE_DIR)/spc7110dec.c \
-	$(CORE_DIR)/srtc.c \
+	$(CORE_DIR)/spc7110/spc7110.c \
+	$(CORE_DIR)/spc7110/spc7110dec.c \
+	$(CORE_DIR)/srtc/srtc.c \
 	$(CORE_DIR)/cpu/exec.c \
 	$(CORE_DIR)/cpu/getset.c \
 	$(CORE_DIR)/cpu/opcodes.c \
 	$(CORE_DIR)/cpu/state.c \
+	$(CORE_DIR)/dma/dma.c \
+	$(CORE_DIR)/dma/state.c \
 	$(CORE_DIR)/input/read.c \
 	$(CORE_DIR)/input/update.c \
 	$(CORE_DIR)/cx4/getset.c \
 	$(CORE_DIR)/cx4/state.c \
 	$(CORE_DIR)/obc1/getset.c \
 	$(CORE_DIR)/obc1/state.c \
+	$(CORE_DIR)/ppu/event.c \
+	$(CORE_DIR)/ppu/state.c \
 	$(CORE_DIR)/sa1/exec.c \
 	$(CORE_DIR)/sa1/getset.c \
 	$(CORE_DIR)/sa1/memmap.c \
@@ -48,5 +52,6 @@ SOURCES_C := \
 	$(CORE_DIR)/seta/st010.c \
 	$(CORE_DIR)/seta/st011.c \
 	$(CORE_DIR)/seta/state.c \
+	$(CORE_DIR)/state/state.c \
 	$(CORE_DIR)/xband/getset.c \
 	$(LIBRETRO_DIR)/libretro.c

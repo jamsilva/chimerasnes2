@@ -80,9 +80,9 @@ void CPUSave(uint8_t** buffer)
 
 void CPULoad(const uint8_t** buffer)
 {
-	LoadFromBuffer(buffer, &CPUExtra, sizeof(SCPUExtra));
 	LoadFromBuffer(buffer, &CPU,      offsetof(SCPU, OpLengths));
+	LoadFromBuffer(buffer, &CPUExtra, sizeof(SCPUExtra));
 	CPUUnpackStatus();
-	CPUFixCycles();
 	CPUSetPCBase(CPU.Registers.PBPC);
+	CPUFixCycles();
 }
