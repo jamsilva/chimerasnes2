@@ -59,7 +59,7 @@ void CPUReset(bool full)
 	Timings.VMax = Timings.VMaxMaster;
 	Timings.NMITriggerPos = -1;
 	Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC;
-	CPUSetPCBase(CPU.Registers.PCw);
+	CPUSetPCBase(CPU.Registers.PBPC);
 	CPU.Opcodes = CPUOpcodesE1;
 	CPU.OpLengths = OpLengthsM1X1;
 	CPU.Executing = true;

@@ -171,7 +171,7 @@ void DrawLargePixel16Sub1_2      (uint32_t Tile, int32_t Offset, uint32_t StartP
 
 static inline uint8_t* AllocWithSafety(size_t size)
 {
-	uint8_t* alloc8 = calloc(size + SAFETY, 1);
+	uint8_t* alloc8 = calloc(1, size + SAFETY);
 
 	if (alloc8)
 		alloc8 += SAFETY;

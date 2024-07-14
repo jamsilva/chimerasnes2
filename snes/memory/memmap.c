@@ -517,12 +517,12 @@ bool InitMemory(void)
 {
 	Memory      = calloc(1, sizeof(*Memory));
 	Memory->ROM = Memory->FillRAM + FILLRAM_SIZE;
-	IPPU.TileCache[TILE_2BIT]  = (uint8_t*) calloc(MAX_2BIT_TILES, 128);
-	IPPU.TileCache[TILE_4BIT]  = (uint8_t*) calloc(MAX_4BIT_TILES, 128);
-	IPPU.TileCache[TILE_8BIT]  = (uint8_t*) calloc(MAX_8BIT_TILES, 128);
-	IPPU.TileCached[TILE_2BIT] = (uint8_t*) calloc(MAX_2BIT_TILES, 1);
-	IPPU.TileCached[TILE_4BIT] = (uint8_t*) calloc(MAX_4BIT_TILES, 1);
-	IPPU.TileCached[TILE_8BIT] = (uint8_t*) calloc(MAX_8BIT_TILES, 1);
+	IPPU.TileCache[TILE_2BIT]  = (uint8_t*) calloc(128, MAX_2BIT_TILES);
+	IPPU.TileCache[TILE_4BIT]  = (uint8_t*) calloc(128, MAX_4BIT_TILES);
+	IPPU.TileCache[TILE_8BIT]  = (uint8_t*) calloc(128, MAX_8BIT_TILES);
+	IPPU.TileCached[TILE_2BIT] = (uint8_t*) calloc(1,   MAX_2BIT_TILES);
+	IPPU.TileCached[TILE_4BIT] = (uint8_t*) calloc(1,   MAX_4BIT_TILES);
+	IPPU.TileCached[TILE_8BIT] = (uint8_t*) calloc(1,   MAX_8BIT_TILES);
 
 	if (Memory && IPPU.TileCache[TILE_2BIT] && IPPU.TileCache[TILE_4BIT] && IPPU.TileCache[TILE_8BIT] && IPPU.TileCached[TILE_2BIT] && IPPU.TileCached[TILE_4BIT] && IPPU.TileCached[TILE_8BIT])
 		return true;
