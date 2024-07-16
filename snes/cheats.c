@@ -7,7 +7,7 @@
 
 enum
 {
-	MAX_CHEATS = 800
+	MAX_CHEATS = 300
 };
 
 typedef struct
@@ -20,8 +20,8 @@ typedef struct
 
 typedef struct
 {
-	uint16_t num_cheats;
-	SCheat   c[MAX_CHEATS];
+	uint16_t max_cheat;
+	SCheat   c[MAX_CHEATS][3];
 } SCheatData;
 
 static SCheatData Cheat;
@@ -93,7 +93,8 @@ static bool GameGenieToRaw(const char* code, uint32_t* address, uint8_t* byte)
 
 static bool GoldFingerToRaw(const char* code, uint32_t* address, uint8_t* num_bytes, uint8_t* bytes)
 {
-	uint8_t i;
+	uint32_t addr;
+	uint8_t i, count = 0;
 	char tmp[6];
 
 	if (strlen(code) != 14)
@@ -101,8 +102,10 @@ static bool GoldFingerToRaw(const char* code, uint32_t* address, uint8_t* num_by
 
 	snprintf(tmp, 6, "%s", code);
 
-	if (sscanf(tmp, "%x", address) != 1)
+	if (sscanf(tmp, "%x", &addr) != 1)
 		return false;
+
+	*address = (addr & 0x7FFF) | ((addr & 0x7F8000) << 1) | 0x8000;
 
 	for (i = 0; i < 3; i++)
 	{
@@ -110,12 +113,13 @@ static bool GoldFingerToRaw(const char* code, uint32_t* address, uint8_t* num_by
 		snprintf(tmp, 3, "%s", code + 5 + i * 2);
 
 		if (sscanf(tmp, "%" SCNx8, &byte) != 1)
-			break;
+			continue;
 
-		bytes[i] = (uint8_t) byte;
+		bytes[count] = (uint8_t) byte;
+		count++;
 	}
 
-	*num_bytes = i;
+	*num_bytes = count;
 	return true;
 }
 
@@ -131,24 +135,71 @@ static bool ProActionReplayToRaw(const char* code, uint32_t* address, uint8_t* b
 	return true;
 }
 
-void AddCheat(const char* code)
+static bool GameHackingOrgRawToRaw(const char* code, uint32_t* address, uint8_t* byte)
+{
+	char tmp[9];
+
+	if (strlen(code) != 9 || code[6] != ':')
+		return false;
+
+	memcpy(tmp,     code,     6);
+	memcpy(tmp + 6, code + 7, 2);
+	tmp[8] = '\0';
+	return ProActionReplayToRaw(tmp, address, byte);
+}
+
+static void UndoCheat(uint16_t index)
+{
+	uint8_t i;
+
+	for (i = 0; i < 3; i++)
+	{
+		int32_t  block;
+		uint8_t* ptr;
+		uint32_t address = Cheat.c[index][i].address;
+
+		if (!address)
+			return;
+
+		block = (address & 0xffffff) >> MEMMAP_SHIFT;
+		ptr = Memory->Map[block];
+
+		if (!Cheat.c[index][i].saved)
+			continue;
+
+		if (ptr >= (uint8_t*) MAP_LAST)
+			ptr[address & 0xffff] = Cheat.c[index][i].saved_byte;
+		else
+			CPUSetByteFree(Cheat.c[index][i].saved_byte, address);
+	}
+}
+
+void SetCheat(const char* code, uint16_t index, bool enabled)
 {
 	uint8_t  bytes[3];
 	uint8_t  i, num_bytes = 1;
 	uint32_t address;
 
-	if (!GameGenieToRaw(code, &address, bytes) && !ProActionReplayToRaw(code, &address, bytes) && !GoldFingerToRaw(code, &address, &num_bytes, bytes))
+	if (index >= MAX_CHEATS)
+		return;
+
+	UndoCheat(index);
+	memset(Cheat.c[index], 0, sizeof(Cheat.c[index]));
+
+	if (!enabled)
+		return;
+
+	if (!GameGenieToRaw(code, &address, bytes) && !ProActionReplayToRaw(code, &address, bytes) && !GameHackingOrgRawToRaw(code, &address, bytes) && !GoldFingerToRaw(code, &address, &num_bytes, bytes))
 		return; /* bad code, ignore */
 
-	if (Cheat.num_cheats + num_bytes >= MAX_CHEATS)
-		return;
+	if (Cheat.max_cheat < index)
+		Cheat.max_cheat = index;
 
 	for (i = 0; i < num_bytes; ++i)
 	{
-		Cheat.c[Cheat.num_cheats].address = address + i;
-		Cheat.c[Cheat.num_cheats].byte = bytes[i];
-		Cheat.c[Cheat.num_cheats].saved = false;
-		Cheat.num_cheats++;
+		Cheat.c[index][i].saved   = false;
+		Cheat.c[index][i].byte    = bytes[i];
+		Cheat.c[index][i].address = address + i;
 	}
 
 	ApplyCheats();
@@ -156,24 +207,33 @@ void AddCheat(const char* code)
 
 void ApplyCheats(void)
 {
-	uint16_t i;
+	uint16_t i, j;
 
-	for (i = 0; i < Cheat.num_cheats; i++)
+	for (i = 0; i <= Cheat.max_cheat; i++)
 	{
-		uint32_t address = Cheat.c[i].address;
-		int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
-		uint8_t* ptr = Memory->Map[block];
-
-		if (!Cheat.c[i].saved)
+		for (j = 0; j < 3; j++)
 		{
-			Cheat.c[i].saved_byte = CPUGetByteFree(address);
-			Cheat.c[i].saved = true;
-		}
+			int32_t  block;
+			uint8_t* ptr;
+			uint32_t address = Cheat.c[i][j].address;
 
-		if (ptr >= (uint8_t*) MAP_LAST)
-			ptr[address & 0xffff] = Cheat.c[i].byte;
-		else
-			CPUSetByteFree(Cheat.c[i].byte, address);
+			if (!address)
+				continue;
+
+			block = (address & 0xffffff) >> MEMMAP_SHIFT;
+			ptr = Memory->Map[block];
+
+			if (!Cheat.c[i][j].saved)
+			{
+				Cheat.c[i][j].saved_byte = CPUGetByteFree(address);
+				Cheat.c[i][j].saved = true;
+			}
+
+			if (ptr >= (uint8_t*) MAP_LAST)
+				ptr[address & 0xffff] = Cheat.c[i][j].byte;
+			else
+				CPUSetByteFree(Cheat.c[i][j].byte, address);
+		}
 	}
 }
 
@@ -181,20 +241,8 @@ void RemoveCheats(void)
 {
 	uint16_t i;
 
-	for (i = 0; i < Cheat.num_cheats; i++)
-	{
-		uint32_t address = Cheat.c[i].address;
-		int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
-		uint8_t* ptr = Memory->Map[block];
+	for (i = 0; i <= Cheat.max_cheat; i++)
+		UndoCheat(i);
 
-		if (!Cheat.c[i].saved)
-			continue;
-
-		if (ptr >= (uint8_t*) MAP_LAST)
-			ptr[address & 0xffff] = Cheat.c[i].saved_byte;
-		else
-			CPUSetByteFree(Cheat.c[i].saved_byte, address);
-	}
-
-	Cheat.num_cheats = 0;
+	memset(&Cheat, 0, sizeof(Cheat));
 }

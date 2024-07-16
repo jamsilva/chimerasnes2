@@ -5,6 +5,7 @@
 #include "new/config.h"
 
 #include "bsx.h"
+#include "cheats.h"
 #include "cpuexec.h"
 #include "gfx.h"
 #include "libretro.h"
@@ -301,10 +302,12 @@ bool retro_unserialize(const void* data, size_t size)
 
 void retro_cheat_reset(void)
 {
+	RemoveCheats();
 }
 
 void retro_cheat_set(unsigned index, bool enabled, const char* code)
 {
+	SetCheat(code, (uint16_t) index, enabled);
 }
 
 bool retro_load_game_special(unsigned game_type, const struct retro_game_info* info, size_t num_info)
