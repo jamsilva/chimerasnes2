@@ -8,7 +8,6 @@
 
 static inline void IPPUReset()
 {
-	memset(IPPU.Clip, 0, sizeof(IPPU.Clip));
 	IPPU.ColorsChanged = true;
 	IPPU.OBJChanged = true;
 	IPPU.DirectColorMapsNeedRebuild = true;
@@ -24,7 +23,6 @@ static inline void IPPUReset()
 	IPPU.PreviousLine = 0;
 	IPPU.XB = NULL;
 	memset(IPPU.ScreenColors, 0, sizeof(IPPU.ScreenColors));
-	IPPU.MaxBrightness = 0;
 	IPPU.RenderThisFrame = true;
 	IPPU.FinishedFrame = false;
 	IPPU.RenderedScreenWidth = SNES_WIDTH;
@@ -57,18 +55,7 @@ void PPUReset(bool full)
 		PPU.CGDATA[c] = IPPU.Red[c] | (IPPU.Green[c] << 5) | (IPPU.Blue[c] << 10);
 	}
 
-	for (c = 0; c < 128; c++)
-	{
-		PPU.OBJ[c].HPos = 0;
-		PPU.OBJ[c].VPos = 0;
-		PPU.OBJ[c].HFlip = 0;
-		PPU.OBJ[c].VFlip = 0;
-		PPU.OBJ[c].Name = 0;
-		PPU.OBJ[c].Priority = 0;
-		PPU.OBJ[c].Palette = 0;
-		PPU.OBJ[c].Size = 0;
-	}
-
+	memset(PPU.OBJ, 0, sizeof(PPU.OBJ));
 	PPU.OBJNameBase = 0;
 	PPU.OBJNameSelect = 0;
 	PPU.OBJSizeSelect = 0;
@@ -99,8 +86,8 @@ void PPUReset(bool full)
 	PPU.MatrixB = 0;
 	PPU.MatrixC = 0;
 	PPU.MatrixD = 0;
-	PPU.CentreX = 0;
-	PPU.CentreY = 0;
+	PPU.CenterX = 0;
+	PPU.CenterY = 0;
 	PPU.Mosaic = 0;
 	PPU.BGMosaic = 0;
 	PPU.Window1Left = 1;

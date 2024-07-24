@@ -189,17 +189,17 @@ static inline void ssmp_cpu_write_smp_reg_helper(int32_t data, ssmp_rel_time_t t
 				ssmp_timer_t* t = ssmp_state.timers + i;
 				uint8_t enabled = (data >> i) & 1;
 
-				if (t->enabled != enabled)
-				{
-					t = ssmp_run_timer(t, time);
-					t->enabled = enabled;
+				if (t->enabled == enabled)
+					continue;
 
-					if (enabled)
-					{
-						t->divider = 0;
-						t->counter = 0;
-					}
-				}
+				t = ssmp_run_timer(t, time);
+				t->enabled = enabled;
+
+				if (!enabled)
+					continue;
+
+				t->divider = 0;
+				t->counter = 0;
 			}
 
 			ssmp_enable_rom(data & 0x80);
@@ -217,18 +217,17 @@ static inline void ssmp_cpu_write_smp_reg(int32_t data, ssmp_rel_time_t time, ui
 
 static inline void ssmp_cpu_write_high(int32_t data, int32_t i, ssmp_rel_time_t time)
 {
-	if (i < SSMP_ROM_SIZE)
-	{
-		ssmp_state.hi_ram[i] = (uint8_t) data;
-
-		if (ssmp_state.rom_enabled)
-			ssmp_state.ram[i + SSMP_ROM_ADDR] = ssmp_state.rom[i]; /* restore overwritten ROM */
-	}
-	else
+	if (i >= SSMP_ROM_SIZE)
 	{
 		ssmp_state.ram[i + SSMP_ROM_ADDR] = SSMP_CPU_PAD_FILL; /* restore overwritten padding */
 		ssmp_cpu_write(data, i + SSMP_ROM_ADDR - 0x10000, time);
+		return;
 	}
+
+	ssmp_state.hi_ram[i] = (uint8_t) data;
+
+	if (ssmp_state.rom_enabled)
+		ssmp_state.ram[i + SSMP_ROM_ADDR] = ssmp_state.rom[i]; /* restore overwritten ROM */
 }
 
 void ssmp_cpu_write(int32_t data, uint16_t addr, ssmp_rel_time_t time)
@@ -257,15 +256,13 @@ void ssmp_cpu_write(int32_t data, uint16_t addr, ssmp_rel_time_t time)
 
 static inline int32_t ssmp_cpu_read_smp_reg(int32_t reg, ssmp_rel_time_t time)
 {
-	if ((uint32_t) (reg - SSMP_R_DSPADDR) <= 1) /* 4% SSMP_R_DSPADDR and SSMP_R_DSPDATA */
-	{
-		if ((uint32_t) reg == SSMP_R_DSPDATA)
-			return ssmp_sdsp_read(time);
-		else /* SSMP_R_DSPADDR */
-			return ssmp_state.regs[REGS_OUT][SSMP_R_DSPADDR];
-	}
+	if ((uint32_t) (reg - SSMP_R_DSPADDR) > 1) /* 96% not SSMP_R_DSPADDR or SSMP_R_DSPDATA */
+		return ssmp_state.regs[REGS_IN][reg];
 
-	return ssmp_state.regs[REGS_IN][reg];
+	if ((uint32_t) reg == SSMP_R_DSPDATA)
+		return ssmp_sdsp_read(time);
+
+	return ssmp_state.regs[REGS_OUT][SSMP_R_DSPADDR];
 }
 
 int32_t ssmp_cpu_read(uint16_t addr, ssmp_rel_time_t time)
@@ -1396,9 +1393,8 @@ static inline void ssmp_load_regs(const uint8_t* in) /* Loads registers from uni
 	ssmp_state.cpu_regs.y   = 0x00;
 	ssmp_state.cpu_regs.psw = 0x02;
 	ssmp_state.cpu_regs.sp  = 0xEF;
-
-	memcpy(ssmp_state.regs[REGS_OUT],    in,             SSMP_REGISTER_COUNT);
-	memcpy(ssmp_state.regs[REGS_IN], ssmp_state.regs[REGS_OUT], SSMP_REGISTER_COUNT);
+	memcpy(ssmp_state.regs[REGS_OUT], in,                        SSMP_REGISTER_COUNT);
+	memcpy(ssmp_state.regs[REGS_IN],  ssmp_state.regs[REGS_OUT], SSMP_REGISTER_COUNT);
 
 	/* These always read back as 0 */
 	ssmp_state.regs[REGS_IN][SSMP_R_TEST]     = 0;

@@ -301,12 +301,12 @@ bool DoDMA(uint8_t channel)
 			uint32_t depth = (Memory->FillRAM[0x2231] & 3) == 0 ? 8 : (Memory->FillRAM[0x2231] & 3) == 1 ? 4 : 2;
 			uint32_t bytesPerChar = 8 * depth;
 			uint32_t bytesPerLine = depth * numChars;
-			uint32_t charLineLine = bytesPerChar * numChars;
-			uint32_t addr = (d->AAddress / charLineLine) * charLineLine;
+			uint32_t charLineBytes = bytesPerChar * numChars;
+			uint32_t addr = (d->AAddress / charLineBytes) * charLineBytes;
 			uint8_t* base = GetBasePointer((d->ABank << 16) + addr);
 			uint8_t* buffer = Memory->ROM + MAX_ROM_SIZE - 0x10000;
 			uint8_t* p = buffer;
-			uint32_t incSA1 = charLineLine - (d->AAddress % charLineLine);
+			uint32_t incSA1 = charLineBytes - (d->AAddress % charLineBytes);
 			uint32_t charCount = incSA1 / bytesPerChar;
 			uint8_t mask = 0;
 			inSA1DMA = true;
@@ -329,7 +329,7 @@ bool DoDMA(uint8_t channel)
 					break;
 			}
 
-			for (i = 0; i < count; i += incSA1, base += charLineLine, incSA1 = charLineLine, charCount = numChars)
+			for (i = 0; i < count; i += incSA1, base += charLineBytes, incSA1 = charLineBytes, charCount = numChars)
 			{
 				uint8_t* line = base + (numChars - charCount) * 8;
 
@@ -590,7 +590,7 @@ void StartHDMA(void)
 	CPUExtra.InHDMA = true;
 	CPUExtra.InDMAorHDMA = true;
 
-	if (PPU.HDMA != 0)
+	if (PPU.HDMA)
 		CPUAddCycles(Timings.DMACPUSync); /* XXX: Not quite right... */
 
 	for (uint8_t i = 0; i < 8; i++)

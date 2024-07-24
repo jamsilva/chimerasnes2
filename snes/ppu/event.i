@@ -30,27 +30,24 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			{
 				StartScreenRefresh();
 			}
-			else if (CPUExtra.VCounter == PPU.ScreenHeight + FIRST_VISIBLE_LINE)
+			else if (CPUExtra.VCounter == PPU.ScreenHeight + FIRST_VISIBLE_LINE) /* Start of V-blank */
 			{
-				EndScreenRefresh(); /* Start of V-Blank */
+				EndScreenRefresh();
 				PPU.HDMA = 0;
-				IPPU.MaxBrightness = PPU.Brightness;
 				PPU.ForcedBlanking = (Memory->FillRAM[0x2100] >> 7) & 1; /* Bits 7 and 6 of $4212 are computed when read in GetPPU. */
 
 				if (!PPU.ForcedBlanking)
 				{
+					uint8_t tmp = 0;
 					PPU.OAMAddr = PPU.SavedOAMAddr;
+
+					if (PPU.OAMPriorityRotation)
+						tmp = (PPU.OAMAddr & 0xFE) >> 1;
+
+					if ((PPU.OAMFlip & 1) || PPU.FirstSprite != tmp)
 					{
-						uint8_t tmp = 0;
-
-						if (PPU.OAMPriorityRotation)
-							tmp = (PPU.OAMAddr & 0xFE) >> 1;
-
-						if ((PPU.OAMFlip & 1) || PPU.FirstSprite != tmp)
-						{
-							PPU.FirstSprite = tmp;
-							IPPU.OBJChanged = true;
-						}
+						PPU.FirstSprite = tmp;
+						IPPU.OBJChanged = true;
 					}
 
 					PPU.OAMFlip = 0;
@@ -60,8 +57,8 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 
 				if (Memory->FillRAM[0x4200] & 0x80)
 				{
-					CPU.Flags |= NMI_FLAG; /* FIXME: triggered at HC=6, checked just before the final CPU cycle, then, when to call OpcodeNMI()? */
-					Timings.NMITriggerPos = 6 + 6;
+					CPU.Flags |= NMI_FLAG;
+					Timings.NMITriggerPos = Timings.TwoCycles;
 				}
 			}
 			else if (CPUExtra.VCounter == PPU.ScreenHeight + 3)
@@ -131,7 +128,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			CheckMissingHTimerPosition(SNES_RENDER_START_HC);
 
 			if (CPUExtra.VCounter >= FIRST_VISIBLE_LINE && CPUExtra.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE)
-				RenderLine((uint8_t) (CPUExtra.VCounter - FIRST_VISIBLE_LINE));
+				RenderLine(CPUExtra.VCounter - FIRST_VISIBLE_LINE);
 
 			break;
 		case HC_WRAM_REFRESH_EVENT:

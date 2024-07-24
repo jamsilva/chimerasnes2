@@ -2,8 +2,6 @@
 
 #include "utils/base.h"
 
-/* This is used to disable the 16-bit graphics mode checks sprinkled
- * throughout the code, if the pixel format is always 16-bit. */
 #define PIXEL_FORMAT RGB565
 
 /* RGB565 format */

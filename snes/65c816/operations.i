@@ -280,8 +280,9 @@ static inline void NAMED(CPY8)(uint8_t val)
 
 static inline void NAMED(DEC16)(uint32_t OpAddress, wrap_t w)
 {
+	uint16_t Work16;
 	NAMED(ResetWait)();
-	uint16_t Work16 = NAMED(GetWord)(OpAddress, w) - 1;
+	Work16 = NAMED(GetWord)(OpAddress, w) - 1;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
 	NAME.OpenBus = Work16 & 0xff;
@@ -290,8 +291,9 @@ static inline void NAMED(DEC16)(uint32_t OpAddress, wrap_t w)
 
 static inline void NAMED(DEC8)(uint32_t OpAddress)
 {
+	uint8_t Work8;
 	NAMED(ResetWait)();
-	uint8_t Work8 = NAMED(GetByte)(OpAddress) - 1;
+	Work8 = NAMED(GetByte)(OpAddress) - 1;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetByte)(Work8, OpAddress);
 	NAME.OpenBus = Work8;
@@ -312,8 +314,9 @@ static inline void NAMED(EOR8)(uint8_t val)
 
 static inline void NAMED(INC16)(uint32_t OpAddress, wrap_t w)
 {
+	uint16_t Work16;
 	NAMED(ResetWait)();
-	uint16_t Work16 = NAMED(GetWord)(OpAddress, w) + 1;
+	Work16 = NAMED(GetWord)(OpAddress, w) + 1;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
 	NAME.OpenBus = Work16 & 0xff;
@@ -322,8 +325,9 @@ static inline void NAMED(INC16)(uint32_t OpAddress, wrap_t w)
 
 static inline void NAMED(INC8)(uint32_t OpAddress)
 {
+	uint8_t Work8;
 	NAMED(ResetWait)();
-	uint8_t Work8 = NAMED(GetByte)(OpAddress) + 1;
+	Work8 = NAMED(GetByte)(OpAddress) + 1;
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetByte)(Work8, OpAddress);
 	NAME.OpenBus = Work8;

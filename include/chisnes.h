@@ -24,7 +24,7 @@
 #define SNES_MAX_PAL_VCOUNTER  312
 
 // 0-340
-#define SNES_HCOUNTER_MAX 341
+#define SNES_MAX_HCOUNTER 341
 
 #define ONE_CYCLE      6
 #define SLOW_ONE_CYCLE 8
@@ -41,15 +41,15 @@
  * 1 / PPU clock * 341 -> 64.093us
  * 64.093us / (1 / 3.546895MHz) -> 228 cycles per scanline.  */
 
-#define SNES_CYCLES_PER_SCANLINE (SNES_HCOUNTER_MAX * ONE_DOT_CYCLE)
+#define SNES_CYCLES_PER_SCANLINE (SNES_MAX_HCOUNTER * ONE_DOT_CYCLE)
 
 #define SNES_WRAM_REFRESH_HC     538
 #define SNES_WRAM_REFRESH_CYCLES 40
 
-#define SNES_HBLANK_START_HC  1096                 // H=274
-#define SNES_HDMA_START_HC    1106                 // FIXME: not true
-#define SNES_HBLANK_END_HC    4                    // H=1
-#define SNES_HDMA_INIT_HC     20                   // FIXME: not true
+#define SNES_HBLANK_START_HC  1096                // H=274
+#define SNES_HDMA_START_HC    1106                // FIXME: not true
+#define SNES_HBLANK_END_HC    4                   // H=1
+#define SNES_HDMA_INIT_HC     20                  // FIXME: not true
 #define SNES_RENDER_START_HC (48 * ONE_DOT_CYCLE) // FIXME: Snes9x renders a line at a time.
 
 enum
@@ -68,8 +68,8 @@ enum
 	HC_IRQ_A_1_EVENT
 };
 
-void  LoadSettings      (void);
 FILE* OpenSaveFile      (const char* file, const char* mode);
+FILE* OpenAssetFile     (const char* file);
 FILE* OpenSystemFile    (const char* file);
 FILE* OpenFileAtROMPath (const char* file);
 FILE* OpenROMRelatedFile(const char* suffix);

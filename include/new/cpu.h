@@ -7,7 +7,7 @@ typedef struct
 	BITS(4,  FastROMSpeed); /* At most SlowOneCycle -> 8. */
 	BITS(4,  MemSpeed);     /* At most SlowOneCycle -> 8. */
 	BITS(5,  MemSpeedX2);   /* At most SlowOneCycle * 2 -> 16 */
-	BITS(2,  IRQPending);   /* At most 2 */
+	BITS(2,  IRQPending);   /* At most 3 */
 	BIT(     InDMA);
 	BIT(     InHDMA);
 	BIT(     InDMAorHDMA);
@@ -44,6 +44,5 @@ static inline void CPUAddCycles(int32_t cycles)
 
 static inline void CPUResetWait(void)
 {
-	CPU.WaitAddress = 0xffffffff;
-	CPU.WaitCounter = 1;
+	CPU.WaitAddress = 0;
 }

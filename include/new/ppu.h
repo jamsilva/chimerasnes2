@@ -1,5 +1,7 @@
 #pragma once
 
+#include "utils/base.h"
+
 /* event.c */
 void DoHEventProcessingNoFX(void);
 void DoHEventProcessingFX  (void);

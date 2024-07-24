@@ -1,7 +1,7 @@
 TARGET_NAME    := chimerasnes2
 DEBUG           = 0
 SANITIZE        = 0
-GIT_VERSION    := " $(shell git rev-parse --short HEAD)"
+GIT_VERSION    := "$(shell git rev-parse --short HEAD)"
 STATIC_LINKING  = 0
 ROOT_DIR       := $(shell pwd)
 BUILD_DIR      := $(ROOT_DIR)/build
@@ -123,9 +123,9 @@ else
         SHARED := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
         LIBM   :=
     else ifeq ($(platform), osx) # OS X
-        EXT              ?= dylib
-        TARGET           := $(TARGET_NAME)_libretro.$(EXT)
-        fpic             := -fPIC
+        EXT    ?= dylib
+        TARGET := $(TARGET_NAME)_libretro.$(EXT)
+        fpic   := -fPIC
 
         ifeq ($(arch),ppc)
             CFLAGS += -D__ppc__ -DMSB_FIRST -DHAVE_NO_LANGEXTRA
@@ -224,7 +224,7 @@ else
         TARGET         := $(TARGET_NAME)_libretro_$(platform).$(EXT)
         CC              = arm-vita-eabi-gcc$(EXE_EXT)
         AR              = arm-vita-eabi-ar$(EXE_EXT)
-        CFLAGS         += -DARM -DVITA  -Wa,-mimplicit-it=thumb
+        CFLAGS         += -DARM -DVITA
         STATIC_LINKING  = 1
     else ifeq ($(platform), ctr) # CTR (3DS)
         EXT             = a
@@ -233,7 +233,7 @@ else
         AR              = $(DEVKITARM)/bin/arm-none-eabi-ar$(EXE_EXT)
         CFLAGS         += -DARM -DARM11 -D_3DS
         CFLAGS         += -march=armv6k -mtune=mpcore -mfloat-abi=hard
-        CFLAGS         += -Wall -mword-relocations -Wa,-mimplicit-it=thumb
+        CFLAGS         += -Wall -mword-relocations
         CFLAGS         += -D_3DS
         STATIC_LINKING  = 1
     else ifeq ($(platform), rpi2) # Raspberry Pi 2
@@ -243,7 +243,7 @@ else
         fpic      := -fPIC
         SHARED    := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
         CFLAGS    += -DARM
-        CFLAGS    += -marm -mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard -funsafe-math-optimizations -Wa,-mimplicit-it=thumb
+        CFLAGS    += -marm -mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard -funsafe-math-optimizations
         HAVE_NEON  = 1
     else ifeq ($(platform), rpi3) # Raspberry Pi 3
         TARGET    := $(TARGET_NAME)_libretro.so
@@ -252,7 +252,7 @@ else
         fpic      := -fPIC
         SHARED    := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
         CFLAGS    += -DARM
-        CFLAGS    += -marm -mcpu=cortex-a53 -mfpu=neon-fp-armv8 -mfloat-abi=hard -funsafe-math-optimizations -Wa,-mimplicit-it=thumb
+        CFLAGS    += -marm -mcpu=cortex-a53 -mfpu=neon-fp-armv8 -mfloat-abi=hard -funsafe-math-optimizations
         HAVE_NEON  = 1
     else ifeq ($(platform), rpi3_64) # Raspberry Pi 3 (64-bit)
         TARGET    := $(TARGET_NAME)_libretro.so
@@ -260,7 +260,7 @@ else
         AR         = aarch64-linux-gnu-ar$(EXE_EXT)
         fpic      := -fPIC
         SHARED    := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
-        CFLAGS    += -DARM -DARM64
+        CFLAGS    += -DARM
         CFLAGS    += -mcpu=cortex-a53 -mtune=cortex-a53 -funsafe-math-optimizations
         HAVE_NEON  = 1
     else ifeq ($(platform), rpi4) # Raspberry Pi 4
@@ -270,7 +270,7 @@ else
         fpic      := -fPIC
         SHARED    := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
         CFLAGS    += -DARM
-        CFLAGS    += -marm -mcpu=cortex-a72 -mfpu=neon-fp-armv8 -mfloat-abi=hard -funsafe-math-optimizations -Wa,-mimplicit-it=thumb
+        CFLAGS    += -marm -mcpu=cortex-a72 -mfpu=neon-fp-armv8 -mfloat-abi=hard -funsafe-math-optimizations
         HAVE_NEON  = 1
     else ifeq ($(platform), rpi4_64) # Raspberry Pi 4 (64-bit)
         TARGET    := $(TARGET_NAME)_libretro.so
@@ -278,7 +278,7 @@ else
         AR         = aarch64-linux-gnu-ar$(EXE_EXT)
         fpic      := -fPIC
         SHARED    := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
-        CFLAGS    += -DARM -DARM64
+        CFLAGS    += -DARM
         CFLAGS    += -mcpu=cortex-a72 -mtune=cortex-a72 -funsafe-math-optimizations
         HAVE_NEON  = 1
     else ifneq (,$(findstring CortexA73_G12B,$(platform))) # ODROIDN2
@@ -288,7 +288,7 @@ else
         fpic      := -fPIC
         SHARED    := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
         ARCH       = arm64
-        CFLAGS    += -DARM -DARM64 -funsafe-math-optimizations
+        CFLAGS    += -DARM -funsafe-math-optimizations
         CFLAGS    += -march=armv8-a+crc -mcpu=cortex-a73 -mtune=cortex-a73.cortex-a53
         HAVE_NEON  = 1
     else ifeq ($(platform), classic_armv7_a7) # NESC, SNESC, C64 mini
@@ -298,7 +298,7 @@ else
         fpic        := -fPIC
         SHARED      := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
         CFLAGS      += -DARM -falign-functions=1 -falign-jumps=1 -falign-loops=1 -fno-unroll-loops \
-                       -marm -mtune=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard -Wa,-mimplicit-it=thumb
+                       -marm -mtune=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard
         CPPFLAGS    += $(CFLAGS)
         ASFLAGS     += $(CFLAGS)
         HAVE_NEON    = 1
@@ -321,7 +321,7 @@ else
         fpic        := -fPIC
         SHARED      := -DARM -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
         CFLAGS      += -falign-functions=1 -falign-jumps=1 -falign-loops=1 -fno-unroll-loops \
-                       -marm -mcpu=cortex-a35 -mfpu=neon-fp-armv8 -mfloat-abi=hard -Wa,-mimplicit-it=thumb
+                       -marm -mcpu=cortex-a35 -mfpu=neon-fp-armv8 -mfloat-abi=hard
         CPPFLAGS    += $(CFLAGS)
         ASFLAGS     += $(CFLAGS)
         HAVE_NEON    = 1
@@ -364,7 +364,7 @@ else
         fpic   := -fPIC
         SHARED := -shared -Wl,--no-undefined
         CC     ?= gcc
-        CFLAGS += -marm -DARM -Wa,-mimplicit-it=thumb
+        CFLAGS += -marm -DARM
 
         ifneq (,$(findstring cortexa8,$(platform)))
             CFLAGS  += -mcpu=cortex-a8
@@ -406,7 +406,7 @@ else
         SHARED := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
         LIBM   :=
         CFLAGS += -march=armv5te -mtune=arm926ej-s
-        CFLAGS += -fno-unroll-loops -DARM -Wa,-mimplicit-it=thumb
+        CFLAGS += -fno-unroll-loops -DARM
     else ifeq ($(platform), msvc)
         OBJOUT = -Fo
     else ifeq ($(platform), switch) # Nintendo Switch (libtransistor)
@@ -422,7 +422,7 @@ else
         CFLAGS         := $(DEFINES) -g -O3 -fPIE -I$(LIBNX)/include/ -ftls-model=local-exec \
                           -Wl,--allow-multiple-definition -specs=$(LIBNX)/switch.specs
         CFLAGS         += $(INCDIRS)
-        CFLAGS         += $(INCLUDE)  -D__SWITCH__ -DARM -march=armv8-a -mtune=cortex-a57 -mtp=soft -Wa,-mimplicit-it=thumb
+        CFLAGS         += $(INCLUDE)  -D__SWITCH__ -DARM -march=armv8-a -mtune=cortex-a57 -mtp=soft
         CFLAGS         += -std=gnu11
         STATIC_LINKING  = 1
     else ifeq ($(platform), xbox1_msvc2003) # Windows MSVC 2003 Xbox 1
@@ -507,7 +507,7 @@ else
     endif
 
     ifeq ($(platform), theos_ios)
-        COMMON_FLAGS := -DIOS -DARM $(COMMON_DEFINES) $(INCFLAGS) -I$(THEOS_INCLUDE_PATH) -Wno-error -Wa,-mimplicit-it=thumb
+        COMMON_FLAGS := -DIOS -DARM $(COMMON_DEFINES) $(INCFLAGS) -I$(THEOS_INCLUDE_PATH) -Wno-error
         $(LIBRARY_NAME)_CFLAGS += $(COMMON_FLAGS)
         ${LIBRARY_NAME}_FILES = $(SOURCES_C)
         include $(THEOS_MAKE_PATH)/library.mk

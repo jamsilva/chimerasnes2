@@ -1,11 +1,6 @@
 #include "new/apu.h"
 #include "new/config.h"
 #include "new/ppu.h"
-#include "new/sdsp.h"
-
-#include "libretro.h"
-
-extern retro_audio_sample_batch_t AddSamples;
 
 apu_state_t apu_state;
 
@@ -23,8 +18,7 @@ void InitSound(void)
 			return;
 	}
 
-	ssmp_state.extra_clocks &= SSMP_CLOCKS_PER_SAMPLE - 1;
-	ssmp_set_output(apu_state.landing_buffer, apu_state.buffer_size >> 1);
+	APUFlushSampleBuffer();
 }
 
 void DeinitAPU(void)
@@ -39,6 +33,11 @@ void DeinitAPU(void)
 void CommonResetAPU(void)
 {
 	apu_state.reference_time = apu_state.ssmp_remainder = 0;
+	APUFlushSampleBuffer();
+}
+
+void APUFlushSampleBuffer()
+{
 	ssmp_state.extra_clocks &= SSMP_CLOCKS_PER_SAMPLE - 1;
 	ssmp_set_output(apu_state.landing_buffer, apu_state.buffer_size >> 1);
 }
@@ -61,11 +60,4 @@ void APUTimingSetSpeedup(int8_t ticks)
 	ssmp_set_tempo(apu_state.timing_hack_denominator);
 	apu_state.ratio_numerator   =  Settings.PAL ? APU_NUMERATOR_PAL   : APU_NUMERATOR_NTSC;
 	apu_state.ratio_denominator = (Settings.PAL ? APU_DENOMINATOR_PAL : APU_DENOMINATOR_NTSC) * apu_state.timing_hack_denominator / SSMP_TEMPO_UNIT;
-}
-
-void MixSamples(void)
-{
-	AddSamples(apu_state.landing_buffer, ssmp_sample_count() >> 1);
-	ssmp_state.extra_clocks &= SSMP_CLOCKS_PER_SAMPLE - 1;
-	ssmp_set_output(apu_state.landing_buffer, apu_state.buffer_size);
 }

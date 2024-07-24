@@ -14,8 +14,10 @@
 #include "spc7110.h"
 #include "srtc.h"
 
-#ifndef GIT_VERSION
-	#define GIT_VERSION ""
+#ifdef GIT_VERSION
+	#define VERSION __DATE__ " (" GIT_VERSION ")"
+#else
+	#define VERSION __DATE__
 #endif
 
 enum
@@ -25,6 +27,11 @@ enum
 #else
 	SEPARATOR = '/'
 #endif
+};
+
+enum
+{
+	SNES_SAMPLE_RATE = 32040
 };
 
 static struct retro_controller_description controller_description[] =
@@ -96,49 +103,51 @@ static struct retro_input_descriptor input_description[] =
  INPUT(0, SUPERSCOPE, LIGHTGUN_SELECT,  "Offscreen"),
  {0, 0, 0, 0, NULL}};
 
-retro_audio_sample_batch_t AddSamples      = NULL;
-retro_input_state_t        ReadInput       = NULL;
-retro_video_refresh_t      RefreshScreen   = NULL;
-static retro_input_poll_t  CheckInput      = NULL;
-static retro_environment_t EnvironmentCall = NULL;
+retro_input_state_t               ReadInput       = NULL;
+static retro_input_poll_t         CheckInput      = NULL;
+static retro_video_refresh_t      RefreshScreen   = NULL;
+static retro_audio_sample_batch_t SubmitSamples   = NULL;
+static retro_environment_t        EnvironmentCall = NULL;
+static char*                      ROMPathStorage  = NULL;
+static char*                      ROMDir          = NULL;
+static char*                      ROMFile         = NULL;
+static char*                      SaveDir         = NULL;
+static char*                      AssetDir        = NULL;
+static char*                      SystemDir       = NULL;
+static double                     RefreshRate;
 
-static char* ROMPathStorage  = NULL;
-static char* ROMDir          = NULL;
-static char* ROMFile         = NULL;
-
-void retro_set_audio_sample      (retro_audio_sample_t cb)       { (void)            cb; }
-void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { AddSamples      = cb; }
-void retro_set_environment       (retro_environment_t cb)        { EnvironmentCall = cb; }
-void retro_set_input_poll        (retro_input_poll_t cb)         { CheckInput      = cb; }
 void retro_set_input_state       (retro_input_state_t cb)        { ReadInput       = cb; }
+void retro_set_input_poll        (retro_input_poll_t cb)         { CheckInput      = cb; }
 void retro_set_video_refresh     (retro_video_refresh_t cb)      { RefreshScreen   = cb; }
+void retro_set_audio_sample      (retro_audio_sample_t cb)       { (void)            cb; }
+void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { SubmitSamples   = cb; }
+void retro_set_environment       (retro_environment_t cb)        { EnvironmentCall = cb; }
 
-static inline double refresh_rate(void)
+static bool StrReallocCpy(char** p, const char* s)
 {
-	return Settings.PAL ? 50.006977968 : 60.09881389744051;
+	char* t = NULL;
+
+	if (s)
+		t = realloc(*p, strlen(s) + 1);
+
+	if (!t)
+		free(*p);
+
+	*p = t;
+
+	if (t)
+		strcpy(t, s);
+
+	return !!t;
 }
 
-void retro_set_controller_port_device(unsigned port, unsigned type)
-{
-	SetDevice((uint8_t) port, (uint32_t) type);
-}
-
-void retro_get_system_info(struct retro_system_info* info)
-{
-	info->block_extract    =  false;
-	info->library_name     = "ChimeraSNES2";
-	info->library_version  =  GIT_VERSION;
-	info->need_fullpath    =  false;
-	info->valid_extensions = "bs|bsx|dx2|sfc|smc|swc|fig|gd3|gd7|st";
-}
-
-void set_core_options(void) {}
-
-static void TrimAndSaveROMFile(const char* path)
+static bool TrimAndSaveROMFile(const char* path)
 {
 	char* namePtr;
-	ROMPathStorage = realloc(ROMPathStorage, strlen(path) + 1); /* Duplicate the path */
-	strcpy(ROMPathStorage, path);
+
+	if (!StrReallocCpy(&ROMPathStorage, path))
+		return false;
+
 	namePtr = strrchr(ROMPathStorage, '#');
 
 	if (namePtr) /* End the pre-zip string */
@@ -173,53 +182,113 @@ static void TrimAndSaveROMFile(const char* path)
 	}
 	else
 		ROMDir = "."; /* Local directory */
+
+	return true;
+}
+
+unsigned retro_api_version(void) { return RETRO_API_VERSION; }
+
+void retro_init(void)
+{
+	bool achievements = true;
+	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS, &achievements);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,         &rgb565);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,       controller_info);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,     input_description);
+	StateInit();
+}
+
+void retro_deinit(void)
+{
+	StateDeinit();
+	StrReallocCpy(&SaveDir,        NULL);
+	StrReallocCpy(&AssetDir,       NULL);
+	StrReallocCpy(&SystemDir,      NULL);
+	StrReallocCpy(&ROMPathStorage, NULL);
 }
 
 bool retro_load_game(const struct retro_game_info* game)
 {
 	char info_buf[256];
 	struct retro_message msg;
-	TrimAndSaveROMFile(game->path);
+	char* t = NULL;
+
+	if (!game || !game->path || !game->data || !game->size)
+		return false;
+
+	if (!EnvironmentCall(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,        &t) || !StrReallocCpy(&SaveDir,   t))
+		return false;
+
+	if (!EnvironmentCall(RETRO_ENVIRONMENT_GET_CORE_ASSETS_DIRECTORY, &t) || !StrReallocCpy(&AssetDir,  t))
+		return false;
+
+	if (!EnvironmentCall(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY,      &t) || !StrReallocCpy(&SystemDir, t))
+		return false;
+
+	if (!TrimAndSaveROMFile(game->path))
+		return false;
 
 	if (!LoadROM(game->data, game->size, info_buf))
 		return false;
 
-	msg.frames = refresh_rate() * 2;
-	msg.msg    = info_buf;
+	RefreshRate = Settings.PAL ? 50.006977968 : 60.09881389744051;
+	msg.frames = RefreshRate * 2;
+	msg.msg = info_buf;
 	printf("%s", info_buf);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_MESSAGE, (void*) &msg);
 	return true;
 }
+
+bool retro_load_game_special(unsigned game_type, const struct retro_game_info* info, size_t num_info)
+{
+	(void) game_type;
+	(void) info;
+	(void) num_info;
+	return false;
+}
+
+void retro_unload_game(void) {}
 
 void retro_run(void)
 {
 	CheckInput();
 	ProcessInput();
 	CPUMainLoop();
-	MixSamples();
+	SubmitSamples(APUSampleBuffer(), APUSampleCount() >> 1);
+	APUFlushSampleBuffer();
+	RefreshScreen(IPPU.RenderThisFrame ? GFX.Screen : NULL, IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight, GFX.Pitch);
 
 	if ((Settings.Chip & BS) == BS)
 		BSXSaveUserData();
 }
 
-void retro_init(void)
+void     retro_reset     (void) { Reset(false); }
+unsigned retro_get_region(void) { return Settings.PAL ? RETRO_REGION_PAL : RETRO_REGION_NTSC; }
+
+void retro_get_system_info(struct retro_system_info* info)
 {
-	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
-	set_core_options();
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,   controller_info);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, input_description);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,      &rgb565);
-	StateInit();
+	info->block_extract    =  false;
+	info->library_name     = "ChimeraSNES2";
+	info->library_version  =  VERSION;
+	info->need_fullpath    =  false;
+	info->valid_extensions = "bs|bsx|dx2|sfc|smc|swc|fig|gd3|gd7|st";
 }
 
-unsigned retro_api_version(void)
+void retro_get_system_av_info(struct retro_system_av_info* info)
 {
-	return RETRO_API_VERSION;
+	info->geometry.base_width   = SNES_WIDTH;
+	info->geometry.base_height  = SNES_HEIGHT;
+	info->geometry.max_width    = MAX_SNES_WIDTH;
+	info->geometry.max_height   = MAX_SNES_HEIGHT;
+	info->geometry.aspect_ratio = SNES_WIDTH / PPU.ScreenHeight;
+	info->timing.sample_rate    = SNES_SAMPLE_RATE;
+	info->timing.fps            = RefreshRate;
 }
 
 void* retro_get_memory_data(unsigned type)
 {
-	switch(type)
+	switch (type)
 	{
 		case RETRO_MEMORY_SAVE_RAM:
 			return Memory->SRAM;
@@ -241,7 +310,7 @@ void* retro_get_memory_data(unsigned type)
 
 size_t retro_get_memory_size(unsigned type)
 {
-	switch(type)
+	switch (type)
 	{
 		case RETRO_MEMORY_SAVE_RAM:
 			return GetSRAMSize();
@@ -261,123 +330,43 @@ size_t retro_get_memory_size(unsigned type)
 	}
 }
 
-void retro_get_system_av_info(struct retro_system_av_info* info)
-{
-	info->geometry.base_width   = SNES_WIDTH;
-	info->geometry.base_height  = SNES_HEIGHT;
-	info->geometry.max_width    = MAX_SNES_WIDTH;
-	info->geometry.max_height   = MAX_SNES_HEIGHT;
-	info->geometry.aspect_ratio = SNES_WIDTH / PPU.ScreenHeight;
-	info->timing.sample_rate    = 32040.0;
-	info->timing.fps            = refresh_rate();
-}
-
-void retro_deinit(void)
-{
-	StateDeinit();
-	free(ROMPathStorage);
-	ROMPathStorage = NULL;
-}
-
-void retro_reset(void)
-{
-	Reset(false);
-}
-
-size_t retro_serialize_size(void)
-{
-	return StateSize();
-}
+void   retro_set_controller_port_device(unsigned port, unsigned type) { SetDevice((uint8_t) port, (uint32_t) type); }
+size_t retro_serialize_size            (void)                         { return StateSize(); }
 
 bool retro_serialize(void* data, size_t size)
 {
+	if (size < StateSize())
+		return false;
+
 	StateSave((uint8_t*) data);
 	return true;
 }
 
-bool retro_unserialize(const void* data, size_t size)
-{
-	return StateLoad((uint8_t*) data, size);
-}
+bool retro_unserialize(const void* data, size_t size)                  { return StateLoad((uint8_t*) data, size); }
+void retro_cheat_set  (unsigned index, bool enabled, const char* code) { SetCheat(code, (uint16_t) index, enabled); }
+void retro_cheat_reset(void)                                           { RemoveCheats(); }
 
-void retro_cheat_reset(void)
+static FILE* OpenRelativeFile(const char* dir, const char* file, const char* suffix, const char* mode)
 {
-	RemoveCheats();
-}
-
-void retro_cheat_set(unsigned index, bool enabled, const char* code)
-{
-	SetCheat(code, (uint16_t) index, enabled);
-}
-
-bool retro_load_game_special(unsigned game_type, const struct retro_game_info* info, size_t num_info)
-{
-	return false;
-}
-
-void retro_unload_game(void)
-{
-}
-
-unsigned retro_get_region(void)
-{
-	return Settings.PAL ? RETRO_REGION_PAL : RETRO_REGION_NTSC;
-}
-
-static FILE* OpenAllocatedPathFile(char* fullPath, const char* mode)
-{
+	char* fullPath;
 	FILE* f;
+
+	if (!dir)
+		return NULL;
+
+	fullPath = malloc(strlen(dir) + 1 + strlen(file) + strlen(suffix) + 1);
 
 	if (!fullPath)
 		return NULL;
 
+	sprintf(fullPath, "%s%c%s%s", dir, SEPARATOR, file, suffix);
 	f = fopen(fullPath, mode);
 	free(fullPath);
 	return f;
 }
 
-static FILE* OpenRelativeFile(int type, const char* file, const char* mode)
-{
-	char* fullPath;
-	const char* dir = NULL;
-
-	if (!EnvironmentCall(type, &dir) || !dir)
-		return NULL;
-
-	fullPath = malloc(strlen(dir) + 1 + strlen(file) + 1);
-
-	if (fullPath)
-		sprintf(fullPath, "%s%c%s", dir, SEPARATOR, file);
-
-	return OpenAllocatedPathFile(fullPath, mode);
-}
-
-FILE* OpenSaveFile(const char* file, const char* mode)
-{
-	return OpenRelativeFile(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,   file, mode);
-}
-
-FILE* OpenSystemFile(const char* file)
-{
-	return OpenRelativeFile(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, file, "rb");
-}
-
-FILE* OpenFileAtROMPath(const char* file)
-{
-	char* fullPath = malloc(strlen(ROMDir) + 1 + strlen(file) + 1);
-
-	if (fullPath)
-		sprintf(fullPath, "%s%c%s", ROMDir, SEPARATOR, file);
-
-	return OpenAllocatedPathFile(fullPath, "rb");
-}
-
-FILE* OpenROMRelatedFile(const char* suffix)
-{
-	char* fullPath = malloc(strlen(ROMDir) + 1 + strlen(ROMFile) + strlen(suffix) + 1);
-
-	if (fullPath)
-		sprintf(fullPath, "%s%c%s%s", ROMDir, SEPARATOR, ROMFile, suffix);
-
-	return OpenAllocatedPathFile(fullPath, "rb");
-}
+FILE* OpenSaveFile      (const char* file, const char* mode) { return OpenRelativeFile(SaveDir,   file,    "",     mode); }
+FILE* OpenAssetFile     (const char* file)                   { return OpenRelativeFile(AssetDir,  file,    "",     "rb"); }
+FILE* OpenSystemFile    (const char* file)                   { return OpenRelativeFile(SystemDir, file,    "",     "rb"); }
+FILE* OpenFileAtROMPath (const char* file)                   { return OpenRelativeFile(ROMDir,    file,    "",     "rb"); }
+FILE* OpenROMRelatedFile(const char* suffix)                 { return OpenRelativeFile(ROMDir,    ROMFile, suffix, "rb"); }

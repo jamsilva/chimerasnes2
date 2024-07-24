@@ -2,30 +2,29 @@
 
 void SA1MainLoop(void)
 {
+	uint8_t SA1Op;
+	const SOpcode* SA1Opcodes;
 	int32_t i;
+
+	if (SA1.Flags & IRQ_FLAG)
+	{
+		if (SA1.IRQActive)
+		{
+			if (SA1.WaitingForInterrupt)
+			{
+				SA1.WaitingForInterrupt = false;
+				SA1.Registers.PCw++;
+			}
+
+			if (!SA1CheckIRQ())
+				SA1OpcodeIRQ();
+		}
+		else
+			SA1.Flags &= ~IRQ_FLAG;
+	}
 
 	for (i = 0; i < 3 && SA1.Executing; i++)
 	{
-		uint8_t SA1Op;
-		const SOpcode* SA1Opcodes;
-
-		if (SA1.Flags & IRQ_FLAG)
-		{
-			if (SA1.IRQActive)
-			{
-				if (SA1.WaitingForInterrupt)
-				{
-					SA1.WaitingForInterrupt = false;
-					SA1.Registers.PCw++;
-				}
-
-				if (!SA1CheckIRQ())
-					SA1OpcodeIRQ();
-			}
-			else
-				SA1.Flags &= ~IRQ_FLAG;
-		}
-
 		SA1.PBPCAtOpcodeStart = SA1.Registers.PBPC;
 
 		if (SA1.PCBase)

@@ -2,7 +2,6 @@
 
 #include "utils/base.h"
 
-#include "libretro.h"
 #include "ppu.h"
 #include "chisnes.h"
 #include "pixform.h"
@@ -94,8 +93,8 @@ typedef struct
 
 typedef struct
 {
-	int16_t CentreX;
-	int16_t CentreY;
+	int16_t CenterX;
+	int16_t CenterY;
 	int16_t MatrixA;
 	int16_t MatrixB;
 	int16_t MatrixC;
@@ -105,8 +104,6 @@ typedef struct
 extern SBG      BG;
 extern uint16_t DirectColorMaps[8][256];
 extern uint8_t  mul_brightness[16][32];
-
-extern retro_video_refresh_t RefreshScreen;
 
 #define SUB_SCREEN_DEPTH  0
 #define MAIN_SCREEN_DEPTH 32
@@ -167,4 +164,3 @@ void RenderLine          (uint8_t line);
 void BuildDirectColorMaps(void);
 bool GraphicsInit        (void);
 void GraphicsDeinit      (void);
-void SyncSpeed           (void);

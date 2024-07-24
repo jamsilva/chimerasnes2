@@ -261,7 +261,7 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 	int16_t CSec, C, E, MaxAZS, Aux;
 	int16_t LfeNx, LfeNy, LfeNz;
 	int16_t LesNx, LesNy, LesNz;
-	int16_t CentreZ;
+	int16_t CenterZ;
 	int16_t AZS = Azs; /* Copy Zenith angle for clipping */
 
 	/* Store Sine and Cosine of Azimuth and Zenith angle */
@@ -277,20 +277,20 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 	LfeNz = Lfe * DSP1.Nz >> 15;
 
 	/* Center of Projection */
-	DSP1.CentreX = Fx + LfeNx;
-	DSP1.CentreY = Fy + LfeNy;
-	CentreZ = Fz + LfeNz;
+	DSP1.CenterX = Fx + LfeNx;
+	DSP1.CenterY = Fy + LfeNy;
+	CenterZ = Fz + LfeNz;
 	LesNx = Les * DSP1.Nx >> 15;
 	LesNy = Les * DSP1.Ny >> 15;
 	LesNz = Les * DSP1.Nz >> 15;
-	DSP1.Gx = DSP1.CentreX - LesNx;
-	DSP1.Gy = DSP1.CentreY - LesNy;
-	DSP1.Gz = CentreZ - LesNz;
+	DSP1.Gx = DSP1.CenterX - LesNx;
+	DSP1.Gy = DSP1.CenterY - LesNy;
+	DSP1.Gz = CenterZ - LesNz;
 	DSP1.E_Les = 0;
 	DSP1_Normalize(Les, &DSP1.C_Les, &DSP1.E_Les);
 	DSP1.G_Les = Les;
 	E = 0;
-	DSP1_Normalize(CentreZ, &C, &E);
+	DSP1_Normalize(CenterZ, &C, &E);
 	DSP1.VPlane_C = C;
 	DSP1.VPlane_E = E;
 
@@ -314,10 +314,10 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 	DSP1_Normalize(C * DSP1.SecAZS_C1 >> 15, &C, &E);
 	E += DSP1.SecAZS_E1;
 	C = DSP1_Truncate(C, E) * DSP1.SinAZS >> 15;
-	DSP1.CentreX += C * DSP1.SinAas >> 15;
-	DSP1.CentreY -= C * DSP1.CosAas >> 15;
-	*Cx = DSP1.CentreX;
-	*Cy = DSP1.CentreY;
+	DSP1.CenterX += C * DSP1.SinAas >> 15;
+	DSP1.CenterY -= C * DSP1.CosAas >> 15;
+	*Cx = DSP1.CenterX;
+	*Cy = DSP1.CenterY;
 
 	/* Raster number of imaginary center and horizontal line */
 	*Vof = 0;
@@ -536,8 +536,8 @@ static void DSP1_Target(int16_t H, int16_t V, int16_t* X, int16_t* Y)
 	H = ShiftLeft16s(H, 8);
 	DSP1_Normalize(C1, &C, &E);
 	C  = (int16_t) ShiftRight32s(DSP1_Truncate(C, E) * H, 15);
-	*X = DSP1.CentreX + (int16_t) ShiftRight32s(C * DSP1.CosAas, 15);
-	*Y = DSP1.CentreY - (int16_t) ShiftRight32s(C * DSP1.SinAas, 15);
+	*X = DSP1.CenterX + (int16_t) ShiftRight32s(C * DSP1.CosAas, 15);
+	*Y = DSP1.CenterY - (int16_t) ShiftRight32s(C * DSP1.SinAas, 15);
 	V = ShiftLeft16s(V, 8);
 	DSP1_Normalize((int16_t) ShiftRight32s(C1 * DSP1.SecAZS_C1, 15), &C, &E1);
 	C   = (int16_t) ShiftRight32s(DSP1_Truncate(C, E1) * V, 15);

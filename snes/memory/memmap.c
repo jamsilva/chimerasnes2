@@ -374,6 +374,50 @@ static const char* EnhancementChips[NUMCHIPS] =
  [S_DD1]      = "S-DD1",
  [OBC_1]      = "OBC-1"};
 
+static const uint32_t CRC32Table[256] =
+{0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f, 0xe963a535, 0x9e6495a3,
+ 0x0edb8832, 0x79dcb8a4, 0xe0d5e91e, 0x97d2d988, 0x09b64c2b, 0x7eb17cbd, 0xe7b82d07, 0x90bf1d91,
+ 0x1db71064, 0x6ab020f2, 0xf3b97148, 0x84be41de, 0x1adad47d, 0x6ddde4eb, 0xf4d4b551, 0x83d385c7,
+ 0x136c9856, 0x646ba8c0, 0xfd62f97a, 0x8a65c9ec, 0x14015c4f, 0x63066cd9, 0xfa0f3d63, 0x8d080df5,
+ 0x3b6e20c8, 0x4c69105e, 0xd56041e4, 0xa2677172, 0x3c03e4d1, 0x4b04d447, 0xd20d85fd, 0xa50ab56b,
+ 0x35b5a8fa, 0x42b2986c, 0xdbbbc9d6, 0xacbcf940, 0x32d86ce3, 0x45df5c75, 0xdcd60dcf, 0xabd13d59,
+ 0x26d930ac, 0x51de003a, 0xc8d75180, 0xbfd06116, 0x21b4f4b5, 0x56b3c423, 0xcfba9599, 0xb8bda50f,
+ 0x2802b89e, 0x5f058808, 0xc60cd9b2, 0xb10be924, 0x2f6f7c87, 0x58684c11, 0xc1611dab, 0xb6662d3d,
+ 0x76dc4190, 0x01db7106, 0x98d220bc, 0xefd5102a, 0x71b18589, 0x06b6b51f, 0x9fbfe4a5, 0xe8b8d433,
+ 0x7807c9a2, 0x0f00f934, 0x9609a88e, 0xe10e9818, 0x7f6a0dbb, 0x086d3d2d, 0x91646c97, 0xe6635c01,
+ 0x6b6b51f4, 0x1c6c6162, 0x856530d8, 0xf262004e, 0x6c0695ed, 0x1b01a57b, 0x8208f4c1, 0xf50fc457,
+ 0x65b0d9c6, 0x12b7e950, 0x8bbeb8ea, 0xfcb9887c, 0x62dd1ddf, 0x15da2d49, 0x8cd37cf3, 0xfbd44c65,
+ 0x4db26158, 0x3ab551ce, 0xa3bc0074, 0xd4bb30e2, 0x4adfa541, 0x3dd895d7, 0xa4d1c46d, 0xd3d6f4fb,
+ 0x4369e96a, 0x346ed9fc, 0xad678846, 0xda60b8d0, 0x44042d73, 0x33031de5, 0xaa0a4c5f, 0xdd0d7cc9,
+ 0x5005713c, 0x270241aa, 0xbe0b1010, 0xc90c2086, 0x5768b525, 0x206f85b3, 0xb966d409, 0xce61e49f,
+ 0x5edef90e, 0x29d9c998, 0xb0d09822, 0xc7d7a8b4, 0x59b33d17, 0x2eb40d81, 0xb7bd5c3b, 0xc0ba6cad,
+ 0xedb88320, 0x9abfb3b6, 0x03b6e20c, 0x74b1d29a, 0xead54739, 0x9dd277af, 0x04db2615, 0x73dc1683,
+ 0xe3630b12, 0x94643b84, 0x0d6d6a3e, 0x7a6a5aa8, 0xe40ecf0b, 0x9309ff9d, 0x0a00ae27, 0x7d079eb1,
+ 0xf00f9344, 0x8708a3d2, 0x1e01f268, 0x6906c2fe, 0xf762575d, 0x806567cb, 0x196c3671, 0x6e6b06e7,
+ 0xfed41b76, 0x89d32be0, 0x10da7a5a, 0x67dd4acc, 0xf9b9df6f, 0x8ebeeff9, 0x17b7be43, 0x60b08ed5,
+ 0xd6d6a3e8, 0xa1d1937e, 0x38d8c2c4, 0x4fdff252, 0xd1bb67f1, 0xa6bc5767, 0x3fb506dd, 0x48b2364b,
+ 0xd80d2bda, 0xaf0a1b4c, 0x36034af6, 0x41047a60, 0xdf60efc3, 0xa867df55, 0x316e8eef, 0x4669be79,
+ 0xcb61b38c, 0xbc66831a, 0x256fd2a0, 0x5268e236, 0xcc0c7795, 0xbb0b4703, 0x220216b9, 0x5505262f,
+ 0xc5ba3bbe, 0xb2bd0b28, 0x2bb45a92, 0x5cb36a04, 0xc2d7ffa7, 0xb5d0cf31, 0x2cd99e8b, 0x5bdeae1d,
+ 0x9b64c2b0, 0xec63f226, 0x756aa39c, 0x026d930a, 0x9c0906a9, 0xeb0e363f, 0x72076785, 0x05005713,
+ 0x95bf4a82, 0xe2b87a14, 0x7bb12bae, 0x0cb61b38, 0x92d28e9b, 0xe5d5be0d, 0x7cdcefb7, 0x0bdbdf21,
+ 0x86d3d2d4, 0xf1d4e242, 0x68ddb3f8, 0x1fda836e, 0x81be16cd, 0xf6b9265b, 0x6fb077e1, 0x18b74777,
+ 0x88085ae6, 0xff0f6a70, 0x66063bca, 0x11010b5c, 0x8f659eff, 0xf862ae69, 0x616bffd3, 0x166ccf45,
+ 0xa00ae278, 0xd70dd2ee, 0x4e048354, 0x3903b3c2, 0xa7672661, 0xd06016f7, 0x4969474d, 0x3e6e77db,
+ 0xaed16a4a, 0xd9d65adc, 0x40df0b66, 0x37d83bf0, 0xa9bcae53, 0xdebb9ec5, 0x47b2cf7f, 0x30b5ffe9,
+ 0xbdbdf21c, 0xcabac28a, 0x53b39330, 0x24b4a3a6, 0xbad03605, 0xcdd70693, 0x54de5729, 0x23d967bf,
+ 0xb3667a2e, 0xc4614ab8, 0x5d681b02, 0x2a6f2b94, 0xb40bbe37, 0xc30c8ea1, 0x5a05df1b, 0x2d02ef8d};
+
+static uint32_t CalcCRC32(uint8_t* array, uint32_t size)
+{
+	uint32_t i, crc32 = 0xFFFFFFFF;
+
+	for (i = 0; i < size; i++)
+		crc32 = ((crc32 >> 8) & 0x00FFFFFF) ^ CRC32Table[(crc32 ^ array[i]) & 0xFF];
+
+	return ~crc32;
+}
+
 static void DeinterleaveType1(int32_t size, uint8_t* base)
 {
 	uint8_t  b;
@@ -622,6 +666,11 @@ static char* SRAMSize(char* buf)
 		return buf + sprintf(buf, " with %dKB SRAM", (Memory->SRAMMask + 1) >> 10);
 }
 
+static char* CRC32(char* buf)
+{
+	return buf + sprintf(buf, " with CRC32=%08X", Memory->CRC32);
+}
+
 static char* ROMSpeed(char* buf)
 {
 	return buf + sprintf(buf, "%sROM (0x%02X)", (Memory->ROMSpeed & 0x10) ? "Fast" : "Slow", Memory->ROMSpeed);
@@ -651,6 +700,7 @@ static char* ROMInfo(char* buf, bool headered)
 	*at++ = ' ';
 	at =  CartSize(at);
 	at =  SRAMSize(at);
+	at =  CRC32(at);
 	at += sprintf(at, ", ");
 	at =  ROMSpeed(at);
 	at += sprintf(at, ", ");
@@ -691,8 +741,6 @@ bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 	int32_t hi_score, lo_score;
 	char* nsrt = (char*) src + 0x1e8;
 	Settings.Chip = NOCHIP;
-	Settings.SRAMInitialValue = 0x60;
-	Settings.RAMInitialValue  = 0x55;
 	DeinitSPC7110();
 	Memory->CalculatedSize = 0;
 	Memory->ExtendedFormat = NOPE;
@@ -707,11 +755,12 @@ bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 	if (TotalFileSize > MAX_ROM_SIZE)
 		return false;
 
-	memmove(Memory->ROM, src, TotalFileSize);
+	memcpy(Memory->ROM, src, TotalFileSize);
 	hi_score = ScoreHiROM(false, 0);
 	lo_score = ScoreLoROM(false, 0);
 	Memory->CalculatedSize = (TotalFileSize + 0x1fff) & ~0x1fff; /* round up to next 0x2000 */
 	memset(Memory->ROM + TotalFileSize, 0, MAX_ROM_SIZE - TotalFileSize);
+	Memory->CRC32 = CalcCRC32(Memory->ROM, Memory->CalculatedSize);
 
 	if (Memory->CalculatedSize > 0x400000)
 	{
@@ -756,7 +805,7 @@ bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 	{
 		Memory->LoROM = true;
 
-		if ((RomHeader[0x7fd5] & 0xf0) == 0x20 || (RomHeader[0x7fd5] & 0xf0) == 0x30) /* ignore map type byte if not 0x2x or 0x3x */
+		if ((RomHeader[0x7fd5] & 0xf0) == 0x20 || (RomHeader[0x7fd5] & 0xf0) == 0x30) /* Ignore map type byte if not 0x2x or 0x3x */
 		{
 			switch (RomHeader[0x7fd5] & 0xf)
 			{
@@ -1015,7 +1064,6 @@ void InitROM(void)
 		case 0xF530:
 			Settings.Chip = ST_018;
 			Memory->SRAMSize = 2;
-			Settings.SRAMInitialValue = 0x00;
 			break;
 		case 0xF630:
 			if (Memory->ROM[0x7FD7] == 0x09)
@@ -1098,14 +1146,11 @@ void InitROM(void)
 	 * Possible delays: { 12, 14, 16, 18, 20, 22, 24 }
 	 * XXX: We can't emulate this timing :( so let's use the average value... */
 	Timings.DMACPUSync = 18;
-	Timings.IRQPendCount = 0;
-	Settings.KeepIRQActiveOnCLIHack = false;
-	Settings.BlockInvalidVRAMAccess = true;
-	SetHCycles();
 	CleanupString(Memory->ROMName);
 	CleanupString(Memory->ROMId);
 	CPUSetMainLoop();
-	ApplyROMFixes();
+	ReadFixIni();
+	ReadSNESAdvanceDat();
 }
 
 uint32_t map_mirror(uint32_t size, uint32_t pos)
@@ -1417,12 +1462,23 @@ void Map_SuperFXLoROMMap(void)
 	}
 
 	/* Check GSU revision (not 100% accurate but it works) */
-	if (Memory->CalculatedSize > 0x200000) /* GSU2 */
+	if (Memory->CalculatedSize > 0x400000) /* GSU2 */
 	{
 		map_lorom(0x00, 0x3f, 0x8000, 0xffff, 0x200000);
-		map_lorom(0x80, 0xbf, 0x8000, 0xffff, 0x200000);
-		map_hirom_offset(0x40, 0x5f, 0x0000, 0xffff, 0x200000,               0);
-		map_hirom_offset(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize, 0);
+		map_lorom_offset(0x80, 0xbf, 0x8000, 0xffff, 0x200000, 0x200000);
+		map_hirom_offset(0x40, 0x5f, 0x0000, 0xffff, 0x200000, 0);
+		map_hirom_offset(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize - 0x400000, 0x400000);
+		map_space(0x00, 0x3f, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
+		map_space(0x80, 0xbf, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
+		map_space(0x70, 0x70, 0x0000, 0xffff, Memory->SRAM);
+		map_space(0x71, 0x71, 0x0000, 0xffff, Memory->SRAM + 0x10000);
+	}
+	else if (Memory->CalculatedSize > 0x200000) /* GSU2 */
+	{
+		map_lorom(0x00, 0x3f, 0x8000, 0xffff, 0x200000);
+		map_lorom_offset(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize - 0x200000, 0x200000);
+		map_hirom_offset(0x40, 0x5f, 0x0000, 0xffff, 0x200000, 0);
+		map_hirom_offset(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize - 0x200000, 0x200000);
 		map_space(0x00, 0x3f, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
 		map_space(0x80, 0xbf, 0x6000, 0x7fff, Memory->SRAM - 0x6000);
 		map_space(0x70, 0x70, 0x0000, 0xffff, Memory->SRAM);
@@ -1552,122 +1608,6 @@ void Map_SPC7110HiROMMap(void)
 	map_WRAM();
 }
 
-void APUHacks(void)
-{
-	int32_t apu_speedup = 0;
-	bool allow_time_overflow = false;
-	bool do_not_clear_cpuio0 = false;
-	bool enable_echo_ram_separation = false;
-
-	if (match_id("AVCJ"))                     /* Rendering Ranger R2 - fixes freeze */
-		apu_speedup = 4;
-
-	if (match_na("ZENKI TENCHIMEIDOU"))       /* Kishin Douji Zenki - Tenchi Meidou - fixes boot */
-		apu_speedup = 3;
-
-	if (match_na("GAIA GENSOUKI 1 JPN")   || /* Gaia Gensouki */
-	    match_id("JG")                    || /* Illusion of Gaia */
-	    match_id("CQ")                    || /* Stunt Race FX */
-	    match_na("SOULBLADER - 1")        || /* Soul Blader */
-	    match_na("SOULBLAZER - 1 USA")    || /* Soul Blazer */
-	    match_na("SLAP STICK 1 JPN")      || /* Slap Stick */
-	    match_id("E9")                    || /* Robotrek */
-	    match_na("ACTRAISER")             || /* Actraiser */
-	    match_na("ActRaiser-2")           || /* Actraiser 2 */
-	    match_id("AQT")                   || /* Tenchi Souzou, Terranigma */
-	    match_id("ATV")                   || /* Tales of Phantasia */
-	    match_id("ARF")                   || /* Star Ocean */
-	    match_id("APR")                   || /* Zen-Nippon Pro Wrestling 2 - 3-4 Budoukan */
-	    match_id("A4B")                   || /* Super Bomberman 4 - fixes sound */
-	    match_id("Y7")                    || /* U.F.O. Kamen Yakisoban - Present Ban */
-	    match_id("Y9")                    || /* U.F.O. Kamen Yakisoban - Shihan Ban */
-	    match_id("APB")                   || /* Super Bomberman - Panic Bomber W */
-	    match_id("AANJ")                  || /* Chou Aniki - fixes boot */
-	    match_na("DARK KINGDOM")          || /* Dark Kingdom */
-	    match_na("ZAN3 SFC")              || /* Zan III Spirits */
-	    match_na("HIOUDEN")               || /* Hiouden - Mamono-tachi Tono Chikai */
-	    match_na("ﾃﾝｼﾉｳﾀ")                || /* Tenshi no Uta */
-	    match_na("FORTUNE QUEST")         || /* Fortune Quest - Dice wo Korogase */
-	    match_na("FISHING TO BASSING")    || /* Shimono Masaki no Fishing To Bassing */
-	    match_na("OHMONO BLACKBASS")      || /* Oomono Black Bass Fishing - Jinzouko Hen */
-	    match_na("MASTERS")               || /* Harukanaru Augusta 2 - Masters */
-	    match_na("SFC ｶﾒﾝﾗｲﾀﾞｰ")          || /* Kamen Rider */
-	    match_na("TokyoDome '95Battle 7") || /* Shin Nippon Pro Wrestling Kounin '95 - Tokyo Dome Battle 7 */
-	    match_na("SWORD WORLD SFC")       || /* Sword World SFC/2 */
-	    match_na("LETs PACHINKO(")        || /* BS Lets Pachinko Nante Gindama 1/2/3/4 */
-	    match_na("THE FISHING MASTER")    || /* Mark Davis The Fishing Master */
-	    match_na("Parlor")                || /* Parlor mini/2/3/4/5/6/7, Parlor Parlor!/2/3/4/5 */
-	    match_na("HEIWA Parlor!Mini8")    || /* Parlor mini 8 */
-	    match_na("SANKYO Fever! ﾌｨｰﾊﾞｰ!"))    /* SANKYO Fever! Fever! */
-		apu_speedup = 1;
-
-	if (match_na("CIRCUIT USA"))              /* Circuit USA - fixes graphics */
-		apu_speedup = -2;
-
-	APUTimingSetSpeedup(apu_speedup);
-
-	if (match_na("EARTHWORM JIM 2")    || /* Earthworm Jim 2 */
-	    match_na("NBA Hangtime")       || /* NBA Hang Time */
-	    match_na("MSPACMAN")           || /* Ms Pacman */
-	    match_na("THE MASK")           || /* The Mask */
-	    match_na("PRIMAL RAGE")        || /* Primal Rage */
-	    match_na("DOOM TROOPERS")      || /* Doom Troopers */
-	    match_na("PORKY PIGS HAUNTED") || /* Porky Pig's Haunted Holiday */
-	    match_na("Big Sky Trooper")    || /* Big Sky Trooper */
-	    match_na("Madden NFL 96")      || /* Madden NFL 96 */
-	    match_id("A35"))                      /* Mechwarrior 3050/Battle Tech 3050 */
-	allow_time_overflow = true;
-
-	if (match_na("SECRET OF EVERMORE") && Settings.PAL) /* PAL Secret of Evermore - fixes random freezes */
-		do_not_clear_cpuio0 = true;
-
-	if (match_na("SUPER MARIOWORLD")) /* Better compatibility with old SMW ROM hacks */
-		enable_echo_ram_separation = true;
-
-	APUSetHacks(enable_echo_ram_separation, allow_time_overflow, do_not_clear_cpuio0);
-}
-
-void ApplyROMFixes(void)
-{
-	APUHacks();
-
-	if (match_id("ASEE")) /* Speedy Gonzales - Los Gatos Bandidos - code fix */
-		Memory->ROM[0x69BF2] = 0xF4;
-
-	if (match_na("CHOHMAKAIMURA")         || /* Super Ghouls'n Ghosts Japan */
-	    match_na("SUPER GHOULS'N GHOSTS") || /* Super Ghouls'n Ghosts */
-		match_na("MECAROBOT GOLF"))          /* Mecarobot Golf */
-		Settings.KeepIRQActiveOnCLIHack = true;
-
-	if (match_na("TRAVERSE") ||   /* Traverse - Starlight & Prairie */
-	    match_na("BATTLE BLAZE")) /* Battle Blaze */
-		Timings.IRQPendCount = 1;
-
-	if (match_na("Aero the AcroBat 2")  || /* Aero the Acro-Bat 2 */
-		match_na("POWER RANGERS FIGHT") || /* Mighty Morphin Power Rangers - The Fighting Edition */
-		match_na("GUNDAMW ENDLESSDUEL") || /* Shin Kidou Senki Gundam W - Endless Duel */
-		match_id("AO3J"))                  /* Harukanaru Augusta 3 - Masters New (J) */
-		Timings.IRQPendCount = 2;
-
-	// XXX: What's happening?
-	if (match_na("X-MEN") ||          // Spider-Man and the X-Men
-	    match_na("SUPER MARIOWORLD")) // Super Mario World - this hack is for old SMW rom hacks
-		Settings.BlockInvalidVRAMAccess = false;
-
-	if (Settings.Chip == SA_1)
-		SA1ShutdownAddressHacks();
-
-	/* Other */
-
-	/* SRAM value fixes */
-	if (match_na("SUPER DRIFT OUT")       || /* Super Drift Out */
-	    match_na("SATAN IS OUR FATHER!")  ||
-	    match_na("S.F.S.95 della SerieA") ||
-	    match_id("AACJ")                  || /* Nichibutsu Arcade Classics */
-	    match_na("goemon 4"))                /* Ganbare Goemon Kirakira Douchuu */
-		Settings.SRAMInitialValue = 0x00;
-}
-
 uint32_t GetSRAMSize(void)
 {
 	uint32_t size = Memory->SRAMSize ? BIT_AT(Memory->SRAMSize + 3) * 128 : 0;
@@ -1683,169 +1623,4 @@ uint32_t GetSRAMSize(void)
 		return 0x40000;
 
 	return size;
-}
-
-void SA1ShutdownAddressHacks(void) /* SA-1 Speedup settings */
-{
-	SA1.WaitAddress = 0xffffffff;
-	SA1Extra.WaitByteAddress1 = NULL;
-	SA1Extra.WaitByteAddress2 = NULL;
-
-	if (match_id("ZBPJ")) /* Itoi Shigesato no Bass Tsuri No.1 (J) */
-	{
-		SA1.WaitAddress = 0x0093f1;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x304a;
-	}
-	else if (match_id("AEVJ")) /* Daisenryaku Expert WWII (J) */
-	{
-		SA1.WaitAddress = 0x0ed18d;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
-	}
-	else if (match_id("A2DJ")) /* Derby Jockey 2 (J) */
-	{
-		SA1.WaitAddress = 0x008b62;
-	}
-	else if (match_id("AZIJ")) /* Dragon Ball Z - Hyper Dimension (J) */
-	{
-		SA1.WaitAddress = 0x008083;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3020;
-	}
-	else if (match_id("ZX3J")) /* SD Gundam G NEXT (J) */
-	{
-		SA1.WaitAddress = 0x0087f2;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x30c4;
-	}
-	else if (match_id("AARJ")) /* Shougi no Hanamichi (J) */
-	{
-		SA1.WaitAddress = 0xc1f85a;
-		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0c64;
-		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0c66;
-	}
-	else if (match_id("A23J")) /* Asahi Shinbun Rensai Katou Hifumi Kudan Shougi Shingiryu (J) */
-	{
-		SA1.WaitAddress = 0xc25037;
-		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0c06;
-		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0c08;
-	}
-	else if (match_id("AIIJ")) /* Taikyoku Igo - Idaten (J) */
-	{
-		SA1.WaitAddress = 0xc100be;
-		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x1002;
-		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x1004;
-	}
-	else if (match_id("AITJ")) /* Takemiya Masaki Kudan no Igo Taishou (J) */
-	{
-		SA1.WaitAddress = 0x0080b7;
-	}
-	else if (match_id("AJ6J")) /* J. League '96 Dream Stadium (J) */
-	{
-		SA1.WaitAddress = 0xc0f74a;
-	}
-	else if (match_id("AJUJ")) /* Jumpin' Derby (J) */
-	{
-		SA1.WaitAddress = 0x00d926;
-	}
-	else if (match_id("AKAJ")) /* Kakinoki Shougi (J) */
-	{
-		SA1.WaitAddress = 0x00f070;
-	}
-	else if (match_id("AFJJ") || /* Hoshi no Kirby 3 (J) */
-	         match_id("AFJE"))   /* Kirby's Dream Land 3 (U) */
-	{
-		SA1.WaitAddress = 0x0082d4;
-		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x72a4;
-	}
-	else if (match_id("AKFJ")) /* Hoshi no Kirby - Super Deluxe (J) */
-	{
-		SA1.WaitAddress = 0x008c93;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x300a;
-		SA1Extra.WaitByteAddress2 = Memory->FillRAM + 0x300e;
-	}
-	else if (match_id("AKFE")) /* Kirby Super Star (U) */
-	{
-		SA1.WaitAddress = 0x008cb8;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x300a;
-		SA1Extra.WaitByteAddress2 = Memory->FillRAM + 0x300e;
-	}
-	else if (match_id("ARWJ") || /* Super Mario RPG (J) */
-	         match_id("ARWE"))   /* Super Mario RPG (U) */
-	{
-		SA1.WaitAddress = 0xc0816f;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
-	}
-	else if (match_id("AVRJ")) /* Marvelous (J) */
-	{
-		SA1.WaitAddress = 0x0085f2;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3024;
-	}
-	else if (match_id("AO3J")) /* Harukanaru Augusta 3 - Masters New (J) */
-	{
-		SA1.WaitAddress = 0x00dddb;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
-	}
-	else if (match_id("AJOJ")) /* Jikkyou Oshaberi Parodius (J) */
-	{
-		SA1.WaitAddress = 0x8084e5;
-	}
-	else if (match_id("APBJ")) /* Super Bomberman - Panic Bomber W (J) */
-	{
-		SA1.WaitAddress = 0x00857a;
-	}
-	else if (match_id("AONJ")) /* Pebble Beach no Hatou New - Tournament Edition (J) */
-	{
-		SA1.WaitAddress = 0x00df33;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x37b4;
-	}
-	else if (match_id("AEPE") || /* PGA European Tour (U) */
-	         match_id("A3GE"))   /* PGA Tour 96 (U) */
-	{
-		SA1.WaitAddress = 0x003700;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3102;
-	}
-	else if (match_id("A4RE")) /* Power Rangers Zeo - Battle Racers (U) */
-	{
-		SA1.WaitAddress = 0x009899;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3000;
-	}
-	else if (match_id("AGFJ")) /* SD F-1 Grand Prix (J) */
-	{
-		SA1.WaitAddress = 0x0181bc;
-	}
-	else if (match_id("ASYJ")) /* Saikousoku Shikou Shougi Mahjong (J) */
-	{
-		SA1.WaitAddress = 0x00f2cc;
-		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x7ffe;
-		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x7ffc;
-	}
-	else if (match_id("AX2J")) /* Shougi Saikyou II (J) */
-	{
-		SA1.WaitAddress = 0x00d675;
-	}
-	else if (match_id("A4WJ")) /* Mini Yonku Shining Scorpion - Let's & Go!! (J) */
-	{
-		SA1.WaitAddress = 0xc048be;
-	}
-	else if (match_id("AHJJ")) /* Shin Shougi Club (J) */
-	{
-		SA1.WaitAddress = 0xc1002a;
-		SA1Extra.WaitByteAddress1 = Memory->SRAM + 0x0806;
-		SA1Extra.WaitByteAddress2 = Memory->SRAM + 0x0808;
-	}
-	else if (match_id("AMSJ")) /* ｼｮｳｷﾞｻｲｷｮｳ */
-	{
-		SA1.WaitAddress = 0x00cd6a;
-	}
-	else if (match_id("IL")) /* ﾊﾌﾞﾒｲｼﾞﾝﾉｵﾓｼﾛｼｮｳｷﾞ */
-	{
-		SA1.WaitAddress = 0x008549;
-	}
-	else if (match_id("ALXJ")) /* MASOUKISHIN */
-	{
-		SA1.WaitAddress = 0x00ec9c;
-		SA1Extra.WaitByteAddress1 = Memory->FillRAM + 0x3072;
-	}
-	else if (match_id("A3IJ")) /* SUPER SHOGI3 */
-	{
-		SA1.WaitAddress = 0x00f669;
-	}
 }

@@ -1,5 +1,4 @@
 #include <ctype.h>
-#include <inttypes.h>
 #include <stdio.h>
 
 #include "cheats.h"
@@ -28,9 +27,9 @@ static SCheatData Cheat;
 
 static inline uint8_t CPUGetByteFree(uint32_t address)
 {
-	int32_t  Cycles = CPUExtra.Cycles;
+	int32_t Cycles = CPUExtra.Cycles;
 	uint32_t WaitAddress = CPU.WaitAddress;
-	uint8_t  byte = CPUGetByte(address);
+	uint8_t byte = CPUGetByte(address);
 	CPU.WaitAddress = WaitAddress;
 	CPUExtra.Cycles = Cycles;
 	return byte;
@@ -38,7 +37,7 @@ static inline uint8_t CPUGetByteFree(uint32_t address)
 
 static inline void CPUSetByteFree(uint8_t byte, uint32_t address)
 {
-	int32_t  Cycles = CPUExtra.Cycles;
+	int32_t Cycles = CPUExtra.Cycles;
 	uint32_t WaitAddress = CPU.WaitAddress;
 	CPUSetByte(byte, address);
 	CPU.WaitAddress = WaitAddress;
@@ -109,10 +108,10 @@ static bool GoldFingerToRaw(const char* code, uint32_t* address, uint8_t* num_by
 
 	for (i = 0; i < 3; i++)
 	{
-		uint8_t byte;
+		unsigned int byte;
 		snprintf(tmp, 3, "%s", code + 5 + i * 2);
 
-		if (sscanf(tmp, "%" SCNx8, &byte) != 1)
+		if (!sscanf(tmp, "%x", &byte))
 			continue;
 
 		bytes[count] = (uint8_t) byte;

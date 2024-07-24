@@ -5,6 +5,12 @@
 
 void SA1Init(void)
 {
+	SA1.IRQActive = 0;
+	SA1.WaitingForInterrupt = false;
+	SA1Extra.Waiting = false;
+	SA1.Flags = 0;
+	SA1.Executing = false;
+	SA1.WaitCounter = 0;
 	memset(Memory->FillRAM + 0x2200, 0, 0x200);
 	Memory->FillRAM[0x2200] = 0x20;
 	Memory->FillRAM[0x2220] = 0x00;
@@ -12,28 +18,26 @@ void SA1Init(void)
 	Memory->FillRAM[0x2222] = 0x02;
 	Memory->FillRAM[0x2223] = 0x03;
 	Memory->FillRAM[0x2228] = 0x0f;
-	SA1.IRQActive = 0;
-	SA1.WaitingForInterrupt = false;
-	SA1Extra.Waiting = false;
-	SA1.Executing = false;
-	SA1.Flags = 0;
-	SA1.WaitCounter = 0; /* old */
 	SA1Extra.Op1 = SA1Extra.Op2 = 0;
 	SA1Extra.ArithmeticOp = 0;
 	SA1Extra.CumulativeSum = 0;
 	SA1Extra.CumulativeOverflow = false;
 	SA1.Opcodes = NULL;
-	SA1Extra.InCharDMA = false; /* uosnes added */
+	SA1Extra.InCharDMA = false;
 }
 
 void SA1Reset(void)
 {
 	SA1.Registers.PBPC = Read16u(Memory->FillRAM + 0x2203);
-	SA1.Registers.SL = 0xff;
+	SA1.Registers.D.W = 0;
+	SA1.Registers.DB = 0;
 	SA1.Registers.SH = 1;
-	SA1.Registers.D.W = SA1.Registers.P.W = 0;
-	SA1.Registers.XH = SA1.Registers.YH = 0;
-	SA1.ShiftedPB = SA1.ShiftedDB = SA1.Registers.DB = 0;
+	SA1.Registers.SL = 0xff;
+	SA1.Registers.XH = 0;
+	SA1.Registers.YH = 0;
+	SA1.Registers.P.W = 0;
+	SA1.ShiftedPB = 0;
+	SA1.ShiftedDB = 0;
 	SA1SetFlags(MEMORY | INDEX | IRQ | EMULATION);
 	SA1ClearFlags(DECIMAL);
 	SA1.WaitingForInterrupt = false;
@@ -43,7 +47,7 @@ void SA1Reset(void)
 	SA1UnpackStatus();
 	SA1FixCycles();
 	SA1.Executing = true;
-	SA1.WaitCounter = 0; /* old */
+	SA1.WaitCounter = 0;
 	SA1Extra.BWRAM = Memory->SRAM;
 	Memory->FillRAM[0x2225] = 0;
 }

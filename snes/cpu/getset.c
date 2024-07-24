@@ -19,6 +19,7 @@
 
 uint8_t CPUGet(uint16_t address)
 {
+	int8_t d;
 	uint8_t byte;
 
 	if (address < 0x4200)
@@ -29,12 +30,15 @@ uint8_t CPUGet(uint16_t address)
 		return CPU.OpenBus;
 	}
 
+	if (address >= 0x4213 && address <= 0x421f) /* RDIO, RDDIV{L,H}, RDMPY{L,H}, JOY{1,2,3,4}{L,H} */
+		return Memory->FillRAM[address];
+
 	if ((address & 0xff80) == 0x4300)
 	{
-		int8_t d = (address >> 4) & 0x7;
-
 		if (CPUExtra.InDMAorHDMA)
 			return CPU.OpenBus;
+
+		d = (address >> 4) & 0x7;
 
 		switch (address & 0xf)
 		{
@@ -48,19 +52,19 @@ uint8_t CPUGet(uint16_t address)
 			case 0x1: /* 0x43x1: BBADx */
 				return DMA[d].BAddress;
 			case 0x2: /* 0x43x2: A1TxL */
-				return (uint8_t) DMA[d].AAddress;
+				return DMA[d].AAddress & 0xff;
 			case 0x3: /* 0x43x3: A1TxH */
 				return DMA[d].AAddress >> 8;
 			case 0x4: /* 0x43x4: A1Bx */
 				return DMA[d].ABank;
 			case 0x5: /* 0x43x5: DASxL */
-				return (uint8_t) DMA[d].DMACountOrHDMAIndirectAddress;
+				return DMA[d].DMACountOrHDMAIndirectAddress & 0xff;
 			case 0x6: /* 0x43x6: DASxH */
 				return DMA[d].DMACountOrHDMAIndirectAddress >> 8;
 			case 0x7: /* 0x43x7: DASBx */
 				return DMA[d].IndirectBank;
 			case 0x8: /* 0x43x8: A2AxL */
-				return (uint8_t) DMA[d].Address;
+				return DMA[d].Address & 0xff;
 			case 0x9: /* 0x43x9: A2AxH */
 				return DMA[d].Address >> 8;
 			case 0xa: /* 0x43xa: NLTRx */
@@ -72,9 +76,6 @@ uint8_t CPUGet(uint16_t address)
 				return CPU.OpenBus;
 		}
 	}
-
-	if (address >= 0x4213 && address <= 0x421f) /* RDIO, RDDIV{L,H}, RDMPY{L,H}, JOY{1,2,3,4}{L,H} */
-		return Memory->FillRAM[address];
 
 	switch (address)
 	{
@@ -93,7 +94,7 @@ uint8_t CPUGet(uint16_t address)
 		default:
 			if ((Settings.Chip & SPC7110) == SPC7110)
 			{
-				if (address >= 0x4800)
+				if (address >= 0x4800 && address <= 0x4842)
 					return GetSPC7110(address);
 			}
 			else if (Settings.Chip == S_DD1)
@@ -108,15 +109,13 @@ uint8_t CPUGet(uint16_t address)
 
 void CPUSet(uint8_t byte, uint16_t address)
 {
+	int32_t  d;
 	uint8_t  i, shift;
-	uint16_t pos, a, div, rem;
+	uint16_t a, div, rem;
 	uint32_t res;
 
 	if (address < 0x4200)
 	{
-		if (!CPUExtra.InDMAorHDMA)
-			CPUAddCycles(Timings.OneCycle); /* XSlow */
-
 		if (address == 0x4016) /* JOYSER0 */
 			SetJoypadLatch(byte & 1);
 
@@ -128,10 +127,10 @@ void CPUSet(uint8_t byte, uint16_t address)
 
 	if ((address & 0xff80) == 0x4300)
 	{
-		int8_t d = (address >> 4) & 0x7;
-
 		if (CPUExtra.InDMAorHDMA)
 			return;
+
+		d = (address >> 4) & 0x7;
 
 		switch (address & 0xf)
 		{
@@ -205,12 +204,12 @@ void CPUSet(uint8_t byte, uint16_t address)
 		}
 	}
 
-	if (address >= 0x4210 && address <= 0x421f)
+	if (address >= 0x4212 && address <= 0x421f)
 		return;
 
 	switch (address)
 	{
-		case 0x4200: /* NMITIMEN */
+		case 0x4200: /* NMI, V & H IRQ and joypad reading enable flags */
 			PPU.VTimerEnabled = !!(byte & 0x20);
 			PPU.HTimerEnabled = !!(byte & 0x10);
 
@@ -227,9 +226,8 @@ void CPUSet(uint8_t byte, uint16_t address)
 			/* NMI can trigger immediately during VBlank as long as NMIRead ($4210) wasn't cleared. */
 			if ((byte & 0x80) && !(Memory->FillRAM[address] & 0x80) && (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory->FillRAM[0x4210] & 0x80))
 			{
-				/* FIXME: triggered at HC+=6, checked just before the final CPU cycle, then, when to call CPUOpcodeNMI()? */
 				CPU.Flags |= NMI_FLAG;
-				Timings.NMITriggerPos = CPUExtra.Cycles + 6 + 6;
+				Timings.NMITriggerPos = CPUExtra.Cycles + Timings.TwoCycles;
 			}
 
 			Memory->FillRAM[address] = byte;
@@ -242,19 +240,17 @@ void CPUSet(uint8_t byte, uint16_t address)
 
 			Memory->FillRAM[address] = Memory->FillRAM[0x4213] = byte;
 			return;
-		case 0x4202: /* WRMPYA */
-		case 0x4204: /* WRDIVL */
-		case 0x4205: /* WRDIVH */
+		case 0x4202: /* Multiplier (for multiply) */
+		case 0x4204: /* Low muliplier (for divide) */
+		case 0x4205: /* High muliplier (for divide) */
 			Memory->FillRAM[address] = byte;
 			return;
-		case 0x4203: /* WRMPYB */
-			/* FIXME: The update occurs 8 machine cycles after $4203 is set. */
+		case 0x4203: /* Multiplicand */
 			res = Memory->FillRAM[0x4202] * byte;
 			Write16u(Memory->FillRAM + 0x4216, res);
 			Memory->FillRAM[address] = byte;
 			return;
-		case 0x4206: /* WRDIVB */
-			/* FIXME: The update occurs 16 machine cycles after $4206 is set. */
+		case 0x4206: /* Divisor */
 			a = Read16u(Memory->FillRAM + 0x4204);
 			div = byte ? a / byte : 0xffff;
 			rem = byte ? a % byte : a;
@@ -262,35 +258,43 @@ void CPUSet(uint8_t byte, uint16_t address)
 			Write16u(Memory->FillRAM + 0x4216, rem);
 			Memory->FillRAM[address] = byte;
 			return;
-		case 0x4207: /* HTIMEL */
-		case 0x4208: /* HTIMEH */
-			pos = PPU.IRQHBeamPos;
+		case 0x4207: /* HTimer Low */
+			d = PPU.IRQHBeamPos;
+			PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff00) | byte;
 
-			if (address == 0x4207)
-				PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff00) | byte;
-			else
-				PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff) | ((byte & 1) << 8);
-
-			if (PPU.IRQHBeamPos != pos && PPU.HTimerEnabled)
+			if (PPU.HTimerEnabled && PPU.IRQHBeamPos != d)
 				UpdateHVTimerPosition();
 
 			Memory->FillRAM[address] = byte;
 			return;
-		case 0x4209: /* VTIMEL */
-		case 0x420a: /* VTIMEH */
-			pos = PPU.IRQVBeamPos;
+		case 0x4208: /* HTimer High */
+			d = PPU.IRQHBeamPos;
+			PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff) | ((byte & 1) << 8);
 
-			if (address == 0x4209)
-				PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff00) | byte;
-			else
-				PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff) | ((byte & 1) << 8);
-
-			if (PPU.IRQVBeamPos != pos && PPU.VTimerEnabled)
+			if (PPU.HTimerEnabled && PPU.IRQHBeamPos != d)
 				UpdateHVTimerPosition();
 
 			Memory->FillRAM[address] = byte;
 			return;
-		case 0x420b: /* MDMAEN */
+		case 0x4209: /* VTimer Low */
+			d = PPU.IRQVBeamPos;
+			PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff00) | byte;
+
+			if (PPU.VTimerEnabled && PPU.IRQVBeamPos != d)
+				UpdateHVTimerPosition();
+
+			Memory->FillRAM[address] = byte;
+			return;
+		case 0x420a: /* VTimer High */
+			d = PPU.IRQVBeamPos;
+			PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff) | ((byte & 1) << 8);
+
+			if (PPU.VTimerEnabled && PPU.IRQVBeamPos != d)
+				UpdateHVTimerPosition();
+
+			Memory->FillRAM[address] = byte;
+			return;
+		case 0x420b: /* Enable DMA */
 			if (CPUExtra.InDMAorHDMA)
 				return;
 
@@ -303,15 +307,15 @@ void CPUSet(uint8_t byte, uint16_t address)
 
 			Memory->FillRAM[address] = byte;
 			return;
-		case 0x420c: /* HDMAEN */
+		case 0x420c: /* Enable HDMA */
 			if (CPUExtra.InDMAorHDMA)
 				return;
 
 			Memory->FillRAM[address] = byte;
 			PPU.HDMA = byte & ~PPU.HDMAEnded;
 			return;
-		case 0x420d: /* MEMSEL */
-			if ((byte & 1) ^ (Memory->FillRAM[address] & 1))
+		case 0x420d: /* Cycle speed 0 - 2.68Mhz, 1 - 3.58Mhz (banks 0x80 +) */
+			if ((byte & 1) != (Memory->FillRAM[address] & 1))
 			{
 				CPUExtra.FastROMSpeed = (byte & 1) ? Timings.OneCycle : Timings.SlowOneCycle;
 				CPUSetPCBase(CPU.Registers.PBPC); /* will update CPU.MemSpeed and CPU.MemSpeedx2 */
@@ -319,10 +323,17 @@ void CPUSet(uint8_t byte, uint16_t address)
 
 			Memory->FillRAM[address] = byte;
 			return;
+		case 0x4210: /* NMI ocurred flag (reset on read or write) */
+			Memory->FillRAM[0x4210] = CPU_VER;
+			return;
+		case 0x4211: /* IRQ ocurred flag (reset on read or write) */
+			CPUClearIRQSource(PPU_IRQ_SOURCE);
+			Memory->FillRAM[address] = byte;
+			return;
 		default:
 			if ((Settings.Chip & SPC7110) == SPC7110)
 			{
-				if (address >= 0x4800)
+				if (address >= 0x4800 && address <= 0x4842)
 					SetSPC7110(byte, address);
 			}
 			else if (Settings.Chip == S_DD1)
@@ -595,7 +606,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 {
 	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8_t* setAddress;
-	CPUResetWait();
+	CPU.WaitAddress = 0;
 
 	if (Memory->BlockMapType[block] == MAP_TYPE_ROM)
 	{
@@ -630,8 +641,8 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
 				return;
 
-			AddCyclesInMemAccess(address);
 			SetPPU(byte, address & 0xffff);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_LOROM_SRAM:
 			if (Memory->SRAMMask)
@@ -721,7 +732,7 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 		return;
 	}
 
-	CPUResetWait();
+	CPU.WaitAddress = 0;
 	block = (address & 0xffffff) >> MEMMAP_SHIFT;
 
 	if (Memory->BlockMapType[block] == MAP_TYPE_ROM)

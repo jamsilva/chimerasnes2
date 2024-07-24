@@ -25,8 +25,8 @@ typedef struct
 	uint8_t  command;
 	uint8_t  parameters[512];
 	uint8_t  output[512];
-	int16_t  CentreX;
-	int16_t  CentreY;
+	int16_t  CenterX;
+	int16_t  CenterY;
 	int16_t  VOffset;
 	int16_t  VPlane_C;
 	int16_t  VPlane_E;

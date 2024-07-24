@@ -1,18 +1,15 @@
 INCFLAGS    := -I$(INCLUDE_DIR) -I$(LIBRETRO_DIR)
 
 SOURCES_C := \
-	$(CORE_DIR)/chisnes.c \
 	$(CORE_DIR)/cheats.c \
 	$(CORE_DIR)/cpu.c \
 	$(CORE_DIR)/globals.c \
 	$(CORE_DIR)/getset.c \
-	$(CORE_DIR)/memory/memmap.c \
-	$(CORE_DIR)/memory/state.c \
 	$(CORE_DIR)/trigtables.c \
-	$(CORE_DIR)/string.c \
 	$(CORE_DIR)/clip.c \
 	$(CORE_DIR)/gfx.c \
 	$(CORE_DIR)/ppu.c \
+	$(CORE_DIR)/sdd1.c \
 	$(CORE_DIR)/tile.c \
 	$(CORE_DIR)/apu/apu.c \
 	$(CORE_DIR)/apu/sdsp.c \
@@ -24,22 +21,23 @@ SOURCES_C := \
 	$(CORE_DIR)/dsp/dsp2.c \
 	$(CORE_DIR)/dsp/dsp3.c \
 	$(CORE_DIR)/dsp/dsp4.c \
-	$(CORE_DIR)/fx/fxinst.c \
 	$(CORE_DIR)/fx/fxemu.c \
-	$(CORE_DIR)/sdd1.c \
-	$(CORE_DIR)/spc7110/spc7110.c \
-	$(CORE_DIR)/spc7110/spc7110dec.c \
-	$(CORE_DIR)/srtc/srtc.c \
+	$(CORE_DIR)/fx/fxinst.c \
 	$(CORE_DIR)/cpu/exec.c \
 	$(CORE_DIR)/cpu/getset.c \
 	$(CORE_DIR)/cpu/opcodes.c \
 	$(CORE_DIR)/cpu/state.c \
+	$(CORE_DIR)/cx4/getset.c \
+	$(CORE_DIR)/cx4/state.c \
 	$(CORE_DIR)/dma/dma.c \
 	$(CORE_DIR)/dma/state.c \
 	$(CORE_DIR)/input/read.c \
 	$(CORE_DIR)/input/update.c \
-	$(CORE_DIR)/cx4/getset.c \
-	$(CORE_DIR)/cx4/state.c \
+	$(CORE_DIR)/memory/config.c \
+	$(CORE_DIR)/memory/ini.c \
+	$(CORE_DIR)/memory/memmap.c \
+	$(CORE_DIR)/memory/state.c \
+	$(CORE_DIR)/memory/string.c \
 	$(CORE_DIR)/obc1/getset.c \
 	$(CORE_DIR)/obc1/state.c \
 	$(CORE_DIR)/ppu/event.c \
@@ -52,6 +50,9 @@ SOURCES_C := \
 	$(CORE_DIR)/seta/st010.c \
 	$(CORE_DIR)/seta/st011.c \
 	$(CORE_DIR)/seta/state.c \
+	$(CORE_DIR)/spc7110/spc7110.c \
+	$(CORE_DIR)/spc7110/spc7110dec.c \
+	$(CORE_DIR)/srtc/srtc.c \
 	$(CORE_DIR)/state/state.c \
 	$(CORE_DIR)/xband/getset.c \
 	$(LIBRETRO_DIR)/libretro.c

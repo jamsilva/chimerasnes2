@@ -78,6 +78,7 @@ typedef struct
 	uint16_t CompanyId;
 	uint32_t CalculatedSize;
 	uint32_t SRAMMask;
+	uint32_t CRC32;
 	uint8_t* BWRAM;
 	uint8_t* ROM;
 	uint8_t* Map[MEMMAP_NUM_BLOCKS];
@@ -85,20 +86,19 @@ typedef struct
 
 extern CMemory* Memory;
 
-bool     LoadROM                (const uint8_t* data, size_t size, char* info_buf);
-void     InitROM                (void);
-bool     InitMemory             (void);
-void     DeinitMemory           (void);
-bool     match_na               (const char* str);
-bool     match_offset_na        (const char* str, uint16_t offset);
-bool     match_id               (const char* str);
-void     ApplyROMFixes          (void);
-void     SA1ShutdownAddressHacks(void);
-void     ParseSNESHeader        (uint8_t*);
-void     LoadBSXBIOS            (void);
-uint32_t CalculateROM           (uint32_t data_size);
-void     ResetSpeedMap          (void);
-uint32_t GetSRAMSize            (void);
+bool     LoadROM        (const uint8_t* data, size_t size, char* info_buf);
+void     InitROM        (void);
+bool     InitMemory     (void);
+void     DeinitMemory   (void);
+bool     match_na       (const char* str);
+bool     match_offset_na(const char* str, uint16_t offset);
+bool     match_id       (const char* str);
+void     ApplyROMFixes  (void);
+void     ParseSNESHeader(uint8_t*);
+void     LoadBSXBIOS    (void);
+uint32_t CalculateROM   (uint32_t data_size);
+void     ResetSpeedMap  (void);
+uint32_t GetSRAMSize    (void);
 
 uint32_t map_mirror                   (uint32_t size, uint32_t pos);
 void     map_lorom                    (uint32_t bank_s, uint32_t bank_e, uint32_t addr_s, uint32_t addr_e, uint32_t size);

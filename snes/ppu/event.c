@@ -85,7 +85,6 @@ static inline void Reschedule(void)
 #undef  SUFFIX
 #define SUFFIX FX
 #undef  RUN_FX
-#define RUN_FX               \
-	if (Settings.Chip == GSU) \
-		FXExecute(false);
+#define RUN_FX \
+	FXExecute(false);
 #include "event.i"

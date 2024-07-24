@@ -16,6 +16,11 @@
 #include "new/sa1.h"
 #include "new/seta.h"
 
+enum
+{
+	RAM_INITIAL_VALUE=0x55
+};
+
 void Reset(bool full)
 {
 	if (full)
@@ -24,7 +29,7 @@ void Reset(bool full)
 	memset(Memory->VRAM, 0x00, VRAM_SIZE);
 
 	if (full)
-		memset(Memory->RAM, Settings.RAMInitialValue, RAM_SIZE);
+		memset(Memory->RAM, RAM_INITIAL_VALUE, RAM_SIZE);
 
 	CPUReset(full);
 	PPUReset(full);
@@ -53,10 +58,4 @@ void Reset(bool full)
 		ST010Reset();
 	else if (Settings.Chip == ST_011)
 		ST011Reset();
-}
-
-void SetHCycles(void)
-{
-	Timings.HDMAStart = SNES_HDMA_START_HC;
-	Timings.HBlankStart = SNES_HBLANK_START_HC + Timings.HDMAStart - SNES_HDMA_START_HC;
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <stdbool.h>
+#include "utils/base.h"
 
 #include "new/config.h"
 
@@ -46,7 +46,6 @@ typedef struct
 	BIT(     OBJChanged);
 	BIT(     FinishedFrame);
 	BIT(     RenderThisFrame);
-	uint8_t  MaxBrightness;
 	uint8_t  Red[256];
 	uint8_t  Green[256];
 	uint8_t  Blue[256];
@@ -55,7 +54,6 @@ typedef struct
 	uint16_t ScreenColors[256];
 	uint16_t CurrentLine;
 	uint16_t PreviousLine;
-	ClipData Clip[2];
 	uint8_t* XB;
 	uint8_t* TileCache[3];
 	uint8_t* TileCached[3];
@@ -118,8 +116,8 @@ typedef struct
 	uint8_t      Window2Right;
 	uint8_t      ClipWindowOverlapLogic[6];
 	uint8_t      OAMData[512 + 32];
-	int16_t      CentreX;
-	int16_t      CentreY;
+	int16_t      CenterX;
+	int16_t      CenterY;
 	int16_t      HTimerPosition;
 	int16_t      MatrixA;
 	int16_t      MatrixB;
@@ -166,18 +164,18 @@ typedef struct
 extern SPPU        PPU;
 extern InternalPPU IPPU;
 
-void    SetPPU(uint8_t, uint16_t);
-uint8_t GetPPU(uint16_t);
-void    CPUSet(uint8_t, uint16_t);
-uint8_t CPUGet(uint16_t);
-void    UpdateHVTimerPosition(void);
+void    SetPPU                    (uint8_t, uint16_t);
+uint8_t GetPPU                    (uint16_t);
+void    CPUSet                    (uint8_t, uint16_t);
+uint8_t CPUGet                    (uint16_t);
+void    UpdateHVTimerPosition     (void);
 void    CheckMissingHTimerPosition(int32_t);
-void    CheckMissingHTimerRange(int32_t, int32_t);
-void    CheckMissingHTimerHalt(int32_t, int32_t);
-void    FixColorBrightness(void);
-void    DoAutoJoypad(void);
-void    LatchCounters(bool force);
-void    TryGunLatch(bool force);
+void    CheckMissingHTimerRange   (int32_t, int32_t);
+void    CheckMissingHTimerHalt    (int32_t, int32_t);
+void    FixColorBrightness        (void);
+void    DoAutoJoypad              (void);
+void    LatchCounters             (bool force);
+void    TryGunLatch               (bool force);
 
 static inline bool BlankCheck(void)
 {
@@ -199,8 +197,8 @@ static inline void ClearRedraw(void)
 static inline void Register2104(uint8_t Byte)
 {
 	static uint16_t SignExtend[2] = { 0x0000, 0xff00 };
-	uint8_t lowbyte, highbyte;
 	int32_t addr;
+	uint8_t lowbyte, highbyte;
 
 	// OAM format
 	// 4 bytes
@@ -265,7 +263,7 @@ static inline void Register2104(uint8_t Byte)
 			PPU.OAMData[addr] = Byte;
 			IPPU.OBJChanged   = true;
 
-			// X position high bit, and sprite size (x4)
+			/* X position high bit, and sprite size (x4) */
 			SOBJ* pObj   = PPU.OBJ + (addr & 0x1f) * 4;
 			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 0) & 1];
 			pObj++->Size = Byte & 2;
@@ -323,9 +321,10 @@ static inline void Register2104(uint8_t Byte)
 
 		if (addr & 2)
 		{
-			// Tile
+			/* Tile */
 			PPU.OBJ[addr = PPU.OAMAddr >> 1].Name = PPU.OAMWriteRegister & 0x1ff;
-			// priority, h and v flip.
+
+			/* priority, h and v flip. */
 			PPU.OBJ[addr].Palette  = (highbyte >> 1) & 7;
 			PPU.OBJ[addr].Priority = (highbyte >> 4) & 3;
 			PPU.OBJ[addr].HFlip    = (highbyte >> 6) & 1;
@@ -333,10 +332,11 @@ static inline void Register2104(uint8_t Byte)
 		}
 		else
 		{
-			// X position (low)
+			/* X position (low) */
 			PPU.OBJ[addr = PPU.OAMAddr >> 1].HPos &= 0xff00;
 			PPU.OBJ[addr].HPos |= lowbyte;
-			// Sprite Y position
+
+			/* Sprite Y position */
 			PPU.OBJ[addr].VPos = highbyte;
 		}
 	}
@@ -357,8 +357,8 @@ static inline void Register2118(uint8_t Byte)
 
 	if (PPU.VMA.FullGraphicCount)
 	{
-		uint32_t rem = PPU.VMA.Address &  PPU.VMA.Mask1;
-		address   = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
+		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
+		address = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
 
 		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
 			Memory->VRAM[address] = Byte;
@@ -385,8 +385,8 @@ static inline void Register2119(uint8_t Byte)
 
 	if (PPU.VMA.FullGraphicCount)
 	{
-		uint32_t rem =   PPU.VMA.Address &  PPU.VMA.Mask1;
-		address    = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
+		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
+		address = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
 
 		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
 			Memory->VRAM[address] = Byte;
@@ -409,7 +409,7 @@ static inline void Register2119(uint8_t Byte)
 
 static inline void Register2118Tile(uint8_t Byte)
 {
-	uint32_t rem     =    PPU.VMA.Address &  PPU.VMA.Mask1;
+	uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
 	uint32_t address = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
 
 	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
@@ -425,7 +425,7 @@ static inline void Register2118Tile(uint8_t Byte)
 
 static inline void Register2119Tile(uint8_t Byte)
 {
-	uint32_t rem     =     PPU.VMA.Address &  PPU.VMA.Mask1;
+	uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
 	uint32_t address = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
 
 	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())

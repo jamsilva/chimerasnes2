@@ -6,7 +6,7 @@
 
 static inline void CPUForceShutdown(void)
 {
-	CPU.WaitAddress = 0xffffffff;
+	CPU.WaitAddress = 0;
 
 	if (CPUExtra.Cycles < CPUExtra.NextEvent)
 		CPUExtra.Cycles = CPUExtra.NextEvent;
@@ -40,17 +40,12 @@ static inline void CPUShutdown(void)
 	CPUForceShutdown();
 }
 
-static inline void CPUSetWaitCounter(void)
-{
-	CPU.WaitCounter = 1;
-}
-
 static inline void CPUOpcodeIRQExtra(bool emulation)
 {
 	if (Settings.Chip == SA_1 && (Memory->FillRAM[0x2209] & 0x40))
 	{
 		CPU.OpenBus = Memory->FillRAM[0x220f];
-		CPUAddCycles(Timings.OneCycle << 1);
+		CPUAddCycles(Timings.TwoCycles);
 		CPUSetPCBase(Read16u(Memory->FillRAM + 0x220e));
 	}
 	else
@@ -66,7 +61,7 @@ static inline void CPUOpcodeNMIExtra(bool emulation)
 	if (Settings.Chip == SA_1 && (Memory->FillRAM[0x2209] & 0x10))
 	{
 		CPU.OpenBus = Memory->FillRAM[0x220d];
-		CPUAddCycles(Timings.OneCycle << 1);
+		CPUAddCycles(Timings.TwoCycles);
 		CPUSetPCBase(Read16u(Memory->FillRAM + 0x220c));
 	}
 	else
@@ -88,12 +83,8 @@ static inline void CPUOp58Extra(void)
 static inline void CPUOpCBExtra(void)
 {
 	if (CPU.Flags & (IRQ_FLAG | NMI_FLAG))
-	{
-		CPUAddCycles(Timings.TwoCycles);
-		return;
-	}
-
-	if (CPUExtra.Cycles < CPUExtra.NextEvent)
+		CPUAddCycles(Timings.OneCycle);
+	else if (CPUExtra.Cycles < CPUExtra.NextEvent)
 		CPUExtra.Cycles = CPUExtra.NextEvent - ((CPUExtra.NextEvent - CPUExtra.Cycles) % CPUExtra.MemSpeed);
 }
 

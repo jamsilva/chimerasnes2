@@ -6,6 +6,7 @@
 #include "new/ppu.h"
 #include "new/sa1.h"
 
+#include "cpuexec.h"
 #include "dma.h"
 #include "ppu.h"
 #include "gfx.h"
@@ -16,7 +17,6 @@ static uint32_t saveVersion = 0;
 
 void StateInit(void)
 {
-	LoadSettings();
 	InitMemory();
 	GraphicsInit();
 	InitAPU();
@@ -177,11 +177,11 @@ size_t StateSize(void)
 {
 	return sizeof(saveVersion) +
 		MemorySaveSize() +
+		ChipSaveSize() +
 		DMASaveSize() +
 		CPUSaveSize() +
 		PPUSaveSize() +
-		APUSaveSize() +
-		ChipSaveSize();
+		APUSaveSize();
 }
 
 void StateSave(uint8_t* buffer)
@@ -207,6 +207,7 @@ bool StateLoad(const uint8_t* buffer, size_t size)
 	if (version != saveVersion)
 		return false;
 
+	Reset(false);
 	MemoryLoad(&buffer);
 	ChipLoad(&buffer);
 	CPULoad(&buffer);

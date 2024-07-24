@@ -28,7 +28,9 @@ void CPUReset(bool full)
 	CPUExtra.NextEvent = SNES_RENDER_START_HC;
 	CPU.WaitingForInterrupt = false;
 	CPUResetWait();
-	CPU.PBPCAtOpcodeStart = 0xffffffff;
+	CPU.PBPCAtOpcodeStart = 0;
+	CPU.WaitAddress = 0;
+	CPU.WaitCounter = 1;
 	CPU.Registers.PBPC = CPUGetWord(0xfffc, WRAP_NONE);
 	CPU.OpenBus = CPU.Registers.PCh;
 

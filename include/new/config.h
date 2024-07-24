@@ -58,7 +58,7 @@ enum /* Version of the SNES chips for the original SNES model; model 2 (Mini / J
 typedef struct
 {
 	BIT(    InterlaceField);
-	BITS(2, IRQPendCount); /* At most 2.  Hack - we can't emulate any events in an opcode. */
+	BITS(2, IRQPendCount); /* At most 3.  Hack - we can't emulate any events in an opcode. */
 	BITS(5, DMACPUSync);   /* At most 20. Hack - cycles to synchronize DMA and CPU, that we can't emulate correctly. */
 	BITS(3, OneCycle);     /* At most 6. */
 	BITS(4, SlowOneCycle); /* At most 8. */
@@ -76,18 +76,16 @@ extern STimings Timings;
 
 typedef struct
 {
-	BIT(     LoadBSXBIOS);
-	BIT(     PAL);
-	BIT(     Mute);
-	BIT(     ApplyCheats);
-	BIT(     APUEnabled);
-	BIT(     BlockInvalidVRAMAccess);
-	BIT(     KeepIRQActiveOnCLIHack);
-	BITS(7,  Chip); /* Bitmask, see the related enum above */
-	uint8_t  SRAMInitialValue;
-	uint8_t  RAMInitialValue;
-	uint16_t FrameTimePAL;
-	uint16_t FrameTimeNTSC;
+	BIT(    LoadBSXBIOS);
+	BIT(    PAL);
+	BIT(    BlockInvalidVRAMAccess);
+	BIT(    KeepIRQActiveOnCLIHack);
+	BIT(    ROMHacks);
+	BITS(7, Chip); /* Bitmask, see the related enum above */
+	uint8_t SRAMInitialValue;
 } SSettings;
 
 extern SSettings Settings;
+
+void ReadFixIni        (void);
+void ReadSNESAdvanceDat(void);

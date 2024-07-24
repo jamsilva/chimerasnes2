@@ -204,20 +204,36 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 
 	if (Address >= 0x2188)
 	{
-		if (Settings.Chip == GSU && Address >= 0x3000 && Address <= 0x32ff)
+		switch (Settings.Chip)
 		{
-			FXSet(Byte, Address);
-			return;
+			case GSU:
+				if (Address < 0x3000 || Address > 0x32ff)
+					break;
+
+				FXSet(Byte, Address);
+				return;
+			case SA_1:
+				if (Address < 0x2200)
+					break;
+
+				SA1Set(Byte, Address);
+				return;
+			case BS:
+			case BSFW:
+				if (Address > 0x219f)
+					break;
+
+				SetBSXPPU(Byte, Address);
+				break;
+			case S_RTC:
+				if (Address != 0x2801)
+					break;
+
+				SetSRTC(Byte, Address);
+				break;
+			default:
+				break;
 		}
-		else if (Settings.Chip == SA_1 && Address >= 0x2200 && Address <= 0x23ff)
-		{
-			SA1Set(Byte, Address);
-			return;
-		}
-		else if ((Settings.Chip & BS) == BS && Address <= 0x219f)
-			SetBSXPPU(Byte, Address);
-		else if (Settings.Chip == S_RTC && Address == 0x2801)
-			SetSRTC(Byte, Address);
 
 		Memory->FillRAM[Address] = Byte;
 		return;
@@ -236,9 +252,6 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 					IPPU.DirectColorMapsNeedRebuild = true;
 					PPU.Brightness = Byte & 0xf;
 					FixColorBrightness();
-
-					if (PPU.Brightness > IPPU.MaxBrightness)
-						IPPU.MaxBrightness = PPU.Brightness;
 				}
 
 				if ((Memory->FillRAM[0x2100] & 0x80) != (Byte & 0x80))
@@ -484,11 +497,11 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			PPU.M7byte = Byte;
 			break;
 		case 0x211f: /* Mode 7 centre of rotation X (low & high) */
-			PPU.CentreX = PPU.M7byte | (Byte << 8);
+			PPU.CenterX = PPU.M7byte | (Byte << 8);
 			PPU.M7byte = Byte;
 			break;
 		case 0x2120: /* Mode 7 centre of rotation Y (low & high) */
-			PPU.CentreY = PPU.M7byte | (Byte << 8);
+			PPU.CenterY = PPU.M7byte | (Byte << 8);
 			PPU.M7byte = Byte;
 			break;
 		case 0x2121: /* CG-RAM address */
@@ -728,14 +741,35 @@ uint8_t GetPPU(uint16_t Address)
 
 	if (Address >= 0x2188)
 	{
-		if (Settings.Chip == GSU && Address >= 0x3000 && Address <= 0x32ff)
-			return FXGet(Address);
-		else if (Settings.Chip == SA_1 && Address >= 0x2200)
-			return SA1Get(Address);
-		else if ((Settings.Chip & BS) == BS && Address <= 0x219f)
-			return GetBSXPPU(Address);
-		else if (Settings.Chip == S_RTC && Address == 0x2800)
-			return GetSRTC(Address);
+		if ((Address & 0xfffe) == 0x21c2)
+			return PPU.OpenBus2;
+
+		switch (Settings.Chip)
+		{
+			case GSU:
+				if (Address < 0x3000 || Address > 0x32ff)
+					break;
+
+				return FXGet(Address);
+			case SA_1:
+				if (Address < 0x2200)
+					break;
+
+				return SA1Get(Address);
+			case BS:
+			case BSFW:
+				if (Address > 0x219f)
+					break;
+
+				return GetBSXPPU(Address);
+			case S_RTC:
+				if (Address != 0x2800)
+					break;
+
+				return GetSRTC(Address);
+			default:
+				break;
+		}
 
 		return CPU.OpenBus;
 	}

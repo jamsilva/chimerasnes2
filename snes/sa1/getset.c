@@ -521,7 +521,7 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 {
 	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8_t* setAddress;
-	CPU.WaitAddress = 0xffffffff;
+	CPU.WaitAddress = 0;
 	CPU.WaitCounter = 1;
 
 	if (Memory->BlockMapType[block] == MAP_TYPE_ROM)

@@ -27,62 +27,62 @@ extern uint32_t even_low[4][16];
 
 uint8_t BitShifts[8][4] =
 {
-	{2, 2, 2, 2},       // 0
-	{4, 4, 2, 0},       // 1
-	{4, 4, 0, 0},       // 2
-	{8, 4, 0, 0},       // 3
-	{8, 2, 0, 0},       // 4
-	{4, 2, 0, 0},       // 5
-	{4, 0, 0, 0},       // 6
-	{8, 0, 0, 0}        // 7
+	{2, 2, 2, 2}, /* 0 */
+	{4, 4, 2, 0}, /* 1 */
+	{4, 4, 0, 0}, /* 2 */
+	{8, 4, 0, 0}, /* 3 */
+	{8, 2, 0, 0}, /* 4 */
+	{4, 2, 0, 0}, /* 5 */
+	{4, 0, 0, 0}, /* 6 */
+	{8, 0, 0, 0}  /* 7 */
 };
 
 uint8_t TileShifts[8][4] =
 {
-	{4, 4, 4, 4},       // 0
-	{5, 5, 4, 0},       // 1
-	{5, 5, 0, 0},       // 2
-	{6, 5, 0, 0},       // 3
-	{6, 4, 0, 0},       // 4
-	{5, 4, 0, 0},       // 5
-	{5, 0, 0, 0},       // 6
-	{6, 0, 0, 0}        // 7
+	{4, 4, 4, 4}, /* 0 */
+	{5, 5, 4, 0}, /* 1 */
+	{5, 5, 0, 0}, /* 2 */
+	{6, 5, 0, 0}, /* 3 */
+	{6, 4, 0, 0}, /* 4 */
+	{5, 4, 0, 0}, /* 5 */
+	{5, 0, 0, 0}, /* 6 */
+	{6, 0, 0, 0}  /* 7 */
 };
 
 uint8_t PaletteShifts[8][4] =
 {
-	{2, 2, 2, 2},       // 0
-	{4, 4, 2, 0},       // 1
-	{4, 4, 0, 0},       // 2
-	{0, 4, 0, 0},       // 3
-	{0, 2, 0, 0},       // 4
-	{4, 2, 0, 0},       // 5
-	{4, 0, 0, 0},       // 6
-	{0, 0, 0, 0}        // 7
+	{2, 2, 2, 2}, /* 0 */
+	{4, 4, 2, 0}, /* 1 */
+	{4, 4, 0, 0}, /* 2 */
+	{0, 4, 0, 0}, /* 3 */
+	{0, 2, 0, 0}, /* 4 */
+	{4, 2, 0, 0}, /* 5 */
+	{4, 0, 0, 0}, /* 6 */
+	{0, 0, 0, 0}  /* 7 */
 };
 
 uint8_t PaletteMasks[8][4] =
 {
-	{7, 7, 7, 7},       // 0
-	{7, 7, 7, 0},       // 1
-	{7, 7, 0, 0},       // 2
-	{0, 7, 0, 0},       // 3
-	{0, 7, 0, 0},       // 4
-	{7, 7, 0, 0},       // 5
-	{7, 0, 0, 0},       // 6
-	{0, 0, 0, 0}        // 7
+	{7, 7, 7, 7}, /* 0 */
+	{7, 7, 7, 0}, /* 1 */
+	{7, 7, 0, 0}, /* 2 */
+	{0, 7, 0, 0}, /* 3 */
+	{0, 7, 0, 0}, /* 4 */
+	{7, 7, 0, 0}, /* 5 */
+	{7, 0, 0, 0}, /* 6 */
+	{0, 0, 0, 0}  /* 7 */
 };
 
 uint8_t Depths[8][4] =
 {
-	{TILE_2BIT, TILE_2BIT, TILE_2BIT, TILE_2BIT}, // 0
-	{TILE_4BIT, TILE_4BIT, TILE_2BIT, 0},         // 1
-	{TILE_4BIT, TILE_4BIT, 0,         0},         // 2
-	{TILE_8BIT, TILE_4BIT, 0,         0},         // 3
-	{TILE_8BIT, TILE_2BIT, 0,         0},         // 4
-	{TILE_4BIT, TILE_2BIT, 0,         0},         // 5
-	{TILE_4BIT, 0,         0,         0},         // 6
-	{0,         0,         0,         0}          // 7
+	{TILE_2BIT, TILE_2BIT, TILE_2BIT, TILE_2BIT}, /* 0 */
+	{TILE_4BIT, TILE_4BIT, TILE_2BIT, 0},         /* 1 */
+	{TILE_4BIT, TILE_4BIT, 0,         0},         /* 2 */
+	{TILE_8BIT, TILE_4BIT, 0,         0},         /* 3 */
+	{TILE_8BIT, TILE_2BIT, 0,         0},         /* 4 */
+	{TILE_4BIT, TILE_2BIT, 0,         0},         /* 5 */
+	{TILE_4BIT, 0,         0,         0},         /* 6 */
+	{0,         0,         0,         0}          /* 7 */
 };
 
 NormalTileRenderer  DrawTilePtr = NULL;
@@ -385,10 +385,10 @@ void StartScreenRefresh(void)
 		else
 		{
 			IPPU.RenderedScreenHeight = PPU.ScreenHeight;
-			GFX.Pitch                 = GFX.RealPPL;
-			IPPU.DoubleHeightPixels   = false;
-			GFX.PPL                   = GFX.Pitch >> 1;
-			GFX.PPLx2                 = GFX.PPL << 1;
+			GFX.Pitch = GFX.RealPPL;
+			IPPU.DoubleHeightPixels = false;
+			GFX.PPL = GFX.Pitch >> 1;
+			GFX.PPLx2 = GFX.PPL << 1;
 		}
 	}
 	else
@@ -428,7 +428,6 @@ void EndScreenRefresh(void)
 
 	IPPU.FinishedFrame = true;
 	ControlEOF();
-	RefreshScreen(GFX.Screen, IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight, GFX.Pitch);
 	ApplyCheats();
 }
 
@@ -455,8 +454,8 @@ void RenderLine(uint8_t C)
 		p->MatrixB         = PPU.MatrixB;
 		p->MatrixC         = PPU.MatrixC;
 		p->MatrixD         = PPU.MatrixD;
-		p->CentreX         = PPU.CentreX;
-		p->CentreY         = PPU.CentreY;
+		p->CenterX         = PPU.CenterX;
+		p->CenterY         = PPU.CenterY;
 	}
 	else
 	{
@@ -768,19 +767,19 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 
 	int32_t  clipcount;
 	uint32_t Y, Offset;
-	BG.BitShift         = 4;
+	BG.BitShift = 4;
 	SelectConvertTile();
-	BG.TileShift       = 5;
-	BG.TileAddress     = PPU.OBJNameBase;
-	BG.StartPalette    = 128;
-	BG.PaletteShift    = 4;
-	BG.PaletteMask     = 7;
-	BG.Buffer          = IPPU.TileCache[TILE_4BIT];
-	BG.Buffered        = IPPU.TileCached[TILE_4BIT];
-	BG.NameSelect      = PPU.OBJNameSelect;
+	BG.TileShift = 5;
+	BG.TileAddress = PPU.OBJNameBase;
+	BG.StartPalette = 128;
+	BG.PaletteShift = 4;
+	BG.PaletteMask = 7;
+	BG.Buffer = IPPU.TileCache[TILE_4BIT];
+	BG.Buffered = IPPU.TileCached[TILE_4BIT];
+	BG.NameSelect = PPU.OBJNameSelect;
 	BG.DirectColorMode = false;
-	GFX.PixSize        = 1;
-	clipcount          = GFX.CurrentClip->Count[4];
+	GFX.PixSize = 1;
+	clipcount = GFX.CurrentClip->Count[4];
 
 	if (!clipcount)
 	{
@@ -2070,17 +2069,17 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 		int32_t BB, DD;                                                                                     \
 		int32_t HOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].HOffset, M7), M7);                \
 		int32_t VOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].VOffset, M7), M7);                \
-		int32_t CentreX = ShiftRight32s(ShiftLeft32s(l->CentreX, M7), M7);                                  \
-		int32_t CentreY = ShiftRight32s(ShiftLeft32s(l->CentreY, M7), M7);                                  \
+		int32_t CenterX = ShiftRight32s(ShiftLeft32s(l->CenterX, M7), M7);                                  \
+		int32_t CenterY = ShiftRight32s(ShiftLeft32s(l->CenterY, M7), M7);                                  \
 		                                                                                                    \
 		if (PPU.Mode7VFlip)                                                                                 \
 			yy = 255 - (int32_t) Line;                                                                      \
 		else                                                                                                \
 			yy = Line;                                                                                      \
 		                                                                                                    \
-		yy += CLIP_10_BIT_SIGNED(VOffset - CentreY);                                                        \
-		BB = l->MatrixB * yy + ShiftLeft32s(CentreX, 8);                                                    \
-		DD = l->MatrixD * yy + ShiftLeft32s(CentreY, 8);                                                    \
+		yy += CLIP_10_BIT_SIGNED(VOffset - CenterY);                                                        \
+		BB = l->MatrixB * yy + ShiftLeft32s(CenterX, 8);                                                    \
+		DD = l->MatrixD * yy + ShiftLeft32s(CenterY, 8);                                                    \
 		                                                                                                    \
 		for (clip = 0; clip < ClipCount; clip++)                                                            \
 		{                                                                                                   \
@@ -2117,7 +2116,7 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 				cc     = l->MatrixC;                                                                        \
 			}                                                                                               \
 			                                                                                                \
-			xx = startx + CLIP_10_BIT_SIGNED(HOffset - CentreX);                                            \
+			xx = startx + CLIP_10_BIT_SIGNED(HOffset - CenterX);                                            \
 			AA = l->MatrixA * xx;                                                                           \
 			CC = l->MatrixC * xx;                                                                           \
 			                                                                                                \
@@ -2163,7 +2162,7 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 						{                                                                                   \
 							uint32_t b;                                                                     \
 							X      = (x + HOffset) & 7;                                                     \
-							Y      = (yy + CentreY) & 7;                                                    \
+							Y      = (yy + CenterY) & 7;                                                    \
 							b      = VRAM1[((Y & 7) << 4) + ((X & 7) << 1)];                                \
 							GFX.Z1 = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                         \
 						                                                                                    \
@@ -2252,28 +2251,28 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 		int32_t yy;                                                                                                     \
 		int32_t HOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].HOffset, M7), M7);                            \
 		int32_t VOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].VOffset, M7), M7);                            \
-		int32_t CentreX = ShiftRight32s(ShiftLeft32s(l->CentreX, M7), M7);                                              \
-		int32_t CentreY = ShiftRight32s(ShiftLeft32s(l->CentreY, M7), M7);                                              \
+		int32_t CenterX = ShiftRight32s(ShiftLeft32s(l->CenterX, M7), M7);                                              \
+		int32_t CenterY = ShiftRight32s(ShiftLeft32s(l->CenterY, M7), M7);                                              \
 		                                                                                                                \
 		if (PPU.Mode7VFlip)                                                                                             \
 			yy = 255 - (int32_t) Line;                                                                                  \
 		else                                                                                                            \
 			yy = Line;                                                                                                  \
 		                                                                                                                \
-		yy += CLIP_10_BIT_SIGNED(VOffset - CentreY);                                                                    \
+		yy += CLIP_10_BIT_SIGNED(VOffset - CenterY);                                                                    \
 		                                                                                                                \
 		/* Make a special case for the identity matrix, since it's a common case and */                                 \
 		/* can be done much more quickly without special effects */                                                     \
 		if (allowSimpleCase && !l->MatrixB && !l->MatrixC && (l->MatrixA == 0x0100) && (l->MatrixD == 0x0100))          \
 		{                                                                                                               \
-			BB         = ShiftLeft32s(CentreX,      8);                                                                 \
-			DD         = ShiftLeft32s(yy + CentreY, 8);                                                                 \
+			BB         = ShiftLeft32s(CenterX,      8);                                                                 \
+			DD         = ShiftLeft32s(yy + CenterY, 8);                                                                 \
 			simpleCase = true;                                                                                          \
 		}                                                                                                               \
 		else                                                                                                            \
 		{                                                                                                               \
-			BB = l->MatrixB * yy + ShiftLeft32s(CentreX, 8);                                                            \
-			DD = l->MatrixD * yy + ShiftLeft32s(CentreY, 8);                                                            \
+			BB = l->MatrixB * yy + ShiftLeft32s(CenterX, 8);                                                            \
+			DD = l->MatrixD * yy + ShiftLeft32s(CenterY, 8);                                                            \
 		}                                                                                                               \
 		                                                                                                                \
 		for (clip = 0; clip < ClipCount; clip++)                                                                        \
@@ -2312,7 +2311,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 				cc     = l->MatrixC;                                                                                    \
 			}                                                                                                           \
 			                                                                                                            \
-			xx = startx + CLIP_10_BIT_SIGNED(HOffset - CentreX);                                                        \
+			xx = startx + CLIP_10_BIT_SIGNED(HOffset - CenterX);                                                        \
 			                                                                                                            \
 			if (!simpleCase)                                                                                            \
 			{                                                                                                           \
@@ -2374,7 +2373,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 							uint8_t* TileData;                                                                          \
 							uint32_t b;                                                                                 \
 							X        = (x + HOffset) & 7;                                                               \
-							Y        = (yy + CentreY) & 7;                                                              \
+							Y        = (yy + CenterY) & 7;                                                              \
 							TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);                  \
 							b        = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                       \
 							GFX.Z1   = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                                   \
@@ -2602,7 +2601,7 @@ static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 						if (PPU.Mode7Repeat == 3)                                                                       \
 						{                                                                                               \
 							X      = (x + HOffset) & 7;                                                                 \
-							Y      = (yy + CentreY) & 7;                                                                \
+							Y      = (yy + CenterY) & 7;                                                                \
 							b      = VRAM1[((Y & 7) << 4) + ((X & 7) << 1)];                                            \
 							GFX.Z1 = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                                     \
 							                                                                                            \

@@ -25,8 +25,7 @@ static inline void SA1Shutdown(void)
 		SA1.WaitCounter++;
 }
 
-static inline void SA1SetWaitCounter(void) {}
-static inline void SA1ResetWait(void)      {}
+static inline void SA1ResetWait(void) {}
 
 static inline void SA1OpcodeIRQExtra(bool emulation)
 {
@@ -48,7 +47,11 @@ static inline void SA1Op4CExtra(void)
 }
 
 static inline void SA1Op58Extra(void) {}
-static inline void SA1OpCBExtra(void) {}
+
+static inline void SA1OpCBExtra(void)
+{
+	SA1.Executing = false;
+}
 
 #define NAME SA1
 #include "../65c816/opcodes.i"

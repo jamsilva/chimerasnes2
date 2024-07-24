@@ -32,12 +32,12 @@ typedef struct
 
 extern apu_state_t apu_state;
 
-void InitSound          (void);
-void DeinitAPU          (void);
-void CommonResetAPU     (void);
-void APUExecute         (void);
-void APUTimingSetSpeedup(int8_t ticks);
-void MixSamples         (void);
+void InitSound           (void);
+void DeinitAPU           (void);
+void CommonResetAPU      (void);
+void APUExecute          (void);
+void APUTimingSetSpeedup (int8_t ticks);
+void APUFlushSampleBuffer(void);
 
 /* state.c */
 size_t APUSaveSize(void);
@@ -79,14 +79,37 @@ static inline void APUWritePort(int32_t port, uint8_t byte) /* Emulated port wri
 	ssmp_state.ram[0xF4 + port] = byte;
 }
 
+static inline int16_t* APUSampleBuffer()
+{
+	return apu_state.landing_buffer;
+}
+
+static inline uint16_t APUSampleCount()
+{
+	return ssmp_sample_count();
+}
+
+static inline void APUSetDSPMode(bool accurate)
+{
+	sdsp_set_mode(accurate);
+}
+
 static inline void APUSetReferenceTime(int32_t cpu_cycles)
 {
 	apu_state.reference_time = cpu_cycles;
 }
 
-static inline void APUSetHacks(bool enable_echo_ram_separation, bool allow_time_overflow, bool do_not_clear_cpuio0)
+static inline void APUSetAllowTimeOverflow(bool allow_time_overflow)
+{
+	ssmp_allow_time_overflow(allow_time_overflow);
+}
+
+static inline void APUSetDoNotClearCPUIO0(bool do_not_clear_cpuio0)
+{
+	ssmp_do_not_clear_cpuio0(do_not_clear_cpuio0);
+}
+
+static inline void APUSetEnableEchoRAMSeparation(bool enable_echo_ram_separation)
 {
 	sdsp_enable_echo_ram_separation(enable_echo_ram_separation);
-	ssmp_allow_time_overflow(allow_time_overflow);
-	ssmp_do_not_clear_cpuio0(do_not_clear_cpuio0);
 }
