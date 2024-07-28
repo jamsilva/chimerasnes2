@@ -61,112 +61,47 @@ void TryGunLatch(bool force)
 	PPU.GunVLatch = 1000;
 }
 
-void CheckMissingHTimerPosition(int32_t hc)
+void UpdateHTimer(void)
 {
-	if (!PPU.HTimerEnabled || PPU.HTimerPosition != hc)
-		return;
-
-	if (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.VTimerPosition)
-		CPUSetIRQSource(PPU_IRQ_SOURCE);
-}
-
-void CheckMissingHTimerRange(int32_t hc_from, int32_t range)
-{
-	if (!PPU.HTimerEnabled || PPU.HTimerPosition < hc_from || PPU.HTimerPosition >= (hc_from + range))
-		return;
-
-	if (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.VTimerPosition)
-		CPUSetIRQSource(PPU_IRQ_SOURCE);
-}
-
-static inline void DeleteHTimerEvent(void)
-{
-	switch (CPUExtra.WhichEvent)
-	{
-		case HC_IRQ_1_3_EVENT:
-			CPUExtra.WhichEvent = HC_HDMA_START_EVENT;
-			CPUExtra.NextEvent = Timings.HDMAStart;
-			break;
-		case HC_IRQ_3_5_EVENT:
-			CPUExtra.WhichEvent = HC_HCOUNTER_MAX_EVENT;
-			CPUExtra.NextEvent = Timings.HMax;
-			break;
-		case HC_IRQ_5_7_EVENT:
-			CPUExtra.WhichEvent = HC_HDMA_INIT_EVENT;
-			CPUExtra.NextEvent = SNES_HDMA_INIT_HC;
-			break;
-		case HC_IRQ_7_9_EVENT:
-			CPUExtra.WhichEvent = HC_RENDER_EVENT;
-			CPUExtra.NextEvent = SNES_RENDER_START_HC;
-			break;
-		case HC_IRQ_9_A_EVENT:
-			CPUExtra.WhichEvent = HC_WRAM_REFRESH_EVENT;
-			CPUExtra.NextEvent = Timings.WRAMRefreshPos;
-			break;
-		case HC_IRQ_A_1_EVENT:
-			CPUExtra.WhichEvent = HC_HBLANK_START_EVENT;
-			CPUExtra.NextEvent = Timings.HBlankStart;
-			break;
-	}
-}
-
-void UpdateHVTimerPosition(void)
-{
-	// IRQ_read
-	PPU.HTimerPosition = PPU.IRQHBeamPos * ONE_DOT_CYCLE;
-
-	if (Timings.HMax == SNES_CYCLES_PER_SCANLINE) // 1364
-	{
-		if (PPU.IRQHBeamPos > 322)
-			PPU.HTimerPosition += (ONE_DOT_CYCLE / 2);
-
-		if (PPU.IRQHBeamPos > 326)
-			PPU.HTimerPosition += (ONE_DOT_CYCLE / 2);
-	}
-
-	PPU.VTimerPosition = PPU.IRQVBeamPos;
-
 	if (!PPU.HTimerEnabled)
-	{
-		DeleteHTimerEvent();
-
-		if (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition && CPUExtra.Cycles < (Timings.HMax - ONE_DOT_CYCLE * 3))
-			CPUSetIRQSource(PPU_IRQ_SOURCE);
-
 		return;
+
+	PPU.HTimerPosition = PPU.IRQHBeamPos * Timings.HMax / SNES_MAX_HCOUNTER;
+
+	if (PPU.HTimerPosition == Timings.HMax || PPU.HTimerPosition == Timings.HBlankStart)
+		PPU.HTimerPosition--;
+
+	if (PPU.VTimerEnabled && CPUExtra.VCounter != PPU.IRQVBeamPos)
+		return;
+
+	if (PPU.HTimerPosition < CPUExtra.Cycles) /* Missed the IRQ on this line already */
+	{
+		if (CPUExtra.WhichEvent == HBLANK_END_EVENT || CPUExtra.WhichEvent == HTIMER_AFTER_EVENT)
+		{
+			CPUExtra.WhichEvent = HBLANK_END_EVENT;
+			CPUExtra.NextEvent = Timings.HMax;
+		}
+		else
+		{
+			CPUExtra.WhichEvent = HBLANK_START_EVENT;
+			CPUExtra.NextEvent = Timings.HBlankStart;
+		}
 	}
-
-	if (PPU.VTimerEnabled && CPUExtra.VCounter != PPU.VTimerPosition)
+	else if (CPUExtra.WhichEvent != HTIMER_BEFORE_EVENT && CPUExtra.WhichEvent != HBLANK_START_EVENT)
 	{
-		DeleteHTimerEvent();
-		return;
+		CPUExtra.WhichEvent = HTIMER_AFTER_EVENT;
+		CPUExtra.NextEvent = PPU.HTimerPosition;
 	}
-
-	if (PPU.HTimerPosition < CPUExtra.Cycles || PPU.HTimerPosition >= CPUExtra.NextEvent || PPU.HTimerPosition >= Timings.HMax)
-		return;
-
-	CPUExtra.NextEvent = PPU.HTimerPosition;
-
-	switch (CPUExtra.WhichEvent)
+	else if (PPU.HTimerPosition > Timings.HBlankStart)
 	{
-		case HC_HDMA_START_EVENT:
-			CPUExtra.WhichEvent = HC_IRQ_1_3_EVENT;
-			break;
-		case HC_HCOUNTER_MAX_EVENT:
-			CPUExtra.WhichEvent = HC_IRQ_3_5_EVENT;
-			break;
-		case HC_HDMA_INIT_EVENT:
-			CPUExtra.WhichEvent = HC_IRQ_5_7_EVENT;
-			break;
-		case HC_RENDER_EVENT:
-			CPUExtra.WhichEvent = HC_IRQ_7_9_EVENT;
-			break;
-		case HC_WRAM_REFRESH_EVENT:
-			CPUExtra.WhichEvent = HC_IRQ_9_A_EVENT;
-			break;
-		case HC_HBLANK_START_EVENT:
-			CPUExtra.WhichEvent = HC_IRQ_A_1_EVENT;
-			break;
+		/* HTimer was to trigger before h-blank start, now triggers after start of h-blank */
+		CPUExtra.NextEvent = Timings.HBlankStart;
+		CPUExtra.WhichEvent = HBLANK_START_EVENT;
+	}
+	else
+	{
+		CPUExtra.NextEvent = PPU.HTimerPosition;
+		CPUExtra.WhichEvent = HTIMER_BEFORE_EVENT;
 	}
 }
 
@@ -176,12 +111,11 @@ void FixColorBrightness(void)
 	IPPU.XB = mul_brightness[PPU.Brightness];
 
 	for (i = 0; i < 256; i++)
-	{
-		IPPU.Red[i]   = IPPU.XB[ PPU.CGDATA[i]        & 0x1f];
-		IPPU.Green[i] = IPPU.XB[(PPU.CGDATA[i] >> 5)  & 0x1f];
-		IPPU.Blue[i]  = IPPU.XB[(PPU.CGDATA[i] >> 10) & 0x1f];
-		IPPU.ScreenColors[i] = BUILD_PIXEL(IPPU.Red[i], IPPU.Green[i], IPPU.Blue[i]);
-	}
+		IPPU.ScreenColors[i] = BUILD_PIXEL(
+			IPPU.XB[ PPU.CGDATA[i]        & 0x1f],
+			IPPU.XB[(PPU.CGDATA[i] >> 5)  & 0x1f],
+			IPPU.XB[(PPU.CGDATA[i] >> 10) & 0x1f]
+		);
 }
 
 void SetPPU(uint8_t Byte, uint16_t Address)
@@ -242,41 +176,25 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 	switch (Address)
 	{
 		case 0x2100: /* Brightness and screen blank bit */
-			if (Byte != Memory->FillRAM[0x2100])
-			{
-				FlushRedraw();
-
-				if (PPU.Brightness != (Byte & 0xf))
-				{
-					IPPU.ColorsChanged = true;
-					IPPU.DirectColorMapsNeedRebuild = true;
-					PPU.Brightness = Byte & 0xf;
-					FixColorBrightness();
-				}
-
-				if ((Memory->FillRAM[0x2100] & 0x80) != (Byte & 0x80))
-				{
-					IPPU.ColorsChanged = true;
-					PPU.ForcedBlanking = (Byte >> 7) & 1;
-				}
-			}
-
-			if (!(Memory->FillRAM[0x2100] & 0x80) || CPUExtra.VCounter != PPU.ScreenHeight + FIRST_VISIBLE_LINE)
+			if (Byte == Memory->FillRAM[0x2100])
 				break;
 
-			uint8_t tmp = 0;
-			PPU.OAMAddr = PPU.SavedOAMAddr;
+			FlushRedraw();
 
-			if (PPU.OAMPriorityRotation)
-				tmp = (PPU.OAMAddr & 0xfe) >> 1;
-
-			if ((PPU.OAMFlip & 1) || PPU.FirstSprite != tmp)
+			if (PPU.Brightness != (Byte & 0xf))
 			{
-				PPU.FirstSprite = tmp;
-				IPPU.OBJChanged = true;
+				IPPU.ColorsChanged = true;
+				IPPU.DirectColorMapsNeedRebuild = true;
+				PPU.Brightness = Byte & 0xf;
+				FixColorBrightness();
 			}
 
-			PPU.OAMFlip = 0;
+			if ((Memory->FillRAM[0x2100] & 0x80) != (Byte & 0x80))
+			{
+				IPPU.ColorsChanged = true;
+				PPU.ForcedBlanking = (Byte >> 7) & 1;
+			}
+
 			break;
 		case 0x2101: /* Sprite (OBJ) tile address */
 			if (Byte == Memory->FillRAM[0x2101])
@@ -290,7 +208,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			break;
 		case 0x2102: /* Sprite write address (low) */
 			PPU.OAMAddr = ((Memory->FillRAM[0x2103] & 1) << 8) | Byte;
-			PPU.OAMFlip = 2;
+			PPU.OAMFlip = 0;
 			PPU.SavedOAMAddr = PPU.OAMAddr;
 
 			if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
@@ -542,7 +460,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x40), BIT_AT(3));
 			PPU.RecomputeClipWindows = true;
 			break;
-		case 0x2125: /* Window 1 and 2 enable for objects and colour window */
+		case 0x2125: /* Window 1 and 2 enable for objects and color window */
 			if (Byte == Memory->FillRAM[0x2125])
 				break;
 
@@ -600,7 +518,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			PPU.ClipWindowOverlapLogic[3] = (Byte & 0xc0) >> 6;
 			PPU.RecomputeClipWindows = true;
 			break;
-		case 0x212b: /* Windows 1 & 2 overlap logic for objects and colour window */
+		case 0x212b: /* Windows 1 & 2 overlap logic for objects and color window */
 			if (Byte == Memory->FillRAM[0x212b])
 				break;
 
@@ -613,7 +531,7 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 		case 0x212d: /* Sub-screen designation (backgrounds 1 - 4 and objects) */
 		case 0x212e: /* Window mask designation for main screen ? */
 		case 0x212f: /* Window mask designation for sub-screen ? */
-		case 0x2130: /* Fixed colour addition or screen addition */
+		case 0x2130: /* Fixed color addition or screen addition */
 			if (Byte == Memory->FillRAM[Address])
 				break;
 
@@ -741,9 +659,6 @@ uint8_t GetPPU(uint16_t Address)
 
 	if (Address >= 0x2188)
 	{
-		if ((Address & 0xfffe) == 0x21c2)
-			return PPU.OpenBus2;
-
 		switch (Settings.Chip)
 		{
 			case GSU:

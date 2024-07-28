@@ -210,21 +210,42 @@ void CPUSet(uint8_t byte, uint16_t address)
 	switch (address)
 	{
 		case 0x4200: /* NMI, V & H IRQ and joypad reading enable flags */
-			PPU.VTimerEnabled = !!(byte & 0x20);
-			PPU.HTimerEnabled = !!(byte & 0x10);
+			if (byte & 0x20)
+			{
+				if (!PPU.VTimerEnabled)
+				{
+					PPU.VTimerEnabled = true;
 
-			if ((Memory->FillRAM[address] ^ byte) & 0x30)
-				UpdateHVTimerPosition();
+					if (PPU.HTimerEnabled)
+						UpdateHTimer();
+					else if (PPU.IRQVBeamPos == CPUExtra.VCounter)
+						CPUSetIRQSource(PPU_IRQ_SOURCE);
+				}
+			}
+			else
+				PPU.VTimerEnabled = false;
 
-			/* The case that IRQ will trigger in an instruction such as STA $4200.
-			 * FIXME: not true but good enough for this emulator, I think. */
-			CheckMissingHTimerRange(CPUExtra.PrevCycles, CPUExtra.Cycles - CPUExtra.PrevCycles);
+			if (byte & 0x10)
+			{
+				if (!PPU.HTimerEnabled)
+				{
+					PPU.HTimerEnabled = true;
+					UpdateHTimer();
+				}
+			}
+			else
+			{
+				/* No need to check for HTimer being disabled as the scanline
+				   event trigger code won't trigger an H-IRQ unless its enabled. */
+				PPU.HTimerEnabled  = false;
+				PPU.HTimerPosition = Timings.HMax + 1;
+			}
 
 			if (!(byte & 0x30))
 				CPUClearIRQSource(PPU_IRQ_SOURCE);
 
 			/* NMI can trigger immediately during VBlank as long as NMIRead ($4210) wasn't cleared. */
-			if ((byte & 0x80) && !(Memory->FillRAM[address] & 0x80) && (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory->FillRAM[0x4210] & 0x80))
+			if ((byte & 0x80) && !(Memory->FillRAM[address] & 0x80) && (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory->FillRAM[0x4210] & 0x80) && !(CPU.Flags & NMI_FLAG))
 			{
 				CPU.Flags |= NMI_FLAG;
 				Timings.NMITriggerPos = CPUExtra.Cycles + Timings.TwoCycles;
@@ -263,7 +284,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 			PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff00) | byte;
 
 			if (PPU.HTimerEnabled && PPU.IRQHBeamPos != d)
-				UpdateHVTimerPosition();
+				UpdateHTimer();
 
 			Memory->FillRAM[address] = byte;
 			return;
@@ -272,7 +293,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 			PPU.IRQHBeamPos = (PPU.IRQHBeamPos & 0xff) | ((byte & 1) << 8);
 
 			if (PPU.HTimerEnabled && PPU.IRQHBeamPos != d)
-				UpdateHVTimerPosition();
+				UpdateHTimer();
 
 			Memory->FillRAM[address] = byte;
 			return;
@@ -281,7 +302,12 @@ void CPUSet(uint8_t byte, uint16_t address)
 			PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff00) | byte;
 
 			if (PPU.VTimerEnabled && PPU.IRQVBeamPos != d)
-				UpdateHVTimerPosition();
+			{
+				if (PPU.HTimerEnabled)
+					UpdateHTimer();
+				else if (PPU.IRQVBeamPos == CPUExtra.VCounter)
+					CPUSetIRQSource(PPU_IRQ_SOURCE);
+			}
 
 			Memory->FillRAM[address] = byte;
 			return;
@@ -290,7 +316,12 @@ void CPUSet(uint8_t byte, uint16_t address)
 			PPU.IRQVBeamPos = (PPU.IRQVBeamPos & 0xff) | ((byte & 1) << 8);
 
 			if (PPU.VTimerEnabled && PPU.IRQVBeamPos != d)
-				UpdateHVTimerPosition();
+			{
+				if (PPU.HTimerEnabled)
+					UpdateHTimer();
+				else if (PPU.IRQVBeamPos == CPUExtra.VCounter)
+					CPUSetIRQSource(PPU_IRQ_SOURCE);
+			}
 
 			Memory->FillRAM[address] = byte;
 			return;
@@ -622,7 +653,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 
 		if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
 		{
-			SA1.Executing = !!SA1.Opcodes;
+			SA1.Executing = !!SA1MainLoop;
 			SA1.WaitCounter = 0;
 		}
 
@@ -749,7 +780,7 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 
 		if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
 		{
-			SA1.Executing = !!SA1.Opcodes;
+			SA1.Executing = !!SA1MainLoop;
 			SA1.WaitCounter = 0;
 		}
 

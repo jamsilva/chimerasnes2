@@ -10,12 +10,33 @@
 #include "cpuexec.h"
 #include "getset.h"
 
+#include "opcodes.i"
+OPCODE_TAB_SLOW;
+
+static inline void CPUFixCyclesSA1(void);
+static inline void CPUFixCyclesFX(void);
+static inline void CPUFixCyclesFast(void);
+
 /* CPUMainLoopFX */
 #define SUFFIX FX
 #define HEVENT_PROCESSING \
 	DoHEventProcessingFX();
 #define RUN_SA1
+#define TAB E1
 #include "mainloop.i"
+#undef TAB
+#define TAB M0X0
+#include "mainloop.i"
+#undef TAB
+#define TAB M0X1
+#include "mainloop.i"
+#undef TAB
+#define TAB M1X0
+#include "mainloop.i"
+#undef TAB
+#define TAB M1X1
+#include "mainloop.i"
+#undef TAB
 
 /* CPUMainLoopFast */
 #undef  SUFFIX
@@ -23,7 +44,21 @@
 #undef  HEVENT_PROCESSING
 #define HEVENT_PROCESSING \
 	DoHEventProcessingNoFX();
+#define TAB E1
 #include "mainloop.i"
+#undef TAB
+#define TAB M0X0
+#include "mainloop.i"
+#undef TAB
+#define TAB M0X1
+#include "mainloop.i"
+#undef TAB
+#define TAB M1X0
+#include "mainloop.i"
+#undef TAB
+#define TAB M1X1
+#include "mainloop.i"
+#undef TAB
 
 /* CPUMainLoopSA1 */
 #undef  SUFFIX
@@ -31,17 +66,110 @@
 #undef  RUN_SA1
 #define RUN_SA1        \
 	if (SA1.Executing) \
-		SA1MainLoop();
+		SA1MainLoop(0);
+#define TAB E1
 #include "mainloop.i"
+#undef TAB
+#define TAB M0X0
+#include "mainloop.i"
+#undef TAB
+#define TAB M0X1
+#include "mainloop.i"
+#undef TAB
+#define TAB M1X0
+#include "mainloop.i"
+#undef TAB
+#define TAB M1X1
+#include "mainloop.i"
+#undef TAB
+
+static inline void CPUFixCyclesSA1(void)
+{
+	if (CPUCheckEmulation())
+	{
+		CPUMainLoop = &CPUMainLoopE1SA1;
+		return;
+	}
+
+	if (CPUCheckMemory())
+	{
+		if (CPUCheckIndex())
+			CPUMainLoop = &CPUMainLoopM1X1SA1;
+		else
+			CPUMainLoop = &CPUMainLoopM1X0SA1;
+
+		return;
+	}
+
+	if (CPUCheckIndex())
+		CPUMainLoop = &CPUMainLoopM0X1SA1;
+	else
+		CPUMainLoop = &CPUMainLoopM0X0SA1;
+}
+
+static inline void CPUFixCyclesFX(void)
+{
+	if (CPUCheckEmulation())
+	{
+		CPUMainLoop = &CPUMainLoopE1FX;
+		return;
+	}
+
+	if (CPUCheckMemory())
+	{
+		if (CPUCheckIndex())
+			CPUMainLoop = &CPUMainLoopM1X1FX;
+		else
+			CPUMainLoop = &CPUMainLoopM1X0FX;
+
+		return;
+	}
+
+	if (CPUCheckIndex())
+		CPUMainLoop = &CPUMainLoopM0X1FX;
+	else
+		CPUMainLoop = &CPUMainLoopM0X0FX;
+}
+
+static inline void CPUFixCyclesFast(void)
+{
+	if (CPUCheckEmulation())
+		CPUMainLoop = &CPUMainLoopE1Fast;
+
+	if (CPUCheckMemory())
+	{
+		if (CPUCheckIndex())
+			CPUMainLoop = &CPUMainLoopM1X1Fast;
+		else
+			CPUMainLoop = &CPUMainLoopM1X0Fast;
+
+		return;
+	}
+
+	if (CPUCheckIndex())
+		CPUMainLoop = &CPUMainLoopM0X1Fast;
+	else
+		CPUMainLoop = &CPUMainLoopM0X0Fast;
+}
+
+void CPUFixCycles(void)
+{
+	if (Settings.Chip == SA_1)
+		CPUFixCyclesSA1();
+	else if (Settings.Chip == GSU)
+		CPUFixCyclesFX();
+	else
+		CPUFixCyclesFast();
+}
 
 void CPUSetMainLoop(void)
 {
 	if (Settings.Chip == SA_1)
-		CPUMainLoop = &CPUMainLoopSA1;
+		CPUMainLoop = &CPUMainLoopE1SA1;
 	else if (Settings.Chip == GSU)
-		CPUMainLoop = &CPUMainLoopFX;
+		CPUMainLoop = &CPUMainLoopE1FX;
 	else
-		CPUMainLoop = &CPUMainLoopFast;
+		CPUMainLoop = &CPUMainLoopE1Fast;
 }
 
 void CPUSetIRQSourceExtra(void)

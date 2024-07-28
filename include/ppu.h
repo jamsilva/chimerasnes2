@@ -46,9 +46,6 @@ typedef struct
 	BIT(     OBJChanged);
 	BIT(     FinishedFrame);
 	BIT(     RenderThisFrame);
-	uint8_t  Red[256];
-	uint8_t  Green[256];
-	uint8_t  Blue[256];
 	uint16_t RenderedScreenWidth;
 	uint16_t RenderedScreenHeight;
 	uint16_t ScreenColors[256];
@@ -123,7 +120,6 @@ typedef struct
 	int16_t      MatrixB;
 	int16_t      MatrixC;
 	int16_t      MatrixD;
-	int16_t      VTimerPosition;
 	uint16_t     GunHLatch;
 	uint16_t     GunVLatch;
 	uint16_t     HBeamPosLatched;
@@ -168,10 +164,7 @@ void    SetPPU            (uint8_t, uint16_t);
 uint8_t GetPPU            (uint16_t);
 void    CPUSet            (uint8_t, uint16_t);
 uint8_t CPUGet            (uint16_t);
-void    UpdateHVTimerPosition     (void);
-void    CheckMissingHTimerPosition(int32_t);
-void    CheckMissingHTimerRange   (int32_t, int32_t);
-void    CheckMissingHTimerHalt    (int32_t, int32_t);
+void    UpdateHTimer      (void);
 void    FixColorBrightness(void);
 void    DoAutoJoypad      (void);
 void    LatchCounters     (bool force);
@@ -186,12 +179,6 @@ static inline void FlushRedraw(void)
 {
 	if (IPPU.PreviousLine != IPPU.CurrentLine)
 		UpdateScreen();
-}
-
-static inline void ClearRedraw(void)
-{
-	if (IPPU.PreviousLine != CPUExtra.VCounter && CPUExtra.VCounter > SNES_HEIGHT && CPUExtra.VCounter <= SNES_HEIGHT_EXTENDED)
-		IPPU.PreviousLine = IPPU.CurrentLine = (int32_t) CPUExtra.VCounter;
 }
 
 static inline void Register2104(uint8_t byte)
@@ -419,10 +406,11 @@ static inline void Register2122(uint8_t Byte)
 		FlushRedraw();
 		PPU.CGDATA[PPU.CGADD] = (Byte & 0x7f) << 8 | PPU.CGSavedByte;
 		IPPU.ColorsChanged = true;
-		IPPU.Red[PPU.CGADD] = IPPU.XB[PPU.CGSavedByte & 0x1f];
-		IPPU.Blue[PPU.CGADD] = IPPU.XB[(Byte >> 2) & 0x1f];
-		IPPU.Green[PPU.CGADD] = IPPU.XB[(PPU.CGDATA[PPU.CGADD] >> 5) & 0x1f];
-		IPPU.ScreenColors[PPU.CGADD] = (uint16_t) BUILD_PIXEL(IPPU.Red[PPU.CGADD], IPPU.Green[PPU.CGADD], IPPU.Blue[PPU.CGADD]);
+		IPPU.ScreenColors[PPU.CGADD] = (uint16_t) BUILD_PIXEL(
+			IPPU.XB[PPU.CGSavedByte & 0x1f],
+			IPPU.XB[(PPU.CGDATA[PPU.CGADD] >> 5) & 0x1f],
+			IPPU.XB[(Byte >> 2) & 0x1f]
+		);
 	}
 
 	PPU.CGADD++;
@@ -441,7 +429,7 @@ static inline uint8_t Register4212(void)
 	if (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE && CPUExtra.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE + 3)
 		byte  = 0x01;
 
-	if (CPUExtra.Cycles < SNES_HBLANK_END_HC || CPUExtra.Cycles >= Timings.HBlankStart)
+	if (CPUExtra.Cycles >= Timings.HBlankStart)
 		byte |= 0x40;
 
 	if (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE)

@@ -6,7 +6,6 @@
 #include "cpuexec.h"
 #include "gfx.h"
 #include "cheats.h"
-#include "math.h"
 #include "pixform.h"
 #include "tile.h"
 
@@ -503,7 +502,7 @@ static inline void SelectTileRenderer(bool normal)
 			}
 			else
 			{
-				/* Fixed colour addition */
+				/* Fixed color addition */
 				DrawTilePtr        = DrawTile16FixedAdd1_2;
 				DrawClippedTilePtr = DrawClippedTile16FixedAdd1_2;
 			}
@@ -523,7 +522,7 @@ static inline void SelectTileRenderer(bool normal)
 			}
 			else
 			{
-				/* Fixed colour substraction */
+				/* Fixed color substraction */
 				DrawTilePtr        = DrawTile16FixedSub1_2;
 				DrawClippedTilePtr = DrawClippedTile16FixedSub1_2;
 			}
@@ -2855,7 +2854,7 @@ void UpdateScreen(void)
 		ClipData* pClip;
 		GFX.FixedColor = BUILD_PIXEL(IPPU.XB[PPU.FixedColorRed], IPPU.XB[PPU.FixedColorGreen], IPPU.XB[PPU.FixedColorBlue]);
 
-		/* Clear the z-buffer, marking areas 'covered' by the fixed colour as depth 1. */
+		/* Clear the z-buffer, marking areas 'covered' by the fixed color as depth 1. */
 		pClip = GFX.Clip + 1;
 
 		if (pClip->Count[5]) /* Color window enabled. */
@@ -2889,7 +2888,7 @@ void UpdateScreen(void)
 					if (!GFX.Clip[0].Count[5])
 						continue;
 
-					/* Blast, have to clear the sub-screen to the fixed-colour because there is a colour window in effect clipping
+					/* Blast, have to clear the sub-screen to the fixed-color because there is a color window in effect clipping
 					 * the main screen that will allow the sub-screen 'underneath' to show through. */
 					p = (uint16_t*) (GFX.SubScreen + y * GFX.RealPPL);
 					q = p + pClip->Right[c][5] * x2;
@@ -2914,8 +2913,8 @@ void UpdateScreen(void)
 				if (!GFX.Clip[0].Count[5])
 					continue;
 
-				/* Blast, have to clear the sub-screen to the fixed-colour because there is a colour window in effect clipping
-					* the main screen that will allow the sub-screen 'underneath' to show through. */
+				/* Blast, have to clear the sub-screen to the fixed-color because there is a color window in effect clipping
+				 * the main screen that will allow the sub-screen 'underneath' to show through. */
 				b = GFX.FixedColor | (GFX.FixedColor << 16);
 				p = (uint32_t*) (GFX.SubScreen + y * GFX.RealPPL);
 				q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
@@ -3097,7 +3096,7 @@ void UpdateScreen(void)
 					else if (!pClip->Count[5])
 					{
 						/* The backdrop has not been cleared yet - so copy the sub-screen to the main screen
-						 * or fill it with the back-drop colour if the sub-screen is clear. */
+						 * or fill it with the back-drop color if the sub-screen is clear. */
 						uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
 						uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
 						uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;

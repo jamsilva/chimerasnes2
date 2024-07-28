@@ -194,17 +194,14 @@ typedef struct
 	const SOpcode* Opcodes;
 } SFX;
 
-extern SFX           FX;
-extern const SOpcode FXOpcodesA0[256];
-extern const SOpcode FXOpcodesA1[256];
-extern const SOpcode FXOpcodesA2[256];
-extern const SOpcode FXOpcodesA3[256];
+extern SFX FX;
 
-void FXRun(uint32_t nInstructions);
+void FXSetOpcodes(uint8_t alt);
+void FXRun       (uint32_t nInstructions);
 
 static inline void FXClearFlags(void)
 {
-	FX.Opcodes = FXOpcodesA0;
+	FXSetOpcodes(0);
 	FX.StatusReg &= ~(FLG_ALT1 | FLG_ALT2 | FLG_B);
 	FX.D = FX.S = FX.R;
 }

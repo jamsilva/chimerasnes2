@@ -21,8 +21,7 @@ typedef struct
 	uint8_t* Map[MEMMAP_NUM_BLOCKS];
 } SSA1Extra;
 
-/* exec.c */
-void SA1MainLoop(void);
+extern void (*SA1MainLoop)(uint8_t i);
 
 /* memmap.c */
 void SA1Map     (int32_t which1, uint8_t map);

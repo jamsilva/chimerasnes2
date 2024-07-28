@@ -96,8 +96,6 @@ else
         system_platform = win
     endif
 
-    LIBM = -lm
-
     ifeq ($(STATIC_LINKING),1)
         EXT=a
 
@@ -110,18 +108,13 @@ else
         EXT    ?= so
         TARGET := $(TARGET_NAME)_libretro$(PLAT).$(EXT)
         fpic   := -fPIC
-        LTO     = -flto=4 -fuse-linker-plugin
+        LTO     = -flto
         SHARED := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
-
-        ifneq ($(findstring Haiku,$(shell uname -a)),)
-            LIBM :=
-        endif
     else ifeq ($(platform), linux-portable) # Linux (portable library)
         EXT    ?= so
         TARGET := $(TARGET_NAME)_libretro.$(EXT)
         fpic   := -fPIC -nostdlib
         SHARED := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
-        LIBM   :=
     else ifeq ($(platform), osx) # OS X
         EXT    ?= dylib
         TARGET := $(TARGET_NAME)_libretro.$(EXT)
@@ -309,10 +302,6 @@ else
             CFLAGS += -march=armv7-a
         else
             CFLAGS += -march=armv7ve
-
-            ifeq ($(shell echo `$(CC) -dumpversion` ">= 5" | bc -l), 1) # If gcc is 5.0 or later
-                LDFLAGS += -static-libgcc -static-libstdc++
-            endif
         endif
     else ifeq ($(platform), classic_armv8_a35) # Odroid Go Advance
         TARGET      := $(TARGET_NAME)_libretro.so
@@ -404,7 +393,6 @@ else
         AR      = /opt/miyoo/usr/bin/arm-linux-ar
         fpic   := -fPIC -nostdlib
         SHARED := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
-        LIBM   :=
         CFLAGS += -march=armv5te -mtune=arm926ej-s
         CFLAGS += -fno-unroll-loops -DARM
     else ifeq ($(platform), msvc)
@@ -458,32 +446,31 @@ else
         FLTO     =
     endif
 
-    ifeq ($(SANITIZE), 1)
-        WARNINGS_DEFINES  =
-        CODE_DEFINES      = -O0 -g -fsanitize=address,undefined -fno-omit-frame-pointer -rdynamic
-        LIBS             += -lasan -lubsan
-    else ifeq ($(DEBUG), 1)
-        WARNINGS_DEFINES  =
-        CODE_DEFINES      = -O0 -g
-    else ifeq ($(platform), ios)
-        WARNINGS_DEFINES  = -Wall
-        CODE_DEFINES      = -Ofast -DNDEBUG
-    else ifneq (,$(findstring msvc,$(platform)))
-        WARNINGS_DEFINES  =
-        CODE_DEFINES      = -O2 -DNDEBUG
-    else
-        WARNINGS_DEFINES = \
-            -Wall \
-            -Wextra \
-            -pedantic
+    WARNINGS_DEFINES = \
+        -Wall \
+        -Wextra \
+        -pedantic
 
+    ifeq ($(SANITIZE), 1)
+        LIBS += -lasan -lubsan
+        CODE_DEFINES = \
+            -O0 -g -fsanitize=address,undefined \
+            -fno-omit-frame-pointer -rdynamic
+    else ifeq ($(DEBUG), 1)
+        CODE_DEFINES = -O0 -g
+    else ifeq ($(platform), ios)
+        CODE_DEFINES = -Ofast -DNDEBUG
+    else ifneq (,$(findstring msvc,$(platform)))
+        WARNINGS_DEFINES =
+        CODE_DEFINES = -O2 -DNDEBUG
+    else
         CODE_DEFINES = \
             -Ofast -DNDEBUG -fomit-frame-pointer \
-            -fno-stack-protector -fvisibility=protected \
-            -fno-ident -fmerge-all-constants -ffast-math \
-            -fno-math-errno -fno-exceptions -fno-unwind-tables \
-            -fno-asynchronous-unwind-tables -fdata-sections \
-            -ffunction-sections -Wl,--gc-sections
+            -fno-stack-protector -fvisibility=protected -fno-ident \
+            -fmerge-all-constants -ffast-math -fno-math-errno \
+            -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables \
+            -fdata-sections -ffunction-sections
+        LDFLAGS += -Wl,-O1 -Wl,--gc-sections -Wl,--as-needed -Wl,-s
     endif
 
     COMMON_DEFINES += $(CODE_DEFINES) $(WARNINGS_DEFINES) $(fpic) $(LTO)
@@ -517,7 +504,7 @@ else
             ifeq ($(STATIC_LINKING), 1)
 		$(AR) rcs $@ $(OBJECTS)
             else
-		$(LD) $(LINKOUT)$@ $(SHARED) $(OBJECTS) $(LDFLAGS) $(LIBS) $(LIBM)
+		$(LD) $(LINKOUT)$@ $(SHARED) $(OBJECTS) $(LDFLAGS) $(LIBS)
             endif
 
         %.o: %.c

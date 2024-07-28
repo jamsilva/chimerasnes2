@@ -45,13 +45,13 @@ void ComputeClipWindows(void)
 
 	for (c = 0; c < 2; c++, pClip++) /* Loop around the main screen then the sub-screen. */
 	{
-		/* Loop around the colour window then a clip window for each of the
+		/* Loop around the color window then a clip window for each of the
 		 * background layers. */
 		for (w = 5; w >= 0; w--)
 		{
 			pClip->Count[w] = 0;
 
-			if (w == 5) /* The colour window... */
+			if (w == 5) /* The color window... */
 			{
 				if (c == 0) /* ... on the main screen */
 				{
@@ -65,12 +65,12 @@ void ComputeClipWindows(void)
 							GFX.Clip[c].Right[0][i] = 0;
 						}
 
-						continue;
+						break;
 					}
-					else if ((Memory->FillRAM[0x2130] & 0xc0) == 0x00)
+					else if ((Memory->FillRAM[0x2130] & 0xc0) != 0x80)
 						continue;
 				}
-				else if ((Memory->FillRAM[0x2130] & 0x30) == 0x30) /* .. colour window on the sub-screen. */
+				else if ((Memory->FillRAM[0x2130] & 0x30) == 0x30) /* .. color window on the sub-screen. */
 				{
 					/* The sub-screen is switched off, completely clip everything. */
 					int32_t i;
@@ -82,7 +82,7 @@ void ComputeClipWindows(void)
 						GFX.Clip[1].Right[0][i] = 0;
 					}
 
-					return;
+					break;
 				}
 				else if ((Memory->FillRAM[0x2130] & 0x30) == 0x00)
 					continue;
@@ -90,11 +90,11 @@ void ComputeClipWindows(void)
 
 			if (w == 5 || pClip->Count[5] || (Memory->FillRAM[0x212c + c] & Memory->FillRAM[0x212e + c] & BIT_AT(w)))
 			{
-				Band     Win1[3];
-				Band     Win2[3];
+				Band Win1[3];
+				Band Win2[3];
 				uint32_t Window1Enabled = 0;
 				uint32_t Window2Enabled = 0;
-				bool     invert         = (w == 5 && ((c == 1 && (Memory->FillRAM[0x2130] & 0x30) == 0x10) || (c == 0 && (Memory->FillRAM[0x2130] & 0xc0) == 0x40)));
+				bool invert = (w == 5 && ((c == 1 && (Memory->FillRAM[0x2130] & 0x30) == 0x10) || (c == 0 && (Memory->FillRAM[0x2130] & 0xc0) == 0x40)));
 
 				if (w == 5 || (Memory->FillRAM[0x212c + c] & Memory->FillRAM[0x212e + c] & BIT_AT(w)))
 				{
@@ -176,10 +176,11 @@ void ComputeClipWindows(void)
 					 *
 					 * Each window will be in one of three states:
 					 * 1. <no range> (Left > Right. One band)
-					 * 2. |    ----------------             | (Left >= 0, Right <= 255, Left <= Right. One band)
-					 * 3. |------------           ----------| (Left1 == 0, Right1 < Left2; Left2 > Right1, Right2 == 255. Two bands) */
+					 * 2. |         --------------         | (Left >= 0, Right <= 255, Left <= Right. One band)
+					 * 3. |------------        ------------| (Left1 == 0, Right1 < Left2; Left2 > Right1, Right2 == 255. Two bands) */
 					Band    Bands[6];
 					int32_t B = 0;
+
 					switch (PPU.ClipWindowOverlapLogic[w] ^ 1)
 					{
 						case CLIP_OR:
@@ -196,7 +197,9 @@ void ComputeClipWindows(void)
 									if (Window2Enabled == 1)
 									{
 										if (BAND_EMPTY(Win2[0]))
+										{
 											Bands[B++] = Win1[0];
+										}
 										else if (BANDS_INTERSECT(Win1[0], Win2[0]))
 										{
 											OR_BANDS(Bands[0], Win1[0], Win2[0])
@@ -636,7 +639,7 @@ void ComputeClipWindows(void)
 				{
 					/* Color window enabled. Set the
 					 * clip windows for all remaining backgrounds to be
-					 * the same as the colour window. */
+					 * the same as the color window. */
 					if (pClip->Count[w] == 0)
 					{
 						uint32_t i;
@@ -650,7 +653,7 @@ void ComputeClipWindows(void)
 					}
 					else
 					{
-						/* Intersect the colour window with the bg's own clip window. */
+						/* Intersect the color window with the bg's own clip window. */
 						uint32_t i, j;
 
 						for (i = 0; i < pClip->Count[w]; i++)

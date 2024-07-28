@@ -6,7 +6,7 @@
 
 #include "ppu.h"
 
-static inline void IPPUReset()
+static inline void IPPUReset(void)
 {
 	IPPU.ColorsChanged = true;
 	IPPU.OBJChanged = true;
@@ -48,12 +48,7 @@ void PPUReset(bool full)
 	memset(PPU.BG, 0, sizeof(PPU.BG));
 
 	for (c = 0; c < 256; c++)
-	{
-		IPPU.Red[c]   = (c & 7) << 2;
-		IPPU.Green[c] = ((c >> 3) & 7) << 2;
-		IPPU.Blue[c]  = ((c >> 6) & 2) << 3;
-		PPU.CGDATA[c] = IPPU.Red[c] | (IPPU.Green[c] << 5) | (IPPU.Blue[c] << 10);
-	}
+		PPU.CGDATA[c] = ((c & 7) << 2) | (((c >> 3) & 7) << 7) | ((c >> 6) & 2) << 13;
 
 	memset(PPU.OBJ, 0, sizeof(PPU.OBJ));
 	PPU.OBJNameBase = 0;
@@ -70,7 +65,6 @@ void PPUReset(bool full)
 	PPU.HTimerEnabled = false;
 	PPU.VTimerEnabled = false;
 	PPU.HTimerPosition = Timings.HMax + 1;
-	PPU.VTimerPosition = Timings.VMax + 1;
 	PPU.IRQHBeamPos = 0x1ff;
 	PPU.IRQVBeamPos = 0x1ff;
 	PPU.HBeamFlip = 0;

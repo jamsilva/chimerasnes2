@@ -104,27 +104,26 @@ typedef void (*SOpcode)(void);
 
 typedef struct
 {
-	BIT(           Carry);
-	BIT(           Overflow);
-	BIT(           Zero);
-	BIT(           Executing);
-	BITS(4,        Flags);               /* See enum Flag */
-	BITS(5,        IRQActive);           /* See enum IRQSource */
-	BIT(           WaitingForInterrupt);
-	uint8_t        Negative;
-	uint8_t        OpenBus;
-	uint8_t        WaitCounter;
-	uint32_t       WaitAddress;
-	uint32_t       ShiftedDB;
-	uint32_t       ShiftedPB;
-	uint32_t       PBPCAtOpcodeStart;
-	SRegisters     Registers;
-	uint8_t*       OpLengths;
-	uint8_t*       PCBase;
-	const SOpcode* Opcodes;
+	BIT(       Carry);
+	BIT(       Overflow);
+	BIT(       Zero);
+	BIT(       Executing);
+	BITS(4,    Flags);               /* See enum Flag */
+	BITS(5,    IRQActive);           /* See enum IRQSource */
+	BIT(       WaitingForInterrupt);
+	uint8_t    Negative;
+	uint8_t    OpenBus;
+	uint8_t    WaitCounter;
+	uint32_t   WaitAddress;
+	uint32_t   ShiftedDB;
+	uint32_t   ShiftedPB;
+	uint32_t   PBPCAtOpcodeStart;
+	SRegisters Registers;
+	uint8_t*   PCBase;
 } SCPU;
 
-extern uint8_t OpLengthsM1X1[256];
-extern uint8_t OpLengthsM1X0[256];
-extern uint8_t OpLengthsM0X1[256];
-extern uint8_t OpLengthsM0X0[256];
+#define OpLengthsE1  OpLengthsM1X1
+extern const uint8_t OpLengthsM1X1[256];
+extern const uint8_t OpLengthsM1X0[256];
+extern const uint8_t OpLengthsM0X1[256];
+extern const uint8_t OpLengthsM0X0[256];

@@ -1,11 +1,15 @@
-static void CONCAT(CPUMainLoop, SUFFIX)(void)
+#define LOCAL_CONCAT_(a, b) a##b
+#define LOCAL_CONCAT(a, b)  LOCAL_CONCAT_(a, b)
+
+static void CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 {
+	LOCAL_CONCAT(OPCODE_TAB_, TAB);
+
 	do
 	{
 		do
 		{
 			uint8_t CPUOp;
-			const SOpcode* CPUOpcodes;
 
 			if (CPU.Flags)
 			{
@@ -36,8 +40,6 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 							CPU.Registers.PCw++;
 						}
 
-						UpdateHVTimerPosition();
-
 						if (!CPU.IRQActive)
 							CPU.Flags &= ~IRQ_FLAG;
 						else if (!CPUCheckIRQ())
@@ -52,48 +54,72 @@ static void CONCAT(CPUMainLoop, SUFFIX)(void)
 			}
 
 			CPU.PBPCAtOpcodeStart = CPU.Registers.PBPC;
-			CPUExtra.PrevCycles = CPUExtra.Cycles;
 
 			if (CPU.PCBase)
 			{
 				CPUOp = CPU.PCBase[CPU.Registers.PCw];
 				CPUAddCycles(CPUExtra.MemSpeed);
-				CPUOpcodes = CPU.Opcodes;
+
+				if ((CPU.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[CPUOp] >= MEMMAP_BLOCK_SIZE)
+				{
+					uint8_t* oldPCBase = CPU.PCBase;
+					CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
+
+					if (oldPCBase != CPU.PCBase || (CPU.Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
+					{
+						CPU.Registers.PCw++;
+						CPUOpcodesSlow[CPUOp]();
+						goto sa1;
+					}
+				}
 			}
 			else
 			{
 				CPUOp = CPUGetByte(CPU.Registers.PBPC);
 				CPU.OpenBus = CPUOp;
-				CPUOpcodes = CPUOpcodesSlow;
-			}
 
-			if ((CPU.Registers.PCw & MEMMAP_MASK) + CPU.OpLengths[CPUOp] >= MEMMAP_BLOCK_SIZE)
-			{
-				uint8_t* oldPCBase = CPU.PCBase;
-				CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
+				if ((CPU.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[CPUOp] >= MEMMAP_BLOCK_SIZE)
+					CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
 
-				if (oldPCBase != CPU.PCBase || (CPU.Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
-					CPUOpcodes = CPUOpcodesSlow;
+				CPU.Registers.PCw++;
+				CPUOpcodesSlow[CPUOp]();
+				goto sa1;
 			}
 
 			CPU.Registers.PCw++;
 			CPUOpcodes[CPUOp]();
+
+		sa1:
 			RUN_SA1
 
 			if (CPUExtra.Cycles >= CPUExtra.NextEvent)
 				HEVENT_PROCESSING
 
-			if (IPPU.FinishedFrame)
-				break;
-		} while (true);
+			switch (CPUOp)
+			{
+				case 0x28:
+				case 0x40:
+				case 0xC2:
+				case 0xE2:
+				case 0xFB:
+					CONCAT(CPUFixCycles, SUFFIX)();
 
-		if (IPPU.FinishedFrame)
-		{
-			IPPU.FinishedFrame = false;
-			break;
-		}
+					if (IPPU.FinishedFrame)
+						IPPU.FinishedFrame = false;
+					else
+						CPUMainLoop();
+
+					return;
+				default:
+					if (!IPPU.FinishedFrame)
+						continue;
+
+					IPPU.FinishedFrame = false;
+					return;
+			}
+		} while (true);
 
 		CPUPackStatus();
 		CPU.Flags &= ~SCAN_KEYS_FLAG;
-	} while (!IPPU.FinishedFrame);
+	} while (true);
 }

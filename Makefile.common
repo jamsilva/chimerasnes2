@@ -25,7 +25,6 @@ SOURCES_C := \
 	$(CORE_DIR)/fx/fxinst.c \
 	$(CORE_DIR)/cpu/exec.c \
 	$(CORE_DIR)/cpu/getset.c \
-	$(CORE_DIR)/cpu/opcodes.c \
 	$(CORE_DIR)/cpu/state.c \
 	$(CORE_DIR)/cx4/getset.c \
 	$(CORE_DIR)/cx4/state.c \
@@ -45,7 +44,6 @@ SOURCES_C := \
 	$(CORE_DIR)/sa1/exec.c \
 	$(CORE_DIR)/sa1/getset.c \
 	$(CORE_DIR)/sa1/memmap.c \
-	$(CORE_DIR)/sa1/opcodes.c \
 	$(CORE_DIR)/sa1/state.c \
 	$(CORE_DIR)/seta/st010.c \
 	$(CORE_DIR)/seta/st011.c \

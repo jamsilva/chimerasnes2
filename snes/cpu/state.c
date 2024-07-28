@@ -1,7 +1,6 @@
-#include "new/cpu.h"
-
 #include "utils/state.h"
 
+#include "new/cpu.h"
 #include "new/config.h"
 
 #include "chisnes.h"
@@ -11,7 +10,6 @@ void (*CPUMainLoop)(void);
 void CPUReset(bool full)
 {
 	CPUExtra.Cycles = 182; /* This is the cycle count just after the jump to the Reset Vector. */
-	CPUExtra.PrevCycles = -1;
 	CPUExtra.VCounter = 0;
 	CPU.Flags = 0;
 	CPU.PCBase = NULL;
@@ -24,8 +22,8 @@ void CPUReset(bool full)
 	CPUExtra.InWRAMDMAorHDMA = false;
 	CPUExtra.HDMARanInDMA = 0;
 	CPUExtra.CurrentDMAorHDMAChannel = -1;
-	CPUExtra.WhichEvent = HC_RENDER_EVENT;
-	CPUExtra.NextEvent = SNES_RENDER_START_HC;
+	CPUExtra.WhichEvent = HBLANK_START_EVENT;
+	CPUExtra.NextEvent = Timings.HBlankStart;
 	CPU.WaitingForInterrupt = false;
 	CPUResetWait();
 	CPU.PBPCAtOpcodeStart = 0;
@@ -56,33 +54,31 @@ void CPUReset(bool full)
 	CPU.ShiftedDB = 0;
 	CPUSetFlags(MEMORY | INDEX | IRQ | EMULATION);
 	CPUClearFlags(DECIMAL);
-	Timings.InterlaceField = false;
 	Timings.HMax = SNES_CYCLES_PER_SCANLINE;
 	Timings.VMax = Timings.VMaxMaster;
 	Timings.NMITriggerPos = -1;
 	Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC;
 	CPUSetPCBase(CPU.Registers.PBPC);
-	CPU.Opcodes = CPUOpcodesE1;
-	CPU.OpLengths = OpLengthsM1X1;
+	CPUSetMainLoop();
 	CPU.Executing = true;
 	CPUUnpackStatus();
 }
 
 size_t CPUSaveSize(void)
 {
-	return offsetof(SCPU, OpLengths) + sizeof(SCPUExtra);
+	return offsetof(SCPU, PCBase) + sizeof(SCPUExtra);
 }
 
 void CPUSave(uint8_t** buffer)
 {
 	CPUPackStatus();
-	SaveToBuffer(buffer, &CPU,      offsetof(SCPU, OpLengths));
+	SaveToBuffer(buffer, &CPU,      offsetof(SCPU, PCBase));
 	SaveToBuffer(buffer, &CPUExtra, sizeof(SCPUExtra));
 }
 
 void CPULoad(const uint8_t** buffer)
 {
-	LoadFromBuffer(buffer, &CPU,      offsetof(SCPU, OpLengths));
+	LoadFromBuffer(buffer, &CPU,      offsetof(SCPU, PCBase));
 	LoadFromBuffer(buffer, &CPUExtra, sizeof(SCPUExtra));
 	CPUUnpackStatus();
 	CPUSetPCBase(CPU.Registers.PBPC);

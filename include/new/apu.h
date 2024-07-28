@@ -79,12 +79,12 @@ static inline void APUWritePort(int32_t port, uint8_t byte) /* Emulated port wri
 	ssmp_state.ram[0xF4 + port] = byte;
 }
 
-static inline int16_t* APUSampleBuffer()
+static inline int16_t* APUSampleBuffer(void)
 {
 	return apu_state.landing_buffer;
 }
 
-static inline uint16_t APUSampleCount()
+static inline uint16_t APUSampleCount(void)
 {
 	return ssmp_sample_count();
 }

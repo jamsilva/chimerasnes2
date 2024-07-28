@@ -67,14 +67,6 @@ static inline int32_t SAR32s(const int32_t b, const int32_t n)
 	return b >> n;
 }
 
-static inline int64_t SAR64s(const int64_t b, const int32_t n)
-{
-	if (b < 0)
-		return (b >> n) | (~0u << (64 - n));
-
-	return b >> n;
-}
-
 static void Cx4TransfWireFrameCommon(void)
 {
 	Cx4.X = Cx4.FXValW;

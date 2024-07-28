@@ -212,7 +212,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 				{
 					Memory->FillRAM[0x220b] &= ~0x80;
 					SA1SetIRQSource(OTHER_CPU_IRQ_SOURCE);
-					SA1.Executing = !SA1Extra.Waiting && SA1.Opcodes;
+					SA1.Executing = !SA1Extra.Waiting && !!SA1MainLoop;
 				}
 			}
 

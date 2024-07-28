@@ -7,8 +7,7 @@
 
 #include "ini.h"
 
-static uint8_t  NumCRC32s;
-static uint32_t PatchCRC32[8];
+static bool EarlyFixes;
 
 void ReadSNESAdvanceDat(void)
 {
@@ -118,7 +117,6 @@ void ReadSNESAdvanceDat(void)
 
 static int HandleFix(const char* section, const char* name, const char* value)
 {
-	uint8_t      i;
 	int          tmp;
 	unsigned int utmp, utmp2;
 	size_t       slen = strlen(section);
@@ -135,6 +133,35 @@ static int HandleFix(const char* section, const char* name, const char* value)
 	}
 	else if (!match_na(section))
 		return 1;
+
+	if (EarlyFixes)
+	{
+		if (!strncmp(name, "ROMPatch", 8))
+		{
+			if (sscanf(name + 8, "%x", &utmp) && sscanf(value, "%x", &utmp2) && utmp < (1 << 24))
+			{
+				if (utmp2 == 0)
+				{
+					Memory->ROM[utmp] = 0;
+					return 1;
+				}
+
+				utmp += BinaryLog32u(utmp2) >> 3;
+
+				while (utmp2 != 0)
+				{
+					uint8_t utmp3 = utmp2 & 0xff;
+					Memory->ROM[utmp--] = utmp3;
+					utmp2 >>= 8;
+
+					if (utmp3 == 0x42 || utmp3 == 0xDB)
+						Settings.ROMHacks = true;
+				}
+			}
+		}
+
+		return 1;
+	}
 
 	if (!strcmp(name, "APUAccurateDSP"))
 	{
@@ -166,12 +193,12 @@ static int HandleFix(const char* section, const char* name, const char* value)
 		if (sscanf(value, "%u", &utmp) && utmp <= 1)
 			Settings.BlockInvalidVRAMAccess = !!utmp;
 	}
-	else if (!strcmp(name, "HDMATimingOffset"))
+	else if (!strcmp(name, "HMaxPercentMultiplier"))
 	{
-		if (sscanf(value, "%d", &tmp) && Abs32s(tmp) <= 20)
+		if (sscanf(value, "%u", &utmp) && utmp <= 200)
 		{
-			Timings.HDMAStart = SNES_HDMA_START_HC + tmp;
-			Timings.HBlankStart = SNES_HBLANK_START_HC + tmp;
+			Timings.HMax = (SNES_CYCLES_PER_SCANLINE * utmp) / 100;
+			Timings.HBlankStart = (256 * Timings.HMax) / SNES_MAX_HCOUNTER;
 		}
 	}
 	else if (!strcmp(name, "IRQPendCount"))
@@ -179,39 +206,10 @@ static int HandleFix(const char* section, const char* name, const char* value)
 		if (sscanf(value, "%u", &utmp) && utmp <= 3)
 			Timings.IRQPendCount = utmp;
 	}
-	else if (!strcmp(name, "KeepIRQActiveOnCLI"))
+	else if (!strcmp(name, "ClearIRQActiveOnCLI"))
 	{
 		if (sscanf(value, "%u", &utmp) && utmp <= 1)
-			Settings.KeepIRQActiveOnCLIHack = !!utmp;
-	}
-	else if (!strcmp(name, "ROMCRC32"))
-	{
-		if (sscanf(value, "%x", &utmp) && NumCRC32s < 8)
-			PatchCRC32[NumCRC32s++] = utmp;
-	}
-	else if (!strncmp(name, "ROMPatch", 8))
-	{
-		for (i = 0; i < NumCRC32s; i++)
-			if (PatchCRC32[i] == Memory->CRC32)
-				break;
-
-		if (NumCRC32s && i == NumCRC32s)
-			return 1;
-
-		if (sscanf(name + 8, "%x", &utmp) && sscanf(value, "%x", &utmp2) && utmp < (1 << 24))
-		{
-			if (utmp2 >= (1 << 8))
-				utmp++;
-			else if (utmp2 >= (1 << 16))
-				utmp += 2;
-
-			while (utmp2 != 0)
-			{
-				Settings.ROMHacks = true;
-				Memory->ROM[utmp--] = utmp2 & 0xff;
-				utmp2 >>= 8;
-			}
-		}
+			Settings.ClearIRQActiveOnCLIHack = !!utmp;
 	}
 	else if (!strcmp(name, "SA1WaitAddress"))
 	{
@@ -247,24 +245,31 @@ static int HandleFix(const char* section, const char* name, const char* value)
 	return 1;
 }
 
-void ReadFixIni(void)
+void ReadFixIni(bool earlyFixes)
 {
 	FILE* fixDB;
-	APUSetDSPMode(false);
-	APUSetAllowTimeOverflow(false);
-	APUSetDoNotClearCPUIO0(false);
-	APUSetEnableEchoRAMSeparation(false);
-	APUTimingSetSpeedup(0);
-	Settings.BlockInvalidVRAMAccess = true;
-	Timings.HDMAStart = SNES_HDMA_START_HC;
-	Timings.HBlankStart = SNES_HBLANK_START_HC;
-	Timings.IRQPendCount = 0;
-	Settings.KeepIRQActiveOnCLIHack = false;
-	NumCRC32s = 0;
-	SA1.WaitAddress = 0;
-	SA1Extra.WaitByteAddress1 = NULL;
-	SA1Extra.WaitByteAddress2 = NULL;
-	Settings.SRAMInitialValue = 0x60;
+	EarlyFixes = earlyFixes;
+
+	if (!earlyFixes)
+	{
+		APUSetDSPMode(false);
+		APUSetAllowTimeOverflow(false);
+		APUSetDoNotClearCPUIO0(false);
+		APUSetEnableEchoRAMSeparation(false);
+		APUTimingSetSpeedup(0);
+		Settings.BlockInvalidVRAMAccess = true;
+		Timings.HMax = SNES_CYCLES_PER_SCANLINE;
+		Timings.HBlankStart = (256 * ONE_DOT_CYCLE);
+		Timings.IRQPendCount = 0;
+		Settings.ClearIRQActiveOnCLIHack = false;
+		SA1.WaitAddress = 0;
+		SA1Extra.WaitByteAddress1 = NULL;
+		SA1Extra.WaitByteAddress2 = NULL;
+		Settings.SRAMInitialValue = 0x60;
+	}
+	else
+		Settings.ROMHacks = false;
+
 	fixDB = OpenAssetFile("chimerasnes2fixes.ini");
 
 	if (!fixDB)

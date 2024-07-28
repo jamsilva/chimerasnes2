@@ -3,6 +3,8 @@
 #include "new/sa1.h"
 #include "new/config.h"
 
+void (*SA1MainLoop)(uint8_t i);
+
 void SA1Init(void)
 {
 	SA1.IRQActive = 0;
@@ -22,7 +24,7 @@ void SA1Init(void)
 	SA1Extra.ArithmeticOp = 0;
 	SA1Extra.CumulativeSum = 0;
 	SA1Extra.CumulativeOverflow = false;
-	SA1.Opcodes = NULL;
+	SA1MainLoop = NULL;
 	SA1Extra.InCharDMA = false;
 }
 
@@ -42,10 +44,8 @@ void SA1Reset(void)
 	SA1ClearFlags(DECIMAL);
 	SA1.WaitingForInterrupt = false;
 	SA1SetPCBase(SA1.Registers.PBPC);
-	SA1.Opcodes = SA1OpcodesE1;
-	SA1.OpLengths = OpLengthsM1X1;
+	SA1SetMainLoop();
 	SA1UnpackStatus();
-	SA1FixCycles();
 	SA1.Executing = true;
 	SA1.WaitCounter = 0;
 	SA1Extra.BWRAM = Memory->SRAM;
@@ -54,19 +54,19 @@ void SA1Reset(void)
 
 size_t SA1SaveSize(void)
 {
-	return offsetof(SCPU, OpLengths) + offsetof(SSA1Extra, BWRAM);
+	return offsetof(SCPU, PCBase) + offsetof(SSA1Extra, BWRAM);
 }
 
 void SA1Save(uint8_t** buffer)
 {
 	SA1PackStatus();
-	SaveToBuffer(buffer, &SA1,      offsetof(SCPU,      OpLengths));
+	SaveToBuffer(buffer, &SA1,      offsetof(SCPU,      PCBase));
 	SaveToBuffer(buffer, &SA1Extra, offsetof(SSA1Extra, BWRAM));
 }
 
 void SA1Load(const uint8_t** buffer)
 {
-	LoadFromBuffer(buffer, &SA1,      offsetof(SCPU,      OpLengths));
+	LoadFromBuffer(buffer, &SA1,      offsetof(SCPU,      PCBase));
 	LoadFromBuffer(buffer, &SA1Extra, offsetof(SSA1Extra, BWRAM));
 	SA1UnpackStatus();
 	SA1MapBWRAM(Memory->FillRAM[0x2225]);

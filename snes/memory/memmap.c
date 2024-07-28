@@ -761,6 +761,7 @@ bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 	Memory->CalculatedSize = (TotalFileSize + 0x1fff) & ~0x1fff; /* round up to next 0x2000 */
 	memset(Memory->ROM + TotalFileSize, 0, MAX_ROM_SIZE - TotalFileSize);
 	Memory->CRC32 = CalcCRC32(Memory->ROM, Memory->CalculatedSize);
+	ReadFixIni(true);
 
 	if (Memory->CalculatedSize > 0x400000)
 	{
@@ -1032,7 +1033,6 @@ void InitROM(void)
 		case 0xF53A:
 			Settings.Chip |= SPC7110;
 			InitSPC7110();
-			memcpy(Memory->SRAM + 0x1ff0, "SPC7110 CHECK OK", 0x10);
 			break;
 		case 0x2530:
 			Settings.Chip = OBC_1;
@@ -1133,9 +1133,6 @@ void InitROM(void)
 		Memory->ROMName[ROM_NAME_LEN - 1] = '\0';
 
 	/* Initialize emulation */
-	Timings.HMax         = SNES_CYCLES_PER_SCANLINE;
-	Timings.HBlankStart  = SNES_HBLANK_START_HC;
-	Timings.HDMAStart    = SNES_HDMA_START_HC;
 	Timings.VMaxMaster   = Settings.PAL ? SNES_MAX_PAL_VCOUNTER : SNES_MAX_NTSC_VCOUNTER;
 	Timings.VMax         = Timings.VMaxMaster;
 	Timings.OneCycle     = ONE_CYCLE;
@@ -1148,9 +1145,12 @@ void InitROM(void)
 	Timings.DMACPUSync = 18;
 	CleanupString(Memory->ROMName);
 	CleanupString(Memory->ROMId);
-	CPUSetMainLoop();
-	ReadFixIni();
+	ReadFixIni(false);
 	ReadSNESAdvanceDat();
+	memset(Memory->SRAM, Settings.SRAMInitialValue, GetSRAMSize());
+
+	if ((Settings.Chip & SPC7110) == SPC7110)
+		memcpy(Memory->SRAM + 0x1ff0, "SPC7110 CHECK OK", 0x10);
 }
 
 uint32_t map_mirror(uint32_t size, uint32_t pos)
@@ -1552,7 +1552,7 @@ void Map_SA1LoROMMap(void)
 	}
 
 	for (c = 0x400; c < 0x500; c++) /* SA-1 Banks 40->4f */
-		SA1Extra.Map[c] = (uint8_t*) MAP_HIROM_SRAM;
+		SA1Extra.Map[c] = (uint8_t*) MAP_SA1RAM;
 
 	for (c = 0x600; c < 0x700; c++) /* SA-1 Banks 60->6f */
 		SA1Extra.Map[c] = (uint8_t*) MAP_BWRAM_BITMAP;

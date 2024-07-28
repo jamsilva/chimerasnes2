@@ -36,7 +36,7 @@ void CommonResetAPU(void)
 	APUFlushSampleBuffer();
 }
 
-void APUFlushSampleBuffer()
+void APUFlushSampleBuffer(void)
 {
 	ssmp_state.extra_clocks &= SSMP_CLOCKS_PER_SAMPLE - 1;
 	ssmp_set_output(apu_state.landing_buffer, apu_state.buffer_size >> 1);

@@ -8,72 +8,28 @@
 
 static inline void Reschedule(void)
 {
-	uint8_t next = 0;
-	int32_t hpos = 0;
+	uint8_t which;
+	int32_t max;
 
-	switch (CPUExtra.WhichEvent)
+	if (CPUExtra.WhichEvent == HBLANK_START_EVENT || CPUExtra.WhichEvent == HTIMER_AFTER_EVENT)
 	{
-		case HC_HBLANK_START_EVENT:
-		case HC_IRQ_1_3_EVENT:
-			next = HC_HDMA_START_EVENT;
-			hpos = Timings.HDMAStart;
-			break;
-		case HC_HDMA_START_EVENT:
-		case HC_IRQ_3_5_EVENT:
-			next = HC_HCOUNTER_MAX_EVENT;
-			hpos = Timings.HMax;
-			break;
-		case HC_HCOUNTER_MAX_EVENT:
-		case HC_IRQ_5_7_EVENT:
-			next = HC_HDMA_INIT_EVENT;
-			hpos = SNES_HDMA_INIT_HC;
-			break;
-		case HC_HDMA_INIT_EVENT:
-		case HC_IRQ_7_9_EVENT:
-			next = HC_RENDER_EVENT;
-			hpos = SNES_RENDER_START_HC;
-			break;
-		case HC_RENDER_EVENT:
-		case HC_IRQ_9_A_EVENT:
-			next = HC_WRAM_REFRESH_EVENT;
-			hpos = Timings.WRAMRefreshPos;
-			break;
-		case HC_WRAM_REFRESH_EVENT:
-		case HC_IRQ_A_1_EVENT:
-			next = HC_HBLANK_START_EVENT;
-			hpos = Timings.HBlankStart;
-			break;
+		which = HBLANK_END_EVENT;
+		max = Timings.HMax;
+	}
+	else
+	{
+		which = HBLANK_START_EVENT;
+		max   = Timings.HBlankStart;
 	}
 
-	if (PPU.HTimerEnabled && ((int32_t) PPU.HTimerPosition > CPUExtra.NextEvent) && ((int32_t) PPU.HTimerPosition < hpos) && (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.IRQVBeamPos)))
+	if (PPU.HTimerEnabled && (int32_t) PPU.HTimerPosition < max && (int32_t) PPU.HTimerPosition > CPUExtra.NextEvent && (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.IRQVBeamPos)))
 	{
-		hpos = (int32_t) PPU.HTimerPosition;
-
-		switch (next)
-		{
-			case HC_HDMA_START_EVENT:
-				next = HC_IRQ_1_3_EVENT;
-				break;
-			case HC_HCOUNTER_MAX_EVENT:
-				next = HC_IRQ_3_5_EVENT;
-				break;
-			case HC_HDMA_INIT_EVENT:
-				next = HC_IRQ_5_7_EVENT;
-				break;
-			case HC_RENDER_EVENT:
-				next = HC_IRQ_7_9_EVENT;
-				break;
-			case HC_WRAM_REFRESH_EVENT:
-				next = HC_IRQ_9_A_EVENT;
-				break;
-			case HC_HBLANK_START_EVENT:
-				next = HC_IRQ_A_1_EVENT;
-				break;
-		}
+		which = (int32_t) PPU.HTimerPosition < Timings.HBlankStart ? HTIMER_BEFORE_EVENT : HTIMER_AFTER_EVENT;
+		max   = PPU.HTimerPosition;
 	}
 
-	CPUExtra.NextEvent  = hpos;
-	CPUExtra.WhichEvent = next;
+	CPUExtra.NextEvent = max;
+	CPUExtra.WhichEvent = which;
 }
 
 /* DoHEventProcessingNoFX */

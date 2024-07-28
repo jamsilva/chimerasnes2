@@ -258,8 +258,9 @@ void FXComputeScreenPointers(void)
 void FXReset(void) /* Reset the FX chip */
 {
 	int32_t i;
+	uint16_t speed = FX.SpeedPerLine;
 	memset(&FX, 0, sizeof(SFX)); /* Clear all internal variables */
-	FX.SpeedPerLine = (uint32_t) (10 * 582340.5 / ((Settings.PAL ? 50.0 : 60.0) * Timings.VMax));
+	FX.SpeedPerLine = speed;
 	FXClearFlags();
 
 	/* Set RAM and ROM pointers */

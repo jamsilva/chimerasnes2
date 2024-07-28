@@ -16,7 +16,6 @@ typedef struct
 	uint8_t  WhichEvent;
 	uint16_t VCounter;
 	int32_t  Cycles;
-	int32_t  PrevCycles;
 	int32_t  CurrentDMAorHDMAChannel;
 	int32_t  NextEvent;
 } SCPUExtra;
@@ -24,7 +23,6 @@ typedef struct
 extern void (*CPUMainLoop)(void);
 
 /* exec.c */
-void CPUSetMainLoop      (void);
 void CPUSetIRQSourceExtra(void);
 
 /* state.c */

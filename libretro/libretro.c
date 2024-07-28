@@ -7,6 +7,7 @@
 #include "bsx.h"
 #include "cheats.h"
 #include "cpuexec.h"
+#include "fxinst.h"
 #include "gfx.h"
 #include "libretro.h"
 #include "memmap.h"
@@ -233,6 +234,7 @@ bool retro_load_game(const struct retro_game_info* game)
 		return false;
 
 	RefreshRate = Settings.PAL ? 50.006977968 : 60.09881389744051;
+	FX.SpeedPerLine = (uint32_t) (10 * 582340.5 / (((uint32_t) RefreshRate) * Timings.VMax));
 	msg.frames = RefreshRate * 2;
 	msg.msg = info_buf;
 	printf("%s", info_buf);

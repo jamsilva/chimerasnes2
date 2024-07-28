@@ -1,15 +1,7 @@
-#include "new/cpu.h"
-
-#include "new/config.h"
-
-#include "memmap.h"
-
 static inline void CPUForceShutdown(void)
 {
 	CPU.WaitAddress = 0;
-
-	if (CPUExtra.Cycles < CPUExtra.NextEvent)
-		CPUExtra.Cycles = CPUExtra.NextEvent;
+	CPUExtra.Cycles = CPUExtra.NextEvent;
 }
 
 static inline void CPUShutdown(void)
@@ -25,7 +17,6 @@ static inline void CPUShutdown(void)
 
 	if (CPU.WaitCounter == 1)
 	{
-		CPUExtra.PrevCycles = CPUExtra.Cycles;
 		CPU.WaitCounter = 0;
 		return;
 	}
@@ -76,7 +67,7 @@ static inline void CPUOp4CExtra(void) {}
 
 static inline void CPUOp58Extra(void)
 {
-	if (!Settings.KeepIRQActiveOnCLIHack)
+	if (Settings.ClearIRQActiveOnCLIHack)
 		CPU.IRQActive = 0;
 }
 
@@ -84,8 +75,8 @@ static inline void CPUOpCBExtra(void)
 {
 	if (CPU.Flags & (IRQ_FLAG | NMI_FLAG))
 		CPUAddCycles(Timings.OneCycle);
-	else if (CPUExtra.Cycles < CPUExtra.NextEvent)
-		CPUExtra.Cycles = CPUExtra.NextEvent - ((CPUExtra.NextEvent - CPUExtra.Cycles) % CPUExtra.MemSpeed);
+	else
+		CPUExtra.Cycles = CPUExtra.NextEvent;
 }
 
 #define NAME CPU

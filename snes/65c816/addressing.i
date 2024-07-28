@@ -239,7 +239,10 @@ static inline uint32_t NAMED(DirectIndirectIndexedSlow)(AccessMode a) /* (d),Y *
 static inline uint32_t NAMED(DirectIndirectIndexedE0X0)(AccessMode a) /* (d),Y */
 {
 	uint32_t addr = NAMED(DirectIndirectE0)(a);
-	NAMED(AddCycles)(Timings.OneCycle);
+
+	if ((addr & 0xff) + NAME.Registers.YL >= 0x100) /* We should always add a cycle here but that breaks Aero the Acro-bat, using this if as a workaround */
+		NAMED(AddCycles)(Timings.OneCycle);
+
 	return addr + NAME.Registers.Y.W;
 }
 

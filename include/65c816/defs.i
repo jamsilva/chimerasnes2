@@ -2,16 +2,10 @@
 
 extern SCPU                    NAME;
 extern CONCAT(S, NAMED(Extra)) NAMED(Extra);
-extern const SOpcode           NAMED(OpcodesE1)[256];
-extern const SOpcode           NAMED(OpcodesM1X1)[256];
-extern const SOpcode           NAMED(OpcodesM1X0)[256];
-extern const SOpcode           NAMED(OpcodesM0X1)[256];
-extern const SOpcode           NAMED(OpcodesM0X0)[256];
-extern const SOpcode           NAMED(OpcodesSlow)[256];
 
-/* opcodes.i */
-void NAMED(OpcodeIRQ)(void);
-void NAMED(OpcodeNMI)(void);
+/* {cpu,sa1}/exec.c */
+void NAMED(FixCycles)  (void);
+void NAMED(SetMainLoop)(void);
 
 /* {cpu,sa1}/getset.c */
 uint8_t  NAMED(Get)      (uint16_t address);
@@ -88,39 +82,4 @@ static inline void NAMED(PackStatus)(void)
 {
 	NAME.Registers.PL &= ~(ZERO | NEGATIVE | CARRY | OVERFLOW);
 	NAME.Registers.PL |= NAME.Carry | ((!NAME.Zero) << 1) | (NAME.Negative & 0x80) | (NAME.Overflow << 6);
-}
-
-static inline void NAMED(FixCycles)(void)
-{
-	if (NAMED(CheckEmulation)())
-	{
-		NAME.Opcodes   = NAMED(OpcodesE1);
-		NAME.OpLengths = OpLengthsM1X1;
-	}
-	else if (NAMED(CheckMemory)())
-	{
-		if (NAMED(CheckIndex)())
-		{
-			NAME.Opcodes   = NAMED(OpcodesM1X1);
-			NAME.OpLengths = OpLengthsM1X1;
-		}
-		else
-		{
-			NAME.Opcodes   = NAMED(OpcodesM1X0);
-			NAME.OpLengths = OpLengthsM1X0;
-		}
-	}
-	else
-	{
-		if (NAMED(CheckIndex)())
-		{
-			NAME.Opcodes   = NAMED(OpcodesM0X1);
-			NAME.OpLengths = OpLengthsM0X1;
-		}
-		else
-		{
-			NAME.Opcodes   = NAMED(OpcodesM0X0);
-			NAME.OpLengths = OpLengthsM0X0;
-		}
-	}
 }

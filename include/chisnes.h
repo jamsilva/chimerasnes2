@@ -43,29 +43,15 @@
 
 #define SNES_CYCLES_PER_SCANLINE (SNES_MAX_HCOUNTER * ONE_DOT_CYCLE)
 
-#define SNES_WRAM_REFRESH_HC     538
-#define SNES_WRAM_REFRESH_CYCLES 40
-
-#define SNES_HBLANK_START_HC  1096                // H=274
-#define SNES_HDMA_START_HC    1106                // FIXME: not true
-#define SNES_HBLANK_END_HC    4                   // H=1
-#define SNES_HDMA_INIT_HC     20                  // FIXME: not true
-#define SNES_RENDER_START_HC (48 * ONE_DOT_CYCLE) // FIXME: Snes9x renders a line at a time.
+#define SNES_WRAM_REFRESH_HC 538
 
 enum
 {
-	HC_HBLANK_START_EVENT,
-	HC_IRQ_1_3_EVENT,
-	HC_HDMA_START_EVENT,
-	HC_IRQ_3_5_EVENT,
-	HC_HCOUNTER_MAX_EVENT,
-	HC_IRQ_5_7_EVENT,
-	HC_HDMA_INIT_EVENT,
-	HC_IRQ_7_9_EVENT,
-	HC_RENDER_EVENT,
-	HC_IRQ_9_A_EVENT,
-	HC_WRAM_REFRESH_EVENT,
-	HC_IRQ_A_1_EVENT
+	HBLANK_START_EVENT,
+	HBLANK_END_EVENT,
+	HTIMER_BEFORE_EVENT,
+	HTIMER_AFTER_EVENT,
+	NO_EVENT
 };
 
 FILE* OpenSaveFile      (const char* file, const char* mode);
