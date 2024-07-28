@@ -331,15 +331,15 @@ bool DoDMA(uint8_t channel)
 
 			for (i = 0; i < count; i += incSA1, base += charLineBytes, incSA1 = charLineBytes, charCount = numChars)
 			{
-				uint8_t* line = base + (numChars - charCount) * 8;
+				uint8_t* line = base + (numChars - charCount) * depth;
 
-				for (j = 0; j < charCount && p - buffer < count; j++, line += 8)
+				for (j = 0; j < charCount && p - buffer < count; j++, line += depth)
 				{
 					uint8_t* q = line;
 
 					for (l = 0; l < 8; l++, q += bytesPerLine)
 					{
-						for (b = 0; b < 8; b++)
+						for (b = 0; b < depth; b++)
 						{
 							uint8_t r    =  q[b];
 							p[0]         = (p[0]         << 1) | ((r >> 0) & 1);
