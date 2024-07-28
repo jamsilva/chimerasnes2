@@ -164,18 +164,18 @@ typedef struct
 extern SPPU        PPU;
 extern InternalPPU IPPU;
 
-void    SetPPU                    (uint8_t, uint16_t);
-uint8_t GetPPU                    (uint16_t);
-void    CPUSet                    (uint8_t, uint16_t);
-uint8_t CPUGet                    (uint16_t);
+void    SetPPU            (uint8_t, uint16_t);
+uint8_t GetPPU            (uint16_t);
+void    CPUSet            (uint8_t, uint16_t);
+uint8_t CPUGet            (uint16_t);
 void    UpdateHVTimerPosition     (void);
 void    CheckMissingHTimerPosition(int32_t);
 void    CheckMissingHTimerRange   (int32_t, int32_t);
 void    CheckMissingHTimerHalt    (int32_t, int32_t);
-void    FixColorBrightness        (void);
-void    DoAutoJoypad              (void);
-void    LatchCounters             (bool force);
-void    TryGunLatch               (bool force);
+void    FixColorBrightness(void);
+void    DoAutoJoypad      (void);
+void    LatchCounters     (bool force);
+void    TryGunLatch       (bool force);
 
 static inline bool BlankCheck(void)
 {
@@ -194,155 +194,90 @@ static inline void ClearRedraw(void)
 		IPPU.PreviousLine = IPPU.CurrentLine = (int32_t) CPUExtra.VCounter;
 }
 
-static inline void Register2104(uint8_t Byte)
+static inline void Register2104(uint8_t byte)
 {
 	static uint16_t SignExtend[2] = { 0x0000, 0xff00 };
 	int32_t addr;
 	uint8_t lowbyte, highbyte;
-
-	// OAM format
-	// 4 bytes
-	// 0byte X
-	// 1byte Y
-	//
-	// 3-4 bytes
-	// 0-8 bits pattern number
-	// 9-11 bits palette number
-	// 12-13 bits priority bits
-	// 14 bit H-Flip
-	// 15 bit V-Flip
-
-	if (!BlankCheck())
-	{
-		int32_t addr = 0x218;
-
-		if (Byte != PPU.OAMData[addr])
-		{
-			FlushRedraw();
-			PPU.OAMData[addr] = Byte;
-			IPPU.OBJChanged   = true;
-
-			// X position high bit, and sprite size (x4)
-			SOBJ* pObj   = PPU.OBJ + (addr & 0x1f) * 4;
-			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 0) & 1];
-			pObj++->Size = Byte & 2;
-			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 2) & 1];
-			pObj++->Size = Byte & 8;
-			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 4) & 1];
-			pObj++->Size = Byte & 32;
-			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 6) & 1];
-			pObj->Size   = Byte & 128;
-		}
-
-		PPU.OAMFlip ^= 1;
-
-		if (!(PPU.OAMFlip & 1))
-		{
-			++PPU.OAMAddr;
-			PPU.OAMAddr &= 0x1ff;
-
-			if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
-			{
-				PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
-				IPPU.OBJChanged = true;
-			}
-		}
-		else if (PPU.OAMPriorityRotation && (PPU.OAMAddr & 1))
-			IPPU.OBJChanged = true;
-
-		return;
-	}
-
-	if (PPU.OAMAddr & 0x100)
-	{
-		int32_t addr = ((PPU.OAMAddr & 0x10f) << 1) + (PPU.OAMFlip & 1);
-
-		if (Byte != PPU.OAMData[addr])
-		{
-			FlushRedraw();
-			PPU.OAMData[addr] = Byte;
-			IPPU.OBJChanged   = true;
-
-			/* X position high bit, and sprite size (x4) */
-			SOBJ* pObj   = PPU.OBJ + (addr & 0x1f) * 4;
-			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 0) & 1];
-			pObj++->Size = Byte & 2;
-			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 2) & 1];
-			pObj++->Size = Byte & 8;
-			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 4) & 1];
-			pObj++->Size = Byte & 32;
-			pObj->HPos   = (pObj->HPos & 0xFF) | SignExtend[(Byte >> 6) & 1];
-			pObj->Size   = Byte & 128;
-		}
-
-		PPU.OAMFlip ^= 1;
-
-		if (!(PPU.OAMFlip & 1))
-		{
-			++PPU.OAMAddr;
-			PPU.OAMAddr &= 0x1ff;
-
-			if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
-			{
-				PPU.FirstSprite = (PPU.OAMAddr & 0xfe) >> 1;
-				IPPU.OBJChanged = true;
-			}
-		}
-		else if (PPU.OAMPriorityRotation && (PPU.OAMAddr & 1))
-			IPPU.OBJChanged = true;
-
-		return;
-	}
+	SOBJ* pObj;
 
 	if (!(PPU.OAMFlip & 1))
 	{
 		PPU.OAMWriteRegister &= 0xff00;
-		PPU.OAMWriteRegister |= Byte;
-		PPU.OAMFlip |= 1;
+		PPU.OAMWriteRegister |= byte;
+	}
 
+	if (PPU.OAMAddr & 0x100)
+	{
+		addr = ((PPU.OAMAddr & 0x10f) << 1) + (PPU.OAMFlip & 1);
+
+		if (byte != PPU.OAMData[addr])
+		{
+			FlushRedraw();
+			PPU.OAMData[addr] = byte;
+			IPPU.OBJChanged = true;
+
+			/* X position high bit, and sprite size (x4) */
+			pObj = PPU.OBJ + ((addr & 0x1f) << 2);
+			pObj->HPos = (pObj->HPos & 0xFF) | SignExtend[(byte >> 0) & 1];
+			pObj++->Size = byte & 2;
+			pObj->HPos = (pObj->HPos & 0xFF) | SignExtend[(byte >> 2) & 1];
+			pObj++->Size = byte & 8;
+			pObj->HPos = (pObj->HPos & 0xFF) | SignExtend[(byte >> 4) & 1];
+			pObj++->Size = byte & 32;
+			pObj->HPos = (pObj->HPos & 0xFF) | SignExtend[(byte >> 6) & 1];
+			pObj->Size = byte & 128;
+		}
+	}
+	else if (PPU.OAMFlip & 1)
+	{
+		PPU.OAMWriteRegister &= 0x00ff;
+		lowbyte = (uint8_t) PPU.OAMWriteRegister;
+		highbyte = byte;
+		PPU.OAMWriteRegister |= byte << 8;
+		addr = PPU.OAMAddr << 1;
+
+		if (lowbyte != PPU.OAMData[addr] || highbyte != PPU.OAMData[addr + 1])
+		{
+			FlushRedraw();
+			PPU.OAMData[addr] = lowbyte;
+			PPU.OAMData[addr + 1] = highbyte;
+			IPPU.OBJChanged = true;
+
+			if (addr & 2)
+			{
+				/* Tile */
+				PPU.OBJ[addr = PPU.OAMAddr >> 1].Name = PPU.OAMWriteRegister & 0x1ff;
+
+				/* priority, h and v flip. */
+				PPU.OBJ[addr].Palette  = (highbyte >> 1) & 7;
+				PPU.OBJ[addr].Priority = (highbyte >> 4) & 3;
+				PPU.OBJ[addr].HFlip    = (highbyte >> 6) & 1;
+				PPU.OBJ[addr].VFlip    = (highbyte >> 7) & 1;
+			}
+			else
+			{
+				/* X position (low) */
+				PPU.OBJ[addr = PPU.OAMAddr >> 1].HPos &= 0xff00;
+				PPU.OBJ[addr].HPos |= lowbyte;
+
+				/* Sprite Y position */
+				PPU.OBJ[addr].VPos = highbyte;
+			}
+		}
+	}
+
+	PPU.OAMFlip ^= 1;
+
+	if (PPU.OAMFlip & 1)
+	{
 		if (PPU.OAMPriorityRotation && (PPU.OAMAddr & 1))
 			IPPU.OBJChanged = true;
 
 		return;
 	}
 
-	PPU.OAMWriteRegister &= 0x00ff;
-	lowbyte  = (uint8_t) (PPU.OAMWriteRegister);
-	highbyte = Byte;
-	PPU.OAMWriteRegister |= Byte << 8;
-	addr = (PPU.OAMAddr << 1);
-
-	if (lowbyte != PPU.OAMData[addr] || highbyte != PPU.OAMData[addr + 1])
-	{
-		FlushRedraw();
-		PPU.OAMData[addr]     = lowbyte;
-		PPU.OAMData[addr + 1] = highbyte;
-		IPPU.OBJChanged       = true;
-
-		if (addr & 2)
-		{
-			/* Tile */
-			PPU.OBJ[addr = PPU.OAMAddr >> 1].Name = PPU.OAMWriteRegister & 0x1ff;
-
-			/* priority, h and v flip. */
-			PPU.OBJ[addr].Palette  = (highbyte >> 1) & 7;
-			PPU.OBJ[addr].Priority = (highbyte >> 4) & 3;
-			PPU.OBJ[addr].HFlip    = (highbyte >> 6) & 1;
-			PPU.OBJ[addr].VFlip    = (highbyte >> 7) & 1;
-		}
-		else
-		{
-			/* X position (low) */
-			PPU.OBJ[addr = PPU.OAMAddr >> 1].HPos &= 0xff00;
-			PPU.OBJ[addr].HPos |= lowbyte;
-
-			/* Sprite Y position */
-			PPU.OBJ[addr].VPos = highbyte;
-		}
-	}
-
-	PPU.OAMFlip &= ~1;
-	++PPU.OAMAddr;
+	PPU.OAMAddr = (PPU.OAMAddr + 1) & 0x1ff;
 
 	if (PPU.OAMPriorityRotation && PPU.FirstSprite != (PPU.OAMAddr >> 1))
 	{

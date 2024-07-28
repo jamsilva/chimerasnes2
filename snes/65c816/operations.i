@@ -64,60 +64,41 @@ static inline void NAMED(ADC16)(uint16_t Work16)
 {
 	if (NAMED(CheckDecimal)())
 	{
-		uint16_t A1 = NAME.Registers.A.W & 0x000F;
-		uint16_t A2 = NAME.Registers.A.W & 0x00F0;
-		uint16_t A3 = NAME.Registers.A.W & 0x0F00;
-		uint32_t A4 = NAME.Registers.A.W & 0xF000;
-		uint16_t W1 = Work16 & 0x000F;
-		uint16_t W2 = Work16 & 0x00F0;
-		uint16_t W3 = Work16 & 0x0F00;
-		uint16_t W4 = Work16 & 0xF000;
-		A1 += W1 + NAMED(CheckCarry)();
+		uint32_t carry = NAMED(CheckCarry)();
+		uint32_t result = (NAME.Registers.A.W & 0x000f) + (Work16 & 0x000f) + carry;
 
-		if (A1 > 0x0009)
-		{
-			A1 -= 0x000A;
-			A1 &= 0x000F;
-			A2 += 0x0010;
-		}
+		if (result > 0x0009)
+			result += 0x0006;
 
-		A2 += W2;
+		carry = (result > 0x000f);
+		result = (NAME.Registers.A.W & 0x00f0) + (Work16 & 0x00f0) + (result & 0x000f) + (carry << 4);
 
-		if (A2 > 0x0090)
-		{
-			A2 -= 0x00A0;
-			A2 &= 0x00F0;
-			A3 += 0x0100;
-		}
+		if (result > 0x009f)
+			result += 0x0060;
 
-		A3 += W3;
+		carry = (result > 0x00ff);
+		result = (NAME.Registers.A.W & 0x0f00) + (Work16 & 0x0f00) + (result & 0x00ff) + (carry << 8);
 
-		if (A3 > 0x0900)
-		{
-			A3 -= 0x0A00;
-			A3 &= 0x0F00;
-			A4 += 0x1000;
-		}
+		if (result > 0x09ff)
+			result += 0x0600;
 
-		A4 += W4;
+		carry = (result > 0x0fff);
+		result = (NAME.Registers.A.W & 0xf000) + (Work16 & 0xf000) + (result & 0x0fff) + (carry << 12);
 
-		if (A4 > 0x9000)
-		{
-			A4 -= 0xA000;
-			A4 &= 0xF000;
-			NAMED(SetCarry)();
-		}
-		else
-			NAMED(ClearCarry)();
-
-		uint16_t Ans16 = A4 | A3 | A2 | A1;
-
-		if (~(NAME.Registers.A.W ^ Work16) & (Work16 ^ Ans16) & 0x8000)
+		if ((NAME.Registers.A.W & 0x8000) == (Work16 & 0x8000) && (NAME.Registers.A.W & 0x8000) != (result & 0x8000))
 			NAMED(SetOverflow)();
 		else
 			NAMED(ClearOverflow)();
 
-		NAME.Registers.A.W = Ans16;
+		if (result > 0x9fff)
+			result += 0x6000;
+
+		if (result > 0xffff)
+			NAMED(SetCarry)();
+		else
+			NAMED(ClearCarry)();
+
+		NAME.Registers.A.W = result & 0xffff;
 	}
 	else
 	{
@@ -139,38 +120,29 @@ static inline void NAMED(ADC8)(uint8_t Work8)
 {
 	if (NAMED(CheckDecimal)())
 	{
-		uint8_t A1 = NAME.Registers.A.W & 0x0F;
-		uint16_t A2 = NAME.Registers.A.W & 0xF0;
-		uint8_t W1 = Work8 & 0x0F;
-		uint8_t W2 = Work8 & 0xF0;
-		A1 += W1 + NAMED(CheckCarry)();
+		uint16_t carry = NAMED(CheckCarry)();
+		uint16_t result = (NAME.Registers.AL & 0x0f) + (Work8 & 0x0f) + carry;
 
-		if (A1 > 0x09)
-		{
-			A1 -= 0x0A;
-			A1 &= 0x0F;
-			A2 += 0x10;
-		}
+		if (result > 0x09)
+			result += 0x06;
 
-		A2 += W2;
+		carry = (result > 0x0f);
+		result = (NAME.Registers.AL & 0xf0) + (Work8 & 0xf0) + (result & 0x0f) + (carry << 4);
 
-		if (A2 > 0x90)
-		{
-			A2 -= 0xA0;
-			A2 &= 0xF0;
-			NAMED(SetCarry)();
-		}
-		else
-			NAMED(ClearCarry)();
-
-		uint8_t Ans8 = A2 | A1;
-
-		if (~(NAME.Registers.AL ^ Work8) & (Work8 ^ Ans8) & 0x80)
+		if ((NAME.Registers.AL & 0x80) == (Work8 & 0x80) && (NAME.Registers.AL & 0x80) != (result & 0x80))
 			NAMED(SetOverflow)();
 		else
 			NAMED(ClearOverflow)();
 
-		NAME.Registers.AL = Ans8;
+		if (result > 0x9f)
+			result += 0x60;
+
+		if (result > 0xff)
+			NAMED(SetCarry)();
+		else
+			NAMED(ClearCarry)();
+
+		NAME.Registers.AL = result & 0xff;
 	}
 	else
 	{
@@ -450,57 +422,43 @@ static inline void NAMED(SBC16)(uint16_t Work16)
 {
 	if (NAMED(CheckDecimal)())
 	{
-		uint16_t A1 = NAME.Registers.A.W & 0x000F;
-		uint16_t A2 = NAME.Registers.A.W & 0x00F0;
-		uint16_t A3 = NAME.Registers.A.W & 0x0F00;
-		uint32_t A4 = NAME.Registers.A.W & 0xF000;
-		uint16_t W1 = Work16 & 0x000F;
-		uint16_t W2 = Work16 & 0x00F0;
-		uint16_t W3 = Work16 & 0x0F00;
-		uint16_t W4 = Work16 & 0xF000;
-		A1 -= W1 + !NAMED(CheckCarry)();
-		A2 -= W2;
-		A3 -= W3;
-		A4 -= W4;
+		int32_t carry = NAMED(CheckCarry)();
+		int32_t result;
+		Work16 ^= 0xffff;
+		result = (NAME.Registers.A.W & 0x000f) + (Work16 & 0x000f) + carry;
 
-		if (A1 > 0x000F)
-		{
-			A1 += 0x000A;
-			A1 &= 0x000F;
-			A2 -= 0x0010;
-		}
+		if (result < 0x0010)
+			result -= 0x0006;
 
-		if (A2 > 0x00F0)
-		{
-			A2 += 0x00A0;
-			A2 &= 0x00F0;
-			A3 -= 0x0100;
-		}
+		carry = (result > 0x000f);
+		result = (NAME.Registers.A.W & 0x00f0) + (Work16 & 0x00f0) + (result & 0x000f) + (carry << 4);
 
-		if (A3 > 0x0F00)
-		{
-			A3 += 0x0A00;
-			A3 &= 0x0F00;
-			A4 -= 0x1000;
-		}
+		if (result < 0x0100)
+			result -= 0x0060;
 
-		if (A4 > 0xF000)
-		{
-			A4 += 0xA000;
-			A4 &= 0xF000;
-			NAMED(ClearCarry)();
-		}
-		else
-			NAMED(SetCarry)();
+		carry = (result > 0x00ff);
+		result = (NAME.Registers.A.W & 0x0f00) + (Work16 & 0x0f00) + (result & 0x00ff) + (carry << 8);
 
-		uint16_t Ans16 = A4 | A3 | A2 | A1;
+		if (result < 0x1000)
+			result -= 0x0600;
 
-		if ((NAME.Registers.A.W ^ Work16) & (NAME.Registers.A.W ^ Ans16) & 0x8000)
+		carry = (result > 0x0fff);
+		result = (NAME.Registers.A.W & 0xf000) + (Work16 & 0xf000) + (result & 0x0fff) + (carry << 12);
+
+		if (!((NAME.Registers.A.W ^ Work16) & 0x8000) && ((NAME.Registers.A.W ^ result) & 0x8000))
 			NAMED(SetOverflow)();
 		else
 			NAMED(ClearOverflow)();
 
-		NAME.Registers.A.W = Ans16;
+		if (result < 0x10000)
+			result -= 0x6000;
+
+		if (result > 0xffff)
+			NAMED(SetCarry)();
+		else
+			NAMED(ClearCarry)();
+
+		NAME.Registers.A.W = result & 0xffff;
 	}
 	else
 	{
@@ -522,37 +480,31 @@ static inline void NAMED(SBC8)(uint8_t Work8)
 {
 	if (NAMED(CheckDecimal)())
 	{
-		uint8_t A1 = NAME.Registers.A.W & 0x0F;
-		uint16_t A2 = NAME.Registers.A.W & 0xF0;
-		uint8_t W1 = Work8 & 0x0F;
-		uint8_t W2 = Work8 & 0xF0;
-		A1 -= W1 + !NAMED(CheckCarry)();
-		A2 -= W2;
+		int16_t carry = NAMED(CheckCarry)();
+		int16_t result;
+		Work8 ^= 0xff;
+		result = (NAME.Registers.AL & 0x0f) + (Work8 & 0x0f) + carry;
 
-		if (A1 > 0x0F)
-		{
-			A1 += 0x0A;
-			A1 &= 0x0F;
-			A2 -= 0x10;
-		}
+		if (result < 0x10)
+			result -= 0x06;
 
-		if (A2 > 0xF0)
-		{
-			A2 += 0xA0;
-			A2 &= 0xF0;
-			NAMED(ClearCarry)();
-		}
-		else
-			NAMED(SetCarry)();
+		carry = (result > 0x0f);
+		result = (NAME.Registers.AL & 0xf0) + (Work8 & 0xf0) + (result & 0x0f) + (carry << 4);
 
-		uint8_t Ans8 = A2 | A1;
-
-		if ((NAME.Registers.AL ^ Work8) & (NAME.Registers.AL ^ Ans8) & 0x80)
+		if ((NAME.Registers.AL & 0x80) == (Work8 & 0x80) && (NAME.Registers.AL & 0x80) != (result & 0x80))
 			NAMED(SetOverflow)();
 		else
 			NAMED(ClearOverflow)();
 
-		NAME.Registers.AL = Ans8;
+		if (result < 0x100)
+			result -= 0x60;
+
+		if (result > 0xff)
+			NAMED(SetCarry)();
+		else
+			NAMED(ClearCarry)();
+
+		NAME.Registers.AL = result & 0xff;
 	}
 	else
 	{
