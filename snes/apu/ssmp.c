@@ -1357,7 +1357,7 @@ void ssmp_init(void)
 	memcpy(&ssmp_state.rom, ssmp_apu_rom, sizeof(ssmp_state.rom));
 	ssmp_state.allow_time_overflow = false;
 	ssmp_state.do_not_clear_cpuio0 = false;
-	ssmp_reset();
+	ssmp_reset(true);
 }
 
 void ssmp_set_tempo(uint16_t t)

@@ -26,7 +26,7 @@ void StateDeinit(void)
 {
 	DeinitMemory();
 	GraphicsDeinit();
-	DeinitAPU();
+	APUDeinit();
 	DeinitSPC7110();
 }
 

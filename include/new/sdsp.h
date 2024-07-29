@@ -175,15 +175,15 @@ static inline uint16_t sdsp_sample_count(void) /* Number of samples written to o
 
 /* Emulation */
 
-static inline void sdsp_reset(void) /* Resets DSP to power-on state */
+static inline void sdsp_reset(bool full) /* Resets DSP to power-on state (full) or after reset is pressed (otherwise) */
 {
-	sdsp_load();
-}
-
-static inline void sdsp_soft_reset(void) /* Emulates pressing reset switch on SNES */
-{
-	sdsp_state.regs[SDSP_R_FLG] = 0xE0;
-	sdsp_soft_reset_common();
+	if (!full)
+	{
+		sdsp_state.regs[SDSP_R_FLG] = 0xE0;
+		sdsp_soft_reset_common();
+	}
+	else
+		sdsp_load();
 }
 
 static inline uint8_t sdsp_read(uint16_t addr) /* Reads DSP registers. For accuracy, you must first call sdsp_run() to catch the DSP up to present. */

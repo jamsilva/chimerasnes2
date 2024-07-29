@@ -88,7 +88,7 @@ void sdsp_init(uint8_t* ram64k)
 {
 	sdsp_state.ram = ram64k;
 	sdsp_set_output(NULL, 0);
-	sdsp_reset();
+	sdsp_reset(true);
 	sdsp_enable_echo_ram_separation(false);
 }
 

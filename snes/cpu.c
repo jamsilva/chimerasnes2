@@ -34,7 +34,7 @@ void Reset(bool full)
 	CPUReset(full);
 	PPUReset(full);
 	ResetDMA();
-	ResetAPU();
+	APUReset(full);
 
 	if ((Settings.Chip & BS) == BS)
 		ResetBSX();

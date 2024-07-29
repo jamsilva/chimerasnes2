@@ -4,7 +4,7 @@
 
 apu_state_t apu_state;
 
-void InitSound(void)
+void SoundInit(void)
 {
 	apu_state.lag = apu_state.lag_master = 0;
 	apu_state.buffer_size = APU_MINIMUM_SAMPLE_COUNT << 2;
@@ -21,25 +21,13 @@ void InitSound(void)
 	APUFlushSampleBuffer();
 }
 
-void DeinitAPU(void)
+void APUDeinit(void)
 {
 	if (!apu_state.landing_buffer)
 		return;
 
 	free(apu_state.landing_buffer);
 	apu_state.landing_buffer = NULL;
-}
-
-void CommonResetAPU(void)
-{
-	apu_state.reference_time = apu_state.ssmp_remainder = 0;
-	APUFlushSampleBuffer();
-}
-
-void APUFlushSampleBuffer(void)
-{
-	ssmp_state.extra_clocks &= SSMP_CLOCKS_PER_SAMPLE - 1;
-	ssmp_set_output(apu_state.landing_buffer, apu_state.buffer_size >> 1);
 }
 
 static inline uint32_t APUGetClockRemainder(void)

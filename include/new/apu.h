@@ -32,12 +32,10 @@ typedef struct
 
 extern apu_state_t apu_state;
 
-void InitSound           (void);
-void DeinitAPU           (void);
-void CommonResetAPU      (void);
-void APUExecute          (void);
-void APUTimingSetSpeedup (int8_t ticks);
-void APUFlushSampleBuffer(void);
+void SoundInit          (void);
+void APUDeinit          (void);
+void APUExecute         (void);
+void APUTimingSetSpeedup(int8_t ticks);
 
 /* state.c */
 size_t APUSaveSize(void);
@@ -48,19 +46,20 @@ static inline void InitAPU(void)
 {
 	ssmp_init();
 	apu_state.landing_buffer = NULL;
-	InitSound();
+	SoundInit();
 }
 
-static inline void ResetAPU(void)
+static inline void APUFlushSampleBuffer(void)
 {
-	ssmp_reset();
-	CommonResetAPU();
+	ssmp_state.extra_clocks &= SSMP_CLOCKS_PER_SAMPLE - 1;
+	ssmp_set_output(apu_state.landing_buffer, apu_state.buffer_size >> 1);
 }
 
-static inline void SoftResetAPU(void)
+static inline void APUReset(bool full)
 {
-	ssmp_soft_reset();
-	CommonResetAPU();
+	ssmp_reset(full);
+	apu_state.reference_time = apu_state.ssmp_remainder = 0;
+	APUFlushSampleBuffer();
 }
 
 static inline int32_t APUGetClock(void)

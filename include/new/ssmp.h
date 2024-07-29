@@ -103,17 +103,13 @@ static inline uint16_t ssmp_sample_count(void) /* Number of samples written to o
 	return (ssmp_state.extra_clocks >> 4) & ~1;
 }
 
-static inline void ssmp_reset(void) /* Resets SPC to power-on state. This resets your output buffer, so you must call set_output() after this. */
+static inline void ssmp_reset(bool full) /* Resets SPC to power-on state (full) or after reset is pressed (otherwise). When full, this resets your output buffer, so you must call set_output() afterwards. */
 {
-	memset(ssmp_state.ram, 0xFF, 0x10000);
-	ssmp_reset_common(0x0F);
-	sdsp_reset();
-}
+	if (full)
+		memset(ssmp_state.ram, 0xFF, 0x10000);
 
-static inline void ssmp_soft_reset(void) /* Emulates pressing reset switch on SNES. This resets your output buffer, so you must call set_output() after this. */
-{
-	ssmp_reset_common(0);
-	sdsp_soft_reset();
+	ssmp_reset_common(full ? 0x0F : 0);
+	sdsp_reset(full);
 }
 
 static inline void ssmp_allow_time_overflow(bool allow)
