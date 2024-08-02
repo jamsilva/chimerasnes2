@@ -2,9 +2,17 @@
 
 #include "utils/base.h"
 
-#include "ppu.h"
 #include "chisnes.h"
 #include "pixform.h"
+
+enum
+{
+	SUB_SCREEN_DEPTH  = 0,
+	MAIN_SCREEN_DEPTH = 32,
+	H_FLIP            = 0x4000,
+	V_FLIP            = 0x8000,
+	BLANK_TILE        = 2
+};
 
 typedef struct
 {
@@ -16,6 +24,7 @@ typedef struct
 typedef struct
 {
 	BIT(      Pseudo);
+	BIT(      ReducedSpriteFlicker);
 	uint8_t   Z1;        /* Depth for comparison */
 	uint8_t   Z2;        /* Depth to save */
 	uint8_t   OBJVisibleTiles[128];
@@ -37,6 +46,20 @@ typedef struct
 	uint32_t  RealPPL;   /* True pitch of Screen buffer. */
 	uint32_t  ZPitch;    /* Pitch of ZBuffer */
 	ptrdiff_t DepthDelta;
+	ClipData  Clip[2];
+
+	struct
+	{
+		uint8_t RTOFlags;
+		int8_t  Tiles;
+
+		struct
+		{
+			int8_t  Sprite;
+			uint8_t Line;
+		} OBJ[127];
+	} OBJLines[SNES_HEIGHT_EXTENDED];
+
 	uint8_t*  DB;
 	uint8_t*  S;
 	uint8_t*  Screen;
@@ -44,20 +67,7 @@ typedef struct
 	uint8_t*  SubZBuffer;
 	uint8_t*  ZBuffer;
 	uint16_t* Zero;
-	ClipData  Clip[2];
 	ClipData* CurrentClip;
-
-	struct
-	{
-		uint8_t RTOFlags;
-		int16_t Tiles;
-
-		struct
-		{
-			int8_t  Sprite;
-			uint8_t Line;
-		} OBJ[32];
-	} OBJLines[SNES_HEIGHT_EXTENDED];
 } SGFX;
 
 extern SGFX GFX;
@@ -70,10 +80,6 @@ typedef struct
 		uint16_t VOffset;
 	} BG[4];
 } SLineData;
-
-#define H_FLIP     0x4000
-#define V_FLIP     0x8000
-#define BLANK_TILE 2
 
 typedef struct
 {
@@ -105,8 +111,21 @@ extern SBG      BG;
 extern uint16_t DirectColorMaps[8][256];
 extern uint8_t  mul_brightness[16][32];
 
-#define SUB_SCREEN_DEPTH  0
-#define MAIN_SCREEN_DEPTH 32
+typedef void (*NormalTileRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+typedef void (*ClippedTileRenderer)(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
+typedef void (*LargePixelRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
+
+void StartScreenRefresh  (void);
+void DrawScanLine        (uint8_t Line);
+void EndScreenRefresh    (void);
+void SetupOBJ            (void);
+void UpdateScreen        (void);
+void RenderLine          (uint8_t line);
+void BuildDirectColorMaps(void);
+bool GraphicsInit        (void);
+void GraphicsDeinit      (void);
+
+#include "ppu.h"
 
 static inline uint16_t COLOR_ADD(uint16_t C1, uint16_t C2)
 {
@@ -138,7 +157,7 @@ static inline uint16_t COLOR_SUB(uint16_t C1, uint16_t C2)
 	if (C2 == 0)
 		return C1;
 
-	diff     = C1 - C2 + 0x10820;
+	diff     =  C1 - C2  + 0x10820;
 	low_bits = (C1 ^ C2) & 0x10820;
 	borrows  = (diff - low_bits) & 0x10820;
 	modulo   = diff - borrows;
@@ -150,17 +169,3 @@ static inline uint16_t COLOR_SUB1_2(uint16_t C1, uint16_t C2)
 {
 	return GFX.Zero[((C1 | RGB_HI_BITS_MASKx2) - (C2 & RGB_REMOVE_LOW_BITS_MASK)) >> 1];
 }
-
-typedef void (*NormalTileRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
-typedef void (*ClippedTileRenderer)(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
-typedef void (*LargePixelRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
-
-void StartScreenRefresh  (void);
-void DrawScanLine        (uint8_t Line);
-void EndScreenRefresh    (void);
-void SetupOBJ            (void);
-void UpdateScreen        (void);
-void RenderLine          (uint8_t line);
-void BuildDirectColorMaps(void);
-bool GraphicsInit        (void);
-void GraphicsDeinit      (void);

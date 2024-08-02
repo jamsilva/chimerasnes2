@@ -13,8 +13,11 @@
 
 enum
 {
-	M7     = 19,
-	SAFETY = 32
+	M7               = 19,
+	SAFETY           = 32,
+	NUM_SPRITE_OBJS  = 32,
+	NUM_SPRITE_TILES = 34,
+	NUM_SPRITE_HACK  = 127
 };
 
 void ComputeClipWindows(void);
@@ -590,9 +593,9 @@ void SetupOBJ(void)
 		for (i = 0; i < SNES_HEIGHT_EXTENDED; i++)
 		{
 			GFX.OBJLines[i].RTOFlags = 0;
-			GFX.OBJLines[i].Tiles    = 34;
+			GFX.OBJLines[i].Tiles    = (GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_TILES);
 
-			for (j = 0; j < 32; j++)
+			for (j = 0; j < (GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_OBJS); j++)
 				GFX.OBJLines[i].OBJ[j].Sprite = -1;
 		}
 
@@ -717,7 +720,7 @@ void SetupOBJ(void)
 		for (Y = 0; Y < SNES_HEIGHT_EXTENDED; Y++) /* Now go through and pull out those OBJ that are actually visible. */
 		{
 			GFX.OBJLines[Y].RTOFlags = Y ? GFX.OBJLines[Y - 1].RTOFlags : 0;
-			GFX.OBJLines[Y].Tiles    = 34;
+			GFX.OBJLines[Y].Tiles    = (GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_TILES);
 			j = 0;
 
 			if (AnyOBJOnLine[Y])
@@ -729,7 +732,7 @@ void SetupOBJ(void)
 				{
 					if (OBJOnLine[Y][S])
 					{
-						if (j >= 32)
+						if (j >= (GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_OBJS))
 						{
 							GFX.OBJLines[Y].RTOFlags |= 0x40;
 							break;
@@ -748,7 +751,7 @@ void SetupOBJ(void)
 				} while (S != FirstSprite);
 			}
 
-			if (j < 32)
+			if (j < (GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_OBJS))
 				GFX.OBJLines[Y].OBJ[j].Sprite = -1;
 		}
 	}
@@ -864,7 +867,7 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 	{
 		int32_t I, tiles = GFX.OBJLines[Y].Tiles;
 
-		for (I = 0; I < 32; I++)
+		for (I = 0; I < (GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_OBJS); I++)
 		{
 			int32_t TileInc = 1;
 			int32_t TileLine;

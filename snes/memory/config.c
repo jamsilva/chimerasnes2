@@ -3,6 +3,8 @@
 #include "new/apu.h"
 #include "new/sa1.h"
 
+#include "pixform.h"
+#include "gfx.h"
 #include "memmap.h"
 
 #include "ini.h"
@@ -12,7 +14,7 @@ static bool EarlyFixes;
 void ReadSNESAdvanceDat(void)
 {
 	unsigned size;
-	uint32_t i = 0, j, hack_crc32;
+	uint32_t i = 0;
 	char c;
 	uint8_t* saDAT;
 	FILE* f = OpenAssetFile("snesadvance.dat");
@@ -32,7 +34,7 @@ void ReadSNESAdvanceDat(void)
 
 	while (true)
 	{
-		j = i;
+		uint32_t hack_crc32, j = i;
 
 		while ((i < size) && (saDAT[i] != '|')) /* get CRC32 */
 			i++;
@@ -193,6 +195,11 @@ static int HandleFix(const char* section, const char* name, const char* value)
 		if (sscanf(value, "%u", &utmp) && utmp <= 1)
 			Settings.BlockInvalidVRAMAccess = !!utmp;
 	}
+	else if (!strcmp(name, "ClearIRQActiveOnCLI"))
+	{
+		if (sscanf(value, "%u", &utmp) && utmp <= 1)
+			Settings.ClearIRQActiveOnCLIHack = !!utmp;
+	}
 	else if (!strcmp(name, "HMaxPercentMultiplier"))
 	{
 		if (sscanf(value, "%u", &utmp) && utmp <= 200)
@@ -206,10 +213,10 @@ static int HandleFix(const char* section, const char* name, const char* value)
 		if (sscanf(value, "%u", &utmp) && utmp <= 3)
 			Timings.IRQPendCount = utmp;
 	}
-	else if (!strcmp(name, "ClearIRQActiveOnCLI"))
+	else if (!strcmp(name, "ReducedSpriteFlicker"))
 	{
 		if (sscanf(value, "%u", &utmp) && utmp <= 1)
-			Settings.ClearIRQActiveOnCLIHack = !!utmp;
+			GFX.ReducedSpriteFlicker = !!utmp;
 	}
 	else if (!strcmp(name, "SA1WaitAddress"))
 	{
@@ -258,10 +265,11 @@ void ReadFixIni(bool earlyFixes)
 		APUSetEnableEchoRAMSeparation(false);
 		APUTimingSetSpeedup(0);
 		Settings.BlockInvalidVRAMAccess = true;
+		Settings.ClearIRQActiveOnCLIHack = false;
 		Timings.HMax = SNES_CYCLES_PER_SCANLINE;
 		Timings.HBlankStart = (256 * ONE_DOT_CYCLE);
 		Timings.IRQPendCount = 0;
-		Settings.ClearIRQActiveOnCLIHack = false;
+		GFX.ReducedSpriteFlicker = false;
 		SA1.WaitAddress = 0;
 		SA1Extra.WaitByteAddress1 = NULL;
 		SA1Extra.WaitByteAddress2 = NULL;
