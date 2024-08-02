@@ -6,7 +6,7 @@
 #include "ppu.h"
 #include "getset.h"
 
-static uint8_t Cx4TestPattern[] =
+static const uint8_t Cx4TestPattern[] =
 {0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0x00, 0xff,
  0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0x00, 0x00,
  0xff, 0xff, 0x00, 0x00, 0x80, 0xff, 0xff, 0x7f,
@@ -62,7 +62,7 @@ static inline int16_t Cx4Atan(int16_t x, int16_t y)
 static inline int32_t SAR32s(const int32_t b, const int32_t n)
 {
 	if (b < 0)
-		return (b >> n) | (~0u << (32 - n));
+		return ShiftRight32s(b, n) | ShiftLeft32s(-1, 32 - n);
 
 	return b >> n;
 }
@@ -182,11 +182,10 @@ static void Cx4ConvOAM(void)
 			if (*sprptr != 0)
 			{
 				int32_t SprCnt;
-				int16_t X, Y;
 
 				for (SprCnt = *sprptr++; SprCnt > 0 && SprCount > 0; SprCnt--, sprptr += 4)
 				{
-					X = (int8_t) sprptr[1];
+					int16_t Y, X = (int8_t) sprptr[1];
 
 					if (SprAttr & 0x40) /* flip X */
 						X = -X - ((sprptr[0] & 0x20) ? 16 : 8);
@@ -256,7 +255,6 @@ static void Cx4DoScaleRotate(int32_t row_padding)
 	uint8_t  w, h;
 	int32_t  Cx, Cy;
 	int32_t  LineX, LineY;
-	uint32_t X, Y;
 	int32_t  outidx = 0;
 	int32_t  x, y;
 	uint8_t  bit = 0x80;
@@ -327,8 +325,8 @@ static void Cx4DoScaleRotate(int32_t row_padding)
 
 	for (y = 0; y < h; y++) /* Start loop */
 	{
-		X = LineX;
-		Y = LineY;
+		uint32_t X = LineX;
+		uint32_t Y = LineY;
 
 		for (x = 0; x < w; x++)
 		{
@@ -433,19 +431,20 @@ static void Cx4DrawLine(int32_t X1, int32_t Y1, int16_t Z1, int32_t X2, int32_t 
 
 static void Cx4DrawWireFrame(void)
 {
-	uint8_t* line = GetMemPointer(Read24u(Cx4.RAM + 0x1f80));
-	uint8_t* point1;
-	uint8_t* point2;
-	int16_t X1, Y1, Z1;
-	int16_t X2, Y2, Z2;
-	uint8_t Color;
+	const uint8_t* line = GetMemPointer(Read24u(Cx4.RAM + 0x1f80));
 	int32_t i;
 
 	for (i = Cx4.RAM[0x0295]; i > 0; i--, line += 5)
 	{
+		const uint8_t* point1;
+		const uint8_t* point2;
+		int16_t X1, Y1, Z1;
+		int16_t X2, Y2, Z2;
+		uint8_t Color;
+
 		if (line[0] == 0xff && line[1] == 0xff)
 		{
-			uint8_t* tmp = line - 5;
+			const uint8_t* tmp = line - 5;
 
 			while (tmp[2] == 0xff && tmp[3] == 0xff)
 				tmp -= 5;
@@ -528,7 +527,7 @@ static void Cx4BitPlaneWave(void)
 
 	for (j = 0; j < 0x20; j++, dst += 16)
 	{
-		uint8_t* base = Cx4.RAM + (0xa00 | ((j & 1) << 4));
+		const uint8_t* base = Cx4.RAM + (0xa00 | ((j & 1) << 4));
 
 		do
 		{
@@ -653,7 +652,7 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 	if (Address != 0x7f4f)
 		return;
 
-	if (Cx4.RAM[0x1f4d] == 0x0e && byte < 0x40 && (byte & 3) == 0)
+	if (Cx4.RAM[0x1f4d] == 0x0e && byte < 0x40 && !(byte & 3))
 	{
 		Cx4.RAM[0x1f80] = byte >> 2;
 		return;
@@ -696,7 +695,7 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			if (r1 & 0x8000)
 				r1 |= ~0x7fff;
 			else
-				r1 &= 0x7fff;
+				r1 &=  0x7fff;
 
 			r1 <<= 1;
 			tmp = SAR32s(r1 * SinTable[AngleC], 16);
@@ -748,7 +747,7 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			int16_t angleS2 = (Read16u(Cx4.RAM + 0x1f8f) + 1) & 0x1ff;
 			int16_t angleC1 = Cx4CosToSinAngle(angleS1) >> 1;
 			int16_t angleC2 = Cx4CosToSinAngle(angleS2) >> 1;
-			int32_t j, tan1, tan2;
+			int32_t tan1, tan2;
 			int16_t y, left, right;
 			angleS1 >>= 1;
 			angleS2 >>= 1;
@@ -756,7 +755,7 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			tan2 = (SinTable[angleC2] != 0) ? ((((int32_t) SinTable[angleS2]) << 16) / SinTable[angleC2]) : (int32_t) 0x80000000;
 			y = Read16u(Cx4.RAM + 0x1f83) - Read16u(Cx4.RAM + 0x1f89);
 
-			for (j = 0; j < 225; j++)
+			for (i = 0; i < 225; i++)
 			{
 				if (y >= 0)
 				{
@@ -789,8 +788,8 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 					right = 0;
 				}
 
-				Cx4.RAM[j + 0x800] = (uint8_t) left;
-				Cx4.RAM[j + 0x900] = (uint8_t) right;
+				Cx4.RAM[i | 0x800] = (uint8_t) left;
+				Cx4.RAM[i | 0x900] = (uint8_t) right;
 				y++;
 			}
 

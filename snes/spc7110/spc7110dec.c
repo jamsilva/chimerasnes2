@@ -257,7 +257,7 @@ void spc7110dec_mode1(bool init)
 			uint32_t con = (a == b) ? (b != c) : (b == c) ? 2 : 4 - (a == c);
 			uint32_t bit, m, n;
 
-			for (m = 0; m < 4; m++) /* Update pixel order */
+			for (m = 0; m < 3; m++) /* Update pixel order */
 				if (pixelorder[m] == a)
 					break;
 
@@ -265,11 +265,9 @@ void spc7110dec_mode1(bool init)
 				pixelorder[n] = pixelorder[n - 1];
 
 			pixelorder[0] = a;
+			memcpy(realorder, pixelorder, sizeof(realorder)); /* Calculate the real pixel order */
 
-			for (m = 0; m < 4; m++) /* Calculate the real pixel order */
-				realorder[m] = pixelorder[m];
-
-			for (m = 0; m < 4; m++) /* Rotate reference pixel c value to top */
+			for (m = 0; m < 3; m++) /* Rotate reference pixel c value to top */
 				if (realorder[m] == c)
 					break;
 
@@ -278,7 +276,7 @@ void spc7110dec_mode1(bool init)
 
 			realorder[0] = c;
 
-			for (m = 0; m < 4; m++) /* Rotate reference pixel b value to top */
+			for (m = 0; m < 3; m++) /* Rotate reference pixel b value to top */
 				if (realorder[m] == b)
 					break;
 
@@ -287,7 +285,7 @@ void spc7110dec_mode1(bool init)
 
 			realorder[0] = b;
 
-			for (m = 0; m < 4; m++) /* Rotate reference pixel a value to top */
+			for (m = 0; m < 3; m++) /* Rotate reference pixel a value to top */
 				if (realorder[m] == a)
 					break;
 
@@ -353,8 +351,8 @@ void spc7110dec_mode1(bool init)
 
 		/* Turn pixel data into bitplanes */
 		data = spc7110dec_morton_2x8(out);
-		spc7110dec_write(data >> 8);
-		spc7110dec_write(data >> 0);
+		spc7110dec_write((uint8_t) (data >> 8));
+		spc7110dec_write((uint8_t)  data);
 	}
 }
 
@@ -394,7 +392,7 @@ void spc7110dec_mode2(bool init)
 			uint32_t refcon = (a == b) ? (b != c) : (b == c) ? 2 : 4 - (a == c);
 			uint32_t bit, m, n;
 
-			for (m = 0; m < 16; m++) /* Update pixel order */
+			for (m = 0; m < 15; m++) /* Update pixel order */
 				if (pixelorder[m] == a)
 					break;
 
@@ -402,11 +400,9 @@ void spc7110dec_mode2(bool init)
 				pixelorder[n] = pixelorder[n - 1];
 
 			pixelorder[0] = a;
+			memcpy(realorder, pixelorder, sizeof(realorder)); /* Calculate the real pixel order */
 
-			for (m = 0; m < 16; m++) /* Calculate the real pixel order */
-				realorder[m] = pixelorder[m];
-
-			for (m = 0; m < 16; m++) /* Rotate reference pixel c value to top */
+			for (m = 0; m < 15; m++) /* Rotate reference pixel c value to top */
 				if (realorder[m] == c)
 					break;
 
@@ -415,7 +411,7 @@ void spc7110dec_mode2(bool init)
 
 			realorder[0] = c;
 
-			for (m = 0; m < 16; m++) /* Rotate reference pixel b value to top */
+			for (m = 0; m < 15; m++) /* Rotate reference pixel b value to top */
 				if (realorder[m] == b)
 					break;
 
@@ -424,7 +420,7 @@ void spc7110dec_mode2(bool init)
 
 			realorder[0] = b;
 
-			for (m = 0; m < 16; m++) /* Rotate reference pixel a value to top */
+			for (m = 0; m < 15; m++) /* Rotate reference pixel a value to top */
 				if (realorder[m] == a)
 					break;
 
@@ -495,8 +491,8 @@ void spc7110dec_mode2(bool init)
 		data = spc7110dec_morton_4x8(out0);
 		spc7110dec_write((uint8_t) (data >> 24));
 		spc7110dec_write((uint8_t) (data >> 16));
-		bitplanebuffer[buffer_index++] = data >> 8;
-		bitplanebuffer[buffer_index++] = data >> 0;
+		bitplanebuffer[buffer_index++] = (uint8_t) (data >> 8);
+		bitplanebuffer[buffer_index++] = (uint8_t)  data;
 
 		if (buffer_index != 16)
 			continue;
@@ -533,7 +529,7 @@ uint32_t spc7110dec_morton_2x8(uint32_t data)
 	/* Reverse morton lookup: de-interleave two 8-bit values
 	 * 15, 13, 11,  9,  7,  5,  3,  1 -> 15-8
 	 * 14, 12, 10,  8,  6,  4,  2,  0 -> 7 -0 */
-	return decomp.morton16[0][(data >> 0) & 0xff] + decomp.morton16[1][(data >> 8) & 0xff];
+	return decomp.morton16[0][data & 0xff] + decomp.morton16[1][(data >> 8) & 0xff];
 }
 
 uint32_t spc7110dec_morton_4x8(uint32_t data)
@@ -543,7 +539,7 @@ uint32_t spc7110dec_morton_4x8(uint32_t data)
 	 * 30, 26, 22, 18, 14, 10,  6,  2 -> 23-16
 	 * 29, 25, 21, 17, 13,  9,  5,  1 -> 15-8
 	 * 28, 24, 20, 16, 12,  8,  4,  0 -> 7 -0 */
-	return decomp.morton32[0][(data >> 0) & 0xff] + decomp.morton32[1][(data >> 8) & 0xff] + decomp.morton32[2][(data >> 16) & 0xff] + decomp.morton32[3][(data >> 24) & 0xff];
+	return decomp.morton32[0][data & 0xff] + decomp.morton32[1][(data >> 8) & 0xff] + decomp.morton32[2][(data >> 16) & 0xff] + decomp.morton32[3][(data >> 24) & 0xff];
 }
 
 void spc7110dec_reset(void)

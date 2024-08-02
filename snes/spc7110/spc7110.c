@@ -871,7 +871,7 @@ int32_t RTCDaysInMonth(int32_t month, int32_t year)
 void UpdateRTC(void) /* Advance the RTC time */
 {
 	time_t cur_systime;
-	int32_t seconds, minutes, hours, days, month, year, temp_days, year_tens, year_ones, time_diff;
+	int32_t seconds, minutes, hours, days, month, year, year_tens, year_ones, time_diff;
 
 	/* Keep track of game time by computing the number of seconds that pass on the system
 	   clock and adding the same number of seconds to the RTC clock structure. */
@@ -947,7 +947,9 @@ void UpdateRTC(void) /* Advance the RTC time */
 
 	if (days > 0)
 	{
-		while (days > (temp_days = RTCDaysInMonth(month, year)))
+		int32_t temp_days = RTCDaysInMonth(month, year);
+
+		while (days > temp_days)
 		{
 			days -= temp_days;
 			month += 1;

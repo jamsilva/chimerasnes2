@@ -124,12 +124,12 @@ static inline void ssmp_do_not_clear_cpuio0(bool do_not_clear)
 
 /* Emulated port read/write at specified time */
 
-static inline int8_t ssmp_read_port(ssmp_time_t t, uint8_t port)
+static inline uint8_t ssmp_read_port(ssmp_time_t t, uint8_t port)
 {
 	return ssmp_run_until(t)[port];
 }
 
-static inline void ssmp_write_port(ssmp_time_t t, uint8_t port, int8_t byte)
+static inline void ssmp_write_port(ssmp_time_t t, uint8_t port, uint8_t byte)
 {
 	ssmp_run_until(t)[0x10 + port] = byte;
 }

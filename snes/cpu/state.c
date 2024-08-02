@@ -55,9 +55,7 @@ void CPUReset(bool full)
 	CPUSetFlags(MEMORY | INDEX | IRQ | EMULATION);
 	CPUClearFlags(DECIMAL);
 	Timings.HMax = SNES_CYCLES_PER_SCANLINE;
-	Timings.VMax = Timings.VMaxMaster;
-	Timings.NMITriggerPos = -1;
-	Timings.WRAMRefreshPos = SNES_WRAM_REFRESH_HC;
+	Timings.NMITriggerPos = 0xffff;
 	CPUSetPCBase(CPU.Registers.PBPC);
 	CPUSetMainLoop();
 	CPU.Executing = true;

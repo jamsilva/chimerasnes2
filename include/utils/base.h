@@ -25,15 +25,17 @@
 	#define SWAP32                   __builtin_bswap32
 
 	#define BINARY_LOG(v) \
-		return (uint8_t) ((sizeof(unsigned int) << 3) - __builtin_clz(v) - 1)
+		return (uint8_t) ((sizeof(unsigned int) << 3) - (uint8_t) __builtin_clz(v) - 1u)
 #endif
 
 #if __STDC_VERSION__ >= 202000L
-	#define fallthrough [[fallthrough]]
+	#define fallthrough() [[fallthrough]]
 #elif defined(_MSC_VER)
-	#define fallthrough /* fall through */
+	#define fallthrough() /* fall through */
+	#define unreachable() __assume(false)
 #else
-	#define fallthrough __attribute__((fallthrough))
+	#define fallthrough() __attribute__((fallthrough))
+	#define unreachable() __builtin_unreachable()
 #endif
 
 #if SAME_ENDIANNESS_AS_SNES
@@ -60,14 +62,13 @@
 #define ABS_DECL(bits)                                         \
 	static inline uint##bits##_t Abs##bits##s(int##bits##_t v) \
 	{                                                          \
-		int##bits##_t mask = v >> (bits - 1);                  \
-		return (v + mask) ^ mask;                              \
+		return (uint##bits##_t) (v < 0 ? -v : v);              \
 	}
 
 #define SIGN_DECL(bits)                                        \
 	static inline int##bits##_t Sign##bits##s(int##bits##_t v) \
 	{                                                          \
-		return (v >> (bits - 1)) | 1;                          \
+		return (int##bits##_t) (v < 0 ? -1 : 1);               \
 	}
 
 #define MAX_DECL(bits, suffix, prefix)                                                                      \
@@ -88,10 +89,10 @@
 		return (int##bits##_t) (((uint##castBits##_t) v) << shift);                \
 	}
 
-#define SHIFT_RIGHT_DECL(bits)                                                      \
-	static inline int##bits##_t ShiftRight##bits##s(int##bits##_t v, uint8_t shift) \
-	{                                                                               \
-		return (v < 0) ? ~((~v) >> shift) : (v >> shift);                           \
+#define SHIFT_RIGHT_DECL(bits)                                                                                                    \
+	static inline int##bits##_t ShiftRight##bits##s(int##bits##_t v, uint8_t shift)                                               \
+	{                                                                                                                             \
+		return (v < 0 ? ~((int##bits##_t) (((uint##bits##_t) (~v)) >> shift)) : (int##bits##_t) (((uint##bits##_t) v) >> shift)); \
 	}
 
 #define SWAP_DECL(bits)                                          \
@@ -146,7 +147,7 @@
 	                                                                        \
 	static inline void Write##suffix##bits##s(void* mem, int##tbits##_t v)  \
 	{                                                                       \
-		Write##suffix##bits##u(mem, (int##tbits##_t) v);                    \
+		Write##suffix##bits##u(mem, (uint##tbits##_t) v);                   \
 	}
 
 #define SIGN_EXTEND_DECL(bits, suffix, prefix)                \
@@ -217,7 +218,7 @@ static inline int32_t SignExtend24s(int32_t v)
 {
 	uint32_t tmp = (((uint32_t) v) & 0xffffff);
 	tmp |= (tmp & 0x800000) ? 0xff000000 : 0;
-	return tmp;
+	return (int32_t) tmp;
 }
 
 #undef ABS_DECL

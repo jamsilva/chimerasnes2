@@ -94,7 +94,7 @@ bool     match_na       (const char* str);
 bool     match_offset_na(const char* str, uint16_t offset);
 bool     match_id       (const char* str);
 void     ApplyROMFixes  (void);
-void     ParseSNESHeader(uint8_t*);
+void     ParseSNESHeader(const uint8_t* RomHeader);
 void     LoadBSXBIOS    (void);
 uint32_t CalculateROM   (uint32_t data_size);
 void     ResetSpeedMap  (void);
@@ -132,7 +132,7 @@ void     Map_ExtendedHiROMMap         (void);
 void     Map_SPC7110HiROMMap          (void);
 
 /* string.c */
-size_t AllPrintableASCIILength(uint8_t* b, size_t max);
+size_t AllPrintableASCIILength(const uint8_t* b, size_t max);
 void   CleanupString          (char* s);
 
 /* state.c */

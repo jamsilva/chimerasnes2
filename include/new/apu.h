@@ -67,14 +67,14 @@ static inline int32_t APUGetClock(void)
 	return (apu_state.ratio_numerator * (CPUExtra.Cycles - apu_state.reference_time) + apu_state.ssmp_remainder) / apu_state.ratio_denominator;
 }
 
-static inline uint8_t APUReadPort(int32_t port) /* Emulated port read at specified time */
+static inline uint8_t APUReadPort(uint8_t port) /* Emulated port read at specified time */
 {
-	return ((uint8_t) ssmp_run_until(APUGetClock())[port]);
+	return ssmp_read_port(APUGetClock(), port);
 }
 
-static inline void APUWritePort(int32_t port, uint8_t byte) /* Emulated port write at specified time */
+static inline void APUWritePort(uint8_t port, uint8_t byte) /* Emulated port write at specified time */
 {
-	ssmp_run_until(APUGetClock())[0x10 + port] = byte;
+	ssmp_write_port(APUGetClock(), port, byte);
 	ssmp_state.ram[0xF4 + port] = byte;
 }
 
@@ -85,7 +85,7 @@ static inline int16_t* APUSampleBuffer(void)
 
 static inline uint16_t APUSampleCount(void)
 {
-	return ssmp_sample_count();
+	return sdsp_sample_count();
 }
 
 static inline void APUSetDSPMode(bool accurate)

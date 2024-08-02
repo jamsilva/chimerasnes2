@@ -54,13 +54,13 @@ static inline bool AddCyclesInDMA(uint8_t dmaChannel)
 	return true;
 }
 
-static uint8_t DMAGetByteFromCPU(SDMA* d, uint8_t* base, uint16_t p)
+static uint8_t DMAGetByteFromCPU(const SDMA* d, const uint8_t* base, uint16_t p)
 {
 	(void) base;
 	return CPUGetByte((d->ABank << 16) + p);
 }
 
-static uint8_t DMAGetByteFromBase(SDMA* d, uint8_t* base, uint16_t p)
+static uint8_t DMAGetByteFromBase(const SDMA* d, const uint8_t* base, uint16_t p)
 {
 	(void) d;
 	return base[p];
@@ -129,7 +129,7 @@ static inline bool UpdateCounters(uint8_t channel, int32_t inc)
 	return false;
 }
 
-static inline bool DMAFromCPUToPPU(uint16_t (*next)(uint8_t*), uint8_t (*getByte)(SDMA*, uint8_t*, uint16_t), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp, uint16_t* pp, uint8_t* base)
+static inline bool DMAFromCPUToPPU(uint16_t (*next)(uint8_t*), uint8_t (*getByte)(const SDMA*, const uint8_t*, uint16_t), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp, uint16_t* pp, const uint8_t* base)
 {
 	SDMA* d = DMA + channel;
 	uint16_t p = *pp;
@@ -152,7 +152,7 @@ static inline bool DMAFromCPUToPPU(uint16_t (*next)(uint8_t*), uint8_t (*getByte
 	return true;
 }
 
-static inline void DMAFromCPUToPPURegister(void (*registerCall)(uint8_t), uint8_t channel, int32_t inc, uint32_t count, uint16_t* pp, uint8_t* base)
+static inline void DMAFromCPUToPPURegister(void (*registerCall)(uint8_t), uint8_t channel, int32_t inc, uint32_t count, uint16_t* pp, const uint8_t* base)
 {
 	uint16_t p = *pp;
 
@@ -167,17 +167,17 @@ static inline void DMAFromCPUToPPURegister(void (*registerCall)(uint8_t), uint8_
 	*pp = p;
 }
 
-static inline void SetInWRAMDMAorHDMA(SDMA* d)
+static inline void SetInWRAMDMAorHDMA(const SDMA* d)
 {
 	CPUExtra.InWRAMDMAorHDMA = (d->AAddress < 0x2000);
 }
 
-static inline void SetNothing(SDMA* d)
+static inline void SetNothing(const SDMA* d)
 {
 	(void) d;
 }
 
-static inline void DMAFromPPUToCPU(uint16_t (*next)(uint8_t*), void (*setter)(SDMA*), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp)
+static inline void DMAFromPPUToCPU(uint16_t (*next)(uint8_t*), void (*setter)(const SDMA*), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp)
 {
 	SDMA* d = DMA + channel;
 	uint16_t address = 0x2100 | *bp;
@@ -296,7 +296,7 @@ bool DoDMA(uint8_t channel)
 		{
 			/* Perform packed bitmap to PPU character format conversion on the data
 			 * before transmitting it to V-RAM via-DMA. */
-			uint32_t i, j, l, b;
+			uint32_t i, j, k, l;
 			uint32_t numChars = BIT_AT((Memory->FillRAM[0x2231] >> 2) & 7);
 			uint32_t depth = (Memory->FillRAM[0x2231] & 3) == 0 ? 8 : (Memory->FillRAM[0x2231] & 3) == 1 ? 4 : 2;
 			uint32_t bytesPerChar = 8 * depth;
@@ -333,15 +333,15 @@ bool DoDMA(uint8_t channel)
 			{
 				uint8_t* line = base + (numChars - charCount) * depth;
 
-				for (j = 0; j < charCount && p - buffer < count; j++, line += depth)
+				for (j = 0; j < charCount && p - buffer < count; j++, line += depth, p += mask & ~1)
 				{
 					uint8_t* q = line;
 
-					for (l = 0; l < 8; l++, q += bytesPerLine)
+					for (k = 0; k < 8; k++, q += bytesPerLine, p += 2)
 					{
-						for (b = 0; b < depth; b++)
+						for (l = 0; l < depth; l++)
 						{
-							uint8_t r    =  q[b];
+							uint8_t r    =  q[l];
 							p[0]         = (p[0]         << 1) | ((r >> 0) & 1);
 							p[1]         = (p[1]         << 1) | ((r >> 1) & 1);
 							p[16 & mask] = (p[16 & mask] << 1) | ((r >> 2) & 1);
@@ -351,11 +351,7 @@ bool DoDMA(uint8_t channel)
 							p[48 & mask] = (p[48 & mask] << 1) | ((r >> 6) & 1);
 							p[49 & mask] = (p[49 & mask] << 1) | ((r >> 7) & 1);
 						}
-
-						p += 2;
 					}
-
-					p += mask & ~1;
 				}
 			}
 		}
@@ -367,13 +363,13 @@ bool DoDMA(uint8_t channel)
 
 	if (!d->ReverseTransfer) /* CPU -> PPU */
 	{
+		const uint8_t* base;
 		uint16_t p;
-		uint8_t* base;
 		bool inWRAM_DMA;
 		uint32_t rem = count;
 		bool result = true;
 		void (*registerCalls[2])(uint8_t);
-		uint8_t (*getByte)(SDMA*, uint8_t*, uint16_t);
+		uint8_t (*getByte)(const SDMA*, const uint8_t*, uint16_t);
 
 		if (inSA1DMA) /* Settings for custom chip DMA */
 		{
@@ -482,7 +478,7 @@ bool DoDMA(uint8_t channel)
 				return false;
 			}
 
-			if (rem <= 0)
+			if (rem == 0)
 				break;
 
 			base = GetBasePointer((d->ABank << 16) + d->AAddress);
@@ -492,7 +488,7 @@ bool DoDMA(uint8_t channel)
 	}
 	else /* PPU -> CPU */
 	{
-		void (*setter)(SDMA*);
+		void (*setter)(const SDMA*);
 
 		if (d->BAddress > 0x80 - 4 && d->BAddress <= 0x83 && !(d->ABank & 0x40)) /* Reverse-DMA - really slow path */
 		{
@@ -507,7 +503,7 @@ bool DoDMA(uint8_t channel)
 		DMAFromPPUToCPU(next, setter, channel, inc, count, &b);
 	}
 
-	if (!(CPU.Flags & NMI_FLAG) || Timings.NMITriggerPos == -1)
+	if (!(CPU.Flags & NMI_FLAG) || Timings.NMITriggerPos == 0xffff)
 	{
 		Timings.NMITriggerPos = CPUExtra.Cycles + NMI_DMA_DELAY;
 
@@ -683,6 +679,12 @@ uint8_t DoHDMA(uint8_t byte)
 			uint8_t b = 0;
 			uint8_t loops = HDMAModeByteCounts[p->TransferMode];
 
+			if (p->BAddress == 0x04 && (PPU.OAMAddr + (!PPU.OAMFlip) * 12) == 0x10c && CPUExtra.VCounter < PPU.ScreenHeight) /* Uniracers hack */
+			{
+				PPU.OAMAddr = 0x10c;
+				PPU.OAMFlip = 0;
+			}
+
 			if ((iAddr & MEMMAP_MASK) + HDMAModeByteCounts[p->TransferMode] >= MEMMAP_BLOCK_SIZE || p->ReverseTransfer) /* HDMA/Reverse HDMA really slow path */
 			{
 				void (*doByte)(uint32_t, uint16_t, uint8_t);
@@ -723,8 +725,7 @@ uint8_t DoHDMA(uint8_t byte)
 
 				for (i = 0; i < loops; i++)
 				{
-					uint8_t byte = getByte(addr, d, i);
-					SetPPU(byte, dstAddr);
+					SetPPU(getByte(addr, d, i), dstAddr);
 					dstAddr = p->BAddress + (0x2100 | next(&b));
 					CPUAddCycles(Timings.SlowOneCycle);
 				}

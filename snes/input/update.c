@@ -53,14 +53,14 @@ void SetJoypadLatch(bool latch)
 	if (prevLatch == latch)
 		return;
 
-	if (prevLatch && !latch) /* 1 written, plug in new controllers now */
+	if (prevLatch) /* 1 written, plug in new controllers now */
 	{
 		if (ControlConfig == PendingControlConfig)
 			return;
 
 		ControlConfig = PendingControlConfig;
-		ControlState.miscButtons[0] = (ControlConfig == MOUSE_PORT1 || ControlConfig == MICE);
-		ControlState.miscButtons[1] = (ControlConfig == MOUSE_PORT2 || ControlConfig == MICE);
+		ControlState.miscButtons[0] = (ControlConfig >= MOUSE_PORT1 && ControlConfig <= MICE);
+		ControlState.miscButtons[1] = (ControlConfig == MICE);
 		return;
 	}
 
@@ -99,7 +99,7 @@ static inline uint8_t ReadJOYSERnLatched(uint8_t n)
 			return !!(ControlState.joypadButtons[n] & 0x8000);
 		case MOUSE_PORT2:
 			mouse = 0;
-			fallthrough;
+			fallthrough();
 		case MOUSE_PORT1:
 		case MICE:
 			ControlState.miscButtons[mouse] += 0x10;
@@ -139,7 +139,7 @@ uint8_t ReadJOYSERn(uint8_t n)
 	{
 		case MULTI8:
 			multiBase = 4 * n;
-			fallthrough;
+			fallthrough();
 		case MULTI5:
 			read = IncreaseReadIdx(n, FlagIOBit(n) ? 0 : 1);
 			multiBase += FlagIOBit(n) ? 0 : 2;
@@ -153,7 +153,7 @@ uint8_t ReadJOYSERn(uint8_t n)
 			return bits | ((read >= 16) || (ControlState.joypadButtons[n] & (0x8000 >> read)));
 		case MOUSE_PORT2:
 			mouse = 0;
-			fallthrough;
+			fallthrough();
 		case MOUSE_PORT1:
 		case MICE:
 			read = IncreaseReadIdx(n, 0);
@@ -161,11 +161,11 @@ uint8_t ReadJOYSERn(uint8_t n)
 			if (read < 8)
 				return bits;
 			else if (read < 16)
-				return bits | !!(ControlState.miscButtons[mouse] & (0x00008000 >> read));
+				return bits | (uint8_t) !!(ControlState.miscButtons[mouse] & (0x00008000 >> read));
 			else if (read < 24)
-				return bits | !!(ControlState.y[mouse]           & (0x00800000 >> read));
+				return bits | (uint8_t) !!(ControlState.y[mouse]           & (0x00800000 >> read));
 			else if (read < 32)
-				return bits | !!(ControlState.x[mouse]           & (0x80000000 >> read));
+				return bits | (uint8_t) !!(ControlState.x[mouse]           & (0x80000000 >> read));
 
 			return bits | 1;
 		case SUPERSCOPE:
@@ -175,13 +175,13 @@ uint8_t ReadJOYSERn(uint8_t n)
 			read = IncreaseReadIdx(n, 0);
 
 			if (read < 24)
-				return bits | !!((0xaa7000 >> read) & 1);
+				return bits | (uint8_t) !!((0xaa7000 >> read) & 1);
 			else if (read < 32)
-				return bits | !!(ControlState.miscButtons[0] & (0x80000000 >> read));
+				return bits | (uint8_t) !!(ControlState.miscButtons[0] & (0x80000000 >> read));
 
 			return bits | 1;
 		case MACSRIFLE:
-			return bits | !!ControlState.miscButtons[0];
+			return bits | (uint8_t) !!ControlState.miscButtons[0];
 	}
 
 	return 0;
@@ -226,7 +226,7 @@ void DoAutoJoypad(void)
 	{
 		case MULTI8:
 			multiBase = 4;
-			fallthrough;
+			fallthrough();
 		case MULTI5:
 			j = FlagIOBit(1) ? multiBase : multiBase + 2;
 

@@ -112,7 +112,6 @@ static uint16_t ST011ProjectMoves(uint8_t color, bool valid)
 	{
 		for (col = 0; col < 10; col++)
 		{
-			uint8_t lcv_steps;
 			uint8_t lcv_move = 0;
 			uint8_t shogi_piece = ST011.Board[row * 10 + col + 21];
 			SCoordinates move_list[9];
@@ -126,7 +125,7 @@ static uint16_t ST011ProjectMoves(uint8_t color, bool valid)
 			while (move_list[lcv_move].x || move_list[lcv_move].y)
 			{
 				int8_t pos_x, pos_y;
-				lcv_steps = 1;
+				uint8_t lcv_steps = 1;
 
 				if (Abs8s(move_list[lcv_move].x) == 3)
 				{
@@ -211,7 +210,7 @@ void ST011Command(void)
 
 	switch (ST011.DR)
 	{
-		case 0x01: /* Download shogi playboard to on-ST011.Board memory */
+		case 0x01: /* Download shogi playboard to on-board memory */
 			ST011Op01();
 			break;
 		case 0x02: /* Upload shogi analysis data to outside memory */

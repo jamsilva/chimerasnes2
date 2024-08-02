@@ -183,10 +183,8 @@ static inline void FlushRedraw(void)
 
 static inline void Register2104(uint8_t byte)
 {
-	static uint16_t SignExtend[2] = { 0x0000, 0xff00 };
+	static const uint16_t SignExtend[2] = { 0x0000, 0xff00 };
 	int32_t addr;
-	uint8_t lowbyte, highbyte;
-	SOBJ* pObj;
 
 	if (!(PPU.OAMFlip & 1))
 	{
@@ -200,6 +198,7 @@ static inline void Register2104(uint8_t byte)
 
 		if (byte != PPU.OAMData[addr])
 		{
+			SOBJ* pObj;
 			FlushRedraw();
 			PPU.OAMData[addr] = byte;
 			IPPU.OBJChanged = true;
@@ -218,6 +217,7 @@ static inline void Register2104(uint8_t byte)
 	}
 	else if (PPU.OAMFlip & 1)
 	{
+		uint8_t lowbyte, highbyte;
 		PPU.OAMWriteRegister &= 0x00ff;
 		lowbyte = (uint8_t) PPU.OAMWriteRegister;
 		highbyte = byte;

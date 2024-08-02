@@ -77,9 +77,9 @@ static inline void FXReadRegisterSpaceForCheck(void)
 
 static void FXReadRegisterSpaceForUse(void)
 {
-	static uint32_t heights[] = {128, 160, 192, 256};
-	static uint32_t multipliers[] = {16, 32, 32, 64};
-	uint16_t* p = (uint16_t*) FX.RegMemory;
+	static const uint32_t heights[] = {128, 160, 192, 256};
+	static const uint32_t multipliers[] = {16, 32, 32, 64};
+	const uint16_t* p = (const uint16_t*) FX.RegMemory;
 	int32_t i;
 
 	/* Update R0 - R14 */
@@ -211,14 +211,14 @@ void FXExecute(bool setOneLineDone)
 
 void FXComputeScreenPointers(void)
 {
-	int32_t i, j, condition, mask, result;
+	int32_t i, condition, mask, result;
 	uint32_t increment, mode, xIncrement;
 	FX.SCBRDirty = false;
 
 	/* Make a list of pointers to the start of each screen column*/
 	mode = FX.Mode;
 	condition = mode - 2;
-	mask = (condition | -condition) >> 31;
+	mask = ShiftRight32s(condition | -condition, 31);
 	result = (mode & mask) | (3 & ~mask);
 	mode = result + 1;
 	FX.X[0] = 0;
@@ -227,6 +227,7 @@ void FXComputeScreenPointers(void)
 
 	if (FX.ScreenHeight == 256)
 	{
+		int32_t j;
 		FX.X[16] = mode << 12;
 		FX.ScreenColumns[16] = FX.ScreenBase + (mode << 13);
 		increment <<= 4;
@@ -267,7 +268,7 @@ void FXReset(void) /* Reset the FX chip */
 	FX.RegMemory = Memory->FillRAM + 0x3000;
 	FX.NumROMBanks = Memory->CalculatedSize >> 15;
 	FX.PrevScreenHeight = ~0;
-	FX.PrevMode = ~0;
+	FX.PrevMode = 3;
 
 	if (FX.NumROMBanks > 0x20) /* The GSU can't access more than 2mb (16mbits) */
 		FX.NumROMBanks = 0x20;

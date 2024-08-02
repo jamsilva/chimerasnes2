@@ -18,7 +18,7 @@ static void CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 					if (Timings.NMITriggerPos <= CPUExtra.Cycles)
 					{
 						CPU.Flags &= ~NMI_FLAG;
-						Timings.NMITriggerPos = -1;
+						Timings.NMITriggerPos = 0xffff;
 
 						if (CPU.WaitingForInterrupt)
 						{
@@ -62,7 +62,7 @@ static void CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 
 				if ((CPU.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[CPUOp] >= MEMMAP_BLOCK_SIZE)
 				{
-					uint8_t* oldPCBase = CPU.PCBase;
+					const uint8_t* oldPCBase = CPU.PCBase;
 					CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
 
 					if (oldPCBase != CPU.PCBase || (CPU.Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))

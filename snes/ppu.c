@@ -354,8 +354,8 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 
 			if (Byte & 0x0c)
 			{
-				static uint16_t Shift[4] = {0, 5, 6, 7};
-				static uint16_t IncCount[4] = {0, 32, 64, 128};
+				static const uint16_t Shift[4] = {0, 5, 6, 7};
+				static const uint16_t IncCount[4] = {0, 32, 64, 128};
 				uint8_t i = (Byte & 0x0c) >> 2;
 				PPU.VMA.FullGraphicCount = IncCount[i];
 				PPU.VMA.Mask1 = IncCount[i] * 8 - 1;

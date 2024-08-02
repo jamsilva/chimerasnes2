@@ -41,7 +41,8 @@ static int32_t BandCompare(const void* d1, const void* d2)
 void ComputeClipWindows(void)
 {
 	ClipData* pClip = GFX.Clip;
-	int32_t   c, w, i;
+	int32_t c, w;
+	uint32_t i;
 
 	for (c = 0; c < 2; c++, pClip++) /* Loop around the main screen then the sub-screen. */
 	{
@@ -72,10 +73,7 @@ void ComputeClipWindows(void)
 				}
 				else if ((Memory->FillRAM[0x2130] & 0x30) == 0x30) /* .. color window on the sub-screen. */
 				{
-					/* The sub-screen is switched off, completely clip everything. */
-					int32_t i;
-
-					for (i = 0; i < 6; i++)
+					for (i = 0; i < 6; i++) /* The sub-screen is switched off, completely clip everything. */
 					{
 						GFX.Clip[1].Count[i]    = 1;
 						GFX.Clip[1].Left[0][i]  = 1;
@@ -150,11 +148,13 @@ void ComputeClipWindows(void)
 									Win2[Window2Enabled].Left    = 0;
 									Win2[Window2Enabled++].Right = PPU.Window2Left;
 								}
+
 								if (PPU.Window2Right < 255)
 								{
 									Win2[Window2Enabled].Left    = PPU.Window2Right + 1;
 									Win2[Window2Enabled++].Right = 256;
 								}
+
 								if (Window2Enabled == 0)
 								{
 									Win2[Window2Enabled].Left    = 1;
@@ -364,7 +364,7 @@ void ComputeClipWindows(void)
 							break;
 						case CLIP_XNOR:
 							invert = !invert;
-							fallthrough;
+							fallthrough();
 						case CLIP_XOR:
 							if (Window1Enabled == 1 && BAND_EMPTY(Win1[0]))
 							{
@@ -380,7 +380,7 @@ void ComputeClipWindows(void)
 							}
 							else
 							{
-								uint32_t i, p = 0;
+								uint32_t p = 0;
 								int32_t points[10];
 
 								invert = !invert;
@@ -642,7 +642,6 @@ void ComputeClipWindows(void)
 					 * the same as the color window. */
 					if (pClip->Count[w] == 0)
 					{
-						uint32_t i;
 						pClip->Count[w] = pClip->Count[5];
 
 						for (i = 0; i < pClip->Count[w]; i++)
@@ -654,7 +653,7 @@ void ComputeClipWindows(void)
 					else
 					{
 						/* Intersect the color window with the bg's own clip window. */
-						uint32_t i, j;
+						uint32_t j;
 
 						for (i = 0; i < pClip->Count[w]; i++)
 						{

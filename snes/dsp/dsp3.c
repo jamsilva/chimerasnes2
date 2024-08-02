@@ -718,14 +718,14 @@ static void DSP3_OP1E_B1(void)
 
 static void DSP3_OP1E_B2(void)
 {
-	int16_t cell, x, y;
 	int16_t path = 0xff;
 	int16_t lcv_turns = 6;
 
 	while (lcv_turns)
 	{
-		x = DSP3.op1e_x;
-		y = DSP3.op1e_y;
+		int16_t cell;
+		int16_t x = DSP3.op1e_x;
+		int16_t y = DSP3.op1e_y;
 		DSP3_OP1E_D1(lcv_turns, &x, &y);
 		DSP3.DR = (uint8_t) (x) | ((uint8_t) (y) << 8);
 		DSP3_OP03();

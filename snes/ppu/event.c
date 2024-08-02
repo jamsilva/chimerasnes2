@@ -22,7 +22,7 @@ static inline void Reschedule(void)
 		max   = Timings.HBlankStart;
 	}
 
-	if (PPU.HTimerEnabled && (int32_t) PPU.HTimerPosition < max && (int32_t) PPU.HTimerPosition > CPUExtra.NextEvent && (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.IRQVBeamPos)))
+	if (PPU.HTimerEnabled && (int32_t) PPU.HTimerPosition < max && (int32_t) PPU.HTimerPosition > CPUExtra.NextEvent && (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.IRQVBeamPos))
 	{
 		which = (int32_t) PPU.HTimerPosition < Timings.HBlankStart ? HTIMER_BEFORE_EVENT : HTIMER_AFTER_EVENT;
 		max   = PPU.HTimerPosition;

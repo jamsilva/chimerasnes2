@@ -62,13 +62,10 @@ typedef struct
 	BITS(3, OneCycle);     /* At most 6. */
 	BITS(4, SlowOneCycle); /* At most 8. */
 	BITS(4, TwoCycles);    /* At most 12. */
-	int16_t HMax;
-	int16_t VMaxMaster;
-	int16_t VMax;
-	int16_t HBlankStart;
-	int16_t HDMAStart;
-	int16_t NMITriggerPos;
-	int16_t WRAMRefreshPos;
+	uint16_t HMax;
+	uint16_t VMax;
+	uint16_t HBlankStart;
+	uint16_t NMITriggerPos;
 } STimings;
 
 extern STimings Timings;

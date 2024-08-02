@@ -605,9 +605,6 @@ static void DSP4Op08(void)
 
 		for (polygon = 0; polygon < 2; polygon++) /* solid polygon renderer - 2 shapes */
 		{
-			int32_t left_inc, right_inc;
-			int16_t x1_final, x2_final;
-			int16_t env[2][2];
 			int16_t poly;
 
 			/* # raster lines to draw */
@@ -639,7 +636,10 @@ static void DSP4Op08(void)
 			/* scan next command if no SR check needed */
 			if (DSP4.segments)
 			{
+				int16_t x1_final, x2_final;
+				int32_t left_inc, right_inc;
 				int32_t w_left, w_right;
+				int16_t env[2][2];
 
 				/* road turnoff selection */
 				if ((uint16_t) envelope[polygon][0] == (uint16_t) 0xc001)
@@ -738,31 +738,32 @@ static void DSP4Op08(void)
 	DSP4.waiting4command = true;
 }
 
-static void DSP4Op0b(bool* draw, int16_t sp_x, int16_t sp_y, int16_t sp_attr, bool size, bool stop)
+static void DSP4Op0b(int16_t sp_x, int16_t sp_y, int16_t sp_attr, bool size, bool stop)
 {
 	/* align to nearest 8-pixel row */
+	bool draw = true;
 	int16_t Row1 = ShiftRight16s(sp_y, 3) & 0x1f;
 	int16_t Row2 = (Row1 + 1)             & 0x1f;
 
 	if (!((sp_y < 0) || ((sp_y & 0x01ff) < 0x00eb))) /* check boundaries */
-		*draw = 0;
+		draw = false;
 
 	if (size)
 	{
 		if (DSP4.OAM_Row[Row1] + 1 >= DSP4.OAM_RowMax)
-			*draw = 0;
+			draw = false;
 
 		if (DSP4.OAM_Row[Row2] + 1 >= DSP4.OAM_RowMax)
-			*draw = 0;
+			draw = false;
 	}
 	else if (DSP4.OAM_Row[Row1] >= DSP4.OAM_RowMax)
-		*draw = 0;
+		draw = false;
 
 	/* emulator fail-safe (unknown if this really exists) */
 	if (DSP4.sprite_count >= 128)
-		*draw = 0;
+		draw = false;
 
-	if (!*draw)
+	if (!draw)
 	{
 		if (stop) /* yield no OAM output */
 			DSP4Write16s(0);
@@ -810,22 +811,16 @@ static void DSP4Op09(void)
 	{
 		case 1:
 			goto resume1;
-			break;
 		case 2:
 			goto resume2;
-			break;
 		case 3:
 			goto resume3;
-			break;
 		case 4:
 			goto resume4;
-			break;
 		case 5:
 			goto resume5;
-			break;
 		case 6:
 			goto resume6;
-			break;
 	}
 
 	/* process initial inputs */
@@ -867,7 +862,10 @@ static void DSP4Op09(void)
 		DSP4.distance = DSP4Read16s();
 
 		if (DSP4.distance == -0x8000)
-			goto terminate;
+		{
+			DSP4.waiting4command = true;
+			return;
+		}
 
 		/* no sprite */
 		if (DSP4.distance == 0x0000)
@@ -875,8 +873,7 @@ static void DSP4Op09(void)
 
 		/* process projection information */
 
-		/* vehicle sprite */
-		if ((uint16_t) DSP4.distance == 0x9000)
+		if ((uint16_t) DSP4.distance == 0x9000) /* vehicle sprite */
 		{
 			int16_t car_left, car_right, car_back;
 			int16_t impact_left, impact_back;
@@ -889,8 +886,7 @@ static void DSP4Op09(void)
 			DSP4Wait(2);
 			return;
 
-		resume2:
-			/* filter inputs */
+		resume2: /* filter inputs */
 			energy        = DSP4Read16s();
 			impact_back   = DSP4Read16s();
 			car_back      = DSP4Read16s();
@@ -924,12 +920,10 @@ static void DSP4Op09(void)
 			DSP4Wait(3);
 			return;
 
-		resume3:
-			/* add vertical lift factor */
+		resume3: /* add vertical lift factor */
 			DSP4.sprite_y += DSP4Read16s();
 		}
-		/* terrain sprite */
-		else
+		else /* terrain sprite */
 		{
 			int16_t world_spx, world_spy;
 			int16_t view_spx, view_spy;
@@ -939,8 +933,7 @@ static void DSP4Op09(void)
 			DSP4Wait(4);
 			return;
 
-		resume4:
-			/* sort loop inputs */
+		resume4: /* sort loop inputs */
 			DSP4.poly_cx[0][0]     = DSP4Read16s();
 			DSP4.poly_raster[0][1] = DSP4Read16s();
 			world_spx              = DSP4Read16s();
@@ -966,21 +959,20 @@ static void DSP4Op09(void)
 
 		do
 		{
-			bool     draw;
 			int16_t  sp_x, sp_y, sp_attr, sp_dattr, sp_dx, sp_dy, pixels;
 			uint16_t header;
 			DSP4.in_count = 2;
 			DSP4Wait(5);
 			return;
 
-		resume5:
-			draw = true;
-
-			/* opcode termination */
+		resume5: /* opcode termination */
 			DSP4.raster = DSP4Read16s();
 
 			if (DSP4.raster == -0x8000)
-				goto terminate;
+			{
+				DSP4.waiting4command = true;
+				return;
+			}
 
 			if (DSP4.raster == 0x0000 && !DSP4.sprite_size) /* stop code */
 				break;
@@ -991,8 +983,7 @@ static void DSP4Op09(void)
 				continue;
 			}
 
-			/* check for valid sprite header */
-			header = ((uint16_t) DSP4.raster) >> 8;
+			header = ((uint16_t) DSP4.raster) >> 8; /* check for valid sprite header */
 
 			if (header != 0x20 && header != 0x2e && /* This is for attractor sprite */
 			    header != 0x40 && header != 0x60 && header != 0xa0 && header != 0xc0 && header != 0xe0)
@@ -1003,11 +994,7 @@ static void DSP4Op09(void)
 			DSP4Wait(6);
 			return;
 
-		resume6:
-			draw = true;
-
-			/* process tile data */
-
+		resume6: /* process tile data */
 			/* sprite deltas */
 			sp_dattr = DSP4.raster;
 			sp_dy = DSP4Read16s();
@@ -1026,19 +1013,16 @@ static void DSP4Op09(void)
 
 			/* transparent tile to clip off parts of a sprite (overdraw) */
 			if (DSP4.sprite_clipy - pixels <= sp_y && sp_y <= DSP4.sprite_clipy && sp_x >= DSP4.viewport_left - pixels && sp_x <= DSP4.viewport_right && DSP4.sprite_clipy >= DSP4.viewport_top - pixels && DSP4.sprite_clipy <= DSP4.viewport_bottom)
-				DSP4Op0b(&draw, sp_x, DSP4.sprite_clipy, 0x00EE, DSP4.sprite_size, 0);
+				DSP4Op0b(sp_x, DSP4.sprite_clipy, 0x00EE, DSP4.sprite_size, 0);
 
 			/* normal sprite tile */
 			if (sp_x >= DSP4.viewport_left - pixels && sp_x <= DSP4.viewport_right && sp_y >= DSP4.viewport_top - pixels && sp_y <= DSP4.viewport_bottom && sp_y <= DSP4.sprite_clipy)
-				DSP4Op0b(&draw, sp_x, sp_y, sp_attr, DSP4.sprite_size, 0);
+				DSP4Op0b(sp_x, sp_y, sp_attr, DSP4.sprite_size, 0);
 
 			/* no following OAM data */
-			DSP4Op0b(&draw, 0, 0x0100, 0, 0, 1);
+			DSP4Op0b(0, 0x0100, 0, 0, 1);
 		} while (1);
 	} while (1);
-
-terminate:
-	DSP4.waiting4command = true;
 }
 
 static void DSP4Op0a(int16_t n2, int16_t* o1, int16_t* o2, int16_t* o3, int16_t* o4)
@@ -1777,12 +1761,11 @@ static void DSP4SetByteInternal(void)
 		}
 		case 0x000B: /* set OAM */
 		{
-			bool draw       = true;
 			int16_t sp_x    = DSP4Read16s();
 			int16_t sp_y    = DSP4Read16s();
 			int16_t sp_attr = DSP4Read16s();
 			DSP4ClearOut();
-			DSP4Op0b(&draw, sp_x, sp_y, sp_attr, 0, 1);
+			DSP4Op0b(sp_x, sp_y, sp_attr, 0, 1);
 			break;
 		}
 		case 0x000D: /* multi-player track projection */

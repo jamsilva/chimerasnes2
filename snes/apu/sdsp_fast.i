@@ -41,7 +41,7 @@ static inline uint16_t sdsp_fast_read_counter(uint8_t rate)
 	return (*sdsp_state.fast.counter_select[rate] & sdsp_fast_counter_mask[rate]);
 }
 
-static inline uint16_t sdsp_fast_sample_pointer(const uint8_t* dir, uint8_t* v_regs, uint8_t i)
+static inline uint16_t sdsp_fast_sample_pointer(const uint8_t* dir, const uint8_t* v_regs, uint8_t i)
 {
 	return Read16u(&dir[v_regs[SDSP_V_SRCN] * 4 + i * 2]);
 }
@@ -303,7 +303,6 @@ void sdsp_fast_run(int16_t clock_count)
 			}
 
 		exit_env:
-
 			/* Apply pitch */
 			old_pos = v->interp_pos;
 			interp_pos = (old_pos & 0x3FFF) + pitch;
@@ -355,7 +354,7 @@ void sdsp_fast_run(int16_t clock_count)
 
 				/* Write to next four samples in circular buffer */
 				int16_t* pos = v->fast_buf_pos;
-				int16_t* end;
+				const int16_t* end;
 
 				for (end = pos + 4; pos < end; pos++, nybbles <<= 4) /* Decode four samples */
 				{

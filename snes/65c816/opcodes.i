@@ -3074,7 +3074,7 @@ static void NAMED(OpCB)(void) /* WAI */
 static void NAMED(OpDB)(void) /* STP / SNESAdvance speed hack, not implemented in snes9xTYL | snes9x-euphoria */
 {
 	uint8_t  NextByte;
-	uint32_t OpAddress;
+	uint16_t OpAddress;
 	int8_t   BranchOffset;
 
 	if (!Settings.ROMHacks)
@@ -3091,19 +3091,19 @@ static void NAMED(OpDB)(void) /* STP / SNESAdvance speed hack, not implemented i
 
 	NAMED(ForceShutdown)();
 	BranchOffset = (NextByte & 0x7F) | ((NextByte & 0x40) << 1);
-	OpAddress = ((int32_t) NAME.Registers.PCw + BranchOffset) & 0xffff;
+	OpAddress = (NAME.Registers.PCw + BranchOffset) & 0xffff;
 	NAMED(bOpBody)(OpAddress, NAMED(CheckZero)() == !!(NextByte & 0x80), NAMED(CheckEmulation)());
 }
 
 static void NAMED(Op42)(void) /* WDM / SNESAdvance speed hack, as implemented in snes9xTYL / snes9x-euphoria */
 {
 	uint8_t  NextByte;
-	uint32_t OpAddress;
+	uint16_t OpAddress;
 	int8_t   BranchOffset;
 
 	if (!Settings.ROMHacks)
 	{
-		NAMED(GetWord)(NAME.Registers.PBPC, WRAP_NONE);
+		(void) NAMED(GetWord)(NAME.Registers.PBPC, WRAP_NONE);
 		NAME.Registers.PCw++;
 		return;
 	}
@@ -3115,7 +3115,7 @@ static void NAMED(Op42)(void) /* WDM / SNESAdvance speed hack, as implemented in
 
 	NAMED(ForceShutdown)();
 	BranchOffset = 0xF0 | (NextByte & 0xF); /* always negative */
-	OpAddress = ((int32_t) NAME.Registers.PCw + BranchOffset) & 0xffff;
+	OpAddress = (NAME.Registers.PCw + BranchOffset) & 0xffff;
 
 	switch (NextByte & 0xF0)
 	{

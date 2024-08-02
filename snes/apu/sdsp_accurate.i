@@ -157,9 +157,9 @@ static inline void sdsp_accurate_run_envelope(sdsp_voice_t* v)
 static inline void sdsp_accurate_decode_brr(sdsp_voice_t* v)
 {
 	const int32_t header = sdsp_state.accurate.t_brr_header;
+	const int16_t* end;
 	int32_t nybbles = (sdsp_state.accurate.t_brr_byte << 8) + sdsp_state.ram[(v->brr_addr + v->brr_offset + 1) & 0xFFFF]; /* Arrange the four input nybbles in 0xABCD order for easy decoding */
 	int16_t* pos = &v->buf[v->accurate.buf_pos];
-	int16_t* end;
 	v->accurate.buf_pos += 4;
 
 	if (v->accurate.buf_pos >= SDSP_BRR_BUF_SIZE) /* Write to next four samples in circular buffer */
@@ -587,7 +587,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 1:
 				sdsp_accurate_voice_v6();
 				sdsp_accurate_voice_v3(sdsp_state.voices + 1);
@@ -595,112 +595,112 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 2:
 				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 3:
 				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 4:
 				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 5:
 				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 1);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 6:
 				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 1);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 7:
 				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 1);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 8:
 				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 2);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 9:
 				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 2);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 10:
 				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 2);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 11:
 				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 3);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 12:
 				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 3);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 13:
 				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 3);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 14:
 				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 4);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 15:
 				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 4);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 16:
 				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 4);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 17:
 				sdsp_accurate_voice_v1(sdsp_state.voices);
 				sdsp_accurate_voice_v7(sdsp_state.voices + 5);
@@ -709,21 +709,21 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 18:
 				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 5);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 19:
 				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 5);
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 20:
 				sdsp_accurate_voice_v1(sdsp_state.voices + 1);
 				sdsp_accurate_voice_v7(sdsp_state.voices + 6);
@@ -732,7 +732,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 21:
 				sdsp_accurate_voice_v8(sdsp_state.voices + 6);
 				sdsp_accurate_voice_v5(sdsp_state.voices + 7);
@@ -741,7 +741,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 22:
 				sdsp_accurate_voice_v3a(sdsp_state.voices);
 				sdsp_accurate_voice_v9(sdsp_state.voices + 6);
@@ -751,7 +751,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 23:
 				sdsp_accurate_voice_v7(sdsp_state.voices + 7);
 				sdsp_accurate_echo_23();
@@ -759,7 +759,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 24:
 				sdsp_accurate_voice_v8(sdsp_state.voices + 7);
 				sdsp_accurate_echo_24();
@@ -767,7 +767,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 25:
 				sdsp_accurate_voice_v3b(sdsp_state.voices);
 				sdsp_accurate_voice_v9(sdsp_state.voices + 7);
@@ -776,14 +776,14 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 26:
 				sdsp_accurate_echo_26();
 
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 27:
 				sdsp_accurate_misc_27();
 				sdsp_accurate_echo_27();
@@ -791,7 +791,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 28:
 				sdsp_accurate_misc_28();
 				sdsp_accurate_echo_28();
@@ -799,7 +799,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 29:
 				sdsp_accurate_misc_29();
 				sdsp_accurate_echo_29();
@@ -807,7 +807,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 30:
 				sdsp_accurate_misc_30();
 				sdsp_accurate_voice_v3c(sdsp_state.voices);
@@ -816,7 +816,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				if (!--clock_count)
 					break;
 
-				fallthrough;
+				fallthrough();
 			case 31:
 				sdsp_accurate_voice_v4(sdsp_state.voices);
 				sdsp_accurate_voice_v1(sdsp_state.voices + 2);

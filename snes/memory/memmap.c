@@ -408,7 +408,7 @@ static const uint32_t CRC32Table[256] =
  0xbdbdf21c, 0xcabac28a, 0x53b39330, 0x24b4a3a6, 0xbad03605, 0xcdd70693, 0x54de5729, 0x23d967bf,
  0xb3667a2e, 0xc4614ab8, 0x5d681b02, 0x2a6f2b94, 0xb40bbe37, 0xc30c8ea1, 0x5a05df1b, 0x2d02ef8d};
 
-static uint32_t CalcCRC32(uint8_t* array, uint32_t size)
+static uint32_t CalcCRC32(const uint8_t* array, uint32_t size)
 {
 	uint32_t i, crc32 = 0xFFFFFFFF;
 
@@ -459,7 +459,7 @@ static void DeinterleaveType1(int32_t size, uint8_t* base)
 
 static int32_t ScoreHiROM(bool skip_header, int32_t romoff)
 {
-	uint8_t* buf = Memory->ROM + 0xff00 + romoff + (skip_header ? 0x200 : 0);
+	const uint8_t* buf = Memory->ROM + 0xff00 + romoff + (skip_header ? 0x200 : 0);
 	int32_t  score = 0;
 
 	/* Check for extended HiROM expansion used in Mother 2 Deluxe et al.*/
@@ -513,7 +513,7 @@ static int32_t ScoreHiROM(bool skip_header, int32_t romoff)
 
 static int32_t ScoreLoROM(bool skip_header, int32_t romoff)
 {
-	uint8_t* buf = Memory->ROM + 0x7f00 + romoff + (skip_header ? 0x200 : 0);
+	const uint8_t* buf = Memory->ROM + 0x7f00 + romoff + (skip_header ? 0x200 : 0);
 	int32_t  score = 0;
 
 	if (!(buf[0xd5] & 0x1))
@@ -559,7 +559,11 @@ static int32_t ScoreLoROM(bool skip_header, int32_t romoff)
 
 bool InitMemory(void)
 {
-	Memory      = calloc(1, sizeof(*Memory));
+	Memory = calloc(1, sizeof(*Memory));
+
+	if (!Memory)
+		return false;
+
 	Memory->ROM = Memory->FillRAM + FILLRAM_SIZE;
 	IPPU.TileCache[TILE_2BIT]  = (uint8_t*) calloc(128, MAX_2BIT_TILES);
 	IPPU.TileCache[TILE_4BIT]  = (uint8_t*) calloc(128, MAX_4BIT_TILES);
@@ -568,7 +572,7 @@ bool InitMemory(void)
 	IPPU.TileCached[TILE_4BIT] = (uint8_t*) calloc(1,   MAX_4BIT_TILES);
 	IPPU.TileCached[TILE_8BIT] = (uint8_t*) calloc(1,   MAX_8BIT_TILES);
 
-	if (Memory && IPPU.TileCache[TILE_2BIT] && IPPU.TileCache[TILE_4BIT] && IPPU.TileCache[TILE_8BIT] && IPPU.TileCached[TILE_2BIT] && IPPU.TileCached[TILE_4BIT] && IPPU.TileCached[TILE_8BIT])
+	if (IPPU.TileCache[TILE_2BIT] && IPPU.TileCache[TILE_4BIT] && IPPU.TileCache[TILE_8BIT] && IPPU.TileCached[TILE_2BIT] && IPPU.TileCached[TILE_4BIT] && IPPU.TileCached[TILE_8BIT])
 		return true;
 
 	DeinitMemory();
@@ -663,7 +667,7 @@ static char* SRAMSize(char* buf)
 	if (Memory->SRAMSize > 16)
 		return buf + sprintf(buf, ", SRAM Error");
 	else
-		return buf + sprintf(buf, " with %dKB SRAM", (Memory->SRAMMask + 1) >> 10);
+		return buf + sprintf(buf, " with %uKB SRAM", (Memory->SRAMMask + 1) >> 10);
 }
 
 static char* CRC32(char* buf)
@@ -732,14 +736,14 @@ bool match_id(const char* str)
 
 bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 {
-	int32_t TotalFileSize = size;
+	const uint8_t* src = data;
+	const uint8_t* RomHeader = Memory->ROM;
+	const char* nsrt = (const char*) src + 0x1e8;
+	uint32_t TotalFileSize = size;
 	bool interleaved = false;
 	bool tales = false;
 	bool headered = false;
-	const uint8_t* src = data;
-	uint8_t* RomHeader = Memory->ROM;
 	int32_t hi_score, lo_score;
-	char* nsrt = (char*) src + 0x1e8;
 	Settings.Chip = NOCHIP;
 	DeinitSPC7110();
 	Memory->CalculatedSize = 0;
@@ -812,7 +816,7 @@ bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 			{
 				case 5:
 					tales = true;
-					fallthrough;
+					fallthrough();
 				case 1:
 					interleaved = true;
 					break;
@@ -883,7 +887,7 @@ bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 	return true;
 }
 
-void ParseSNESHeader(uint8_t* RomHeader)
+void ParseSNESHeader(const uint8_t* RomHeader)
 {
 	bool isBSXROM = InitBSX(); /* Set BS-X header before parsing */
 
@@ -922,6 +926,7 @@ void ParseSNESHeader(uint8_t* RomHeader)
 	}
 
 	memcpy(Memory->ROMId, RomHeader + 0x02, ROM_ID_LEN - 1); /* memmove converted: Different mallocs [Neb] */
+	Memory->ROMId[ROM_ID_LEN - 1] = '\0';
 
 	if (Settings.Chip == SFT)
 	{
@@ -951,7 +956,6 @@ void InitROM(void)
 	if (!Memory->LoROM)
 		RomHeader += 0x8000;
 
-	Memory->ROMId[ROM_ID_LEN - 1] = '\0';
 	Memory->CompanyId = 0;
 	Settings.LoadBSXBIOS = true;
 	ParseSNESHeader(RomHeader);
@@ -1029,7 +1033,7 @@ void InitROM(void)
 			break;
 		case 0xF93A:
 			Settings.Chip = SPC7110RTC;
-			fallthrough;
+			fallthrough();
 		case 0xF53A:
 			Settings.Chip |= SPC7110;
 			InitSPC7110();
@@ -1127,14 +1131,8 @@ void InitROM(void)
 	Settings.PAL = (Settings.Chip & BS) != BS && (((Memory->ROMRegion >= 2) && (Memory->ROMRegion <= 12)) || Memory->ROMRegion == 18);
 	Memory->SRAMMask = Memory->SRAMSize ? (BIT_AT(Memory->SRAMSize + 3) * 128) - 1 : 0;
 
-	if (Memory->ROMName[20] == ' ')
-		Memory->ROMName[21] = '\0';
-	else
-		Memory->ROMName[ROM_NAME_LEN - 1] = '\0';
-
 	/* Initialize emulation */
-	Timings.VMaxMaster   = Settings.PAL ? SNES_MAX_PAL_VCOUNTER : SNES_MAX_NTSC_VCOUNTER;
-	Timings.VMax         = Timings.VMaxMaster;
+	Timings.VMax         = Settings.PAL ? SNES_MAX_PAL_VCOUNTER : SNES_MAX_NTSC_VCOUNTER;
 	Timings.OneCycle     = ONE_CYCLE;
 	Timings.SlowOneCycle = SLOW_ONE_CYCLE;
 	Timings.TwoCycles    = TWO_CYCLES;
@@ -1300,6 +1298,7 @@ void map_DSP(void)
 	switch (DSP0.maptype)
 	{
 		case M_DSP1_LOROM_S:
+		case M_DSP3_LOROM:
 			map_index(0x20, 0x3f, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
 			map_index(0xa0, 0xbf, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
 			break;
@@ -1316,10 +1315,6 @@ void map_DSP(void)
 			map_index(0x20, 0x3f, 0x8000, 0xbfff, MAP_DSP, MAP_TYPE_I_O);
 			map_index(0xa0, 0xbf, 0x6000, 0x6fff, MAP_DSP, MAP_TYPE_I_O);
 			map_index(0xa0, 0xbf, 0x8000, 0xbfff, MAP_DSP, MAP_TYPE_I_O);
-			break;
-		case M_DSP3_LOROM:
-			map_index(0x20, 0x3f, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
-			map_index(0xa0, 0xbf, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);
 			break;
 		case M_DSP4_LOROM:
 			map_index(0x30, 0x3f, 0x8000, 0xffff, MAP_DSP, MAP_TYPE_I_O);

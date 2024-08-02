@@ -413,7 +413,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 			switch (SA1Extra.ArithmeticOp)
 			{
 				case 0: /* multiply */
-					SA1Extra.CumulativeSum = (int16_t) SA1Extra.Op1 * (int16_t) SA1Extra.Op2;
+					SA1Extra.CumulativeSum = (int32_t) ((int16_t) SA1Extra.Op1 * (int16_t) SA1Extra.Op2);
 					SA1Extra.Op2 = 0;
 					break;
 				case 1: /* divide */

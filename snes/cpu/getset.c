@@ -19,7 +19,6 @@
 
 uint8_t CPUGet(uint16_t address)
 {
-	int8_t d;
 	uint8_t byte;
 
 	if (address < 0x4200)
@@ -35,6 +34,8 @@ uint8_t CPUGet(uint16_t address)
 
 	if ((address & 0xff80) == 0x4300)
 	{
+		int8_t d;
+
 		if (CPUExtra.InDMAorHDMA)
 			return CPU.OpenBus;
 

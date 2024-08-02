@@ -66,7 +66,7 @@ static void BSX_Map_RAM         (void);
 static void BSX_Map             (void);
 static bool BSX_LoadBIOS        (void);
 static void map_psram_mirror_sub(uint32_t bank);
-static bool is_bsx              (uint8_t* p);
+static bool is_bsx              (const uint8_t* p);
 
 static void stream_close(stream_t* s)
 {
@@ -269,10 +269,10 @@ static void map_psram_mirror_sub(uint32_t bank)
 
 static void BSX_Map_PSRAM(void)
 {
-	int32_t c;
-
 	if (BSX.prevMMC[0x02])  /* HiROM Mode */
 	{
+		int32_t c;
+
 		if (!BSX.prevMMC[0x05] && !BSX.prevMMC[0x06]) /* Map BSX.PSRAM to 00-07/40-47 / 80-87/C0-C7 */
 		{
 			if (BSX.prevMMC[0x03])
@@ -701,7 +701,7 @@ uint8_t GetBSXPPU(uint16_t address)
 			if (BSX.PPU[address - 2 - BSXPPUBASE] == 0 && BSX.PPU[address - 1 - BSXPPUBASE] == 0)
 				return 1;
 
-			if (s->queue <= 0)
+			if (s->queue == 0)
 			{
 				s->count++;
 				BSXSetStream(s->count - 1, s, address - 2);
@@ -791,7 +791,7 @@ void SetBSXPPU(uint8_t byte, uint16_t address)
 		case 0x2189: /* Stream 1 - Logical Channel 2 (R/W) [6bit] */
 		case 0x218F: /* Stream 2 - Logical Channel 2 (R/W) [6bit]  */
 			byte &= 0x3F;
-			fallthrough;
+			fallthrough();
 		case 0x2188: /* Stream 1 - Logical Channel 1 + Data Structure (R/W) */
 		case 0x218E: /* Stream 2 */
 			if (BSX.PPU[address - BSXPPUBASE] == byte)
@@ -812,7 +812,7 @@ void SetBSXPPU(uint8_t byte, uint16_t address)
 			break;
 		case 0x2194: /* Satellaview LED / Stream Enable (R/W) [4bit] */
 			byte &= 0x0F;
-			fallthrough;
+			fallthrough();
 		case 0x2197: /* Soundlink Settings (R/W) */
 			BSX.PPU[address - BSXPPUBASE] = byte;
 			break;
@@ -978,7 +978,7 @@ bool BSXSaveUserData(void)
 	return true;
 }
 
-static bool valid_normal_bank(uint8_t bankbyte)
+static inline bool valid_normal_bank(uint8_t bankbyte)
 {
 	switch (bankbyte)
 	{
@@ -992,7 +992,7 @@ static bool valid_normal_bank(uint8_t bankbyte)
 	}
 }
 
-static bool is_bsx(uint8_t* p)
+static bool is_bsx(const uint8_t* p)
 {
 	if (p[26] != 0x33 && p[26] != 0xFF)
 		return false;

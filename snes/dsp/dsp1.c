@@ -258,7 +258,7 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 	{0x38b4, 0x38b7, 0x38ba, 0x38be, 0x38c0, 0x38c4, 0x38c7, 0x38ca,
 	 0x38ce, 0x38d0, 0x38d4, 0x38d7, 0x38da, 0x38dd, 0x38e0, 0x38e4};
 
-	int16_t CSec, C, E, MaxAZS, Aux;
+	int16_t CSec, C, E, MaxAZS;
 	int16_t LfeNx, LfeNy, LfeNz;
 	int16_t LesNx, LesNy, LesNz;
 	int16_t CenterZ;
@@ -324,6 +324,8 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 
 	if ((Azs != AZS) || (Azs == MaxAZS))
 	{
+		int16_t Aux;
+
 		if (Azs == -32768)
 			Azs = -32767;
 
@@ -348,7 +350,7 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 
 	if (C == -32768)
 	{
-		C >>= 1;
+		C = -16384;
 		E++;
 	}
 
@@ -614,7 +616,7 @@ void DSP1SetByte(uint8_t byte, uint16_t address)
 			case 0x2a:
 			case 0x3a:
 				DSP1.command = 0x1a;
-				fallthrough;
+				fallthrough();
 			case 0x07:
 			case 0x0a:
 			case 0x0f:
@@ -690,7 +692,7 @@ void DSP1SetByte(uint8_t byte, uint16_t address)
 			case 0x37:
 			case 0x3F:
 				DSP1.command = 0x1f;
-				fallthrough;
+				fallthrough();
 			default:
 				DSP1.in_count = 0;
 				DSP1.waiting4command = true;

@@ -27,7 +27,7 @@ extern uint32_t odd_low[4][16];
 extern uint32_t even_high[4][16];
 extern uint32_t even_low[4][16];
 
-uint8_t BitShifts[8][4] =
+static const uint8_t BitShifts[8][4] =
 {
 	{2, 2, 2, 2}, /* 0 */
 	{4, 4, 2, 0}, /* 1 */
@@ -39,7 +39,7 @@ uint8_t BitShifts[8][4] =
 	{8, 0, 0, 0}  /* 7 */
 };
 
-uint8_t TileShifts[8][4] =
+static const uint8_t TileShifts[8][4] =
 {
 	{4, 4, 4, 4}, /* 0 */
 	{5, 5, 4, 0}, /* 1 */
@@ -51,7 +51,7 @@ uint8_t TileShifts[8][4] =
 	{6, 0, 0, 0}  /* 7 */
 };
 
-uint8_t PaletteShifts[8][4] =
+static const uint8_t PaletteShifts[8][4] =
 {
 	{2, 2, 2, 2}, /* 0 */
 	{4, 4, 2, 0}, /* 1 */
@@ -63,7 +63,7 @@ uint8_t PaletteShifts[8][4] =
 	{0, 0, 0, 0}  /* 7 */
 };
 
-uint8_t PaletteMasks[8][4] =
+static const uint8_t PaletteMasks[8][4] =
 {
 	{7, 7, 7, 7}, /* 0 */
 	{7, 7, 7, 0}, /* 1 */
@@ -75,7 +75,7 @@ uint8_t PaletteMasks[8][4] =
 	{0, 0, 0, 0}  /* 7 */
 };
 
-uint8_t Depths[8][4] =
+static const uint8_t Depths[8][4] =
 {
 	{TILE_2BIT, TILE_2BIT, TILE_2BIT, TILE_2BIT}, /* 0 */
 	{TILE_4BIT, TILE_4BIT, TILE_2BIT, 0},         /* 1 */
@@ -302,7 +302,7 @@ bool GraphicsInit(void)
 	FixColorBrightness();
 
 	/* Build a lookup table that if the top bit of the color value is zero
-	 * then the value is zero, otherwise its just the value. */
+	 * then the value is zero, otherwise it's just the value. */
 	for (r = 0; r <= MAX_RED; r++)
 	{
 		uint32_t r2 = r;
@@ -538,7 +538,7 @@ static inline void SelectTileRenderer(bool normal)
 void SetupOBJ(void)
 {
 	uint8_t S, FirstSprite;
-	int32_t Height, SmallWidth, SmallHeight, LargeWidth, LargeHeight;
+	int32_t Height, SmallWidth, SmallHeight, LargeWidth, LargeHeight, HPos;
 
 	switch (PPU.OBJSizeSelect)
 	{
@@ -586,7 +586,7 @@ void SetupOBJ(void)
 	if (!PPU.OAMPriorityRotation || !(PPU.OAMFlip & PPU.OAMAddr & 1)) /* normal case */
 	{
 		uint8_t Y;
-		int32_t HPos, line, i, j;
+		int32_t line, i, j;
 		uint8_t LineOBJ[SNES_HEIGHT_EXTENDED];
 		memset(LineOBJ, 0, sizeof(LineOBJ));
 
@@ -664,7 +664,7 @@ void SetupOBJ(void)
 	}
 	else /* evil FirstSprite+Y case */
 	{
-		int32_t j, line, Y;
+		int32_t line, Y;
 		uint8_t OBJOnLine[SNES_HEIGHT_EXTENDED][128];
 
 		/* We only initialise this per line, as needed. [Neb] - Bonus: We can quickly avoid looping if a line has no OBJs. */
@@ -673,7 +673,7 @@ void SetupOBJ(void)
 
 		for (S = 0; S < 128; S++) /* First, find out which sprites are on which lines */
 		{
-			int32_t HPos = PPU.OBJ[S].HPos;
+			HPos = PPU.OBJ[S].HPos;
 
 			if (PPU.OBJ[S].Size)
 			{
@@ -719,9 +719,9 @@ void SetupOBJ(void)
 
 		for (Y = 0; Y < SNES_HEIGHT_EXTENDED; Y++) /* Now go through and pull out those OBJ that are actually visible. */
 		{
+			int32_t j = 0;
 			GFX.OBJLines[Y].RTOFlags = Y ? GFX.OBJLines[Y - 1].RTOFlags : 0;
 			GFX.OBJLines[Y].Tiles    = (GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_TILES);
-			j = 0;
 
 			if (AnyOBJOnLine[Y])
 			{
@@ -1017,12 +1017,12 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 
 	for (Y = GFX.StartY; Y <= GFX.EndY; Y += Lines)
 	{
+		const uint16_t* t;
 		uint16_t* b1;
 		uint16_t* b2;
 		uint32_t  MosaicLine;
 		uint32_t  VirtAlign;
 		uint32_t  ScreenLine, Rem16;
-		uint16_t* t;
 		uint32_t  Left = 0;
 		uint32_t  Right;
 		uint32_t  clip;
@@ -1239,13 +1239,13 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 
 	for (Y = GFX.StartY; Y <= GFX.EndY; Y++)
 	{
+		const uint16_t* s0;
 		uint32_t  VOff = LineData[Y].BG[2].VOffset - 1;
 		uint32_t  HOff = LineData[Y].BG[2].HOffset;
 		int32_t   VirtAlign;
 		int32_t   ScreenLine = VOff >> 3;
 		int32_t   t1;
 		int32_t   t2;
-		uint16_t* s0;
 		uint16_t* s1;
 		uint16_t* s2;
 		int32_t   clipcount;
@@ -1279,18 +1279,8 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 
 		for (clip = 0; clip < clipcount; clip++)
 		{
-			uint32_t  Left;
-			uint32_t  Right;
-			uint32_t  VOffset;
-			uint32_t  HOffset;
-			uint32_t  Offset;
-			uint32_t  HPos;
-			uint32_t  Quot;
-			uint32_t  Count;
-			uint16_t* t;
-			uint32_t  Quot2;
-			uint32_t  VCellOffset;
-			uint32_t  HCellOffset;
+			const uint16_t* t;
+			uint32_t  Left, Right, HOffset, VOffset, VCellOffset, HCellOffset;
 			uint16_t* b1;
 			uint16_t* b2;
 			uint32_t  TotalCount = 0;
@@ -1322,6 +1312,8 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 
 			while (Left < Right)
 			{
+				uint32_t HPos, Offset, Quot, Count;
+
 				if (left_hand_edge)
 				{
 					/* The SNES offset-per-tile background mode has a
@@ -1335,7 +1327,7 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 				{
 					/* All subsequent offset tile data is shifted left by one,
 					 * hence the - 1 below. */
-					Quot2 = ((HOff + Left - 1) & OffsetMask) >> 3;
+					uint32_t Quot2 = ((HOff + Left - 1) & OffsetMask) >> 3;
 
 					if (Quot2 > 31)
 						s0 = s2 + (Quot2 & 0x1f);
@@ -1554,9 +1546,15 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 		}
 
 		if (ScreenLine & 0x20)
-			b1 = SC2, b2 = SC3;
+		{
+			b1 = SC2;
+			b2 = SC3;
+		}
 		else
-			b1 = SC0, b2 = SC1;
+		{
+			b1 = SC0;
+			b2 = SC1;
+		}
 
 		b1 += (ScreenLine & 0x1f) << 5;
 		b2 += (ScreenLine & 0x1f) << 5;
@@ -1847,9 +1845,15 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 		}
 
 		if (ScreenLine & 0x20)
-			b1 = SC2, b2 = SC3;
+		{
+			b1 = SC2;
+			b2 = SC3;
+		}
 		else
-			b1 = SC0, b2 = SC1;
+		{
+			b1 = SC0;
+			b2 = SC1;
+		}
 
 		b1 += (ScreenLine & 0x1f) << 5;
 		b2 += (ScreenLine & 0x1f) << 5;
@@ -2182,443 +2186,28 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 
 static void DrawBGMode7Background16(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, ScreenColors[b & GFX.Mode7Mask])
 }
 
 static void DrawBGMode7Background16Add(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask])
 }
 
 static void DrawBGMode7Background16Add1_2(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_ADD1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_ADD(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask])
 }
 
 static void DrawBGMode7Background16Sub(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask])
 }
 
 static void DrawBGMode7Background16Sub1_2(uint8_t* Screen, int32_t bg)
 {
-	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask]);
+	RENDER_BACKGROUND_MODE7(uint16_t, GFX.DepthDelta[d] ? (GFX.DepthDelta[d] != 1 ? COLOR_SUB1_2(ScreenColors[b & GFX.Mode7Mask], p[GFX.Delta]) : COLOR_SUB(ScreenColors[b & GFX.Mode7Mask], GFX.FixedColor)) : ScreenColors[b & GFX.Mode7Mask])
 }
-
-#define RENDER_BACKGROUND_MODE7_i(TYPE, FUNC, COLORFUNC)                                                                \
-	int32_t          aa, cc;                                                                                            \
-	uint32_t         clip;                                                                                              \
-	int32_t          dir;                                                                                               \
-	int32_t          startx, endx;                                                                                      \
-	uint32_t         ClipCount;                                                                                         \
-	uint16_t*        ScreenColors;                                                                                      \
-	uint8_t*         Depth;                                                                                             \
-	uint32_t         Line;                                                                                              \
-	SLineMatrixData* l;                                                                                                 \
-	uint32_t         Left            = 0;                                                                               \
-	uint32_t         Right           = 256;                                                                             \
-	bool             allowSimpleCase = false;                                                                           \
-	uint8_t*         VRAM1           = Memory->VRAM + 1;                                                                \
-	uint32_t         b;                                                                                                 \
-	                                                                                                                    \
-	if (GFX.r2130 & 1)                                                                                                  \
-	{                                                                                                                   \
-		if (IPPU.DirectColorMapsNeedRebuild)                                                                            \
-			BuildDirectColorMaps();                                                                                     \
-		                                                                                                                \
-		ScreenColors = DirectColorMaps[0];                                                                              \
-	}                                                                                                                   \
-	else                                                                                                                \
-		ScreenColors = IPPU.ScreenColors;                                                                               \
-	                                                                                                                    \
-	ClipCount = GFX.CurrentClip->Count[bg];                                                                             \
-	                                                                                                                    \
-	if (!ClipCount)                                                                                                     \
-		ClipCount = 1;                                                                                                  \
-	                                                                                                                    \
-	Screen += GFX.StartY * GFX.Pitch;                                                                                   \
-	Depth = GFX.DB + GFX.StartY * GFX.PPL;                                                                              \
-	l     = LineMatrixData + GFX.StartY;                                                                                \
-	                                                                                                                    \
-	if (!l->MatrixB && !l->MatrixC && (l->MatrixA == 0x0100) && (l->MatrixD == 0x0100) &&                               \
-	    !LineMatrixData[GFX.EndY].MatrixB && !LineMatrixData[GFX.EndY].MatrixC &&                                       \
-	    (LineMatrixData[GFX.EndY].MatrixA == 0x0100) && (LineMatrixData[GFX.EndY].MatrixD == 0x0100))                   \
-		allowSimpleCase = true;                                                                                         \
-	                                                                                                                    \
-	for (Line = GFX.StartY; Line <= GFX.EndY; Line++, Screen += GFX.Pitch, Depth += GFX.PPL, l++)                       \
-	{                                                                                                                   \
-		bool    simpleCase = false;                                                                                     \
-		int32_t BB;                                                                                                     \
-		int32_t DD;                                                                                                     \
-		int32_t yy;                                                                                                     \
-		int32_t HOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].HOffset, M7), M7);                            \
-		int32_t VOffset = ShiftRight32s(ShiftLeft32s(LineData[Line].BG[0].VOffset, M7), M7);                            \
-		int32_t CenterX = ShiftRight32s(ShiftLeft32s(l->CenterX, M7), M7);                                              \
-		int32_t CenterY = ShiftRight32s(ShiftLeft32s(l->CenterY, M7), M7);                                              \
-		                                                                                                                \
-		if (PPU.Mode7VFlip)                                                                                             \
-			yy = 255 - (int32_t) Line;                                                                                  \
-		else                                                                                                            \
-			yy = Line;                                                                                                  \
-		                                                                                                                \
-		yy += CLIP_10_BIT_SIGNED(VOffset - CenterY);                                                                    \
-		                                                                                                                \
-		/* Make a special case for the identity matrix, since it's a common case and */                                 \
-		/* can be done much more quickly without special effects */                                                     \
-		if (allowSimpleCase && !l->MatrixB && !l->MatrixC && (l->MatrixA == 0x0100) && (l->MatrixD == 0x0100))          \
-		{                                                                                                               \
-			BB         = ShiftLeft32s(CenterX,      8);                                                                 \
-			DD         = ShiftLeft32s(yy + CenterY, 8);                                                                 \
-			simpleCase = true;                                                                                          \
-		}                                                                                                               \
-		else                                                                                                            \
-		{                                                                                                               \
-			BB = l->MatrixB * yy + ShiftLeft32s(CenterX, 8);                                                            \
-			DD = l->MatrixD * yy + ShiftLeft32s(CenterY, 8);                                                            \
-		}                                                                                                               \
-		                                                                                                                \
-		for (clip = 0; clip < ClipCount; clip++)                                                                        \
-		{                                                                                                               \
-			TYPE*    p;                                                                                                 \
-			uint8_t* d;                                                                                                 \
-			int32_t  xx;                                                                                                \
-			int32_t  AA, CC = 0;                                                                                        \
-			                                                                                                            \
-			if (GFX.CurrentClip->Count[bg])                                                                             \
-			{                                                                                                           \
-				Left  = GFX.CurrentClip->Left[clip][bg];                                                                \
-				Right = GFX.CurrentClip->Right[clip][bg];                                                               \
-				                                                                                                        \
-				if (Right <= Left)                                                                                      \
-					continue;                                                                                           \
-			}                                                                                                           \
-			                                                                                                            \
-			p = (TYPE*) Screen + Left;                                                                                  \
-			d = Depth + Left;                                                                                           \
-			                                                                                                            \
-			if (PPU.Mode7HFlip)                                                                                         \
-			{                                                                                                           \
-				startx = Right - 1;                                                                                     \
-				endx   = Left - 1;                                                                                      \
-				dir    = -1;                                                                                            \
-				aa     = -l->MatrixA;                                                                                   \
-				cc     = -l->MatrixC;                                                                                   \
-			}                                                                                                           \
-			else                                                                                                        \
-			{                                                                                                           \
-				startx = Left;                                                                                          \
-				endx   = Right;                                                                                         \
-				dir    = 1;                                                                                             \
-				aa     = l->MatrixA;                                                                                    \
-				cc     = l->MatrixC;                                                                                    \
-			}                                                                                                           \
-			                                                                                                            \
-			xx = startx + CLIP_10_BIT_SIGNED(HOffset - CenterX);                                                        \
-			                                                                                                            \
-			if (!simpleCase)                                                                                            \
-			{                                                                                                           \
-				AA = l->MatrixA * xx;                                                                                   \
-				CC = l->MatrixC * xx;                                                                                   \
-			}                                                                                                           \
-			else                                                                                                        \
-				AA = ShiftLeft32s(xx, 8);                                                                               \
-			                                                                                                            \
-			if (simpleCase)                                                                                             \
-			{                                                                                                           \
-				if (!PPU.Mode7Repeat)                                                                                   \
-				{                                                                                                       \
-					int32_t x = startx;                                                                                 \
-					                                                                                                    \
-					do                                                                                                  \
-					{                                                                                                   \
-						int32_t  X        = ((AA + BB) >> 8) & 0x3ff;                                                   \
-						int32_t  Y        = (DD >> 8) & 0x3ff;                                                          \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
-						b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                  \
-						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                              \
-						                                                                                                \
-						if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                                         \
-						{                                                                                               \
-							TYPE theColor = COLORFUNC;                                                                  \
-							*p            = (FUNC) | ALPHA_BITS_MASK;                                                   \
-							*d            = GFX.Z1;                                                                     \
-						}                                                                                               \
-						                                                                                                \
-						AA += aa, p++, d++;                                                                             \
-						x += dir;                                                                                       \
-					} while (x != endx);                                                                                \
-				}                                                                                                       \
-				else                                                                                                    \
-				{                                                                                                       \
-					int32_t x = startx;                                                                                 \
-					                                                                                                    \
-					do                                                                                                  \
-					{                                                                                                   \
-						int32_t X = (AA + BB) >> 8;                                                                     \
-						int32_t Y = DD >> 8;                                                                            \
-						                                                                                                \
-						if (((X | Y) & ~0x3ff) == 0)                                                                    \
-						{                                                                                               \
-							uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);         \
-							b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                              \
-							GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                          \
-							                                                                                            \
-							if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                                     \
-							{                                                                                           \
-								TYPE theColor = COLORFUNC;                                                              \
-								*p            = (FUNC) | ALPHA_BITS_MASK;                                               \
-								*d            = GFX.Z1;                                                                 \
-							}                                                                                           \
-						}                                                                                               \
-						else if (PPU.Mode7Repeat == 3)                                                                  \
-						{                                                                                               \
-							uint8_t* TileData;                                                                          \
-							uint32_t b;                                                                                 \
-							X        = (x + HOffset) & 7;                                                               \
-							Y        = (yy + CenterY) & 7;                                                              \
-							TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);                  \
-							b        = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                       \
-							GFX.Z1   = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                                   \
-							                                                                                            \
-							if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                                     \
-							{                                                                                           \
-								TYPE theColor = COLORFUNC;                                                              \
-								*p            = (FUNC) | ALPHA_BITS_MASK;                                               \
-								*d            = GFX.Z1;                                                                 \
-							}                                                                                           \
-						}                                                                                               \
-						                                                                                                \
-						AA += aa;                                                                                       \
-						p++;                                                                                            \
-						d++;                                                                                            \
-						x += dir;                                                                                       \
-					} while (x != endx);                                                                                \
-				}                                                                                                       \
-			}                                                                                                           \
-			else if (!PPU.Mode7Repeat)                                                                                  \
-			{                                                                                                           \
-				/* The bilinear interpolator: get the colors at the four points surrounding */                          \
-				/* the location of one point in the _sampled_ image, and weight them according */                       \
-				/* to their (city block) distance.  It's very smooth, but blurry with  "close up" */                    \
-				/* points. */                                                                                           \
-				                                                                                                        \
-				/* 460 (slightly less than 2 source pixels per displayed pixel) is an educated */                       \
-				/* guess for where bilinear filtering will become a poor method for averaging. */                       \
-				/* (When reducing the image, the weighting used by a bilinear filter becomes */                         \
-				/* arbitrary, and a simple mean is a better way to represent the source image.) */                      \
-				/* You can think of this as a kind of mipmapping. */                                                    \
-				if ((aa < 460 && aa > -460) && (cc < 460 && cc > -460))                                                 \
-				{                                                                                                       \
-					int32_t x;                                                                                          \
-					                                                                                                    \
-					for (x = startx; x != endx; x += dir, AA += aa, CC += cc, p++, d++)                                 \
-					{                                                                                                   \
-						uint32_t xPos     = AA + BB;                                                                    \
-						uint32_t xPix     = xPos >> 8;                                                                  \
-						uint32_t yPos     = CC + DD;                                                                    \
-						uint32_t yPix     = yPos >> 8;                                                                  \
-						uint32_t X        = xPix & 0x3ff;                                                               \
-						uint32_t Y        = yPix & 0x3ff;                                                               \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
-						b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                  \
-						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                              \
-						                                                                                                \
-						if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                                         \
-						{                                                                                               \
-							TYPE     theColor;                                                                          \
-							uint32_t p1, p2, p3, p4;                                                                    \
-							uint32_t Xdel, Ydel, XY, area1, area2, area3, area4, tempColor;                             \
-							/* X10 and Y01 are the X and Y coordinates of the next source point over. */                \
-							uint32_t X10        = (xPix + dir) & 0x3ff;                                                 \
-							uint32_t Y01        = (yPix + (PPU.Mode7VFlip ? -1 : 1)) & 0x3ff;                           \
-							uint8_t* TileData10 = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);     \
-							uint8_t* TileData11 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);   \
-							uint8_t* TileData01 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
-							p1                  = COLORFUNC;                                                            \
-							p1                  = (p1 & FIRST_THIRD_COLOR_MASK) | ((p1 & SECOND_COLOR_MASK) << 16);     \
-							b                   = TileData10[((Y & 7) << 4) + ((X10 & 7) << 1)];                        \
-							p2                  = COLORFUNC;                                                            \
-							p2                  = (p2 & FIRST_THIRD_COLOR_MASK) | ((p2 & SECOND_COLOR_MASK) << 16);     \
-							b                   = TileData11[((Y01 & 7) << 4) + ((X10 & 7) << 1)];                      \
-							p4                  = COLORFUNC;                                                            \
-							p4                  = (p4 & FIRST_THIRD_COLOR_MASK) | ((p4 & SECOND_COLOR_MASK) << 16);     \
-							b                   = TileData01[((Y01 & 7) << 4) + ((X & 7) << 1)];                        \
-							p3                  = COLORFUNC;                                                            \
-							p3                  = (p3 & FIRST_THIRD_COLOR_MASK) | ((p3 & SECOND_COLOR_MASK) << 16);     \
-							/* Xdel, Ydel: position (in 1/32nds) between the points */                                  \
-							Xdel  = (xPos >> 3) & 0x1F;                                                                 \
-							Ydel  = (yPos >> 3) & 0x1F;                                                                 \
-							XY    = (Xdel * Ydel) >> 5;                                                                 \
-							area1 = 0x20 + XY - Xdel - Ydel;                                                            \
-							area2 = Xdel - XY;                                                                          \
-							area3 = Ydel - XY;                                                                          \
-							area4 = XY;                                                                                 \
-							                                                                                            \
-							if (PPU.Mode7HFlip)                                                                         \
-							{                                                                                           \
-								uint32_t tmp = area1;                                                                   \
-								area1        = area2;                                                                   \
-								area2        = tmp;                                                                     \
-								tmp          = area3;                                                                   \
-								area3        = area4;                                                                   \
-								area4        = tmp;                                                                     \
-							}                                                                                           \
-							                                                                                            \
-							if (PPU.Mode7VFlip)                                                                         \
-							{                                                                                           \
-								uint32_t tmp = area1;                                                                   \
-								area1        = area3;                                                                   \
-								area3        = tmp;                                                                     \
-								tmp          = area2;                                                                   \
-								area2        = area4;                                                                   \
-								area4        = tmp;                                                                     \
-							}                                                                                           \
-							                                                                                            \
-							tempColor = ((area1 * p1) + (area2 * p2) + (area3 * p3) + (area4 * p4)) >> 5;               \
-							theColor  = (tempColor & FIRST_THIRD_COLOR_MASK) | ((tempColor >> 16) & SECOND_COLOR_MASK); \
-							*p        = (FUNC) | ALPHA_BITS_MASK;                                                       \
-							*d        = GFX.Z1;                                                                         \
-						}                                                                                               \
-					}                                                                                                   \
-				}                                                                                                       \
-				else                                                                                                    \
-				/* The oversampling method: get the colors at four corners of a square */                               \
-				/* in the _displayed_ image, and average them.  It's sharp and clean, but */                            \
-				/* gives the usual huge pixels when the source image gets "close." */                                   \
-				{                                                                                                       \
-					uint32_t BB10, BB01, BB11, DD10, DD01, DD11;                                                        \
-					int32_t  x;                                                                                         \
-					/* Find the dimensions of the square in the source image whose corners will be examined. */         \
-					uint32_t aaDelX = aa >> 1;                                                                          \
-					uint32_t ccDelX = cc >> 1;                                                                          \
-					uint32_t bbDelY = l->MatrixB >> 1;                                                                  \
-					uint32_t ddDelY = l->MatrixD >> 1;                                                                  \
-					/* Offset the location within the source image so that the four sampled points */                   \
-					/* center around where the single point would otherwise have been drawn. */                         \
-					BB -= (bbDelY >> 1);                                                                                \
-					DD -= (ddDelY >> 1);                                                                                \
-					AA -= (aaDelX >> 1);                                                                                \
-					CC -= (ccDelX >> 1);                                                                                \
-					BB10 = BB + aaDelX;                                                                                 \
-					BB01 = BB + bbDelY;                                                                                 \
-					BB11 = BB + aaDelX + bbDelY;                                                                        \
-					DD10 = DD + ccDelX;                                                                                 \
-					DD01 = DD + ddDelY;                                                                                 \
-					DD11 = DD + ccDelX + ddDelY;                                                                        \
-					                                                                                                    \
-					for (x = startx; x != endx; x += dir, AA += aa, CC += cc, p++, d++)                                 \
-					{                                                                                                   \
-						uint32_t X        = ((AA + BB) >> 8) & 0x3ff;                                                   \
-						uint32_t Y        = ((CC + DD) >> 8) & 0x3ff;                                                   \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
-						b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                  \
-						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                              \
-						                                                                                                \
-						if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                                         \
-						{                                                                                               \
-							TYPE p1, p2, p3, p4, theColor;                                                              \
-							/* X, Y, X10, Y10, etc. are the coordinates of the four pixels within the */                \
-							/* source image that we're going to examine. */                                             \
-							uint32_t X10        = ((AA + BB10) >> 8) & 0x3ff;                                           \
-							uint32_t Y10        = ((CC + DD10) >> 8) & 0x3ff;                                           \
-							uint32_t X01        = ((AA + BB01) >> 8) & 0x3ff;                                           \
-							uint32_t Y01        = ((CC + DD01) >> 8) & 0x3ff;                                           \
-							uint32_t X11        = ((AA + BB11) >> 8) & 0x3ff;                                           \
-							uint32_t Y11        = ((CC + DD11) >> 8) & 0x3ff;                                           \
-							uint8_t* TileData10 = VRAM1 + (Memory->VRAM[((Y10 & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);   \
-							uint8_t* TileData01 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X01 >> 2) & ~1)] << 7);   \
-							uint8_t* TileData11 = VRAM1 + (Memory->VRAM[((Y11 & ~7) << 5) + ((X11 >> 2) & ~1)] << 7);   \
-							p1                  = COLORFUNC;                                                            \
-							b                   = TileData10[((Y10 & 7) << 4) + ((X10 & 7) << 1)];                      \
-							p2                  = COLORFUNC;                                                            \
-							b                   = TileData01[((Y01 & 7) << 4) + ((X01 & 7) << 1)];                      \
-							p3                  = COLORFUNC;                                                            \
-							b                   = TileData11[((Y11 & 7) << 4) + ((X11 & 7) << 1)];                      \
-							p4                  = COLORFUNC;                                                            \
-							theColor            = Q_INTERPOLATE(p1, p2, p3, p4);                                        \
-							*p                  = (FUNC) | ALPHA_BITS_MASK;                                             \
-							*d                  = GFX.Z1;                                                               \
-						}                                                                                               \
-					}                                                                                                   \
-				}                                                                                                       \
-			}                                                                                                           \
-			else                                                                                                        \
-			{                                                                                                           \
-				int32_t x;                                                                                              \
-				                                                                                                        \
-				for (x = startx; x != endx; x += dir, AA += aa, CC += cc, p++, d++)                                     \
-				{                                                                                                       \
-					uint32_t xPos = AA + BB;                                                                            \
-					uint32_t xPix = xPos >> 8;                                                                          \
-					uint32_t yPos = CC + DD;                                                                            \
-					uint32_t yPix = yPos >> 8;                                                                          \
-					uint32_t X    = xPix;                                                                               \
-					uint32_t Y    = yPix;                                                                               \
-					                                                                                                    \
-					if (((X | Y) & ~0x3ff) == 0)                                                                        \
-					{                                                                                                   \
-						uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);             \
-						b                 = TileData[((Y & 7) << 4) + ((X & 7) << 1)];                                  \
-						GFX.Z1            = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                              \
-						                                                                                                \
-						if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                                         \
-						{                                                                                               \
-							uint32_t p1, p2, p4, p3;                                                                    \
-							uint32_t Xdel, Ydel, XY, area1, area2, area3, area4;                                        \
-							uint32_t tempColor;                                                                         \
-							TYPE     theColor;                                                                          \
-							/* X10 and Y01 are the X and Y coordinates of the next source point over. */                \
-							uint32_t X10        = (xPix + dir) & 0x3ff;                                                 \
-							uint32_t Y01        = (yPix + dir) & 0x3ff;                                                 \
-							uint8_t* TileData10 = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);     \
-							uint8_t* TileData11 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X10 >> 2) & ~1)] << 7);   \
-							uint8_t* TileData01 = VRAM1 + (Memory->VRAM[((Y01 & ~7) << 5) + ((X >> 2) & ~1)] << 7);     \
-							p1                  = COLORFUNC;                                                            \
-							p1                  = (p1 & FIRST_THIRD_COLOR_MASK) | ((p1 & SECOND_COLOR_MASK) << 16);     \
-							b                   = TileData10[((Y & 7) << 4) + ((X10 & 7) << 1)];                        \
-							p2                  = COLORFUNC;                                                            \
-							p2                  = (p2 & FIRST_THIRD_COLOR_MASK) | ((p2 & SECOND_COLOR_MASK) << 16);     \
-							b                   = TileData11[((Y01 & 7) << 4) + ((X10 & 7) << 1)];                      \
-							p4                  = COLORFUNC;                                                            \
-							p4                  = (p4 & FIRST_THIRD_COLOR_MASK) | ((p4 & SECOND_COLOR_MASK) << 16);     \
-							b                   = TileData01[((Y01 & 7) << 4) + ((X & 7) << 1)];                        \
-							p3                  = COLORFUNC;                                                            \
-							p3                  = (p3 & FIRST_THIRD_COLOR_MASK) | ((p3 & SECOND_COLOR_MASK) << 16);     \
-							/* Xdel, Ydel: position (in 1/32nds) between the points */                                  \
-							Xdel      = (xPos >> 3) & 0x1F;                                                             \
-							Ydel      = (yPos >> 3) & 0x1F;                                                             \
-							XY        = (Xdel * Ydel) >> 5;                                                             \
-							area1     = 0x20 + XY - Xdel - Ydel;                                                        \
-							area2     = Xdel - XY;                                                                      \
-							area3     = Ydel - XY;                                                                      \
-							area4     = XY;                                                                             \
-							tempColor = ((area1 * p1) + (area2 * p2) + (area3 * p3) + (area4 * p4)) >> 5;               \
-							theColor  = (tempColor & FIRST_THIRD_COLOR_MASK) | ((tempColor >> 16) & SECOND_COLOR_MASK); \
-							*p        = (FUNC) | ALPHA_BITS_MASK;                                                       \
-							*d        = GFX.Z1;                                                                         \
-						}                                                                                               \
-					}                                                                                                   \
-					else                                                                                                \
-					{                                                                                                   \
-						if (PPU.Mode7Repeat == 3)                                                                       \
-						{                                                                                               \
-							X      = (x + HOffset) & 7;                                                                 \
-							Y      = (yy + CenterY) & 7;                                                                \
-							b      = VRAM1[((Y & 7) << 4) + ((X & 7) << 1)];                                            \
-							GFX.Z1 = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];                                     \
-							                                                                                            \
-							if (GFX.Z1 > *d && (b & GFX.Mode7Mask))                                                     \
-							{                                                                                           \
-								TYPE theColor = COLORFUNC;                                                              \
-								*p            = (FUNC) | ALPHA_BITS_MASK;                                               \
-								*d            = GFX.Z1;                                                                 \
-							}                                                                                           \
-						}                                                                                               \
-					}                                                                                                   \
-				}                                                                                                       \
-			}                                                                                                           \
-		}                                                                                                               \
-	}
 
 static void RenderScreen(uint8_t* Screen, bool sub, bool force_no_add, uint8_t D)
 {
@@ -2872,7 +2461,7 @@ void UpdateScreen(void)
 				if (GFX.Clip[0].Count[5])
 				{
 					uint32_t* p = (uint32_t*) (GFX.SubScreen + y * GFX.RealPPL);
-					uint32_t* q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
+					const uint32_t* q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
 
 					while (p < q)
 						*p++ = black;
@@ -2880,8 +2469,8 @@ void UpdateScreen(void)
 
 				for (c = 0; c < pClip->Count[5]; c++)
 				{
+					const uint16_t* q;
 					uint16_t* p;
-					uint16_t* q;
 
 					if (pClip->Right[c][5] <= pClip->Left[c][5])
 						continue;
@@ -2908,8 +2497,8 @@ void UpdateScreen(void)
 
 			for (y = starty; y <= endy; y++)
 			{
+				const uint32_t* q;
 				uint32_t* p;
-				uint32_t* q;
 				memset(GFX.ZBuffer + y * GFX.ZPitch, 0, IPPU.RenderedScreenWidth);
 				memset(GFX.SubZBuffer + y * GFX.ZPitch, 1, IPPU.RenderedScreenWidth);
 
@@ -2941,7 +2530,7 @@ void UpdateScreen(void)
 			{
 				uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL);
 				uint8_t*  d = GFX.SubZBuffer + y * GFX.ZPitch;
-				uint8_t*  e = d + IPPU.RenderedScreenWidth;
+				const uint8_t* e = d + IPPU.RenderedScreenWidth;
 
 				while (d < e)
 				{
@@ -2961,7 +2550,7 @@ void UpdateScreen(void)
 
 		if (SUB_OR_ADD(5))
 		{
-			uint32_t y, b, Count;
+			uint32_t y, b;
 			uint32_t back  = IPPU.ScreenColors[0];
 			uint32_t Left  = 0;
 			uint32_t Right = 256;
@@ -2969,7 +2558,9 @@ void UpdateScreen(void)
 
 			for (y = starty; y <= endy; y++)
 			{
-				if (!(Count = pClip->Count[5]))
+				uint32_t Count = pClip->Count[5];
+
+				if (!Count)
 				{
 					Left  = 0;
 					Right = 256 * x2;
@@ -2995,8 +2586,8 @@ void UpdateScreen(void)
 							uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
 							uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
 							uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
-							uint8_t*  e = d + Right;
 							uint16_t  back_fixed = COLOR_SUB(back, GFX.FixedColor);
+							const uint8_t* e = d + Right;
 							d += Left;
 
 							while (d < e)
@@ -3022,8 +2613,8 @@ void UpdateScreen(void)
 							uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
 							uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
 							uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
-							uint8_t*  e = d + Right;
 							uint16_t  back_fixed = COLOR_SUB(back, GFX.FixedColor);
+							const uint8_t* e = d + Right;
 							d += Left;
 
 							while (d < e)
@@ -3049,8 +2640,8 @@ void UpdateScreen(void)
 						uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
 						uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
 						uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
-						uint8_t*  e = d + Right;
 						uint16_t  back_fixed = COLOR_ADD(back, GFX.FixedColor);
+						const uint8_t* e = d + Right;
 						d += Left;
 
 						while (d < e)
@@ -3075,8 +2666,8 @@ void UpdateScreen(void)
 						uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
 						uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
 						uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
-						uint8_t*  e = d + Right;
 						uint16_t  back_fixed = COLOR_ADD(back, GFX.FixedColor);
+						const uint8_t* e = d + Right;
 						d += Left;
 
 						while (d < e)
@@ -3103,7 +2694,7 @@ void UpdateScreen(void)
 						uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
 						uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
 						uint8_t*  s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
-						uint8_t*  e = d + Right;
+						const uint8_t* e = d + Right;
 						d += Left;
 
 						while (d < e)
@@ -3143,7 +2734,7 @@ void UpdateScreen(void)
 						uint32_t  Right = pClip->Right[b][5] * x2;
 						uint16_t* p     = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
 						uint8_t*  d     = GFX.ZBuffer + y * GFX.ZPitch;
-						uint8_t*  e     = d + Right;
+						const uint8_t* e = d + Right;
 						d += Left;
 
 						while (d < e)
@@ -3163,7 +2754,7 @@ void UpdateScreen(void)
 				{
 					uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL);
 					uint8_t*  d = GFX.ZBuffer + y * GFX.ZPitch;
-					uint8_t*  e = d + 256 * x2;
+					const uint8_t* e = d + 256 * x2;
 
 					while (d < e)
 					{
@@ -3190,7 +2781,7 @@ void UpdateScreen(void)
 			{
 				uint32_t  c;
 				uint32_t* p = (uint32_t*) (GFX.Screen + y * GFX.RealPPL);
-				uint32_t* q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
+				const uint32_t* q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
 
 				while (p < q)
 					*p++ = black;
@@ -3199,12 +2790,12 @@ void UpdateScreen(void)
 				{
 					if (GFX.Clip[0].Right[c][5] > GFX.Clip[0].Left[c][5])
 					{
-						uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL);
-						uint16_t* q = p + GFX.Clip[0].Right[c][5] * x2;
-						p += GFX.Clip[0].Left[c][5] * x2;
+						uint16_t* p16 = (uint16_t*) (GFX.Screen + y * GFX.RealPPL);
+						const uint16_t* q16 = p16 + GFX.Clip[0].Right[c][5] * x2;
+						p16 += GFX.Clip[0].Left[c][5] * x2;
 
-						while (p < q)
-							*p++ = (uint16_t) back;
+						while (p16 < q16)
+							*p16++ = (uint16_t) back;
 					}
 				}
 			}
@@ -3214,7 +2805,7 @@ void UpdateScreen(void)
 			for (y = starty; y <= endy; y++)
 			{
 				uint32_t* p = (uint32_t*) (GFX.Screen + y * GFX.RealPPL);
-				uint32_t* q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
+				const uint32_t* q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
 
 				while (p < q)
 					*p++ = back;
@@ -3223,8 +2814,6 @@ void UpdateScreen(void)
 
 		if (!PPU.ForcedBlanking)
 		{
-			uint32_t y;
-
 			for (y = starty; y <= endy; y++)
 				memset(GFX.ZBuffer + y * GFX.ZPitch, 0, IPPU.RenderedScreenWidth);
 
@@ -3239,9 +2828,9 @@ void UpdateScreen(void)
 
 		for (y = starty; y <= endy; y++)
 		{
+			const uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + 255;
+			uint16_t* q = ((uint16_t*) p) + 255;
 			int32_t x;
-			uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + 255;
-			uint16_t* q = p + 255;
 
 			for (x = 255; x >= 0; x--, p--, q -= 2)
 				q[0] = q[1] = p[0];

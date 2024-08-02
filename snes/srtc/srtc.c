@@ -36,6 +36,7 @@ static void srtc_update_time(void)
 
 	if (diff > 0)
 	{
+		uint32_t tmp;
 		uint32_t days;
 		uint32_t second  = RTCData.reg[0] + RTCData.reg[1] * 10 + diff;
 		uint32_t minute  = RTCData.reg[2] + RTCData.reg[3] * 10;
@@ -62,10 +63,12 @@ static void srtc_update_time(void)
 			hour = 0;
 			day++;
 			weekday = (weekday + 1) % 7;
-			days = months[month % 12];
+			tmp = month % 12;
 
-			if (days == 28)
-				days += !(year % 400) - !(year % 100) + !(year % 4);
+			if (tmp == 1)
+				days = 28 | ((uint32_t) !(year % 400) ^ (uint32_t) !(year % 100) ^ (uint32_t) !(year & 3));
+			else
+				days = months[tmp];
 
 			if (day < days)
 				continue;
@@ -98,10 +101,7 @@ static void srtc_update_time(void)
 		RTCData.reg[12] = weekday % 7;
 	}
 
-	RTCData.reg[16] = current_time;
-	RTCData.reg[17] = current_time >> 8;
-	RTCData.reg[18] = current_time >> 16;
-	RTCData.reg[19] = current_time >> 24;
+	Write32u(RTCData.reg + 16, (uint32_t) current_time);
 }
 
 /* returns day of week for specified date - eg 0 = Sunday, 1 = Monday, ... 6 = Saturday */
@@ -152,7 +152,7 @@ void ResetSRTC(void)
 
 void SetSRTC(uint8_t data, uint16_t address)
 {
-	uint32_t i, day, month, year;
+	uint32_t i;
 	address &= 0xffff;
 
 	if (address != 0x2801)
@@ -178,6 +178,8 @@ void SetSRTC(uint8_t data, uint16_t address)
 
 	if (srtcsnap.rtc_mode == RTCM_WRITE)
 	{
+		uint32_t day, month, year;
+
 		if (srtcsnap.rtc_index < 0 || srtcsnap.rtc_index > 11)
 			return;
 

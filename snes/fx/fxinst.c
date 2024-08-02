@@ -765,9 +765,9 @@ static void FXOp4BA13(void)
 
 static void FXRpix2Bit(void) /* 2c(ALT1) - rpix - read color of the pixel with FX.R[1],FX.R[2] as x,y */
 {
+	const uint8_t* a;
 	uint8_t x = (uint8_t) FX.R[1];
 	uint8_t y = (uint8_t) FX.R[2];
-	uint8_t* a;
 	uint8_t v;
 	FX.R[15]++;
 	FXClearFlags();
@@ -783,9 +783,9 @@ static void FXRpix2Bit(void) /* 2c(ALT1) - rpix - read color of the pixel with F
 
 static void FXRpix4Bit(void) /* 4c(ALT1) - rpix - read color of the pixel with FX.R[1],FX.R[2] as x,y */
 {
+	const uint8_t* a;
 	uint8_t x = (uint8_t) FX.R[1];
 	uint8_t y = (uint8_t) FX.R[2];
-	uint8_t* a;
 	uint8_t v;
 	FX.R[15]++;
 	FXClearFlags();
@@ -803,9 +803,9 @@ static void FXRpix4Bit(void) /* 4c(ALT1) - rpix - read color of the pixel with F
 
 static void FXRpix8Bit(void) /* 4c(ALT1) - rpix - read color of the pixel with FX.R[1],FX.R[2] as x,y */
 {
+	const uint8_t* a;
 	uint8_t x = (uint8_t) FX.R[1];
 	uint8_t y = (uint8_t) FX.R[2];
-	uint8_t* a;
 	uint8_t v;
 	FX.R[15]++;
 	FXClearFlags();

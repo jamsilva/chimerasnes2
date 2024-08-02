@@ -11,10 +11,10 @@ enum
 
 typedef struct
 {
-	BIT(     saved);
 	uint8_t  byte;
 	uint8_t  saved_byte;
-	uint32_t address;
+	uint32_t saved   : 1;
+	uint32_t address : 31;
 } SCheat;
 
 typedef struct
@@ -58,8 +58,7 @@ static inline bool AllHex(const char* code, uint8_t len)
 static bool GameGenieToRaw(const char* code, uint32_t* address, uint8_t* byte)
 {
 	static const char* genie_hex = "DF4709156BC8A23E";
-	int32_t i, j;
-	char hexChar;
+	uint8_t i;
 	uint32_t data = 0;
 
 	if (strlen(code) != 9 || code[4] != '-')
@@ -67,6 +66,9 @@ static bool GameGenieToRaw(const char* code, uint32_t* address, uint8_t* byte)
 
 	for (i = 0; i < 9; i++)
 	{
+		char hexChar;
+		uint8_t j;
+
 		if (i == 4)
 			i++;
 

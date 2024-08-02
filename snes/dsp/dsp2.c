@@ -5,18 +5,17 @@
 static void DSP2_Op01(void) /* convert bitmap to bitplane tile */
 {
 	/* Op01 size is always 32 bytes input and output. The hardware does strange things if you vary the size */
+	const uint8_t* p1 = DSP2.parameters;
 	int32_t j;
-	uint8_t c0, c1, c2, c3;
-	uint8_t* p1 = DSP2.parameters;
 	uint8_t* p2a = DSP2.output;
-	uint8_t* p2b = &DSP2.output[16]; /* halfway */
+	uint8_t* p2b = DSP2.output + 16; /* halfway */
 
 	for (j = 0; j < 8; j++) /* Process 8 blocks of 4 bytes each */
 	{
-		c0 = *p1++;
-		c1 = *p1++;
-		c2 = *p1++;
-		c3 = *p1++;
+		uint8_t c0 = *p1++;
+		uint8_t c1 = *p1++;
+		uint8_t c2 = *p1++;
+		uint8_t c3 = *p1++;
 		*p2a++ = (c0 & 0x10) << 3 | (c0 & 0x01) << 6 | (c1 & 0x10) << 1 | (c1 & 0x01) << 4 | (c2 & 0x10) >> 1 | (c2 & 0x01) << 2 | (c3 & 0x10) >> 3 | (c3 & 0x01);
 		*p2a++ = (c0 & 0x20) << 2 | (c0 & 0x02) << 5 | (c1 & 0x20) | (c1 & 0x02) << 3 | (c2 & 0x20) >> 2 | (c2 & 0x02) << 1 | (c3 & 0x20) >> 4 | (c3 & 0x02) >> 1;
 		*p2b++ = (c0 & 0x40) << 1 | (c0 & 0x04) << 4 | (c1 & 0x40) >> 1 | (c1 & 0x04) << 2 | (c2 & 0x40) >> 3 | (c2 & 0x04) | (c3 & 0x40) >> 5 | (c3 & 0x04) >> 2;
@@ -45,17 +44,16 @@ static void DSP2_Op05(void) /* replace bitmap using transparent color */
 	 * return the last value written to DR if you read DR on Op05 with
 	 * size = 0.  I don't think it's worth implementing this quirk unless it's
 	 * proven necessary. */
-	uint8_t  c1, c2;
-	int32_t  n;
-	uint8_t* p1    = DSP2.parameters;
-	uint8_t* p2    = &DSP2.parameters[DSP2.Op05Len];
-	uint8_t* p3    = DSP2.output;
-	uint8_t  color = DSP2.Op05Transparent & 0x0f;
+	const uint8_t* p1 = DSP2.parameters;
+	const uint8_t* p2 = DSP2.parameters + DSP2.Op05Len;
+	uint8_t* p3 = DSP2.output;
+	int32_t n;
 
 	for (n = 0; n < DSP2.Op05Len; n++)
 	{
-		c1 = *p1++;
-		c2 = *p2++;
+		uint8_t c1 = *p1++;
+		uint8_t c2 = *p2++;
+		uint8_t color = DSP2.Op05Transparent & 0x0f;
 		*p3++ = (((c2 >> 4) == color) ? c1 & 0xf0 : c2 & 0xf0) | (((c2 & 0x0f) == color) ? c1 & 0x0f : c2 & 0x0f);
 	}
 }

@@ -148,12 +148,11 @@ static inline void ssmp_cpu_write_smp_reg_helper(int32_t data, ssmp_rel_time_t t
 			ssmp_timer_t* t = ssmp_state.timers + addr - SSMP_R_T0TARGET;
 			uint16_t period = if_0_then_256(data);
 
-			if (t->period != period)
-			{
-				t = ssmp_run_timer(t, time);
-				t->period = period;
-			}
+			if (t->period == period)
+				break;
 
+			t = ssmp_run_timer(t, time);
+			t->period = period;
 			break;
 		}
 		case SSMP_R_T0OUT:
@@ -215,15 +214,8 @@ static inline void ssmp_cpu_write_smp_reg(int32_t data, ssmp_rel_time_t time, ui
 		ssmp_cpu_write_smp_reg_helper(data, time, addr);
 }
 
-static inline void ssmp_cpu_write_high(int32_t data, int32_t i, ssmp_rel_time_t time)
+static inline void ssmp_cpu_write_high(int32_t data, int32_t i)
 {
-	if (i >= SSMP_ROM_SIZE)
-	{
-		ssmp_state.ram[i + SSMP_ROM_ADDR] = SSMP_CPU_PAD_FILL; /* restore overwritten padding */
-		ssmp_cpu_write(data, i + SSMP_ROM_ADDR - 0x10000, time);
-		return;
-	}
-
 	ssmp_state.hi_ram[i] = (uint8_t) data;
 
 	if (ssmp_state.rom_enabled)
@@ -250,7 +242,7 @@ void ssmp_cpu_write(int32_t data, uint16_t addr, ssmp_rel_time_t time)
 		reg = addr - SSMP_ROM_ADDR;
 
 		if (reg >= 0) /* 1% in IPL ROM area or address wrapped around */
-			ssmp_cpu_write_high(data, reg, time);
+			ssmp_cpu_write_high(data, reg);
 	}
 }
 
@@ -336,12 +328,11 @@ static inline uint8_t ssmp_pop8(const uint8_t* ram, uint8_t* sp)
 
 static inline uint16_t ssmp_pop16(const uint8_t* ram, uint8_t* sp)
 {
-	uint16_t v = Read16u(ram + *sp + 0x100 + 1);
 	*sp += 2;
-	return v;
+	return Read16u(ram + *sp + 0x100 - 1);
 }
 
-static inline uint32_t ssmp_cpu_mem_bit(uint8_t* ram, uint16_t pc, ssmp_rel_time_t rel_time)
+static inline uint32_t ssmp_cpu_mem_bit(const uint8_t* ram, uint16_t pc, ssmp_rel_time_t rel_time)
 {
 	uint16_t addr = read_prog16(ram, pc);
 	uint32_t t = ssmp_cpu_read(addr & 0x1FFF, rel_time) >> (addr >> 13);
@@ -402,6 +393,8 @@ static inline void ssmp_cbranch(uint16_t* pc, const uint8_t* ram, ssmp_rel_time_
 		*pc += (int8_t) ram[*pc];
 	else
 		*rel_time -= 2;
+
+	++*pc;
 }
 
 #define CASE_SELF(n) \
@@ -412,7 +405,7 @@ static inline void ssmp_cbranch(uint16_t* pc, const uint8_t* ram, ssmp_rel_time_
 	case n + 0x20:
 
 #define WITH_DP(op, CASE) \
-	fallthrough;          \
+	fallthrough();        \
 	CASE(op - 0x04) /* dp */
 
 #define WITHOUT_DP(op, CASE) \
@@ -436,7 +429,7 @@ static inline void ssmp_cbranch(uint16_t* pc, const uint8_t* ram, ssmp_rel_time_
 		goto abs_##op;                                        \
 	CASE(op + 0x0D)                              /* abs+X */  \
 		data += x;                                            \
-		fallthrough;                                          \
+		fallthrough();                                        \
 	CASE(op - 0x03)                              /* abs */    \
 	abs_##op:                                                 \
 		data += 0x100 * ram[++pc];                            \
@@ -450,17 +443,18 @@ static inline void ssmp_cbranch(uint16_t* pc, const uint8_t* ram, ssmp_rel_time_
 #define LOGICAL_OP(op, func)                               \
 	ADDR_MODES(op, CASE_SELF, WITH_DP)         /* addr */  \
 		data = ssmp_cpu_read(data, rel_time);              \
-		fallthrough;                                       \
+		fallthrough();                                     \
 	case op:                                   /* imm */   \
 		nz = a func## = data;                              \
-		goto inc_pc_loop;                                  \
+		pc++;                                              \
+		continue;                                          \
 	case op + 0x11:                            /* X,Y */   \
 		data = ssmp_cpu_read(dp + y, rel_time - 2);        \
 		uaddr = x + dp;                                    \
 		goto addr_##op;                                    \
 	case op + 0x01:                            /* dp,dp */ \
 		data = ssmp_cpu_read(dp + data, rel_time - 3);     \
-		fallthrough;                                       \
+		fallthrough();                                     \
 	case op + 0x10:                            /*dp,imm*/  \
 	{                                                      \
 		uint16_t uaddr2 = pc + 1;                          \
@@ -470,7 +464,7 @@ static inline void ssmp_cbranch(uint16_t* pc, const uint8_t* ram, ssmp_rel_time_
 	addr_##op:                                             \
 		nz = data func ssmp_cpu_read(uaddr, rel_time - 1); \
 		ssmp_cpu_write(nz, uaddr, rel_time);               \
-		goto loop;
+		continue;
 
 uint8_t* ssmp_run_until(ssmp_time_t end_time)
 {
@@ -480,8 +474,9 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 	uint8_t  a   = ssmp_state.cpu_regs.a;
 	uint8_t  x   = ssmp_state.cpu_regs.x;
 	uint8_t  y   = ssmp_state.cpu_regs.y;
+	uint8_t  opcode;
 	int32_t  psw, c, nz, dp, i, temp, addr;
-	uint32_t opcode, data, utemp, uaddr;
+	uint32_t data, utemp, uaddr;
 	ssmp_rel_time_t rel_time = ssmp_state.ssmp_time - end_time;
 	ssmp_state.ssmp_time  = end_time;
 	ssmp_state.sdsp_time += rel_time;
@@ -489,765 +484,783 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 	ssmp_state.timers[1].next_time += rel_time;
 	ssmp_state.timers[2].next_time += rel_time;
 	ssmp_set_psw(&psw, &c, &dp, &nz, ssmp_state.cpu_regs.psw);
-	goto loop;
 
-	/* Main loop */
-	do
+	do /* Main loop */
 	{
-	inc_pc_loop:
-		pc++;
-	loop:
 		opcode = ram[pc];
 
 		if (ssmp_state.allow_time_overflow && rel_time >= 0)
-			goto stop;
+			break;
 
 		rel_time += ssmp_cycle_table[opcode];
 
 		if (rel_time > 0 && !ssmp_state.allow_time_overflow)
-			goto out_of_time;
-	} while (opcode == 0x00); /* Skip NOPs */
-
-	data = ram[++pc]; /* TODO: if PC is at end of memory, this will get wrong operand (very obscure) */
-
-	switch (opcode)
-	{
-		/* Common instructions */
-		case 0xF0: /* BEQ; 89% taken */
-			ssmp_branch(&pc, data, &rel_time, !(uint8_t) nz);
-			goto loop;
-		case 0xD0: /* BNE */
-			ssmp_branch(&pc, data, &rel_time,  (uint8_t) nz);
-			goto loop;
-		case 0x3F: /* CALL */
-			addr = pc + 2;
-			pc = read_prog16(ram, pc);
-			ssmp_push16(ram, &sp, addr);
-			goto loop;
-		case 0x6F: /* RET */
-			pc = ssmp_pop16(ram, &sp);
-			goto loop;
-		case 0xE4: /* MOV a,dp; 80% from timer */
-			++pc;
-			a = nz = ssmp_cpu_read_timer(ram, rel_time, dp + data);
-			goto loop;
-		case 0xFA: /* MOV dp,dp */
-			temp = (int32_t) ssmp_cpu_read_timer(ram, rel_time - 2, dp + data);
-			data = temp + SSMP_NO_READ_BEFORE_WRITE;
-			fallthrough;
-		case 0x8F: /* MOV dp,#imm */
-			temp = ram[pc + 1];
-			i = dp + temp;
-			pc += 2;
-			ram[i] = (uint8_t) data;
-			i -= 0xF0;
-
-			if ((uint32_t) i < 0x10) /* 76% */
-			{
-				ssmp_state.regs[REGS_OUT][i] = (uint8_t) data;
-
-				if (i != SSMP_R_DSPADDR && (i < SSMP_R_CPUIO0 || i > SSMP_R_CPUIO3)) /* 12%; Registers other than $F2 and $F4-$F7 */
-					ssmp_cpu_write_smp_reg(data, rel_time, i);
-			}
-
-			goto loop;
-		case 0xC4: /* MOV dp,a */
-			i = dp + data;
-			++pc;
-			ram[i] = (uint8_t) a;
-			i -= 0xF0;
-
-			if ((uint32_t) i < 0x10) /* 39% */
-			{
-				ssmp_state.regs[REGS_OUT][i] = (uint8_t) a;
-				ssmp_cpu_write_smp_reg(a, rel_time, i);
-			}
-
-			goto loop;
-		/* 1. 8-bit Data Transmission Commands. Group 1 */
-		ADDR_MODES(0xE8, CASE_SELF, WITHOUT_DP) /* MOV A,addr */
-			a = nz = ssmp_cpu_read(data, rel_time);
-			goto inc_pc_loop;
-		case 0xBF: /* MOV A,(X)+ */
-			temp = x + dp;
-			x = (uint8_t) (x + 1);
-			a = nz = ssmp_cpu_read(temp, rel_time - 1);
-			goto loop;
-		case 0xE8: /* MOV A,imm */
-			a = data;
-			nz = data;
-			goto inc_pc_loop;
-		case 0xF9: /* MOV X,dp+Y */
-			data = (uint8_t) (data + y);
-			fallthrough;
-		case 0xF8: /* MOV X,dp */
-			x = nz = ssmp_cpu_read_timer(ram, rel_time, dp + data);
-			goto inc_pc_loop;
-		case 0xE9: /* MOV X,abs */
-			data = read_prog16(ram, pc++);
-			data = ssmp_cpu_read(data, rel_time);
-			fallthrough;
-		case 0xCD: /* MOV X,imm */
-			x = data;
-			nz = data;
-			goto inc_pc_loop;
-		case 0xFB: /* MOV Y,dp+X */
-			data = (uint8_t) (data + x);
-			fallthrough;
-		case 0xEB: /* MOV Y,dp; 70% from timer */
-			pc++;
-			y = nz = ssmp_cpu_read_timer(ram, rel_time, dp + data);
-			goto loop;
-		case 0xEC: /* MOV Y,abs */
-			temp = read_prog16(ram, pc);
-			pc += 2;
-			y = nz = ssmp_cpu_read_timer(ram, rel_time, temp);
-			goto loop;
-		case 0x8D: /* MOV Y,imm */
-			y = data;
-			nz = data;
-			goto inc_pc_loop;
-		/* 2. 8-bit Data Transmission Commands. Group 2 */
-		ADDR_MODES(0xC8, CASE_SELF, WITHOUT_DP) /* MOV addr,A */
-			ssmp_cpu_write(a, data, rel_time);
-			goto inc_pc_loop;
-		case 0xCC: /* MOV abs,Y */
-			temp = y;
-			goto mov_abs_temp;
-		case 0xC9: /* MOV abs,X */
-			temp = x;
-		mov_abs_temp:
-			ssmp_cpu_write(temp, read_prog16(ram, pc), rel_time);
-			pc += 2;
-			goto loop;
-		case 0xD9: /* MOV dp+Y,X */
-			data = (uint8_t) (data + y);
-			fallthrough;
-		case 0xD8: /* MOV dp,X */
-			ssmp_cpu_write(x, data + dp, rel_time);
-			goto inc_pc_loop;
-		case 0xDB: /* MOV dp+X,Y */
-			data = (uint8_t) (data + x);
-			fallthrough;
-		case 0xCB: /* MOV dp,Y */
-			ssmp_cpu_write(y, data + dp, rel_time);
-			goto inc_pc_loop;
-		/* 3. 8-bit Data Transmission Commands. Group 3 */
-		case 0x7D: /* MOV A,X */
-			a = x;
-			nz = x;
-			goto loop;
-		case 0xDD: /* MOV A,Y */
-			a = y;
-			nz = y;
-			goto loop;
-		case 0x5D: /* MOV X,A */
-			x = a;
-			nz = a;
-			goto loop;
-		case 0xFD: /* MOV Y,A */
-			y = a;
-			nz = a;
-			goto loop;
-		case 0x9D: /* MOV X,SP */
-			x = nz = sp;
-			goto loop;
-		case 0xBD: /* MOV SP,X */
-			sp = x;
-			goto loop;
-		case 0xAF: /* MOV (X)+,A */
-			ssmp_cpu_write(a + SSMP_NO_READ_BEFORE_WRITE, dp + x, rel_time);
-			x = (uint8_t) (x + 1);
-			goto loop;
-		/* 5. 8-bit Logic Operation Commands */
-		LOGICAL_OP(0x28, &) /* AND */
-		LOGICAL_OP(0x08, |) /* OR */
-		LOGICAL_OP(0x48, ^) /* EOR */
-		/* 4. 8-bit Arithmetic Operation Commands */
-		ADDR_MODES(0x68, CASE_SELF, WITH_DP) /* CMP addr */
-			data = ssmp_cpu_read(data, rel_time);
-			fallthrough;
-		case 0x68: /* CMP imm */
-			nz = a - data;
-			c = ~nz;
-			nz &= 0xFF;
-			goto inc_pc_loop;
-		case 0x79: /* CMP (X),(Y) */
-			data = ssmp_cpu_read(dp + y, rel_time - 2);
-			nz = ssmp_cpu_read(dp + x, rel_time - 1) - data;
-			c = ~nz;
-			nz &= 0xFF;
-			goto loop;
-		case 0x69: /* CMP dp,dp */
-			data = ssmp_cpu_read(dp + data, rel_time - 3);
-			fallthrough;
-		case 0x78: /* CMP dp,imm */
-			nz = ssmp_cpu_read(dp + ram[++pc], rel_time - 1) - data;
-			c = ~nz;
-			nz &= 0xFF;
-			goto inc_pc_loop;
-		case 0x3E: /* CMP X,dp */
-			data += dp;
-			goto cmp_x_addr;
-		case 0x1E: /* CMP X,abs */
-			data = read_prog16(ram, pc);
-			pc++;
-		cmp_x_addr:
-			data = ssmp_cpu_read(data, rel_time);
-			fallthrough;
-		case 0xC8: /* CMP X,imm */
-			nz = x - data;
-			c = ~nz;
-			nz &= 0xFF;
-			goto inc_pc_loop;
-		case 0x7E: /* CMP Y,dp */
-			data += dp;
-			goto cmp_y_addr;
-		case 0x5E: /* CMP Y,abs */
-			data = read_prog16(ram, pc);
-			pc++;
-		cmp_y_addr:
-			data = ssmp_cpu_read(data, rel_time);
-			fallthrough;
-		case 0xAD: /* CMP Y,imm */
-			nz = y - data;
-			c = ~nz;
-			nz &= 0xFF;
-			goto inc_pc_loop;
-		case 0xB9: /* SBC (x),(y) */
-		case 0x99: /* ADC (x),(y) */
-			pc--; /* compensate for inc later */
-			data = ssmp_cpu_read(dp + y, rel_time - 2);
-			addr = x + dp;
-			goto adc_addr;
-		case 0xA9: /* SBC dp,dp */
-		case 0x89: /* ADC dp,dp */
-			data = ssmp_cpu_read(dp + data, rel_time - 3);
-			fallthrough;
-		case 0xB8: /* SBC dp,imm */
-		case 0x98: /* ADC dp,imm */
-			addr = ram[++pc] + dp;
-		adc_addr:
-			nz = ssmp_cpu_read(addr, rel_time - 1);
-			goto adc_data;
-		/* catch ADC and SBC together, then decode later based on operand */
-		ADDR_MODES(0x88, CASE_SELF_AND_PLUS0x20, WITH_DP) /* ADC/SBC addr */
-			data = ssmp_cpu_read(data, rel_time);
-			fallthrough;
-		case 0xA8: /* SBC imm */
-		case 0x88: /* ADC imm */
-			addr = -1; /* A */
-			nz = a;
-		adc_data:
 		{
-			int32_t flags;
+			rel_time -= ssmp_cycle_table[opcode]; /* undo partial execution of opcode */
+			break;
+		}
 
-			if (opcode >= 0xA0) /* SBC */
-				data ^= 0xFF;
+		data = ram[++pc]; /* TODO: if PC is at end of memory, this will get wrong operand (very obscure) */
 
-			flags = data ^ nz;
-			nz += data + (c >> 8 & 1);
-			flags ^= nz;
-			psw = (psw & ~(V40 | H08)) | (flags >> 1 & H08) | ((flags + 0x80) >> 2 & V40);
-			c = nz;
+		switch (opcode)
+		{
+			/* Common instructions */
+			case 0xF0: /* BEQ; 89% taken */
+				ssmp_branch(&pc, data, &rel_time, !(uint8_t) nz);
+				continue;
+			case 0xD0: /* BNE */
+				ssmp_branch(&pc, data, &rel_time,  (uint8_t) nz);
+				continue;
+			case 0x3F: /* CALL */
+				addr = pc + 2;
+				pc = read_prog16(ram, pc);
+				ssmp_push16(ram, &sp, addr);
+				continue;
+			case 0x6F: /* RET */
+				pc = ssmp_pop16(ram, &sp);
+				continue;
+			case 0xE4: /* MOV a,dp; 80% from timer */
+				++pc;
+				a = nz = ssmp_cpu_read_timer(ram, rel_time, dp + data);
+				continue;
+			case 0xFA: /* MOV dp,dp */
+				temp = (int32_t) ssmp_cpu_read_timer(ram, rel_time - 2, dp + data);
+				data = temp + SSMP_NO_READ_BEFORE_WRITE;
+				fallthrough();
+			case 0x8F: /* MOV dp,#imm */
+				temp = ram[pc + 1];
+				i = dp + temp;
+				pc += 2;
+				ram[i] = (uint8_t) data;
+				i -= 0xF0;
 
-			if (addr < 0)
+				if ((uint32_t) i < 0x10) /* 76% */
+				{
+					ssmp_state.regs[REGS_OUT][i] = (uint8_t) data;
+
+					if (i != SSMP_R_DSPADDR && (i < SSMP_R_CPUIO0 || i > SSMP_R_CPUIO3)) /* 12%; Registers other than $F2 and $F4-$F7 */
+						ssmp_cpu_write_smp_reg(data, rel_time, i);
+				}
+
+				continue;
+			case 0xC4: /* MOV dp,a */
+				i = dp + data;
+				++pc;
+				ram[i] = (uint8_t) a;
+				i -= 0xF0;
+
+				if ((uint32_t) i < 0x10) /* 39% */
+				{
+					ssmp_state.regs[REGS_OUT][i] = (uint8_t) a;
+					ssmp_cpu_write_smp_reg(a, rel_time, i);
+				}
+
+				continue;
+			/* 1. 8-bit Data Transmission Commands. Group 1 */
+			ADDR_MODES(0xE8, CASE_SELF, WITHOUT_DP) /* MOV A,addr */
+				a = nz = ssmp_cpu_read(data, rel_time);
+				pc++;
+				continue;
+			case 0xBF: /* MOV A,(X)+ */
+				temp = x + dp;
+				x = (uint8_t) (x + 1);
+				a = nz = ssmp_cpu_read(temp, rel_time - 1);
+				continue;
+			case 0xE8: /* MOV A,imm */
+				a = data;
+				nz = data;
+				pc++;
+				continue;
+			case 0xF9: /* MOV X,dp+Y */
+				data = (uint8_t) (data + y);
+				fallthrough();
+			case 0xF8: /* MOV X,dp */
+				x = nz = ssmp_cpu_read_timer(ram, rel_time, dp + data);
+				pc++;
+				continue;
+			case 0xE9: /* MOV X,abs */
+				data = read_prog16(ram, pc++);
+				data = ssmp_cpu_read(data, rel_time);
+				fallthrough();
+			case 0xCD: /* MOV X,imm */
+				x = data;
+				nz = data;
+				pc++;
+				continue;
+			case 0xFB: /* MOV Y,dp+X */
+				data = (uint8_t) (data + x);
+				fallthrough();
+			case 0xEB: /* MOV Y,dp; 70% from timer */
+				pc++;
+				y = nz = ssmp_cpu_read_timer(ram, rel_time, dp + data);
+				continue;
+			case 0xEC: /* MOV Y,abs */
+				temp = read_prog16(ram, pc);
+				pc += 2;
+				y = nz = ssmp_cpu_read_timer(ram, rel_time, temp);
+				continue;
+			case 0x8D: /* MOV Y,imm */
+				y = data;
+				nz = data;
+				pc++;
+				continue;
+			/* 2. 8-bit Data Transmission Commands. Group 2 */
+			ADDR_MODES(0xC8, CASE_SELF, WITHOUT_DP) /* MOV addr,A */
+				ssmp_cpu_write(a, data, rel_time);
+				pc++;
+				continue;
+			case 0xCC: /* MOV abs,Y */
+				temp = y;
+				goto mov_abs_temp;
+			case 0xC9: /* MOV abs,X */
+				temp = x;
+			mov_abs_temp:
+				ssmp_cpu_write(temp, read_prog16(ram, pc), rel_time);
+				pc += 2;
+				continue;
+			case 0xD9: /* MOV dp+Y,X */
+				data = (uint8_t) (data + y);
+				fallthrough();
+			case 0xD8: /* MOV dp,X */
+				ssmp_cpu_write(x, data + dp, rel_time);
+				pc++;
+				continue;
+			case 0xDB: /* MOV dp+X,Y */
+				data = (uint8_t) (data + x);
+				fallthrough();
+			case 0xCB: /* MOV dp,Y */
+				ssmp_cpu_write(y, data + dp, rel_time);
+				pc++;
+				continue;
+			/* 3. 8-bit Data Transmission Commands. Group 3 */
+			case 0x7D: /* MOV A,X */
+				a = x;
+				nz = x;
+				continue;
+			case 0xDD: /* MOV A,Y */
+				a = y;
+				nz = y;
+				continue;
+			case 0x5D: /* MOV X,A */
+				x = a;
+				nz = a;
+				continue;
+			case 0xFD: /* MOV Y,A */
+				y = a;
+				nz = a;
+				continue;
+			case 0x9D: /* MOV X,SP */
+				x = nz = sp;
+				continue;
+			case 0xBD: /* MOV SP,X */
+				sp = x;
+				continue;
+			case 0xAF: /* MOV (X)+,A */
+				ssmp_cpu_write(a + SSMP_NO_READ_BEFORE_WRITE, dp + x, rel_time);
+				x = (uint8_t) (x + 1);
+				continue;
+			/* 5. 8-bit Logic Operation Commands */
+			LOGICAL_OP(0x28, &) /* AND */
+			LOGICAL_OP(0x08, |) /* OR */
+			LOGICAL_OP(0x48, ^) /* EOR */
+			/* 4. 8-bit Arithmetic Operation Commands */
+			ADDR_MODES(0x68, CASE_SELF, WITH_DP) /* CMP addr */
+				data = ssmp_cpu_read(data, rel_time);
+				fallthrough();
+			case 0x68: /* CMP imm */
+				nz = a - data;
+				c = ~nz;
+				nz &= 0xFF;
+				pc++;
+				continue;
+			case 0x79: /* CMP (X),(Y) */
+				data = ssmp_cpu_read(dp + y, rel_time - 2);
+				nz = ssmp_cpu_read(dp + x, rel_time - 1) - data;
+				c = ~nz;
+				nz &= 0xFF;
+				continue;
+			case 0x69: /* CMP dp,dp */
+				data = ssmp_cpu_read(dp + data, rel_time - 3);
+				fallthrough();
+			case 0x78: /* CMP dp,imm */
+				nz = ssmp_cpu_read(dp + ram[++pc], rel_time - 1) - data;
+				c = ~nz;
+				nz &= 0xFF;
+				pc++;
+				continue;
+			case 0x3E: /* CMP X,dp */
+				data += dp;
+				goto cmp_x_addr;
+			case 0x1E: /* CMP X,abs */
+				data = read_prog16(ram, pc);
+				pc++;
+			cmp_x_addr:
+				data = ssmp_cpu_read(data, rel_time);
+				fallthrough();
+			case 0xC8: /* CMP X,imm */
+				nz = x - data;
+				c = ~nz;
+				nz &= 0xFF;
+				pc++;
+				continue;
+			case 0x7E: /* CMP Y,dp */
+				data += dp;
+				goto cmp_y_addr;
+			case 0x5E: /* CMP Y,abs */
+				data = read_prog16(ram, pc);
+				pc++;
+			cmp_y_addr:
+				data = ssmp_cpu_read(data, rel_time);
+				fallthrough();
+			case 0xAD: /* CMP Y,imm */
+				nz = y - data;
+				c = ~nz;
+				nz &= 0xFF;
+				pc++;
+				continue;
+			case 0xB9: /* SBC (x),(y) */
+			case 0x99: /* ADC (x),(y) */
+				pc--; /* compensate for inc later */
+				data = ssmp_cpu_read(dp + y, rel_time - 2);
+				addr = x + dp;
+				goto adc_addr;
+			case 0xA9: /* SBC dp,dp */
+			case 0x89: /* ADC dp,dp */
+				data = ssmp_cpu_read(dp + data, rel_time - 3);
+				fallthrough();
+			case 0xB8: /* SBC dp,imm */
+			case 0x98: /* ADC dp,imm */
+				addr = ram[++pc] + dp;
+			adc_addr:
+				nz = ssmp_cpu_read(addr, rel_time - 1);
+				goto adc_data;
+			/* catch ADC and SBC together, then decode later based on operand */
+			ADDR_MODES(0x88, CASE_SELF_AND_PLUS0x20, WITH_DP) /* ADC/SBC addr */
+				data = ssmp_cpu_read(data, rel_time);
+				fallthrough();
+			case 0xA8: /* SBC imm */
+			case 0x88: /* ADC imm */
+				addr = -1; /* A */
+				nz = a;
+			adc_data:
 			{
+				int32_t flags;
+
+				if (opcode >= 0xA0) /* SBC */
+					data ^= 0xFF;
+
+				flags = data ^ nz;
+				nz += data + (c >> 8 & 1);
+				flags ^= nz;
+				psw = (psw & ~(V40 | H08)) | (flags >> 1 & H08) | ((flags + 0x80) >> 2 & V40);
+				c = nz;
+
+				if (addr < 0)
+					a = (uint8_t) nz;
+				else
+					ssmp_cpu_write(nz, addr, rel_time);
+
+				pc++;
+				continue;
+			}
+			/* 6. Addition & Subtraction Commands */
+			case 0xBC: /* INC A */
+				nz = a + 1;
 				a = (uint8_t) nz;
-				goto inc_pc_loop;
-			}
-
-			ssmp_cpu_write(nz, addr, rel_time);
-			goto inc_pc_loop;
-		}
-		/* 6. Addition & Subtraction Commands */
-		case 0xBC: /* INC A */
-			nz = a + 1;
-			a = (uint8_t) nz;
-			goto loop;
-		case 0x3D: /* INC X */
-			nz = x + 1;
-			x = (uint8_t) nz;
-			goto loop;
-		case 0xFC: /* INC Y */
-			nz = y + 1;
-			y = (uint8_t) nz;
-			goto loop;
-		case 0x9C: /* DEC A */
-			nz = a - 1;
-			a = (uint8_t) nz;
-			goto loop;
-		case 0x1D: /* DEC X */
-			nz = x - 1;
-			x = (uint8_t) nz;
-			goto loop;
-		case 0xDC: /* DEC Y */
-			nz = y - 1;
-			y = (uint8_t) nz;
-			goto loop;
-		case 0x9B: /* DEC dp+X */
-		case 0xBB: /* INC dp+X */
-			data = (uint8_t) (data + x);
-			fallthrough;
-		case 0x8B: /* DEC dp */
-		case 0xAB: /* INC dp */
-			data += dp;
-			goto inc_abs;
-		case 0x8C: /* DEC abs */
-		case 0xAC: /* INC abs */
-			data = read_prog16(ram, pc);
-			pc++;
-		inc_abs:
-			nz = (opcode >> 4 & 2) - 1;
-			nz += ssmp_cpu_read(data, rel_time - 1);
-			ssmp_cpu_write(nz, data, rel_time);
-			goto inc_pc_loop;
-		/* 7. Shift, Rotation Commands */
-		case 0x5C: /* LSR A */
-			c = 0;
-			fallthrough;
-		case 0x7C: /* ROR A */
-			nz = (c >> 1 & 0x80) | (a >> 1);
-			c = a << 8;
-			a = nz;
-			goto loop;
-		case 0x1C: /* ASL A */
-			c = 0;
-			fallthrough;
-		case 0x3C: /* ROL A */
-			temp = c >> 8 & 1;
-			c = a << 1;
-			nz = c | temp;
-			a = (uint8_t) nz;
-			goto loop;
-		case 0x0B: /* ASL dp */
-			c = 0;
-			data += dp;
-			goto rol_mem;
-		case 0x1B: /* ASL dp+X */
-			c = 0;
-			fallthrough;
-		case 0x3B: /* ROL dp+X */
-			data = (uint8_t) (data + x);
-			fallthrough;
-		case 0x2B: /* ROL dp */
-			data += dp;
-			goto rol_mem;
-		case 0x0C: /* ASL abs */
-			c = 0;
-			fallthrough;
-		case 0x2C: /* ROL abs */
-			data = read_prog16(ram, pc);
-			pc++;
-		rol_mem:
-			nz = c >> 8 & 1;
-			c = ssmp_cpu_read(data, rel_time - 1) << 1;
-			nz |= c;
-			ssmp_cpu_write(nz, data, rel_time);
-			goto inc_pc_loop;
-		case 0x4B: /* LSR dp */
-			c = 0;
-			data += dp;
-			goto ror_mem;
-		case 0x5B: /* LSR dp+X */
-			c = 0;
-			fallthrough;
-		case 0x7B: /* ROR dp+X */
-			data = (uint8_t) (data + x);
-			fallthrough;
-		case 0x6B: /* ROR dp */
-			data += dp;
-			goto ror_mem;
-		case 0x4C: /* LSR abs */
-			c = 0;
-			fallthrough;
-		case 0x6C: /* ROR abs */
-			data = read_prog16(ram, pc);
-			pc++;
-		ror_mem:
-			temp = ssmp_cpu_read(data, rel_time - 1);
-			nz = (c >> 1 & 0x80) | (temp >> 1);
-			c = temp << 8;
-			ssmp_cpu_write(nz, data, rel_time);
-			goto inc_pc_loop;
-		case 0x9F: /* XCN */
-			nz = a = (a >> 4) | (uint8_t) (a << 4);
-			goto loop;
-		/* 8. 16-bit Transmission Commands */
-		case 0xBA: /* MOVW YA,dp */
-			a = ssmp_cpu_read(dp + data, rel_time - 2);
-			nz = (a & 0x7F) | (a >> 1);
-			y = ssmp_cpu_read(dp + (uint8_t) (data + 1), rel_time);
-			nz |= y;
-			goto inc_pc_loop;
-		case 0xDA: /* MOVW dp,YA */
-			ssmp_cpu_write(a, dp + data, rel_time - 1);
-			ssmp_cpu_write(y + SSMP_NO_READ_BEFORE_WRITE, dp + (uint8_t) (data + 1), rel_time);
-			goto inc_pc_loop;
-		/* 9. 16-bit Operation Commands */
-		case 0x3A: /* INCW dp */
-		case 0x1A: /* DECW dp */
-			/* low byte */
-			data += dp;
-			temp = ssmp_cpu_read(data, rel_time - 3);
-			temp += (opcode >> 4 & 2) - 1; /* +1 for INCW, -1 for DECW */
-			nz = ((temp >> 1) | temp) & 0x7F;
-			ssmp_cpu_write(temp, data, rel_time - 2);
-			/* high byte */
-			data = (uint8_t) (data + 1) + dp;
-			temp = (uint8_t) ((temp >> 8) + ssmp_cpu_read(data, rel_time - 1));
-			nz |= temp;
-			ssmp_cpu_write(temp, data, rel_time);
-			goto inc_pc_loop;
-		case 0x7A: /* ADDW YA,dp */
-		case 0x9A: /* SUBW YA,dp */
-		{
-			int32_t lo = ssmp_cpu_read(dp + data, rel_time - 2);
-			int32_t hi = ssmp_cpu_read(dp + (uint8_t) (data + 1), rel_time);
-			int32_t result, flags;
-
-			if (opcode == 0x9A) /* SUBW */
+				continue;
+			case 0x3D: /* INC X */
+				nz = x + 1;
+				x = (uint8_t) nz;
+				continue;
+			case 0xFC: /* INC Y */
+				nz = y + 1;
+				y = (uint8_t) nz;
+				continue;
+			case 0x9C: /* DEC A */
+				nz = a - 1;
+				a = (uint8_t) nz;
+				continue;
+			case 0x1D: /* DEC X */
+				nz = x - 1;
+				x = (uint8_t) nz;
+				continue;
+			case 0xDC: /* DEC Y */
+				nz = y - 1;
+				y = (uint8_t) nz;
+				continue;
+			case 0x9B: /* DEC dp+X */
+			case 0xBB: /* INC dp+X */
+				data = (uint8_t) (data + x);
+				fallthrough();
+			case 0x8B: /* DEC dp */
+			case 0xAB: /* INC dp */
+				data += dp;
+				goto inc_abs;
+			case 0x8C: /* DEC abs */
+			case 0xAC: /* INC abs */
+				data = read_prog16(ram, pc);
+				pc++;
+			inc_abs:
+				nz = (opcode >> 4 & 2) - 1;
+				nz += ssmp_cpu_read(data, rel_time - 1);
+				ssmp_cpu_write(nz, data, rel_time);
+				pc++;
+				continue;
+			/* 7. Shift, Rotation Commands */
+			case 0x5C: /* LSR A */
+				c = 0;
+				fallthrough();
+			case 0x7C: /* ROR A */
+				nz = (c >> 1 & 0x80) | (a >> 1);
+				c = a << 8;
+				a = nz;
+				continue;
+			case 0x1C: /* ASL A */
+				c = 0;
+				fallthrough();
+			case 0x3C: /* ROL A */
+				temp = c >> 8 & 1;
+				c = a << 1;
+				nz = c | temp;
+				a = (uint8_t) nz;
+				continue;
+			case 0x0B: /* ASL dp */
+				c = 0;
+				data += dp;
+				goto rol_mem;
+			case 0x1B: /* ASL dp+X */
+				c = 0;
+				fallthrough();
+			case 0x3B: /* ROL dp+X */
+				data = (uint8_t) (data + x);
+				fallthrough();
+			case 0x2B: /* ROL dp */
+				data += dp;
+				goto rol_mem;
+			case 0x0C: /* ASL abs */
+				c = 0;
+				fallthrough();
+			case 0x2C: /* ROL abs */
+				data = read_prog16(ram, pc);
+				pc++;
+			rol_mem:
+				nz = c >> 8 & 1;
+				c = ssmp_cpu_read(data, rel_time - 1) << 1;
+				nz |= c;
+				ssmp_cpu_write(nz, data, rel_time);
+				pc++;
+				continue;
+			case 0x4B: /* LSR dp */
+				c = 0;
+				data += dp;
+				goto ror_mem;
+			case 0x5B: /* LSR dp+X */
+				c = 0;
+				fallthrough();
+			case 0x7B: /* ROR dp+X */
+				data = (uint8_t) (data + x);
+				fallthrough();
+			case 0x6B: /* ROR dp */
+				data += dp;
+				goto ror_mem;
+			case 0x4C: /* LSR abs */
+				c = 0;
+				fallthrough();
+			case 0x6C: /* ROR abs */
+				data = read_prog16(ram, pc);
+				pc++;
+			ror_mem:
+				temp = ssmp_cpu_read(data, rel_time - 1);
+				nz = (c >> 1 & 0x80) | (temp >> 1);
+				c = temp << 8;
+				ssmp_cpu_write(nz, data, rel_time);
+				pc++;
+				continue;
+			case 0x9F: /* XCN */
+				nz = a = (a >> 4) | (uint8_t) (a << 4);
+				continue;
+			/* 8. 16-bit Transmission Commands */
+			case 0xBA: /* MOVW YA,dp */
+				a = ssmp_cpu_read(dp + data, rel_time - 2);
+				nz = (a & 0x7F) | (a >> 1);
+				y = ssmp_cpu_read(dp + (uint8_t) (data + 1), rel_time);
+				nz |= y;
+				pc++;
+				continue;
+			case 0xDA: /* MOVW dp,YA */
+				ssmp_cpu_write(a, dp + data, rel_time - 1);
+				ssmp_cpu_write(y + SSMP_NO_READ_BEFORE_WRITE, dp + (uint8_t) (data + 1), rel_time);
+				pc++;
+				continue;
+			/* 9. 16-bit Operation Commands */
+			case 0x3A: /* INCW dp */
+			case 0x1A: /* DECW dp */
+				/* low byte */
+				data += dp;
+				temp = ssmp_cpu_read(data, rel_time - 3);
+				temp += (opcode >> 4 & 2) - 1; /* +1 for INCW, -1 for DECW */
+				nz = ((temp >> 1) | temp) & 0x7F;
+				ssmp_cpu_write(temp, data, rel_time - 2);
+				/* high byte */
+				data = (uint8_t) (data + 1) + dp;
+				temp = (uint8_t) ((temp >> 8) + ssmp_cpu_read(data, rel_time - 1));
+				nz |= temp;
+				ssmp_cpu_write(temp, data, rel_time);
+				pc++;
+				continue;
+			case 0x7A: /* ADDW YA,dp */
+			case 0x9A: /* SUBW YA,dp */
 			{
-				lo = (lo ^ 0xFF) + 1;
-				hi ^= 0xFF;
+				int32_t lo = ssmp_cpu_read(dp + data, rel_time - 2);
+				int32_t hi = ssmp_cpu_read(dp + (uint8_t) (data + 1), rel_time);
+				int32_t result, flags;
+
+				if (opcode == 0x9A) /* SUBW */
+				{
+					lo = (lo ^ 0xFF) + 1;
+					hi ^= 0xFF;
+				}
+
+				lo += a;
+				result = y + hi + (lo >> 8);
+				flags = hi ^ y ^ result;
+				psw = (psw & ~(V40 | H08)) | (flags >> 1 & H08) | ((flags + 0x80) >> 2 & V40);
+				c = result;
+				a = (uint8_t) lo;
+				result = (uint8_t) result;
+				y = result;
+				nz = (((lo >> 1) | lo) & 0x7F) | result;
+				pc++;
+				continue;
 			}
-
-			lo += a;
-			result = y + hi + (lo >> 8);
-			flags = hi ^ y ^ result;
-			psw = (psw & ~(V40 | H08)) | (flags >> 1 & H08) | ((flags + 0x80) >> 2 & V40);
-			c = result;
-			a = (uint8_t) lo;
-			result = (uint8_t) result;
-			y = result;
-			nz = (((lo >> 1) | lo) & 0x7F) | result;
-			goto inc_pc_loop;
-		}
-		case 0x5A: /* CMPW YA,dp */
-			temp = a - ssmp_cpu_read(dp + data, rel_time - 1);
-			nz = ((temp >> 1) | temp) & 0x7F;
-			temp = y + (temp >> 8);
-			temp -= ssmp_cpu_read(dp + (uint8_t) (data + 1), rel_time);
-			nz |= temp;
-			c = ~temp;
-			nz &= 0xFF;
-			goto inc_pc_loop;
-		/* 10. Multiplication & Division Commands */
-		case 0xCF: /* MUL YA */
-			utemp = y * a;
-			a = (uint8_t) utemp;
-			nz = ((utemp >> 1) | utemp) & 0x7F;
-			y = (uint8_t) (utemp >> 8);
-			nz |= y;
-			goto loop;
-		case 0x9E: /* DIV YA,X */
-		{
-			uint32_t ya = (y << 8) | a;
-			psw &= ~(H08 | V40);
-
-			if (y >= x)
-				psw |= V40;
-
-			if ((y & 15) >= (x & 15))
-				psw |= H08;
-
-			if (y < x * 2)
+			case 0x5A: /* CMPW YA,dp */
+				temp = a - ssmp_cpu_read(dp + data, rel_time - 1);
+				nz = ((temp >> 1) | temp) & 0x7F;
+				temp = y + (temp >> 8);
+				temp -= ssmp_cpu_read(dp + (uint8_t) (data + 1), rel_time);
+				nz |= temp;
+				c = ~temp;
+				nz &= 0xFF;
+				pc++;
+				continue;
+			/* 10. Multiplication & Division Commands */
+			case 0xCF: /* MUL YA */
+				utemp = y * a;
+				a = (uint8_t) utemp;
+				nz = ((utemp >> 1) | utemp) & 0x7F;
+				y = (uint8_t) (utemp >> 8);
+				nz |= y;
+				continue;
+			case 0x9E: /* DIV YA,X */
 			{
-				a = ya / x;
-				y = ya - a * x;
+				uint32_t ya = (y << 8) | a;
+				psw &= ~(H08 | V40);
+
+				if (y >= x)
+					psw |= V40;
+
+				if ((y & 15) >= (x & 15))
+					psw |= H08;
+
+				if (y < x * 2)
+				{
+					a = ya / x;
+					y = ya - a * x;
+				}
+				else
+				{
+					a = 255 - (ya - x * 0x200) / (256 - x);
+					y = x + (ya - x * 0x200) % (256 - x);
+				}
+
+				nz = (uint8_t) a;
+				continue;
 			}
-			else
+			/* 11. Decimal Compensation Commands */
+			case 0xDF: /* DAA */
+				if (a > 0x99 || c & 0x100)
+				{
+					a += 0x60;
+					c  = 0x100;
+				}
+
+				if ((a & 0x0F) > 9 || psw & H08)
+					a += 0x06;
+
+				nz = a;
+				continue;
+			case 0xBE: /* DAS */
+				if (a > 0x99 || !(c & 0x100))
+				{
+					a -= 0x60;
+					c  = 0;
+				}
+
+				if ((a & 0x0F) > 9 || !(psw & H08))
+					a -= 0x06;
+
+				nz = a;
+				continue;
+			/* 12. Branching Commands */
+			case 0x2F: /* BRA rel */
+				pc += 1 + (int8_t) data;
+				continue;
+			case 0x30: /* BMI */
+				ssmp_branch(&pc, data, &rel_time,   nz & NZ_NEG_MASK);
+				continue;
+			case 0x10: /* BPL */
+				ssmp_branch(&pc, data, &rel_time, !(nz & NZ_NEG_MASK));
+				continue;
+			case 0xB0: /* BCS */
+				ssmp_branch(&pc, data, &rel_time,   c & 0x100);
+				continue;
+			case 0x90: /* BCC */
+				ssmp_branch(&pc, data, &rel_time, !(c & 0x100));
+				continue;
+			case 0x70: /* BVS */
+				ssmp_branch(&pc, data, &rel_time,   psw & V40);
+				continue;
+			case 0x50: /* BVC */
+				ssmp_branch(&pc, data, &rel_time, !(psw & V40));
+				continue;
+			case 0x03: /* BBS dp.bit,rel */
+			case 0x23:
+			case 0x43:
+			case 0x63:
+			case 0x83:
+			case 0xA3:
+			case 0xC3:
+			case 0xE3:
+				ssmp_cbranch(&pc, ram, &rel_time, ssmp_cpu_read(dp + data, rel_time - 4) >> (opcode >> 5) & 1);
+				continue;
+			case 0x13: /* BBC dp.bit,rel */
+			case 0x33:
+			case 0x53:
+			case 0x73:
+			case 0x93:
+			case 0xB3:
+			case 0xD3:
+			case 0xF3:
+				ssmp_cbranch(&pc, ram, &rel_time, !(ssmp_cpu_read(dp + data, rel_time - 4) >> (opcode >> 5) & 1));
+				continue;
+			case 0xDE: /* CBNE dp+X,rel */
+				data = (uint8_t) (data + x);
+				fallthrough();
+			case 0x2E: /* CBNE dp,rel; 61% from timer */
+				temp = (int32_t) ssmp_cpu_read_timer(ram, rel_time - 4, dp + data);
+				ssmp_cbranch(&pc, ram, &rel_time, temp != a);
+				continue;
+			case 0x6E: /* DBNZ dp,rel */
+				utemp = ssmp_cpu_read(dp + data, rel_time - 4) - 1;
+				ssmp_cpu_write(utemp + SSMP_NO_READ_BEFORE_WRITE, dp + (uint8_t) data, rel_time - 3);
+				ssmp_cbranch(&pc, ram, &rel_time, utemp);
+				continue;
+			case 0xFE: /* DBNZ Y,rel */
+				y = (uint8_t) (y - 1);
+				ssmp_branch(&pc, data, &rel_time, y);
+				continue;
+			case 0x1F: /* JMP [abs+X] */
+				pc = read_prog16(ram, pc) + x;
+				fallthrough();
+			case 0x5F: /* JMP abs */
+				pc = read_prog16(ram, pc);
+				continue;
+			/* 13. Sub-routine Call/Return Commands */
+			case 0x0F: /* BRK */
+				addr = pc;
+				pc = read_prog16(ram, 0xFFDE); /* vector address verified */
+				ssmp_push16(ram, &sp, addr);
+				temp = ssmp_get_psw(psw, c, dp, nz);
+				psw = (psw | B10) & ~I04;
+				ssmp_push8(ram, &sp, temp);
+				continue;
+			case 0x4F: /* PCALL offset */
+				addr = pc + 1;
+				pc = 0xFF00 | data;
+				ssmp_push16(ram, &sp, addr);
+				continue;
+			case 0x01: /* TCALL n */
+			case 0x11:
+			case 0x21:
+			case 0x31:
+			case 0x41:
+			case 0x51:
+			case 0x61:
+			case 0x71:
+			case 0x81:
+			case 0x91:
+			case 0xA1:
+			case 0xB1:
+			case 0xC1:
+			case 0xD1:
+			case 0xE1:
+			case 0xF1:
+				addr = pc;
+				pc = read_prog16(ram, 0xFFDE - (opcode >> 3));
+				ssmp_push16(ram, &sp, addr);
+				continue;
+			/* 14. Stack Operation Commands */
+			case 0x7F: /* RET1 */
+				temp = ssmp_pop8(ram, &sp);
+				pc = ssmp_pop16(ram, &sp);
+				goto set_psw;
+			case 0x8E: /* POP PSW */
+				temp = ssmp_pop8(ram, &sp);
+			set_psw:
+				ssmp_set_psw(&psw, &c, &dp, &nz, temp);
+				continue;
+			case 0x0D: /* PUSH PSW */
+				temp = ssmp_get_psw(psw, c, dp, nz);
+				ssmp_push8(ram, &sp, temp);
+				continue;
+			case 0x2D: /* PUSH A */
+				ssmp_push8(ram, &sp, a);
+				continue;
+			case 0x4D: /* PUSH X */
+				ssmp_push8(ram, &sp, x);
+				continue;
+			case 0x6D: /* PUSH Y */
+				ssmp_push8(ram, &sp, y);
+				continue;
+			case 0xAE: /* POP A */
+				a = ssmp_pop8(ram, &sp);
+				continue;
+			case 0xCE: /* POP X */
+				x = ssmp_pop8(ram, &sp);
+				continue;
+			case 0xEE: /* POP Y */
+				y = ssmp_pop8(ram, &sp);
+				continue;
+			/* 15. Bit Operation Commands */
+			case 0x02: /* SET1 */
+			case 0x22:
+			case 0x42:
+			case 0x62:
+			case 0x82:
+			case 0xA2:
+			case 0xC2:
+			case 0xE2:
+			case 0x12: /* CLR1 */
+			case 0x32:
+			case 0x52:
+			case 0x72:
+			case 0x92:
+			case 0xB2:
+			case 0xD2:
+			case 0xF2:
 			{
-				a = 255 - (ya - x * 0x200) / (256 - x);
-				y = x + (ya - x * 0x200) % (256 - x);
-			}
+				int32_t bit = 1 << (opcode >> 5);
+				int32_t mask = ~bit;
 
-			nz = (uint8_t) a;
-			goto loop;
-		}
-		/* 11. Decimal Compensation Commands */
-		case 0xDF: /* DAA */
-			if (a > 0x99 || c & 0x100)
+				if (opcode & 0x10)
+					bit = 0;
+
+				data += dp;
+				ssmp_cpu_write((ssmp_cpu_read(data, rel_time - 1) & mask) | bit, data, rel_time);
+				pc++;
+				continue;
+			}
+			case 0x0E: /* TSET1 abs */
+			case 0x4E: /* TCLR1 abs */
+				data = read_prog16(ram, pc);
+				pc += 2;
+				utemp = ssmp_cpu_read(data, rel_time - 2);
+				nz = (uint8_t) (a - utemp);
+				utemp &= ~a;
+
+				if (opcode == 0x0E)
+					utemp |= a;
+
+				ssmp_cpu_write(utemp, data, rel_time);
+				continue;
+			case 0x4A: /* AND1 C,messmp_state.bit */
+				c &= ssmp_cpu_mem_bit(ram, pc, rel_time);
+				pc += 2;
+				continue;
+			case 0x6A: /* AND1 C,/messmp_state.bit */
+				c &= ~ssmp_cpu_mem_bit(ram, pc, rel_time);
+				pc += 2;
+				continue;
+			case 0x0A: /* OR1 C,messmp_state.bit */
+				c |= ssmp_cpu_mem_bit(ram, pc, rel_time - 1);
+				pc += 2;
+				continue;
+			case 0x2A: /* OR1 C,/messmp_state.bit */
+				c |= ~ssmp_cpu_mem_bit(ram, pc, rel_time - 1);
+				pc += 2;
+				continue;
+			case 0x8A: /* EOR1 C,messmp_state.bit */
+				c ^= ssmp_cpu_mem_bit(ram, pc, rel_time - 1);
+				pc += 2;
+				continue;
+			case 0xEA: /* NOT1 messmp_state.bit */
+				data = read_prog16(ram, pc);
+				pc += 2;
+				utemp = ssmp_cpu_read(data & 0x1FFF, rel_time - 1);
+				utemp ^= 1 << (data >> 13);
+				ssmp_cpu_write(utemp, data & 0x1FFF, rel_time);
+				continue;
+			case 0xCA: /* MOV1 messmp_state.bit,C */
 			{
-				a += 0x60;
-				c  = 0x100;
+				uint32_t bit;
+				data = read_prog16(ram, pc);
+				pc += 2;
+				utemp = ssmp_cpu_read(data & 0x1FFF, rel_time - 2);
+				bit = data >> 13;
+				utemp = (utemp & ~(1 << bit)) | ((c >> 8 & 1) << bit);
+				ssmp_cpu_write(utemp + SSMP_NO_READ_BEFORE_WRITE, data & 0x1FFF, rel_time);
+				continue;
 			}
-
-			if ((a & 0x0F) > 9 || psw & H08)
-				a += 0x06;
-
-			nz = a;
-			a = (uint8_t) a;
-			goto loop;
-		case 0xBE: /* DAS */
-			if (a > 0x99 || !(c & 0x100))
-			{
-				a -= 0x60;
-				c  = 0;
-			}
-
-			if ((a & 0x0F) > 9 || !(psw & H08))
-				a -= 0x06;
-
-			nz = a;
-			a = (uint8_t) a;
-			goto loop;
-		/* 12. Branching Commands */
-		case 0x2F: /* BRA rel */
-			pc += (int8_t) data;
-			goto inc_pc_loop;
-		case 0x30: /* BMI */
-			ssmp_branch(&pc, data, &rel_time,   nz & NZ_NEG_MASK);
-			goto loop;
-		case 0x10: /* BPL */
-			ssmp_branch(&pc, data, &rel_time, !(nz & NZ_NEG_MASK));
-			goto loop;
-		case 0xB0: /* BCS */
-			ssmp_branch(&pc, data, &rel_time,   c & 0x100);
-			goto loop;
-		case 0x90: /* BCC */
-			ssmp_branch(&pc, data, &rel_time, !(c & 0x100));
-			goto loop;
-		case 0x70: /* BVS */
-			ssmp_branch(&pc, data, &rel_time,   psw & V40);
-			goto loop;
-		case 0x50: /* BVC */
-			ssmp_branch(&pc, data, &rel_time, !(psw & V40));
-			goto loop;
-		case 0x03: /* BBS dp.bit,rel */
-		case 0x23:
-		case 0x43:
-		case 0x63:
-		case 0x83:
-		case 0xA3:
-		case 0xC3:
-		case 0xE3:
-			ssmp_cbranch(&pc, ram, &rel_time, ssmp_cpu_read(dp + data, rel_time - 4) >> (opcode >> 5) & 1);
-			goto inc_pc_loop;
-		case 0x13: /* BBC dp.bit,rel */
-		case 0x33:
-		case 0x53:
-		case 0x73:
-		case 0x93:
-		case 0xB3:
-		case 0xD3:
-		case 0xF3:
-			ssmp_cbranch(&pc, ram, &rel_time, !(ssmp_cpu_read(dp + data, rel_time - 4) >> (opcode >> 5) & 1));
-			goto inc_pc_loop;
-		case 0xDE: /* CBNE dp+X,rel */
-			data = (uint8_t) (data + x);
-			fallthrough;
-		case 0x2E: /* CBNE dp,rel; 61% from timer */
-			temp = (int32_t) ssmp_cpu_read_timer(ram, rel_time - 4, dp + data);
-			ssmp_cbranch(&pc, ram, &rel_time, temp != a);
-			goto inc_pc_loop;
-		case 0x6E: /* DBNZ dp,rel */
-			utemp = ssmp_cpu_read(dp + data, rel_time - 4) - 1;
-			ssmp_cpu_write(utemp + SSMP_NO_READ_BEFORE_WRITE, dp + (uint8_t) data, rel_time - 3);
-			ssmp_cbranch(&pc, ram, &rel_time, utemp);
-			goto inc_pc_loop;
-		case 0xFE: /* DBNZ Y,rel */
-			y = (uint8_t) (y - 1);
-			ssmp_branch(&pc, data, &rel_time, y);
-			goto loop;
-		case 0x1F: /* JMP [abs+X] */
-			pc = read_prog16(ram, pc) + x;
-			fallthrough;
-		case 0x5F: /* JMP abs */
-			pc = read_prog16(ram, pc);
-			goto loop;
-		/* 13. Sub-routine Call/Return Commands */
-		case 0x0F: /* BRK */
-			addr = pc;
-			pc = read_prog16(ram, 0xFFDE); /* vector address verified */
-			ssmp_push16(ram, &sp, addr);
-			temp = ssmp_get_psw(psw, c, dp, nz);
-			psw = (psw | B10) & ~I04;
-			ssmp_push8(ram, &sp, temp);
-			goto loop;
-		case 0x4F: /* PCALL offset */
-			addr = pc + 1;
-			pc = 0xFF00 | data;
-			ssmp_push16(ram, &sp, addr);
-			goto loop;
-		case 0x01: /* TCALL n */
-		case 0x11:
-		case 0x21:
-		case 0x31:
-		case 0x41:
-		case 0x51:
-		case 0x61:
-		case 0x71:
-		case 0x81:
-		case 0x91:
-		case 0xA1:
-		case 0xB1:
-		case 0xC1:
-		case 0xD1:
-		case 0xE1:
-		case 0xF1:
-			addr = pc;
-			pc = read_prog16(ram, 0xFFDE - (opcode >> 3));
-			ssmp_push16(ram, &sp, addr);
-			goto loop;
-		/* 14. Stack Operation Commands */
-		case 0x7F: /* RET1 */
-			temp = ssmp_pop8(ram, &sp);
-			pc = ssmp_pop16(ram, &sp);
-			goto set_psw;
-		case 0x8E: /* POP PSW */
-			temp = ssmp_pop8(ram, &sp);
-		set_psw:
-			ssmp_set_psw(&psw, &c, &dp, &nz, temp);
-			goto loop;
-		case 0x0D: /* PUSH PSW */
-			temp = ssmp_get_psw(psw, c, dp, nz);
-			ssmp_push8(ram, &sp, temp);
-			goto loop;
-		case 0x2D: /* PUSH A */
-			ssmp_push8(ram, &sp, a);
-			goto loop;
-		case 0x4D: /* PUSH X */
-			ssmp_push8(ram, &sp, x);
-			goto loop;
-		case 0x6D: /* PUSH Y */
-			ssmp_push8(ram, &sp, y);
-			goto loop;
-		case 0xAE: /* POP A */
-			a = ssmp_pop8(ram, &sp);
-			goto loop;
-		case 0xCE: /* POP X */
-			x = ssmp_pop8(ram, &sp);
-			goto loop;
-		case 0xEE: /* POP Y */
-			y = ssmp_pop8(ram, &sp);
-			goto loop;
-		/* 15. Bit Operation Commands */
-		case 0x02: /* SET1 */
-		case 0x22:
-		case 0x42:
-		case 0x62:
-		case 0x82:
-		case 0xA2:
-		case 0xC2:
-		case 0xE2:
-		case 0x12: /* CLR1 */
-		case 0x32:
-		case 0x52:
-		case 0x72:
-		case 0x92:
-		case 0xB2:
-		case 0xD2:
-		case 0xF2:
-		{
-			int32_t bit = 1 << (opcode >> 5);
-			int32_t mask = ~bit;
-
-			if (opcode & 0x10)
-				bit = 0;
-
-			data += dp;
-			ssmp_cpu_write((ssmp_cpu_read(data, rel_time - 1) & mask) | bit, data, rel_time);
-			goto inc_pc_loop;
+			case 0xAA: /* MOV1 C,messmp_state.bit */
+				c = ssmp_cpu_mem_bit(ram, pc, rel_time);
+				pc += 2;
+				continue;
+			/* 16. Program PSW Flag Operation Commands */
+			case 0x60: /* CLRC */
+				c = 0;
+				continue;
+			case 0x80: /* SETC */
+				c = ~0;
+				continue;
+			case 0xED: /* NOTC */
+				c ^= 0x100;
+				continue;
+			case 0xE0: /* CLRV */
+				psw &= ~(V40 | H08);
+				continue;
+			case 0x20: /* CLRP */
+				dp = 0;
+				continue;
+			case 0x40: /* SETP */
+				dp = 0x100;
+				continue;
+			case 0xA0: /* EI */
+				psw |= I04;
+				continue;
+			case 0xC0: /* DI */
+				psw &= ~I04;
+				continue;
+			/* 17. Other Commands */
+			case 0x00: /* NOP */
+				continue;
+			case 0xFF: /* STOP */
+			case 0xEF: /* SLEEP */
+				--pc;
+				rel_time = 0;
+				break;
+			default:
+				unreachable();
 		}
-		case 0x0E: /* TSET1 abs */
-		case 0x4E: /* TCLR1 abs */
-			data = read_prog16(ram, pc);
-			pc += 2;
-			utemp = ssmp_cpu_read(data, rel_time - 2);
-			nz = (uint8_t) (a - utemp);
-			utemp &= ~a;
 
-			if (opcode == 0x0E)
-				utemp |= a;
+		break;
+	} while (true);
 
-			ssmp_cpu_write(utemp, data, rel_time);
-			goto loop;
-		case 0x4A: /* AND1 C,messmp_state.bit */
-			c &= ssmp_cpu_mem_bit(ram, pc, rel_time);
-			pc += 2;
-			goto loop;
-		case 0x6A: /* AND1 C,/messmp_state.bit */
-			c &= ~ssmp_cpu_mem_bit(ram, pc, rel_time);
-			pc += 2;
-			goto loop;
-		case 0x0A: /* OR1 C,messmp_state.bit */
-			c |= ssmp_cpu_mem_bit(ram, pc, rel_time - 1);
-			pc += 2;
-			goto loop;
-		case 0x2A: /* OR1 C,/messmp_state.bit */
-			c |= ~ssmp_cpu_mem_bit(ram, pc, rel_time - 1);
-			pc += 2;
-			goto loop;
-		case 0x8A: /* EOR1 C,messmp_state.bit */
-			c ^= ssmp_cpu_mem_bit(ram, pc, rel_time - 1);
-			pc += 2;
-			goto loop;
-		case 0xEA: /* NOT1 messmp_state.bit */
-			data = read_prog16(ram, pc);
-			pc += 2;
-			utemp = ssmp_cpu_read(data & 0x1FFF, rel_time - 1);
-			utemp ^= 1 << (data >> 13);
-			ssmp_cpu_write(utemp, data & 0x1FFF, rel_time);
-			goto loop;
-		case 0xCA: /* MOV1 messmp_state.bit,C */
-		{
-			uint32_t bit;
-			data = read_prog16(ram, pc);
-			pc += 2;
-			utemp = ssmp_cpu_read(data & 0x1FFF, rel_time - 2);
-			bit = data >> 13;
-			utemp = (utemp & ~(1 << bit)) | ((c >> 8 & 1) << bit);
-			ssmp_cpu_write(utemp + SSMP_NO_READ_BEFORE_WRITE, data & 0x1FFF, rel_time);
-			goto loop;
-		}
-		case 0xAA: /* MOV1 C,messmp_state.bit */
-			c = ssmp_cpu_mem_bit(ram, pc, rel_time);
-			pc += 2;
-			goto loop;
-		/* 16. Program PSW Flag Operation Commands */
-		case 0x60: /* CLRC */
-			c = 0;
-			goto loop;
-		case 0x80: /* SETC */
-			c = ~0;
-			goto loop;
-		case 0xED: /* NOTC */
-			c ^= 0x100;
-			goto loop;
-		case 0xE0: /* CLRV */
-			psw &= ~(V40 | H08);
-			goto loop;
-		case 0x20: /* CLRP */
-			dp = 0;
-			goto loop;
-		case 0x40: /* SETP */
-			dp = 0x100;
-			goto loop;
-		case 0xA0: /* EI */
-			psw |= I04;
-			goto loop;
-		case 0xC0: /* DI */
-			psw &= ~I04;
-			goto loop;
-		/* 17. Other Commands */
-		case 0xFF: /* STOP */
-		case 0xEF: /* SLEEP */
-			--pc;
-			rel_time = 0;
-			goto stop;
-	}
-
-out_of_time:
-	rel_time -= ssmp_cycle_table[ram[pc]]; /* undo partial execution of opcode */
-stop: /* Uncache registers */
 	ssmp_state.cpu_regs.pc = pc;
 	ssmp_state.cpu_regs.sp = sp;
 	ssmp_state.cpu_regs.a  = a;
 	ssmp_state.cpu_regs.x  = x;
 	ssmp_state.cpu_regs.y  = y;
-	temp = ssmp_get_psw(psw, c, dp, nz);
-	ssmp_state.cpu_regs.psw = (uint8_t) temp;
+	ssmp_state.cpu_regs.psw = (uint8_t) ssmp_get_psw(psw, c, dp, nz);
 	ssmp_state.ssmp_time += rel_time;
 	ssmp_state.sdsp_time -= rel_time;
 	ssmp_state.timers[0].next_time -= rel_time;
@@ -1272,7 +1285,7 @@ static void ssmp_reset_buf(void)
 
 void ssmp_set_output(sample_t* out, uint16_t size)
 {
-	sample_t* in;
+	const sample_t* in;
 	sample_t* out_end;
 	ssmp_state.extra_clocks &= SSMP_CLOCKS_PER_SAMPLE - 1;
 
@@ -1305,7 +1318,7 @@ void ssmp_set_output(sample_t* out, uint16_t size)
 static inline void ssmp_save_extra(void)
 {
 	const sample_t* main_end = ssmp_state.buf_end; /* end of data written to buf */
-	const sample_t* sdsp_end  = sdsp_state.out;     /* end of data written to DSP's extra */
+	const sample_t* sdsp_end = sdsp_state.out;     /* end of data written to DSP's extra */
 	const sample_t* in;
 	sample_t* out;
 

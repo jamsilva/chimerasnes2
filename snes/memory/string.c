@@ -1404,13 +1404,13 @@ static const uint8_t ShiftJISToUnicodeTable[] =
  0x9f, 0x6a, 0x9f, 0x77, 0x9f, 0x72, 0x9f, 0x76, 0x9f, 0x95, 0x9f, 0x9c, 0x9f, 0xa0, 0x58, 0x2f,
  0x69, 0xc7, 0x90, 0x59, 0x74, 0x64, 0x51, 0xdc, 0x71, 0x99};
 
-size_t AllPrintableASCIILength(uint8_t* b, size_t max)
+size_t AllPrintableASCIILength(const uint8_t* b, size_t max)
 {
-	uint8_t* at = b;
+	const uint8_t* at = b;
 
 	while (*at)
 	{
-		if (!max-- || *at == '\0')
+		if (!max--)
 			break;
 
 		if (!isprint(*at++))
@@ -1427,6 +1427,9 @@ void CleanupString(char* s)
 	uint8_t* newStr   = (uint8_t*) s;
 	uint8_t* oldStr   = (uint8_t*) s + oldLen * (SAFE_LEN_MULTIPLIER - 1);
 	size_t   asciiLen;
+
+	if (oldLen == 22 && isdigit(cleanEnd[0]) && (cleanEnd[-1] == ' ' || isalpha(cleanEnd[-1])))
+		--cleanEnd;
 
 	while (cleanEnd >= newStr && (*cleanEnd == ' ' || *cleanEnd == '\0' || *cleanEnd == 0xff)) /* Remove padding at the end */
 		--cleanEnd;
@@ -1489,10 +1492,6 @@ void CleanupString(char* s)
 
 			++newStr;
 			break; /* Assume everything from this point is garbage */
-		}
-		else if (unicodeCodePoint == 0xffff) /* Invalid Shift-JIS 2-byte sequence */
-		{
-			newStr += sprintf((char*) newStr, "$%02x$%02x", oldStr[-1], oldStr[0]);
 		}
 		else if(unicodeCodePoint < 0x80) /* 1-byte UTF-8 encoding */
 		{

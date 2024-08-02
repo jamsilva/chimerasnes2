@@ -234,8 +234,8 @@ bool retro_load_game(const struct retro_game_info* game)
 		return false;
 
 	RefreshRate = Settings.PAL ? 50.006977968 : 60.09881389744051;
-	FX.SpeedPerLine = (uint32_t) (10 * 582340.5 / (((uint32_t) RefreshRate) * Timings.VMax));
-	msg.frames = RefreshRate * 2;
+	FX.SpeedPerLine = (uint16_t) (10 * 582340.5 / (((uint32_t) RefreshRate) * Timings.VMax));
+	msg.frames = (uint32_t) RefreshRate * 2;
 	msg.msg = info_buf;
 	printf("%s", info_buf);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_MESSAGE, (void*) &msg);
@@ -344,7 +344,7 @@ bool retro_serialize(void* data, size_t size)
 	return true;
 }
 
-bool retro_unserialize(const void* data, size_t size)                  { return StateLoad((uint8_t*) data, size); }
+bool retro_unserialize(const void* data, size_t size)                  { return StateLoad((const uint8_t*) data, size); }
 void retro_cheat_set  (unsigned index, bool enabled, const char* code) { SetCheat(code, (uint16_t) index, enabled); }
 void retro_cheat_reset(void)                                           { RemoveCheats(); }
 

@@ -63,7 +63,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 				PPU.RangeTimeOver = 0;
 				Memory->FillRAM[0x4210] = CPU_VER;
 				CPU.Flags = (CPU.Flags | SCAN_KEYS_FLAG) & ~NMI_FLAG;
-				Timings.NMITriggerPos = -1;
+				Timings.NMITriggerPos = 0xffff;
 				StartHDMA();
 			}
 
