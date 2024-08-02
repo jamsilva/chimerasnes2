@@ -104,9 +104,10 @@ void sdsp_soft_reset_common(void)
 {
 	sdsp_state.noise = 0x4000;
 	sdsp_state.echo_hist_pos = sdsp_state.echo_hist;
-	sdsp_state.every_other_sample = 1;
+	sdsp_state.every_other_sample = true;
 	sdsp_state.echo_offset = 0;
 	sdsp_state.phase = 0;
+	sdsp_state.regs[SDSP_R_KOFF] = 0;
 
 	if (sdsp_state.is_accurate)
 		sdsp_state.accurate.counter = 0;
