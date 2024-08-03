@@ -48,7 +48,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 				if (Memory->FillRAM[0x4200] & 0x80)
 				{
 					CPU.Flags |= NMI_FLAG;
-					Timings.NMITriggerPos = Timings.TwoCycles;
+					Timings.NMITriggerPos = TWO_CYCLES;
 				}
 			}
 			else if (CPUExtra.VCounter == PPU.ScreenHeight + 3)

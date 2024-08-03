@@ -161,8 +161,8 @@ void spc7110dec_mode0(bool init)
 
 		for (bit = 0; bit < 8; bit++)
 		{
+			int32_t  flag_lps;
 			uint32_t shift = 0;
-			uint32_t flag_lps;
 			uint32_t prob, mps;
 
 			/* Get decomp.context */

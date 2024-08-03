@@ -28,14 +28,14 @@ typedef struct
 		R.Right = Min16u(A.Right, B.Right); \
 	}
 
-static int32_t Int32Compare(const void* d1, const void* d2)
+static int Int32Compare(const void* d1, const void* d2)
 {
-	return *(int32_t*) d1 - *(int32_t*) d2;
+	return *(const int32_t*) d1 - *(const int32_t*) d2;
 }
 
-static int32_t BandCompare(const void* d1, const void* d2)
+static int BandCompare(const void* d1, const void* d2)
 {
-	return ((Band*) d1)->Left - ((Band*) d2)->Left;
+	return ((const Band*) d1)->Left - ((const Band*) d2)->Left;
 }
 
 void ComputeClipWindows(void)
@@ -230,7 +230,7 @@ void ComputeClipWindows(void)
 									else if (BANDS_INTERSECT(Win1[0], Win2[1]))
 									{
 										Bands[B++] = Win2[0];
-										OR_BANDS(Bands[B], Win1[0], Win2[1]);
+										OR_BANDS(Bands[B], Win1[0], Win2[1])
 										B++;
 									}
 									else
@@ -276,7 +276,7 @@ void ComputeClipWindows(void)
 									else if (BANDS_INTERSECT(Win2[0], Win1[1]))
 									{
 										Bands[B++] = Win1[0];
-										OR_BANDS(Bands[B], Win2[0], Win1[1]);
+										OR_BANDS(Bands[B], Win2[0], Win1[1])
 										B++;
 									}
 									else
@@ -291,8 +291,8 @@ void ComputeClipWindows(void)
 							else
 							{
 								/* Both windows have two bands */
-								OR_BANDS(Bands[0], Win1[0], Win2[0]);
-								OR_BANDS(Bands[1], Win1[1], Win2[1]);
+								OR_BANDS(Bands[0], Win1[0], Win2[0])
+								OR_BANDS(Bands[1], Win1[1], Win2[1])
 								B = 1;
 
 								if (BANDS_INTERSECT(Bands[0], Bands[1]))
@@ -320,13 +320,13 @@ void ComputeClipWindows(void)
 										break;
 									}
 
-									AND_BANDS(Bands[0], Win1[0], Win2[0]);
+									AND_BANDS(Bands[0], Win1[0], Win2[0])
 									B = 1;
 									break;
 								}
 
-								AND_BANDS(Bands[0], Win1[0], Win2[0]);
-								AND_BANDS(Bands[1], Win1[0], Win2[1]);
+								AND_BANDS(Bands[0], Win1[0], Win2[0])
+								AND_BANDS(Bands[1], Win1[0], Win2[1])
 								B = 2;
 								break;
 							}
@@ -339,25 +339,25 @@ void ComputeClipWindows(void)
 								}
 
 								/* Window 1 has two bands. */
-								AND_BANDS(Bands[0], Win1[0], Win2[0]);
-								AND_BANDS(Bands[1], Win1[1], Win2[0]);
+								AND_BANDS(Bands[0], Win1[0], Win2[0])
+								AND_BANDS(Bands[1], Win1[1], Win2[0])
 								B = 2;
 								break;
 							}
 
 							/* Both windows have two bands. */
-							AND_BANDS(Bands[0], Win1[0], Win2[0]);
-							AND_BANDS(Bands[1], Win1[1], Win2[1]);
+							AND_BANDS(Bands[0], Win1[0], Win2[0])
+							AND_BANDS(Bands[1], Win1[1], Win2[1])
 							B = 2;
 
 							if (BANDS_INTERSECT(Win1[0], Win2[1]))
 							{
-								AND_BANDS(Bands[2], Win1[0], Win2[1]);
+								AND_BANDS(Bands[2], Win1[0], Win2[1])
 								B = 3;
 							}
 							else if (BANDS_INTERSECT(Win1[1], Win2[0]))
 							{
-								AND_BANDS(Bands[2], Win1[1], Win2[0]);
+								AND_BANDS(Bands[2], Win1[1], Win2[0])
 								B = 3;
 							}
 

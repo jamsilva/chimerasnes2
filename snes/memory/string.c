@@ -2,7 +2,6 @@
 
 #include "memmap.h"
 
-#include <ctype.h>
 #include <stdio.h>
 
 /* Technique and code based on https://stackoverflow.com/a/33170901 except that it: *
@@ -1413,7 +1412,7 @@ size_t AllPrintableASCIILength(const uint8_t* b, size_t max)
 		if (!max--)
 			break;
 
-		if (!isprint(*at++))
+		if (!IsPrint(*at++))
 			return 0;
 	}
 
@@ -1428,7 +1427,7 @@ void CleanupString(char* s)
 	uint8_t* oldStr   = (uint8_t*) s + oldLen * (SAFE_LEN_MULTIPLIER - 1);
 	size_t   asciiLen;
 
-	if (oldLen == 22 && isdigit(cleanEnd[0]) && (cleanEnd[-1] == ' ' || isalpha(cleanEnd[-1])))
+	if (oldLen == 22 && IsDigit(cleanEnd[0]) && (cleanEnd[-1] == ' ' || IsAlpha(cleanEnd[-1])))
 		--cleanEnd;
 
 	while (cleanEnd >= newStr && (*cleanEnd == ' ' || *cleanEnd == '\0' || *cleanEnd == 0xff)) /* Remove padding at the end */

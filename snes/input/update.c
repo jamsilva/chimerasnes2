@@ -113,9 +113,9 @@ static inline uint8_t ReadJOYSERnLatched(uint8_t n)
 			return 0;
 		case MACSRIFLE:
 			return !!ControlState.miscButtons[0];
+		default:
+			return 0;
 	}
-
-	return 0;
 }
 
 uint8_t ReadJOYSERn(uint8_t n)
@@ -182,9 +182,9 @@ uint8_t ReadJOYSERn(uint8_t n)
 			return bits | 1;
 		case MACSRIFLE:
 			return bits | (uint8_t) !!ControlState.miscButtons[0];
+		default:
+			return 0;
 	}
-
-	return 0;
 }
 
 void DoAutoJoypad(void)
@@ -219,6 +219,8 @@ void DoAutoJoypad(void)
 			Write16u(Memory->FillRAM + 0x4218, ControlState.joypadButtons[0]);
 			Write16u(Memory->FillRAM + 0x421c, 0);
 			ControlState.readIndex[0][0] = 16;
+			break;
+		default:
 			break;
 	}
 
@@ -259,6 +261,8 @@ void DoAutoJoypad(void)
 			Write16u(Memory->FillRAM + 0x421e, 0);
 			ControlState.readIndex[1][0] = 16;
 			break;
+		default:
+			break;
 	}
 }
 
@@ -286,6 +290,8 @@ void ControlEOF(void)
 			return;
 		case MACSRIFLE:
 			DoMACSRifleLatch(ControlState.x[0], ControlState.y[0]);
+			return;
+		default:
 			return;
 	}
 }

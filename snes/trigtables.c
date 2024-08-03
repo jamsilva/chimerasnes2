@@ -1,4 +1,4 @@
-#include "utils/base.h"
+#include "utils/math.h"
 
 const int16_t MulTable[256] =
 {0x0000, 0x0003, 0x0006, 0x0009, 0x000c, 0x000f, 0x0012, 0x0015,

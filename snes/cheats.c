@@ -1,4 +1,3 @@
-#include <ctype.h>
 #include <stdio.h>
 
 #include "cheats.h"
@@ -49,7 +48,7 @@ static inline bool AllHex(const char* code, uint8_t len)
 	uint8_t i;
 
 	for (i = 0; i < len; i++)
-		if (!isxdigit(code[i]))
+		if (!IsXDigit(code[i]))
 			return false;
 
 	return true;
@@ -72,7 +71,7 @@ static bool GameGenieToRaw(const char* code, uint32_t* address, uint8_t* byte)
 		if (i == 4)
 			i++;
 
-		hexChar = toupper(code[i]);
+		hexChar = ToUpper(code[i]);
 
 		for (j = 0; j < 16; j++)
 		{

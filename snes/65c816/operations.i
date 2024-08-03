@@ -378,7 +378,7 @@ static inline void NAMED(ORA8)(uint8_t val)
 
 static inline void NAMED(ROL16)(uint32_t OpAddress, wrap_t w)
 {
-	uint32_t Work32 = (((uint32_t) NAMED(GetWord)(OpAddress, w)) << 1) | NAMED(CheckCarry)();
+	uint32_t Work32 = ((uint32_t) (NAMED(GetWord)(OpAddress, w)) << 1) | (uint32_t) (NAMED(CheckCarry)());
 	NAME.Carry = (Work32 > 0xffff);
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetWord)((uint16_t) Work32, OpAddress, w, WRITE_10);
@@ -388,7 +388,7 @@ static inline void NAMED(ROL16)(uint32_t OpAddress, wrap_t w)
 
 static inline void NAMED(ROL8)(uint32_t OpAddress)
 {
-	uint16_t Work16 = (((uint16_t) NAMED(GetByte)(OpAddress)) << 1) | NAMED(CheckCarry)();
+	uint16_t Work16 = ((uint16_t) (NAMED(GetByte)(OpAddress)) << 1) | (uint16_t) (NAMED(CheckCarry)());
 	NAME.Carry = (Work16 > 0xff);
 	NAMED(AddCycles)(Timings.OneCycle);
 	NAMED(SetByte)((uint8_t) Work16, OpAddress);
@@ -398,7 +398,7 @@ static inline void NAMED(ROL8)(uint32_t OpAddress)
 
 static inline void NAMED(ROR16)(uint32_t OpAddress, wrap_t w)
 {
-	uint32_t Work32 = ((uint32_t) NAMED(GetWord)(OpAddress, w)) | (((uint32_t) NAMED(CheckCarry)()) << 16);
+	uint32_t Work32 = (uint32_t) (NAMED(GetWord)(OpAddress, w)) | ((uint32_t) (NAMED(CheckCarry)()) << 16);
 	NAME.Carry = Work32 & 1;
 	Work32 >>= 1;
 	NAMED(AddCycles)(Timings.OneCycle);
@@ -409,7 +409,7 @@ static inline void NAMED(ROR16)(uint32_t OpAddress, wrap_t w)
 
 static inline void NAMED(ROR8)(uint32_t OpAddress)
 {
-	uint16_t Work16 = ((uint16_t) NAMED(GetByte)(OpAddress)) | (((uint16_t) NAMED(CheckCarry)()) << 8);
+	uint16_t Work16 = (uint16_t) (NAMED(GetByte)(OpAddress)) | ((uint16_t) (NAMED(CheckCarry)()) << 8);
 	NAME.Carry = !!(Work16 & 1);
 	Work16 >>= 1;
 	NAMED(AddCycles)(Timings.OneCycle);

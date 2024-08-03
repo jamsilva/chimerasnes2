@@ -44,31 +44,31 @@ static inline uint16_t NAMED(Immediate16)(AccessMode a)
 	return val;
 }
 
-static inline uint32_t NAMED(RelativeSlow)(AccessMode a) /* branch $xx */
+static inline uint16_t NAMED(RelativeSlow)(AccessMode a) /* branch $xx */
 {
-	int8_t offset = NAMED(Immediate8Slow)(a);
-	return ((int16_t) NAME.Registers.PCw + offset) & 0xffff;
+	int8_t offset = (int8_t) NAMED(Immediate8Slow)(a);
+	return (uint16_t) ((int16_t) NAME.Registers.PCw + offset);
 }
 
-static inline uint32_t NAMED(Relative)(AccessMode a) /* branch $xx */
+static inline uint16_t NAMED(Relative)(AccessMode a) /* branch $xx */
 {
-	int8_t offset = NAMED(Immediate8)(a);
-	return ((int16_t) NAME.Registers.PCw + offset) & 0xffff;
+	int8_t offset = (int8_t) NAMED(Immediate8)(a);
+	return (uint16_t) ((int16_t) NAME.Registers.PCw + offset);
 }
 
-static inline uint32_t NAMED(RelativeLongSlow)(AccessMode a) /* BRL $xxxx */
+static inline uint16_t NAMED(RelativeLongSlow)(AccessMode a) /* BRL $xxxx */
 {
-	int16_t offset = NAMED(Immediate16Slow)(a);
-	return ((int32_t) NAME.Registers.PCw + offset) & 0xffff;
+	int16_t offset = (int16_t) NAMED(Immediate16Slow)(a);
+	return (uint16_t) ((int32_t) NAME.Registers.PCw + offset);
 }
 
-static inline uint32_t NAMED(RelativeLong)(AccessMode a) /* BRL $xxxx */
+static inline uint16_t NAMED(RelativeLong)(AccessMode a) /* BRL $xxxx */
 {
-	int16_t offset = NAMED(Immediate16)(a);
-	return ((int32_t) NAME.Registers.PCw + offset) & 0xffff;
+	int16_t offset = (int16_t) NAMED(Immediate16)(a);
+	return (uint16_t) ((int32_t) NAME.Registers.PCw + offset);
 }
 
-static inline uint32_t NAMED(AbsoluteIndexedIndirectSlow)(AccessMode a) /* (a,X) */
+static inline uint16_t NAMED(AbsoluteIndexedIndirectSlow)(AccessMode a) /* (a,X) */
 {
 	uint16_t addr, addr2;
 
@@ -93,7 +93,7 @@ static inline uint32_t NAMED(AbsoluteIndexedIndirectSlow)(AccessMode a) /* (a,X)
 	return addr2;
 }
 
-static inline uint32_t NAMED(AbsoluteIndexedIndirect)(AccessMode a) /* (a,X) */
+static inline uint16_t NAMED(AbsoluteIndexedIndirect)(AccessMode a) /* (a,X) */
 {
 	uint16_t addr = NAMED(Immediate16Slow)(READ);
 	uint16_t addr2;
@@ -125,7 +125,7 @@ static inline uint32_t NAMED(AbsoluteIndirectLong)(AccessMode a) /* [a] */
 	return addr2 | (NAME.OpenBus << 16);
 }
 
-static inline uint32_t NAMED(AbsoluteIndirectSlow)(AccessMode a) /* (a) */
+static inline uint16_t NAMED(AbsoluteIndirectSlow)(AccessMode a) /* (a) */
 {
 	uint16_t addr = NAMED(GetWord)(NAMED(Immediate16Slow)(READ), WRAP_NONE); /* No info on wrapping, but it doesn't matter anyway due to mirroring */
 	(void) a;
@@ -133,7 +133,7 @@ static inline uint32_t NAMED(AbsoluteIndirectSlow)(AccessMode a) /* (a) */
 	return addr;
 }
 
-static inline uint32_t NAMED(AbsoluteIndirect)(AccessMode a) /* (a) */
+static inline uint16_t NAMED(AbsoluteIndirect)(AccessMode a) /* (a) */
 {
 	uint16_t addr = NAMED(GetWord)(NAMED(Immediate16)(READ), WRAP_NONE); /* No info on wrapping, but it doesn't matter anyway due to mirroring */
 	(void) a;
@@ -176,7 +176,7 @@ static inline uint32_t NAMED(AbsoluteLong)(AccessMode a) /* l */
 	return addr;
 }
 
-static inline uint32_t NAMED(DirectSlow)(AccessMode a) /* d */
+static inline uint16_t NAMED(DirectSlow)(AccessMode a) /* d */
 {
 	uint16_t addr = NAMED(Immediate8Slow)(a) + NAME.Registers.D.W;
 
@@ -186,7 +186,7 @@ static inline uint32_t NAMED(DirectSlow)(AccessMode a) /* d */
 	return addr;
 }
 
-static inline uint32_t NAMED(Direct)(AccessMode a) /* d */
+static inline uint16_t NAMED(Direct)(AccessMode a) /* d */
 {
 	uint16_t addr = NAMED(Immediate8)(a) + NAME.Registers.D.W;
 
@@ -310,7 +310,7 @@ static inline uint32_t NAMED(DirectIndexedXSlow)(AccessMode a) /* d,X */
 	return addr.W;
 }
 
-static inline uint32_t NAMED(DirectIndexedXE0)(AccessMode a) /* d,X */
+static inline uint16_t NAMED(DirectIndexedXE0)(AccessMode a) /* d,X */
 {
 	uint16_t addr = NAMED(Direct)(a) + NAME.Registers.X.W;
 	NAMED(AddCycles)(Timings.OneCycle);
@@ -344,7 +344,7 @@ static inline uint32_t NAMED(DirectIndexedYSlow)(AccessMode a) /* d,Y */
 	return addr.W;
 }
 
-static inline uint32_t NAMED(DirectIndexedYE0)(AccessMode a) /* d,Y */
+static inline uint16_t NAMED(DirectIndexedYE0)(AccessMode a) /* d,Y */
 {
 	uint16_t addr = NAMED(Direct)(a) + NAME.Registers.Y.W;
 	NAMED(AddCycles)(Timings.OneCycle);
@@ -458,14 +458,14 @@ static inline uint32_t NAMED(AbsoluteLongIndexedX)(AccessMode a) /* l,X */
 	return NAMED(AbsoluteLong)(a) + NAME.Registers.X.W;
 }
 
-static inline uint32_t NAMED(StackRelativeSlow)(AccessMode a) /* d,S */
+static inline uint16_t NAMED(StackRelativeSlow)(AccessMode a) /* d,S */
 {
 	uint16_t addr = NAMED(Immediate8Slow)(a) + NAME.Registers.S.W;
 	NAMED(AddCycles)(Timings.OneCycle);
 	return addr;
 }
 
-static inline uint32_t NAMED(StackRelative)(AccessMode a) /* d,S */
+static inline uint16_t NAMED(StackRelative)(AccessMode a) /* d,S */
 {
 	uint16_t addr = NAMED(Immediate8)(a) + NAME.Registers.S.W;
 	NAMED(AddCycles)(Timings.OneCycle);

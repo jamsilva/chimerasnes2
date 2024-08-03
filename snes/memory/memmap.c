@@ -1,7 +1,5 @@
 #include "memmap.h"
 
-#include <ctype.h>
-
 #include "chisnes.h"
 #include "fxemu.h"
 #include "fxinst.h"
@@ -936,10 +934,10 @@ void ParseSNESHeader(const uint8_t* RomHeader)
 	{
 		Memory->CompanyId = ((RomHeader[0x2a] >> 4) & 0x0f) * 36 + (RomHeader[0x2a] & 0x0f);
 	}
-	else if (isalnum(RomHeader[0x00]) && isalnum(RomHeader[0x01]))
+	else if (IsAlNum(RomHeader[0x00]) && IsAlNum(RomHeader[0x01]))
 	{
-		int32_t l = toupper(RomHeader[0x00]);
-		int32_t r = toupper(RomHeader[0x01]);
+		char l = ToUpper(RomHeader[0x00]);
+		char r = ToUpper(RomHeader[0x01]);
 		int32_t l2 = (l > '9') ? l - '7' : l - '0';
 		int32_t r2 = (r > '9') ? r - '7' : r - '0';
 		Memory->CompanyId = l2 * 36 + r2;

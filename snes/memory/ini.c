@@ -1,8 +1,5 @@
-#include <stdio.h>
-#include <ctype.h>
-#include <string.h>
-
 #include "ini.h"
+#include "memmap.h"
 
 #define MAX_LINE    200
 #define MAX_SECTION 50
@@ -12,7 +9,7 @@ static char* ini_rstrip(char* s)
 {
 	char* p = s + strlen(s);
 
-	while (p > s && isspace(*--p));
+	while (p > s && IsSpace(*--p));
 
 	p[1] = '\0';
 	return s;
@@ -20,7 +17,7 @@ static char* ini_rstrip(char* s)
 
 static char* ini_lskip(const char* s)
 {
-	while (*s && isspace(*s++));
+	while (*s && IsSpace(*s++));
 
 	return (char*) s - 1;
 }
@@ -30,7 +27,7 @@ static char* ini_find_char_or_comment(const char* s, char c)
 	int was_space = 0;
 
 	while (*s && (!c || *s != c) && !(was_space && *s == ';'))
-		was_space = isspace(*s++);
+		was_space = IsSpace(*s++);
 
 	return (char*) s;
 }

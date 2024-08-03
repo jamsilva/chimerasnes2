@@ -249,7 +249,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 			if ((byte & 0x80) && !(Memory->FillRAM[address] & 0x80) && (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE) && (Memory->FillRAM[0x4210] & 0x80) && !(CPU.Flags & NMI_FLAG))
 			{
 				CPU.Flags |= NMI_FLAG;
-				Timings.NMITriggerPos = CPUExtra.Cycles + Timings.TwoCycles;
+				Timings.NMITriggerPos = CPUExtra.Cycles + TWO_CYCLES;
 			}
 
 			Memory->FillRAM[address] = byte;

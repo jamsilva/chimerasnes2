@@ -1252,9 +1252,15 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 		int32_t   clip;
 
 		if (ScreenLine & 0x20)
-			s1 = BPS2, s2 = BPS3;
+		{
+			s1 = BPS2;
+			s2 = BPS3;
+		}
 		else
-			s1 = BPS0, s2 = BPS1;
+		{
+			s1 = BPS0;
+			s2 = BPS1;
+		}
 
 		s1 += (ScreenLine & 0x1f) << 5;
 		s2 += (ScreenLine & 0x1f) << 5;
