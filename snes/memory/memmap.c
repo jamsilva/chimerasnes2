@@ -1027,7 +1027,7 @@ void InitROM(void)
 	{
 		case 0x5535:
 			Settings.Chip = S_RTC;
-			InitSRTC();
+			SRTCInit();
 			break;
 		case 0xF93A:
 			Settings.Chip = SPC7110RTC;
@@ -1084,9 +1084,7 @@ void InitROM(void)
 	Map_Initialize();
 
 	if ((Settings.Chip & BS) == BS)
-	{
-		BSXLoadUserData();
-	}
+		;
 	else if (Memory->LoROM)
 	{
 		if (Settings.Chip == ST_010 || Settings.Chip == ST_011)
@@ -1130,7 +1128,7 @@ void InitROM(void)
 	Memory->SRAMMask = Memory->SRAMSize ? (BIT_AT(Memory->SRAMSize + 3) * 128) - 1 : 0;
 
 	/* Initialize emulation */
-	Timings.VMax         = Settings.PAL ? SNES_MAX_PAL_VCOUNTER : SNES_MAX_NTSC_VCOUNTER;
+	Timings.VMax = Settings.PAL ? SNES_MAX_PAL_VCOUNTER : SNES_MAX_NTSC_VCOUNTER;
 	Timings.OneCycle     = ONE_CYCLE;
 	Timings.SlowOneCycle = SLOW_ONE_CYCLE;
 	Timings.TwoCycles    = TWO_CYCLES;
@@ -1143,7 +1141,11 @@ void InitROM(void)
 	CleanupString(Memory->ROMId);
 	ReadFixIni(false);
 	ReadSNESAdvanceDat();
-	memset(Memory->SRAM, Settings.SRAMInitialValue, GetSRAMSize());
+
+	if ((Settings.Chip & BS) == BS)
+		BSXLoadUserData();
+	else
+		memset(Memory->SRAM, Settings.SRAMInitialValue, GetSRAMSize());
 
 	if ((Settings.Chip & SPC7110) == SPC7110)
 		memcpy(Memory->SRAM + 0x1ff0, "SPC7110 CHECK OK", 0x10);

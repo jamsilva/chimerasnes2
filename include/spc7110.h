@@ -11,11 +11,14 @@ uint8_t  GetSPC7110           (uint16_t Address);
 uint8_t  GetSPC7110Byte       (uint32_t Address);
 uint8_t* GetBasePointerSPC7110(uint32_t Address);
 void     SetSPC7110           (uint8_t data, uint16_t Address);
+void     UpdateRTC            (void);
+int32_t  RTCDaysInMonth       (int32_t month, int32_t year);
 void     InitSPC7110          (void);
 void     ResetSPC7110         (void);
 void     DeinitSPC7110        (void);
-void     UpdateRTC            (void);
-int32_t  RTCDaysInMonth       (int32_t month, int32_t year);
+size_t   SPC7110SaveSize      (void);
+void     SPC7110Save          (uint8_t** buffer);
+void     SPC7110Load          (const uint8_t** buffer);
 
 typedef struct
 {

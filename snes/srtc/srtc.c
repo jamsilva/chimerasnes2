@@ -1,5 +1,7 @@
 #include <time.h>
 
+#include "utils/state.h"
+
 #include "chisnes.h"
 #include "cpuexec.h"
 #include "memmap.h"
@@ -136,20 +138,6 @@ static uint32_t srtc_weekday(uint32_t year, uint32_t month, uint32_t day)
 	return sum % 7; /* 1900-01-01 was a Monday */
 }
 
-void InitSRTC(void)
-{
-	spc7110dec_init();
-	ResetSRTC();
-	memset(RTCData.reg, 0, 20);
-}
-
-void ResetSRTC(void)
-{
-	srtcsnap.rtc_mode  = RTCM_READ;
-	srtcsnap.rtc_index = -1;
-	srtc_update_time();
-}
-
 void SetSRTC(uint8_t data, uint16_t address)
 {
 	uint32_t i;
@@ -241,7 +229,32 @@ uint8_t GetSRTC(uint16_t address)
 	return RTCData.reg[srtcsnap.rtc_index++];
 }
 
-void SRTCPostLoadState(void)
+void SRTCInit(void)
 {
+	spc7110dec_init();
+	memset(RTCData.reg, 0, sizeof(RTCData.reg));
+	SRTCReset();
+}
+
+void SRTCReset(void)
+{
+	srtcsnap.rtc_mode  = RTCM_READ;
+	srtcsnap.rtc_index = -1;
+	srtc_update_time();
+}
+
+size_t SRTCSaveSize(void)
+{
+	return sizeof(RTCData.reg);
+}
+
+void SRTCSave(uint8_t** buffer)
+{
+	SaveToBuffer(buffer, RTCData.reg, sizeof(RTCData.reg));
+}
+
+void SRTCLoad(const uint8_t** buffer)
+{
+	LoadFromBuffer(buffer, RTCData.reg, sizeof(RTCData.reg));
 	srtc_update_time();
 }

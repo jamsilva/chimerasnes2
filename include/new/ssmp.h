@@ -57,10 +57,10 @@ typedef struct
 	uint8_t          hi_ram[SSMP_ROM_SIZE];
 	uint8_t          rom[SSMP_ROM_SIZE];
 	uint8_t          regs[2][SSMP_REGISTER_COUNT];
-	uint16_t         extra_clocks;
 	uint16_t         tempo;
 	ssmp_rel_time_t  sdsp_time;
 	ssmp_time_t      ssmp_time;
+	uint32_t         extra_clocks;
 	sample_t         extra_buf[EXTRA_BUFFER_SIZE];
 	ssmp_timer_t     timers[SSMP_TIMER_COUNT];
 

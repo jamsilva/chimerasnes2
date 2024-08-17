@@ -16,8 +16,10 @@ typedef struct
 extern SRTCData  RTCData;
 extern SSRTCSnap srtcsnap;
 
-void    InitSRTC         (void);
-void    ResetSRTC        (void);
-void    SetSRTC          (uint8_t data, uint16_t address);
-uint8_t GetSRTC          (uint16_t address);
-void    SRTCPostLoadState(void);
+void    SetSRTC     (uint8_t data, uint16_t address);
+uint8_t GetSRTC     (uint16_t address);
+void    SRTCInit    (void);
+void    SRTCReset   (void);
+size_t  SRTCSaveSize(void);
+void    SRTCSave    (uint8_t** buffer);
+void    SRTCLoad    (const uint8_t** buffer);

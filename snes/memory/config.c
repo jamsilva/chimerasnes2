@@ -48,11 +48,11 @@ void ReadSNESAdvanceDat(void)
 		{
 			c = saDAT[j];
 
-			if ((c >= '0') && (c <= '9'))
+			if (c >= '0' && c <= '9')
 				hack_crc32 = (hack_crc32 << 4) | (c - '0');
-			else if ((c >= 'A') && (c <= 'F'))
+			else if (c >= 'A' && c <= 'F')
 				hack_crc32 = (hack_crc32 << 4) | (c - 'A' + 10);
-			else if ((c >= 'a') && (c <= 'f'))
+			else if (c >= 'a' && c <= 'f')
 				hack_crc32 = (hack_crc32 << 4) | (c - 'a' + 10);
 
 			j++;
@@ -67,7 +67,7 @@ void ReadSNESAdvanceDat(void)
 				i++;
 				j = i;
 
-				while ((i < size) && (saDAT[i] != 0x0D) && (saDAT[i] != ','))
+				while (i < size && saDAT[i] != '\r' && saDAT[i] != '\n' && saDAT[i] != ',')
 				{
 					if (saDAT[i] == '|')
 						j = i + 1;
@@ -84,18 +84,20 @@ void ReadSNESAdvanceDat(void)
 				memcpy(str, &saDAT[j], i - j);
 				str[i - j] = 0;
 				sscanf(str, "%X=%X", &addr, &val);
-				Settings.ROMHacks = true;
 
-				if (val == 0xffffffff)
-					;
-				else if (val & 0xff000000)
-					WriteSwapped32u(Memory->ROM + addr, val);
-				else if (val & 0xff0000)
-					WriteSwapped24u(Memory->ROM + addr, val);
-				else if (val & 0xff00)
-					WriteSwapped16u(Memory->ROM + addr, val);
-				else
-					Memory->ROM[addr] = val;
+				if (val != 0xffffffff)
+				{
+					Settings.ROMHacks = true;
+
+					if (val & 0xff000000)
+						WriteSwapped32u(Memory->ROM + addr, val);
+					else if (val & 0xff0000)
+						WriteSwapped24u(Memory->ROM + addr, val);
+					else if (val & 0xff00)
+						WriteSwapped16u(Memory->ROM + addr, val);
+					else
+						Memory->ROM[addr] = val;
+				}
 
 				if (saDAT[i] != '\r' && saDAT[i] != '\n')
 					continue;
@@ -105,7 +107,7 @@ void ReadSNESAdvanceDat(void)
 			}
 		}
 
-		while ((i < size) && (saDAT[i] != '\r' && saDAT[i] != '\n'))
+		while (i < size && saDAT[i] != '\r' && saDAT[i] != '\n')
 			i++;
 
 		if (i == size)
@@ -223,25 +225,25 @@ static int HandleFix(const char* section, const char* name, const char* value)
 		if (Settings.Chip == SA_1 && sscanf(value, "%x", &utmp) && utmp < (1 << 24))
 			SA1.WaitAddress = (uint32_t) utmp;
 	}
-	else if (!strcmp(name, "SA1Wait1SRAM"))
-	{
-		if (Settings.Chip == SA_1 && sscanf(value, "%x", &utmp) && utmp < (1 << 16))
-			SA1Extra.WaitByteAddress1 = Memory->SRAM + utmp;
-	}
-	else if (!strcmp(name, "SA1Wait2SRAM"))
-	{
-		if (Settings.Chip == SA_1 && sscanf(value, "%x", &utmp) && utmp < (1 << 16))
-			SA1Extra.WaitByteAddress2 = Memory->SRAM + utmp;
-	}
 	else if (!strcmp(name, "SA1Wait1FillRAM"))
 	{
 		if (Settings.Chip == SA_1 && sscanf(value, "%x", &utmp) && utmp < (1 << 16))
 			SA1Extra.WaitByteAddress1 = Memory->FillRAM + utmp;
 	}
+	else if (!strcmp(name, "SA1Wait1SRAM"))
+	{
+		if (Settings.Chip == SA_1 && sscanf(value, "%x", &utmp) && utmp < (1 << 16))
+			SA1Extra.WaitByteAddress1 = Memory->SRAM + utmp;
+	}
 	else if (!strcmp(name, "SA1Wait2FillRAM"))
 	{
 		if (Settings.Chip == SA_1 && sscanf(value, "%x", &utmp) && utmp < (1 << 16))
 			SA1Extra.WaitByteAddress2 = Memory->FillRAM + utmp;
+	}
+	else if (!strcmp(name, "SA1Wait2SRAM"))
+	{
+		if (Settings.Chip == SA_1 && sscanf(value, "%x", &utmp) && utmp < (1 << 16))
+			SA1Extra.WaitByteAddress2 = Memory->SRAM + utmp;
 	}
 	else if (!strcmp(name, "SRAMInitialValue"))
 	{

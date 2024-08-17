@@ -1,5 +1,7 @@
 #include <time.h>
 
+#include "utils/state.h"
+
 #include "spc7110.h"
 #include "spc7110dec.h"
 #include "memmap.h"
@@ -20,19 +22,6 @@ enum
 SPC7110Regs s7r;    /* SPC7110 registers, about 33KB */
 S7RTC       rtc_f9; /* FEOEZ (and Shounen Jump no Shou) RTC */
 
-void UpdateRTC(void); /* S-RTC function hacked to work with the RTC */
-
-void InitSPC7110(void) /* Emulate power on state */
-{
-	spc7110dec_init();
-	memset(&s7r, 0, sizeof(SPC7110Regs));
-	s7r.DataRomSize = Memory->CalculatedSize - DATA_ROM_OFFSET;
-	s7r.reg4832 = 1;
-	s7r.reg4833 = 2;
-	s7r.AlignBy = 1;
-	Settings.SRAMInitialValue = 0xff;
-}
-
 static void SetSPC7110SRAMMap(uint8_t newstate)
 {
 	if (newstate & 0x80)
@@ -49,6 +38,119 @@ static void SetSPC7110SRAMMap(uint8_t newstate)
 		Memory->Map[0x306] = (uint8_t*) MAP_RONLY_SRAM;
 		Memory->Map[0x307] = (uint8_t*) MAP_RONLY_SRAM;
 	}
+}
+
+void UpdateRTC(void) /* Advance the RTC time */
+{
+	time_t cur_systime;
+	int32_t seconds, minutes, hours, days, month, year, year_tens, year_ones, time_diff;
+
+	/* Keep track of game time by computing the number of seconds that pass on the system
+	 *   clock and adding the same number of seconds to the RTC clock structure. */
+	if (!rtc_f9.init || (rtc_f9.reg[0x0D] & 0x01) != 0 || (rtc_f9.reg[0x0F] & 0x03) != 0)
+		return;
+
+	/* This method assumes one time_t clock tick is one second */
+	cur_systime = time(NULL);
+	time_diff = (int32_t) (cur_systime - rtc_f9.last_used);
+	rtc_f9.last_used = cur_systime;
+
+	if (time_diff <= 0)
+		return;
+
+	if (time_diff > DAYTICKS)
+	{
+		days = time_diff / DAYTICKS;
+		time_diff = time_diff - days * DAYTICKS;
+	}
+	else
+		days = 0;
+
+	if (time_diff > HOURTICKS)
+	{
+		hours = time_diff / HOURTICKS;
+		time_diff = time_diff - hours * HOURTICKS;
+	}
+	else
+		hours = 0;
+
+	if (time_diff > MINUTETICKS)
+	{
+		minutes = time_diff / MINUTETICKS;
+		time_diff = time_diff - minutes * MINUTETICKS;
+	}
+	else
+		minutes = 0;
+
+	if (time_diff > 0)
+		seconds = time_diff;
+	else
+		seconds = 0;
+
+	seconds += (rtc_f9.reg[1] * 10 + rtc_f9.reg[0]);
+
+	if (seconds >= 60)
+	{
+		seconds -= 60;
+		minutes += 1;
+	}
+
+	minutes += (rtc_f9.reg[3] * 10 + rtc_f9.reg[2]);
+
+	if (minutes >= 60)
+	{
+		minutes -= 60;
+		hours += 1;
+	}
+
+	hours += (rtc_f9.reg[5] * 10 + rtc_f9.reg[4]);
+
+	if (hours >= 24)
+	{
+		hours -= 24;
+		days += 1;
+	}
+
+	year = rtc_f9.reg[11] * 10 + rtc_f9.reg[10];
+	year += (1900);
+	month = rtc_f9.reg[8] + 10 * rtc_f9.reg[9];
+	rtc_f9.reg[12] += days;
+	days += (rtc_f9.reg[7] * 10 + rtc_f9.reg[6]);
+
+	if (days > 0)
+	{
+		int32_t temp_days = RTCDaysInMonth(month, year);
+
+		while (days > temp_days)
+		{
+			days -= temp_days;
+			month += 1;
+
+			if (month > 12)
+			{
+				year += 1;
+				month = 1;
+			}
+		}
+	}
+
+	year_tens       = year % 100;
+	year_ones       = year_tens % 10;
+	year_tens      /= 10;
+	rtc_f9.reg[0]   = seconds % 10;
+	rtc_f9.reg[1]   = seconds / 10;
+	rtc_f9.reg[2]   = minutes % 10;
+	rtc_f9.reg[3]   = minutes / 10;
+	rtc_f9.reg[4]   = hours % 10;
+	rtc_f9.reg[5]   = hours / 10;
+	rtc_f9.reg[6]   = days % 10;
+	rtc_f9.reg[7]   = days / 10;
+	rtc_f9.reg[8]   = month % 10;
+	rtc_f9.reg[9]   = month / 10;
+	rtc_f9.reg[10]  = year_ones;
+	rtc_f9.reg[11]  = year_tens;
+	rtc_f9.reg[12] %= 7;
+	return;
 }
 
 uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
@@ -868,119 +970,6 @@ int32_t RTCDaysInMonth(int32_t month, int32_t year)
 	}
 }
 
-void UpdateRTC(void) /* Advance the RTC time */
-{
-	time_t cur_systime;
-	int32_t seconds, minutes, hours, days, month, year, year_tens, year_ones, time_diff;
-
-	/* Keep track of game time by computing the number of seconds that pass on the system
-	   clock and adding the same number of seconds to the RTC clock structure. */
-	if (!rtc_f9.init || (rtc_f9.reg[0x0D] & 0x01) != 0 || (rtc_f9.reg[0x0F] & 0x03) != 0)
-		return;
-
-	/* This method assumes one time_t clock tick is one second */
-	cur_systime = time(NULL);
-	time_diff = (int32_t) (cur_systime - rtc_f9.last_used);
-	rtc_f9.last_used = cur_systime;
-
-	if (time_diff <= 0)
-		return;
-
-	if (time_diff > DAYTICKS)
-	{
-		days = time_diff / DAYTICKS;
-		time_diff = time_diff - days * DAYTICKS;
-	}
-	else
-		days = 0;
-
-	if (time_diff > HOURTICKS)
-	{
-		hours = time_diff / HOURTICKS;
-		time_diff = time_diff - hours * HOURTICKS;
-	}
-	else
-		hours = 0;
-
-	if (time_diff > MINUTETICKS)
-	{
-		minutes = time_diff / MINUTETICKS;
-		time_diff = time_diff - minutes * MINUTETICKS;
-	}
-	else
-		minutes = 0;
-
-	if (time_diff > 0)
-		seconds = time_diff;
-	else
-		seconds = 0;
-
-	seconds += (rtc_f9.reg[1] * 10 + rtc_f9.reg[0]);
-
-	if (seconds >= 60)
-	{
-		seconds -= 60;
-		minutes += 1;
-	}
-
-	minutes += (rtc_f9.reg[3] * 10 + rtc_f9.reg[2]);
-
-	if (minutes >= 60)
-	{
-		minutes -= 60;
-		hours += 1;
-	}
-
-	hours += (rtc_f9.reg[5] * 10 + rtc_f9.reg[4]);
-
-	if (hours >= 24)
-	{
-		hours -= 24;
-		days += 1;
-	}
-
-	year = rtc_f9.reg[11] * 10 + rtc_f9.reg[10];
-	year += (1900);
-	month = rtc_f9.reg[8] + 10 * rtc_f9.reg[9];
-	rtc_f9.reg[12] += days;
-	days += (rtc_f9.reg[7] * 10 + rtc_f9.reg[6]);
-
-	if (days > 0)
-	{
-		int32_t temp_days = RTCDaysInMonth(month, year);
-
-		while (days > temp_days)
-		{
-			days -= temp_days;
-			month += 1;
-
-			if (month > 12)
-			{
-				year += 1;
-				month = 1;
-			}
-		}
-	}
-
-	year_tens       = year % 100;
-	year_ones       = year_tens % 10;
-	year_tens      /= 10;
-	rtc_f9.reg[0]   = seconds % 10;
-	rtc_f9.reg[1]   = seconds / 10;
-	rtc_f9.reg[2]   = minutes % 10;
-	rtc_f9.reg[3]   = minutes / 10;
-	rtc_f9.reg[4]   = hours % 10;
-	rtc_f9.reg[5]   = hours / 10;
-	rtc_f9.reg[6]   = days % 10;
-	rtc_f9.reg[7]   = days / 10;
-	rtc_f9.reg[8]   = month % 10;
-	rtc_f9.reg[9]   = month / 10;
-	rtc_f9.reg[10]  = year_ones;
-	rtc_f9.reg[11]  = year_tens;
-	rtc_f9.reg[12] %= 7;
-	return;
-}
-
 uint8_t* GetBasePointerSPC7110(uint32_t Address) /* allows DMA from the ROM (is this even possible on the SPC7110?) */
 {
 	uint32_t i = 0;
@@ -1006,7 +995,17 @@ uint8_t* GetBasePointerSPC7110(uint32_t Address) /* allows DMA from the ROM (is 
 void DeinitSPC7110(void)
 {
 	spc7110dec_deinit();
-	Settings.Chip = NOCHIP;
+}
+
+void InitSPC7110(void) /* Emulate power on state */
+{
+	spc7110dec_init();
+	memset(&s7r, 0, sizeof(SPC7110Regs));
+	s7r.DataRomSize = Memory->CalculatedSize - DATA_ROM_OFFSET;
+	s7r.reg4832 = 1;
+	s7r.reg4833 = 2;
+	s7r.AlignBy = 1;
+	Settings.SRAMInitialValue = 0xff;
 }
 
 void ResetSPC7110(void) /* emulate a reset. */
@@ -1017,4 +1016,31 @@ void ResetSPC7110(void) /* emulate a reset. */
 	s7r.reg4833 = 2;
 	s7r.AlignBy = 1;
 	spc7110dec_reset();
+}
+
+size_t SPC7110SaveSize(void)
+{
+	return sizeof(s7r) + (Settings.Chip != SPC7110RTC ? 0 : sizeof(rtc_f9));
+}
+
+void SPC7110Save(uint8_t** buffer)
+{
+	SaveToBuffer(buffer, &s7r, sizeof(s7r));
+
+	if (Settings.Chip != SPC7110RTC)
+		return;
+
+	UpdateRTC();
+	SaveToBuffer(buffer, &rtc_f9, sizeof(rtc_f9));
+}
+
+void SPC7110Load(const uint8_t** buffer)
+{
+	LoadFromBuffer(buffer, &s7r, sizeof(s7r));
+
+	if (Settings.Chip != SPC7110RTC)
+		return;
+
+	LoadFromBuffer(buffer, &rtc_f9, sizeof(rtc_f9));
+	UpdateRTC();
 }

@@ -4,14 +4,18 @@
 #include "new/config.h"
 #include "new/cpu.h"
 #include "new/ppu.h"
+#include "new/obc1.h"
 #include "new/sa1.h"
+#include "new/seta.h"
 
 #include "cpuexec.h"
 #include "dma.h"
+#include "dsp.h"
 #include "ppu.h"
 #include "gfx.h"
 #include "memmap.h"
 #include "spc7110.h"
+#include "srtc.h"
 
 static uint32_t saveVersion = 0;
 
@@ -35,43 +39,26 @@ static inline size_t ChipSaveSize(void)
 	switch (Settings.Chip)
 	{
 		case DSP_1:
-			return 0;
+			return sizeof(DSP1);
 		case DSP_2:
-			return 0;
+			return sizeof(DSP2);
 		case DSP_3:
-			return 0;
+			return sizeof(DSP3);
 		case DSP_4:
-			return 0;
-		case GSU:
-			return 0;
-		case ST_010:
-			return 0;
-		case ST_011:
-			return 0;
-		case ST_018:
-			return 0;
-		case SFT:
-			return 0;
-		case XBAND:
-			return 0;
-		case BS:
-			return 0;
-		case BSFW:
-			return 0;
+			return sizeof(DSP4);
+		case OBC_1:
+			return OBC1SaveSize();
 		case S_RTC:
-			return 0;
-		case SPC7110:
-			return 0;
-		case SPC7110RTC:
-			return 0;
+			return SRTCSaveSize();
 		case SA_1:
 			return SA1SaveSize();
-		case CX_4:
-			return 0;
-		case S_DD1:
-			return 0;
-		case OBC_1:
-			return 0;
+		case SPC7110:
+		case SPC7110RTC:
+			return SPC7110SaveSize();
+		case ST_010:
+			return ST010SaveSize();
+		case ST_011:
+			return ST011SaveSize();
 		default:
 			return 0;
 	}
@@ -82,43 +69,35 @@ static inline void ChipSave(uint8_t** buffer)
 	switch (Settings.Chip)
 	{
 		case DSP_1:
+			SaveToBuffer(buffer, &DSP1, sizeof(DSP1));
 			return;
 		case DSP_2:
+			SaveToBuffer(buffer, &DSP2, sizeof(DSP2));
 			return;
 		case DSP_3:
+			SaveToBuffer(buffer, &DSP3, sizeof(DSP3));
 			return;
 		case DSP_4:
+			SaveToBuffer(buffer, &DSP4, sizeof(DSP4));
 			return;
-		case GSU:
-			return;
-		case ST_010:
-			return;
-		case ST_011:
-			return;
-		case ST_018:
-			return;
-		case SFT:
-			return;
-		case XBAND:
-			return;
-		case BS:
-			return;
-		case BSFW:
+		case OBC_1:
+			OBC1Save(buffer);
 			return;
 		case S_RTC:
-			return;
-		case SPC7110:
-			return;
-		case SPC7110RTC:
+			SRTCSave(buffer);
 			return;
 		case SA_1:
 			SA1Save(buffer);
 			return;
-		case CX_4:
+		case SPC7110:
+		case SPC7110RTC:
+			SPC7110Save(buffer);
 			return;
-		case S_DD1:
+		case ST_010:
+			ST010Save(buffer);
 			return;
-		case OBC_1:
+		case ST_011:
+			ST011Save(buffer);
 			return;
 		default:
 			return;
@@ -130,43 +109,35 @@ static inline void ChipLoad(const uint8_t** buffer)
 	switch (Settings.Chip)
 	{
 		case DSP_1:
+			LoadFromBuffer(buffer, &DSP1, sizeof(DSP1));
 			return;
 		case DSP_2:
+			LoadFromBuffer(buffer, &DSP2, sizeof(DSP2));
 			return;
 		case DSP_3:
+			LoadFromBuffer(buffer, &DSP3, sizeof(DSP3));
 			return;
 		case DSP_4:
+			LoadFromBuffer(buffer, &DSP4, sizeof(DSP4));
 			return;
-		case GSU:
-			return;
-		case ST_010:
-			return;
-		case ST_011:
-			return;
-		case ST_018:
-			return;
-		case SFT:
-			return;
-		case XBAND:
-			return;
-		case BS:
-			return;
-		case BSFW:
+		case OBC_1:
+			OBC1Load(buffer);
 			return;
 		case S_RTC:
-			return;
-		case SPC7110:
-			return;
-		case SPC7110RTC:
+			SRTCLoad(buffer);
 			return;
 		case SA_1:
 			SA1Load(buffer);
 			return;
-		case CX_4:
+		case SPC7110:
+		case SPC7110RTC:
+			SPC7110Load(buffer);
 			return;
-		case S_DD1:
+		case ST_010:
+			ST010Load(buffer);
 			return;
-		case OBC_1:
+		case ST_011:
+			ST011Load(buffer);
 			return;
 		default:
 			return;
@@ -176,23 +147,23 @@ static inline void ChipLoad(const uint8_t** buffer)
 size_t StateSize(void)
 {
 	return sizeof(saveVersion) +
-		MemorySaveSize() +
-		ChipSaveSize() +
-		DMASaveSize() +
-		CPUSaveSize() +
-		PPUSaveSize() +
-		APUSaveSize();
+	       MemorySaveSize() +
+	       DMASaveSize() +
+	       CPUSaveSize() +
+	       PPUSaveSize() +
+	       APUSaveSize() +
+	       ChipSaveSize();
 }
 
 void StateSave(uint8_t* buffer)
 {
 	SaveToBuffer(&buffer, &saveVersion, sizeof(saveVersion));
 	MemorySave(&buffer);
-	ChipSave(&buffer);
 	CPUSave(&buffer);
 	PPUSave(&buffer);
 	DMASave(&buffer);
 	APUSave(&buffer);
+	ChipSave(&buffer);
 }
 
 bool StateLoad(const uint8_t* buffer, size_t size)
@@ -209,10 +180,10 @@ bool StateLoad(const uint8_t* buffer, size_t size)
 
 	Reset(false);
 	MemoryLoad(&buffer);
-	ChipLoad(&buffer);
 	CPULoad(&buffer);
 	PPULoad(&buffer);
 	DMALoad(&buffer);
 	APULoad(&buffer);
+	ChipLoad(&buffer);
 	return true;
 }

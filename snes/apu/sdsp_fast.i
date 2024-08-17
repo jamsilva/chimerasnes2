@@ -137,7 +137,7 @@ void sdsp_fast_run(int16_t clock_count)
 			if (env)
 			{
 				// Make pointers into gaussian based on fractional position between samples
-				int32_t offset = (uint32_t) (v->interp_pos >> 3) & 0x1FE;
+				uint32_t offset = (uint32_t) (v->interp_pos >> 3) & 0x1FE;
 				const int16_t* fwd = sdsp_interleaved_gauss       + offset;
 				const int16_t* rev = sdsp_interleaved_gauss + 510 - offset; /* mirror left half of gaussian */
 				const int16_t* in = v->fast_buf_pos + (((uint32_t) v->interp_pos) >> 12);

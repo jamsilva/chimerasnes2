@@ -193,10 +193,10 @@ void retro_init(void)
 {
 	bool achievements = true;
 	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS, &achievements);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,         &rgb565);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,       controller_info);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,     input_description);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS,         &achievements);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,                 &rgb565);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,               controller_info);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,             input_description);
 	StateInit();
 }
 
@@ -211,9 +211,9 @@ void retro_deinit(void)
 
 bool retro_load_game(const struct retro_game_info* game)
 {
-	char info_buf[256];
-	struct retro_message msg;
-	char* t = NULL;
+	static char info_buf[256];
+	static struct retro_message msg;
+	static char* t = NULL;
 
 	if (!game || !game->path || !game->data || !game->size)
 		return false;
@@ -283,7 +283,7 @@ void retro_get_system_av_info(struct retro_system_av_info* info)
 	info->geometry.base_height  = SNES_HEIGHT;
 	info->geometry.max_width    = MAX_SNES_WIDTH;
 	info->geometry.max_height   = MAX_SNES_HEIGHT;
-	info->geometry.aspect_ratio = SNES_WIDTH / PPU.ScreenHeight;
+	info->geometry.aspect_ratio = 4.f/3;
 	info->timing.sample_rate    = SNES_SAMPLE_RATE;
 	info->timing.fps            = RefreshRate;
 }

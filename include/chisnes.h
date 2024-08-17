@@ -26,10 +26,13 @@
 // 0-340
 #define SNES_MAX_HCOUNTER 341
 
-#define ONE_CYCLE      6
-#define SLOW_ONE_CYCLE 8
-#define TWO_CYCLES     12
-#define ONE_DOT_CYCLE  4
+enum
+{
+	ONE_CYCLE      = 6,
+	SLOW_ONE_CYCLE = 8,
+	TWO_CYCLES     = 12,
+	ONE_DOT_CYCLE  = 4
+};
 
 /* NTSC master clock signal 21.477272MHz
  * PPU: master clock / 4

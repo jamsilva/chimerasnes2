@@ -6,10 +6,10 @@
 
 typedef struct
 {
-	BITS(3,  InCharDMA);
+	BIT(     CumulativeOverflow);
 	BIT(     UseVirtualBitmapFormat2);
 	BIT(     Waiting);
-	BIT(     CumulativeOverflow);
+	BITS(3,  InCharDMA);
 	uint8_t  VariableBitPos;
 	int16_t  Op1;
 	int16_t  Op2;

@@ -1427,7 +1427,7 @@ void CleanupString(char* s)
 	uint8_t* oldStr   = (uint8_t*) s + oldLen * (SAFE_LEN_MULTIPLIER - 1);
 	size_t   asciiLen;
 
-	if (oldLen == 22 && IsDigit(cleanEnd[0]) && (cleanEnd[-1] == ' ' || IsAlpha(cleanEnd[-1])))
+	if (oldLen == 22 && (cleanEnd[-1] == ' ' || (IsAlpha(cleanEnd[-1]) && IsDigit(cleanEnd[0]))))
 		--cleanEnd;
 
 	while (cleanEnd >= newStr && (*cleanEnd == ' ' || *cleanEnd == '\0' || *cleanEnd == 0xff)) /* Remove padding at the end */

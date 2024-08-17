@@ -19,7 +19,10 @@ uint8_t OBC1Get(uint16_t address);
 void    OBC1Set(uint8_t byte, uint16_t address);
 
 /* state.c */
-void OBC1Reset(void);
+void   OBC1Reset   (void);
+size_t OBC1SaveSize(void);
+void   OBC1Save    (uint8_t** buffer);
+void   OBC1Load    (const uint8_t** buffer);
 
 static inline uint8_t* OBC1GetBasePointer(uint16_t address)
 {

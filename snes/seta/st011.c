@@ -26,6 +26,8 @@ static const SCoordinates MoveTable[8 * 2][8] = /* {x, y} pairs; {0, 0} marks en
  {{ 1,  1}, { 0,  1}, {-1,  1}, { 1,  0}, {-1,  0}, { 1, -1}, { 0, -1}, {-1, -1}},  /* King: one any direction */
  {{ 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}, { 0,  0}}}; /* - Promoted: N/A */
 
+static void ST011Command(void);
+
 static void ST011Op01A(void)
 {
 	uint8_t lcv;
@@ -44,15 +46,15 @@ static void ST011Op01A(void)
 
 	ST011.King1 = ST011.Board[126 + 21];
 	ST011.King2 = ST011.Board[127 + 21];
-	ST011.RunST011 = &ST011Command;
+	ST011.RunST011 = ST011Command;
 	ST011.SR = 0xc4;
 }
 
 static void ST011Op01(void)
 {
 	ST011.DMACount = 128;
-	ST011.DMAIndex = 0 + 21;
-	ST011.RunST011 = &ST011Op01A;
+	ST011.DMAIndex = 21;
+	ST011.RunST011 = ST011Op01A;
 	ST011.SR = 0xa4;
 }
 
@@ -64,7 +66,7 @@ static void ST011Op02A(void)
 	if (ST011.DMACount != 0)
 		return;
 
-	ST011.RunST011 = &ST011Command;
+	ST011.RunST011 = ST011Command;
 	ST011.SR = 0xc4;
 }
 
@@ -83,7 +85,7 @@ static void ST011Op02(void)
 			break;
 		case 1:
 			ST011.DMACount |= ST011.DR << 8;
-			ST011.RunST011 = &ST011Op02A;
+			ST011.RunST011 = ST011Op02A;
 			ST011.SR = 0xa4;
 			break;
 	}
@@ -181,7 +183,7 @@ static uint16_t ST011ProjectMoves(uint8_t color, bool valid)
 static void ST011UnknownOpOutputs(void)
 {
 	Write32u(Memory->SRAM + 0x12c, 0);
-	ST011.RunST011 = &ST011Command;
+	ST011.RunST011 = ST011Command;
 	ST011.SR = 0xc4;
 }
 
@@ -200,11 +202,11 @@ static void ST011Op05(void)
 static void ST011Op0e(void)
 {
 	Write16u(Memory->SRAM + 0x12c, ST011ProjectMoves(0x20, true));
-	ST011.RunST011 = &ST011Command;
+	ST011.RunST011 = ST011Command;
 	ST011.SR = 0xc4;
 }
 
-void ST011Command(void)
+static void ST011Command(void)
 {
 	ST011.SR = 0x84; /* busy */
 
@@ -257,4 +259,27 @@ void ST011Set(uint8_t byte, uint32_t address)
 
 	if (address < 0x1000)
 		Memory->SRAM[address & 0xfff] = byte;
+}
+
+void ST011ResetRun(bool load)
+{
+	ST011.RunST011 = ST011Command;
+
+	if (!load)
+		return;
+
+	switch ((ST011.DR << 8) | ST011.SR)
+	{
+		case 0x01a4:
+			ST011.RunST011 = ST011Op01A;
+			return;
+		case 0x0284:
+			ST011.RunST011 = ST011Op02;
+			return;
+		case 0x02a4:
+			ST011.RunST011 = ST011Op02A;
+			return;
+		default:
+			return;
+	}
 }

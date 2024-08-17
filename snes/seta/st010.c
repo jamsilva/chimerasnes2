@@ -304,7 +304,7 @@ void ST010Set(uint8_t byte, uint32_t address)
 	}
 
 	if ((address & 0xFFF) == 0x20 && ST010.controlEnable)
-		ST010.opReg = byte;
+		ST010.opReg = Min8u(byte, 0x7f);
 
 	if ((address & 0xFFF) == 0x21 && ST010.controlEnable)
 		ST010.execute = byte;

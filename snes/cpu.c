@@ -53,7 +53,7 @@ void Reset(bool full)
 	else if (Settings.Chip == OBC_1)
 		OBC1Reset();
 	else if (Settings.Chip == S_RTC)
-		ResetSRTC();
+		SRTCReset();
 	else if (Settings.Chip == ST_010)
 		ST010Reset();
 	else if (Settings.Chip == ST_011)

@@ -76,8 +76,8 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 				RenderLine(CPUExtra.VCounter - FIRST_VISIBLE_LINE);
 
 			break;
-		case HTIMER_AFTER_EVENT:
 		case HTIMER_BEFORE_EVENT:
+		case HTIMER_AFTER_EVENT:
 			if (PPU.HTimerEnabled && (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.IRQVBeamPos))
 				CPUSetIRQSource(PPU_IRQ_SOURCE);
 
