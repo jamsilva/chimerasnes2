@@ -57,11 +57,7 @@ enum /* Version of the SNES chips for the original SNES model; model 2 (Mini / J
 
 typedef struct
 {
-	BITS(2, IRQPendCount); /* At most 3.  Hack - we can't emulate any events in an opcode. */
-	BITS(5, DMACPUSync);   /* At most 20. Hack - cycles to synchronize DMA and CPU, that we can't emulate correctly. */
-	BITS(3, OneCycle);     /* At most 6. */
-	BITS(4, SlowOneCycle); /* At most 8. */
-	BITS(4, TwoCycles);    /* At most 12. */
+	BITS(2,  IRQPendCount); /* At most 3.  Hack - we can't emulate any events in an opcode. */
 	uint16_t HMax;
 	uint16_t VMax;
 	uint16_t HBlankStart;

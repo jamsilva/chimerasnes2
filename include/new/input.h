@@ -49,7 +49,7 @@ extern retro_input_state_t ReadInput;
 
 /* input.c */
 void SetDevice   (uint8_t port, uint32_t type);
-void ProcessInput(void);
+void ProcessInput(bool hasBitmaskSupport);
 
 /* update.c */
 void    SetJoypadLatch(bool latch);

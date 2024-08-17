@@ -11,7 +11,7 @@ void SA1Init(void)
 	SA1.WaitingForInterrupt = false;
 	SA1Extra.Waiting = false;
 	SA1.Flags = 0;
-	SA1.Executing = false;
+	SA1Extra.Executing = false;
 	SA1.WaitCounter = 0;
 	memset(Memory->FillRAM + 0x2200, 0, 0x200);
 	Memory->FillRAM[0x2200] = 0x20;
@@ -46,7 +46,7 @@ void SA1Reset(void)
 	SA1SetPCBase(SA1.Registers.PBPC);
 	SA1SetMainLoop();
 	SA1UnpackStatus();
-	SA1.Executing = true;
+	SA1Extra.Executing = true;
 	SA1.WaitCounter = 0;
 	SA1Extra.BWRAM = Memory->SRAM;
 	Memory->FillRAM[0x2225] = 0;

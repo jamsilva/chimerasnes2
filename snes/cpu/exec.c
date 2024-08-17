@@ -64,8 +64,8 @@ static inline void CPUFixCyclesFast(void);
 #undef  SUFFIX
 #define SUFFIX SA1
 #undef  RUN_SA1
-#define RUN_SA1        \
-	if (SA1.Executing) \
+#define RUN_SA1             \
+	if (SA1Extra.Executing) \
 		SA1MainLoop(0);
 #define TAB E1
 #include "mainloop.i"

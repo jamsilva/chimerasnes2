@@ -7,6 +7,7 @@
 typedef struct
 {
 	BIT(     CumulativeOverflow);
+	BIT(     Executing);
 	BIT(     UseVirtualBitmapFormat2);
 	BIT(     Waiting);
 	BITS(3,  InCharDMA);
@@ -22,6 +23,9 @@ typedef struct
 } SSA1Extra;
 
 extern void (*SA1MainLoop)(uint8_t i);
+
+/* getset.c */
+void SA1SetPCBase(uint32_t address);
 
 /* memmap.c */
 void SA1Map     (int32_t which1, uint8_t map);

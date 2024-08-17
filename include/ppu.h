@@ -41,7 +41,6 @@ typedef struct
 	BIT(     DoubleWidthPixels);
 	BIT(     DoubleHeightPixels);
 	BIT(     FirstVRAMRead);
-	BIT(     HalfWidthPixels);
 	BIT(     Interlace);
 	BIT(     OBJChanged);
 	BIT(     FinishedFrame);
@@ -80,8 +79,9 @@ typedef struct
 	BIT(         HTimerEnabled);
 	BIT(         VTimerEnabled);
 	BIT(         BG3Priority);
-	BITS(2,      OAMFlip); /* At most 3. */
-	BITS(3,      BGMode);  /* At most 7. */
+	BITS(2,      OAMFlip);       /* At most 3. */
+	BITS(3,      BGMode);        /* At most 7. */
+	BITS(3,      OBJSizeSelect); /* At most 7. */
 	BIT_ARRAY(8, BGMosaic);
 	BIT_ARRAY(8, ClipWindow1Enable);
 	BIT_ARRAY(8, ClipWindow2Enable);
@@ -103,7 +103,6 @@ typedef struct
 	uint8_t      Mode7Repeat;
 	uint8_t      Mosaic;
 	uint8_t      OAMPriorityRotation;
-	uint8_t      OBJSizeSelect;
 	uint8_t      OpenBus1;
 	uint8_t      OpenBus2;
 	uint8_t      RangeTimeOver;
@@ -281,17 +280,12 @@ static inline void Register2118(uint8_t Byte)
 	{
 		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
 		address = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
-
-		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-			Memory->VRAM[address] = Byte;
 	}
 	else
-	{
 		address = (PPU.VMA.Address << 1) & 0xffff;
 
-		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-			Memory->VRAM[address = (PPU.VMA.Address << 1) & 0xffff] = Byte;
-	}
+	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+		Memory->VRAM[address] = Byte;
 
 	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
@@ -309,17 +303,12 @@ static inline void Register2119(uint8_t Byte)
 	{
 		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
 		address = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
-
-		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-			Memory->VRAM[address] = Byte;
 	}
 	else
-	{
 		address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
 
-		if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-			Memory->VRAM[address] = Byte;
-	}
+	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
+		Memory->VRAM[address] = Byte;
 
 	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5] = false;

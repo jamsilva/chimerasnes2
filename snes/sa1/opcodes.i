@@ -11,7 +11,7 @@ static inline void SA1AddCycles(int32_t cycles)
 
 static inline void SA1ForceShutdown(void)
 {
-	SA1.Executing = false;
+	SA1Extra.Executing = false;
 }
 
 static inline void SA1Shutdown(void)
@@ -50,7 +50,7 @@ static inline void SA1Op58Extra(void) {}
 
 static inline void SA1OpCBExtra(void)
 {
-	SA1.Executing = false;
+	SA1Extra.Executing = false;
 }
 
 #define NAME SA1

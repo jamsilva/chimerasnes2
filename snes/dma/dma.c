@@ -16,8 +16,9 @@ enum
 	NMI_DMA_DELAY = 24
 };
 
+static const int32_t HDMAModeByteCounts[8] = {1, 2, 2, 4, 4, 4, 2, 4};
 static uint8_t SDD1DecodeBuffer[0x10000];
-static int32_t HDMAModeByteCounts[8] = {1, 2, 2, 4, 4, 4, 2, 4};
+uint8_t* HDMAMemPointers[8];
 
 SDMA DMA[8];
 
@@ -39,7 +40,7 @@ static inline bool AddCyclesInDMA(uint8_t dmaChannel)
 {
 	/* Add 8 cycles per byte, sync APU, and do HC related events.
 	 * If HDMA was done in HEventProcessingLoop(), check if it used the same channel as DMA. */
-	CPUAddCycles(Timings.SlowOneCycle);
+	CPUAddCycles(SLOW_ONE_CYCLE);
 	HEventProcessingLoop();
 
 	if (CPUExtra.HDMARanInDMA & BIT_AT(dmaChannel)) /* Isn't it sad when stopping on the way? */
@@ -221,7 +222,7 @@ bool DoDMA(uint8_t channel)
 		if (c == 0) /* Writing $0000 to $43x5 actually results in a transfer of $10000 bytes, not 0. */
 			c = 0x10000;
 
-		CPUAddCycles(Timings.SlowOneCycle); /* 8 cycles per channel */
+		CPUAddCycles(SLOW_ONE_CYCLE); /* 8 cycles per channel */
 
 		while (c) /* 8 cycles per byte */
 		{
@@ -358,7 +359,7 @@ bool DoDMA(uint8_t channel)
 	}
 
 	/* Do Transfer */
-	CPUAddCycles(Timings.SlowOneCycle); /* 8 cycles per channel */
+	CPUAddCycles(SLOW_ONE_CYCLE); /* 8 cycles per channel */
 	SelectNext(&next, d->TransferMode);
 
 	if (!d->ReverseTransfer) /* CPU -> PPU */
@@ -525,7 +526,7 @@ static inline bool HDMAReadLineCount(int32_t d)
 {
 	/* CPUExtra.InDMA is set, so GetXXX() / SetXXX() incur no charges. */
 	uint8_t line = CPUGetByte((DMA[d].ABank << 16) + DMA[d].Address);
-	CPUAddCycles(Timings.SlowOneCycle);
+	CPUAddCycles(SLOW_ONE_CYCLE);
 
 	if (!line)
 	{
@@ -537,10 +538,10 @@ static inline bool HDMAReadLineCount(int32_t d)
 			if (PPU.HDMA & (0xfe << d))
 			{
 				DMA[d].Address++;
-				CPUAddCycles(Timings.SlowOneCycle << 1);
+				CPUAddCycles(SLOW_ONE_CYCLE << 1);
 			}
 			else
-				CPUAddCycles(Timings.SlowOneCycle);
+				CPUAddCycles(SLOW_ONE_CYCLE);
 
 			DMA[d].DMACountOrHDMAIndirectAddress = CPUGetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
 			DMA[d].Address++;
@@ -571,7 +572,7 @@ static inline bool HDMAReadLineCount(int32_t d)
 		return true;
 	}
 
-	CPUAddCycles(Timings.SlowOneCycle << 1);
+	CPUAddCycles(SLOW_ONE_CYCLE << 1);
 	DMA[d].DMACountOrHDMAIndirectAddress = CPUGetWord((DMA[d].ABank << 16) + DMA[d].Address, WRAP_NONE);
 	DMA[d].Address += 2;
 	HDMAMemPointers[d] = GetMemPointer((DMA[d].IndirectBank << 16) + DMA[d].DMACountOrHDMAIndirectAddress);
@@ -587,7 +588,7 @@ void StartHDMA(void)
 	CPUExtra.InDMAorHDMA = true;
 
 	if (PPU.HDMA)
-		CPUAddCycles(Timings.DMACPUSync); /* XXX: Not quite right... */
+		CPUAddCycles(DMA_CPU_SYNC); /* XXX: Not quite right... */
 
 	for (uint8_t i = 0; i < 8; i++)
 	{
@@ -648,7 +649,7 @@ uint8_t DoHDMA(uint8_t byte)
 	CPUExtra.InHDMA = true;
 	CPUExtra.InDMAorHDMA = true;
 	CPUExtra.HDMARanInDMA = CPUExtra.InDMA ? byte : 0;
-	CPUAddCycles(Timings.DMACPUSync); /* XXX: Not quite right... */
+	CPUAddCycles(DMA_CPU_SYNC); /* XXX: Not quite right... */
 
 	for (mask = 1, p = DMA, d = 0; mask; mask <<= 1, p++, d++)
 	{
@@ -701,7 +702,7 @@ uint8_t DoHDMA(uint8_t byte)
 				{
 					doByte(shiftedIBank, iAddr + i, address);
 					address = p->BAddress + next(&b);
-					CPUAddCycles(Timings.SlowOneCycle);
+					CPUAddCycles(SLOW_ONE_CYCLE);
 				}
 			}
 			else
@@ -727,7 +728,7 @@ uint8_t DoHDMA(uint8_t byte)
 				{
 					SetPPU(getByte(addr, d, i), dstAddr);
 					dstAddr = p->BAddress + (0x2100 | next(&b));
-					CPUAddCycles(Timings.SlowOneCycle);
+					CPUAddCycles(SLOW_ONE_CYCLE);
 				}
 
 				HDMAMemPointers[d] += increment;
@@ -743,7 +744,7 @@ uint8_t DoHDMA(uint8_t byte)
 
 		if (--p->LineCount)
 		{
-			CPUAddCycles(Timings.SlowOneCycle);
+			CPUAddCycles(SLOW_ONE_CYCLE);
 			continue;
 		}
 

@@ -89,8 +89,8 @@ static void SA1DMA(void)
 			len &= Memory->SRAMMask;
 			s = Memory->SRAM + src;
 			break;
-		default:
 		case 2:
+		case 3:
 			src &= 0x3ff;
 			len &= 0x3ff;
 			s = Memory->FillRAM + 0x3000 + src;
@@ -212,7 +212,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 				{
 					Memory->FillRAM[0x220b] &= ~0x80;
 					SA1SetIRQSource(OTHER_CPU_IRQ_SOURCE);
-					SA1.Executing = !SA1Extra.Waiting && !!SA1MainLoop;
+					SA1Extra.Executing = !SA1Extra.Waiting && !!SA1MainLoop;
 				}
 			}
 
@@ -512,8 +512,9 @@ uint16_t SA1GetWord(uint32_t address, wrap_t w)
 			a.W.xPC++;
 			return SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8);
 		case WRAP_NONE:
-		default:
 			return SA1.OpenBus | (SA1GetByte(address + 1) << 8);
+		default:
+			unreachable();
 	}
 }
 
@@ -587,12 +588,10 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 	}
 }
 
-void SA1SetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
+void SA1SetWord(uint16_t word, uint32_t address, wrap_t w)
 {
 	PC_t a;
-
-	if (!o)
-		SA1SetByte((uint8_t) word, address);
+	SA1SetByte((uint8_t) word, address);
 
 	switch (w)
 	{
@@ -600,19 +599,18 @@ void SA1SetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 			a.xPBPC = address;
 			a.B.xPCl++;
 			SA1SetByte(word >> 8, a.xPBPC);
-			break;
+			return;
 		case WRAP_BANK:
 			a.xPBPC = address;
 			a.W.xPC++;
 			SA1SetByte(word >> 8, a.xPBPC);
-			break;
+			return;
 		case WRAP_NONE:
 			SA1SetByte(word >> 8, address + 1);
-			break;
+			return;
+		default:
+			unreachable();
 	}
-
-	if (o)
-		SA1SetByte((uint8_t) word, address);
 }
 
 void SA1SetPCBase(uint32_t address)

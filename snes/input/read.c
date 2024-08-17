@@ -104,8 +104,9 @@ static uint8_t FindNthPortOfType(uint8_t port, uint32_t type1, uint32_t type2)
 	return nth;
 }
 
-static void ReadJoypad(uint8_t port)
+static void ReadJoypad(uint8_t port, bool hasBitmaskSupport)
 {
+	uint32_t retroBits = 0;
 	uint8_t i, nth = FindNthPortOfType(port, DEV_JOYPAD, DEV_MULTITAP);
 
 	if (nth > 7)
@@ -113,11 +114,21 @@ static void ReadJoypad(uint8_t port)
 
 	ControlState.turboLast[port] &= ControlState.turboMask[port];
 
+	if (hasBitmaskSupport)
+	{
+		retroBits = ReadInput(nth, DEV_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_MASK);
+	}
+	else
+	{
+		for (i = RETRO_DEVICE_ID_JOYPAD_B; i <= RETRO_DEVICE_ID_JOYPAD_R; i++)
+			SET_VALUE_OF_BITS(retroBits, ReadInput(nth, DEV_JOYPAD, 0, i), BIT_AT(i));
+	}
+
 	for (i = RETRO_DEVICE_ID_JOYPAD_B; i <= RETRO_DEVICE_ID_JOYPAD_R; i++)
 	{
 		uint16_t lutVal = JoypadLUT[i - RETRO_DEVICE_ID_JOYPAD_B];
 
-		if (!ReadInput(nth, DEV_JOYPAD, 0, i))
+		if (!(retroBits & BIT_AT(i)))
 			ControlState.turboLast[port] &= ~lutVal;
 		else if (!(ControlState.turboMask[port] & lutVal) || !ControlState.turboCounter)
 			ControlState.turboLast[port] ^=  lutVal;
@@ -182,7 +193,7 @@ void SetDevice(uint8_t port, uint32_t type)
 	PendingControlConfig = DetectControlConfig();
 }
 
-void ProcessInput(void)
+void ProcessInput(bool hasBitmaskSupport)
 {
 	uint8_t i;
 	bool turboWasPressed, turboIsPressed;
@@ -190,7 +201,6 @@ void ProcessInput(void)
 	if (!ReadInput)
 		return;
 
-	// ControlState.turboMask[0] = BIT_AT(14);
 	ControlState.turboMax = 1;
 
 	switch (ControlConfig)
@@ -199,12 +209,12 @@ void ProcessInput(void)
 		case MULTI5:
 		case MULTI8:
 			for (i = 0; i < 8; i++)
-				ReadJoypad(i);
+				ReadJoypad(i, hasBitmaskSupport);
 
 			break;
 		case MOUSE_PORT1:
 		case MOUSE_PORT2:
-			ReadJoypad(0);
+			ReadJoypad(0, hasBitmaskSupport);
 			ReadMouse(0);
 			break;
 		case MICE:
@@ -213,14 +223,14 @@ void ProcessInput(void)
 
 			break;
 		case JUSTIFIERS:
-			ReadJoypad(0);
+			ReadJoypad(0, hasBitmaskSupport);
 
 			for (i = 0; i < 2; i++)
 				ReadGun(i, DEV_JUSTIFIER, JustifierLUT);
 
 			break;
 		case SUPERSCOPE:
-			ReadJoypad(0);
+			ReadJoypad(0, hasBitmaskSupport);
 			turboWasPressed = !!(ControlState.miscButtons[0] & SuperScopeLUT[2]);
 			ReadGun(0, DEV_SUPERSCOPE, SuperScopeLUT);
 			turboIsPressed  = !!(ControlState.miscButtons[0] & SuperScopeLUT[2]);
@@ -230,7 +240,7 @@ void ProcessInput(void)
 
 			break;
 		case MACSRIFLE:
-			ReadJoypad(0);
+			ReadJoypad(0, hasBitmaskSupport);
 			ReadGun(0, DEV_MACSRIFLE,  MACSRifleLUT);
 			break;
 	}

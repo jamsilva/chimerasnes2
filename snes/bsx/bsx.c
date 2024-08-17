@@ -1,6 +1,8 @@
-#include "chisnes.h"
 #include "bsx.h"
+
+#include "chisnes.h"
 #include "cpuexec.h"
+#include "getset.h"
 #include "memmap.h"
 
 #include <stdio.h>

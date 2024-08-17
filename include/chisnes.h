@@ -31,6 +31,7 @@ enum
 	ONE_CYCLE      = 6,
 	SLOW_ONE_CYCLE = 8,
 	TWO_CYCLES     = 12,
+	DMA_CPU_SYNC   = 18,
 	ONE_DOT_CYCLE  = 4
 };
 

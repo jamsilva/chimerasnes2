@@ -114,10 +114,10 @@ static inline void NAMED(bOpBody)(uint16_t newPCw, bool condition, bool emulatio
 	if (!condition)
 		return;
 
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (emulation && NAME.Registers.PCh != newPC.B.h)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	if ((NAME.Registers.PCw & ~MEMMAP_MASK) != (newPC.W & ~MEMMAP_MASK))
 		NAMED(SetPCBase)(NAME.ShiftedPB | newPC.W);
@@ -308,7 +308,7 @@ rOpM (33Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, AND)
 /* ASL */
 static void NAMED(Op0AM1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Carry = !!(NAME.Registers.AL & 0x80);
 	NAME.Registers.AL <<= 1;
 	NAMED(SetZN8)(NAME.Registers.AL);
@@ -316,7 +316,7 @@ static void NAMED(Op0AM1)(void)
 
 static void NAMED(Op0AM0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Carry = !!(NAME.Registers.AH & 0x80);
 	NAME.Registers.A.W <<= 1;
 	NAMED(SetZN16)(NAME.Registers.A.W);
@@ -324,7 +324,7 @@ static void NAMED(Op0AM0)(void)
 
 static void NAMED(Op0ASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckMemory)())
 	{
@@ -575,7 +575,7 @@ rOpX (CCSlow,   NAMED(AbsoluteSlow),                     WRAP_NONE, CPY)
 /* DEC */
 static void NAMED(Op3AM1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.AL--;
 	NAMED(SetZN8)(NAME.Registers.AL);
@@ -583,7 +583,7 @@ static void NAMED(Op3AM1)(void)
 
 static void NAMED(Op3AM0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.A.W--;
 	NAMED(SetZN16)(NAME.Registers.A.W);
@@ -591,7 +591,7 @@ static void NAMED(Op3AM0)(void)
 
 static void NAMED(Op3ASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 
 	if (NAMED(CheckMemory)())
@@ -721,7 +721,7 @@ rOpM (53Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, EOR)
 /* INC */
 static void NAMED(Op1AM1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.AL++;
 	NAMED(SetZN8)(NAME.Registers.AL);
@@ -729,7 +729,7 @@ static void NAMED(Op1AM1)(void)
 
 static void NAMED(Op1AM0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.A.W++;
 	NAMED(SetZN16)(NAME.Registers.A.W);
@@ -737,7 +737,7 @@ static void NAMED(Op1AM0)(void)
 
 static void NAMED(Op1ASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 
 	if (NAMED(CheckMemory)())
@@ -955,7 +955,7 @@ rOpX (BCSlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_BANK, LDY)
 /* LSR */
 static void NAMED(Op4AM1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Carry = !!(NAME.Registers.AL & 1);
 	NAME.Registers.AL >>= 1;
 	NAMED(SetZN8)(NAME.Registers.AL);
@@ -963,7 +963,7 @@ static void NAMED(Op4AM1)(void)
 
 static void NAMED(Op4AM0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Carry = !!(NAME.Registers.A.W & 1);
 	NAME.Registers.A.W >>= 1;
 	NAMED(SetZN16)(NAME.Registers.A.W);
@@ -971,7 +971,7 @@ static void NAMED(Op4AM0)(void)
 
 static void NAMED(Op4ASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckMemory)())
 	{
@@ -1103,7 +1103,7 @@ rOpM (13Slow,   NAMED(StackRelativeIndirectIndexedSlow), WRAP_NONE, ORA)
 static void NAMED(Op2AM1)(void)
 {
 	uint16_t w;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	w = (((uint16_t) NAME.Registers.AL) << 1) | NAMED(CheckCarry)();
 	NAME.Carry = (w >= 0x100);
 	NAME.Registers.AL = (uint8_t) w;
@@ -1113,7 +1113,7 @@ static void NAMED(Op2AM1)(void)
 static void NAMED(Op2AM0)(void)
 {
 	uint32_t w;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	w = (((uint32_t) NAME.Registers.A.W) << 1) | NAMED(CheckCarry)();
 	NAME.Carry = (w >= 0x10000);
 	NAME.Registers.A.W = (uint16_t) w;
@@ -1122,7 +1122,7 @@ static void NAMED(Op2AM0)(void)
 
 static void NAMED(Op2ASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckMemory)())
 	{
@@ -1163,7 +1163,7 @@ mOpM (3ESlow,   NAMED(AbsoluteIndexedXSlow),             WRAP_NONE, ROL)
 static void NAMED(Op6AM1)(void)
 {
 	uint16_t w;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	w = ((uint16_t) NAME.Registers.AL) | (((uint16_t) NAMED(CheckCarry)()) << 8);
 	NAME.Carry = !!(w & 1);
 	NAME.Registers.AL = (uint8_t) (w >> 1);
@@ -1173,7 +1173,7 @@ static void NAMED(Op6AM1)(void)
 static void NAMED(Op6AM0)(void)
 {
 	uint32_t w;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	w = ((uint32_t) NAME.Registers.A.W) | (((uint32_t) NAMED(CheckCarry)()) << 16);
 	NAME.Carry = !!(w & 1);
 	NAME.Registers.A.W = (uint16_t) (w >> 1);
@@ -1182,7 +1182,7 @@ static void NAMED(Op6AM0)(void)
 
 static void NAMED(Op6ASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckMemory)())
 	{
@@ -1438,77 +1438,77 @@ mOp16(0CM0,     NAMED(Absolute),                         WRAP_BANK, TSB)
 mOpM (0CSlow,   NAMED(AbsoluteSlow),                     WRAP_BANK, TSB)
 
 /* Branch Instructions */
-bOps(B0,  NAMED(CheckCarry)())    /* BCS */
-bOps(90, !NAMED(CheckCarry)())    /* BCC */
-bOps(F0,  NAMED(CheckZero)())     /* BEQ */
-bOps(D0, !NAMED(CheckZero)())     /* BNE */
-bOps(30,  NAMED(CheckNegative)()) /* BMI */
 bOps(10, !NAMED(CheckNegative)()) /* BPL */
-bOps(70,  NAMED(CheckOverflow)()) /* BVS */
+bOps(30,  NAMED(CheckNegative)()) /* BMI */
 bOps(50, !NAMED(CheckOverflow)()) /* BVC */
+bOps(70,  NAMED(CheckOverflow)()) /* BVS */
 bOps(80,  true)                   /* BRA */
+bOps(90, !NAMED(CheckCarry)())    /* BCC */
+bOps(B0,  NAMED(CheckCarry)())    /* BCS */
+bOps(D0, !NAMED(CheckZero)())     /* BNE */
+bOps(F0,  NAMED(CheckZero)())     /* BEQ */
 
 /* BRL */
 static void NAMED(Op82)(void)
 {
 	NAMED(SetPCBase)(NAME.ShiftedPB + NAMED(RelativeLong)(JUMP));
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 }
 
 static void NAMED(Op82Slow)(void)
 {
 	NAMED(SetPCBase)(NAME.ShiftedPB + NAMED(RelativeLongSlow)(JUMP));
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 }
 
 /* Flag Instructions */
 static void NAMED(Op18)(void) /* CLC */
 {
 	NAMED(ClearCarry)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 }
 
 static void NAMED(Op38)(void) /* SEC */
 {
 	NAMED(SetCarry)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 }
 
 static void NAMED(OpD8)(void) /* CLD */
 {
 	NAMED(ClearDecimal)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 }
 
 static void NAMED(OpF8)(void) /* SED */
 {
 	NAMED(SetDecimal)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 }
 
 static void NAMED(Op58)(void) /* CLI */
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ClearIRQ)();
 	NAMED(Op58Extra)();
 }
 
 static void NAMED(Op78)(void) /* SEI */
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(SetIRQ)();
 }
 
 static void NAMED(OpB8)(void) /* CLV */
 {
 	NAMED(ClearOverflow)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 }
 
 /* DEX/DEY */
 static void NAMED(OpCAX1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.XL--;
 	NAMED(SetZN8)(NAME.Registers.XL);
@@ -1516,7 +1516,7 @@ static void NAMED(OpCAX1)(void)
 
 static void NAMED(OpCAX0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.X.W--;
 	NAMED(SetZN16)(NAME.Registers.X.W);
@@ -1524,7 +1524,7 @@ static void NAMED(OpCAX0)(void)
 
 static void NAMED(OpCASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 
 	if (NAMED(CheckIndex)())
@@ -1541,7 +1541,7 @@ static void NAMED(OpCASlow)(void)
 
 static void NAMED(Op88X1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.YL--;
 	NAMED(SetZN8)(NAME.Registers.YL);
@@ -1549,7 +1549,7 @@ static void NAMED(Op88X1)(void)
 
 static void NAMED(Op88X0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.Y.W--;
 	NAMED(SetZN16)(NAME.Registers.Y.W);
@@ -1557,7 +1557,7 @@ static void NAMED(Op88X0)(void)
 
 static void NAMED(Op88Slow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 
 	if (NAMED(CheckIndex)())
@@ -1575,7 +1575,7 @@ static void NAMED(Op88Slow)(void)
 /* INX/INY */
 static void NAMED(OpE8X1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.XL++;
 	NAMED(SetZN8)(NAME.Registers.XL);
@@ -1583,7 +1583,7 @@ static void NAMED(OpE8X1)(void)
 
 static void NAMED(OpE8X0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.X.W++;
 	NAMED(SetZN16)(NAME.Registers.X.W);
@@ -1591,7 +1591,7 @@ static void NAMED(OpE8X0)(void)
 
 static void NAMED(OpE8Slow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 
 	if (NAMED(CheckIndex)())
@@ -1608,7 +1608,7 @@ static void NAMED(OpE8Slow)(void)
 
 static void NAMED(OpC8X1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.YL++;
 	NAMED(SetZN8)(NAME.Registers.YL);
@@ -1616,7 +1616,7 @@ static void NAMED(OpC8X1)(void)
 
 static void NAMED(OpC8X0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 	NAME.Registers.Y.W++;
 	NAMED(SetZN16)(NAME.Registers.Y.W);
@@ -1624,7 +1624,7 @@ static void NAMED(OpC8X0)(void)
 
 static void NAMED(OpC8Slow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(ResetWait)();
 
 	if (NAMED(CheckIndex)())
@@ -1641,7 +1641,7 @@ static void NAMED(OpC8Slow)(void)
 
 static void NAMED(OpEA)(void) /* NOP */
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 }
 
 /* PUSH Instructions */
@@ -1732,28 +1732,28 @@ static void NAMED(Op62Slow)(void)
 /* PHA */
 static void NAMED(Op48E1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushBE)(NAME.Registers.AL);
 	NAME.OpenBus = NAME.Registers.AL;
 }
 
 static void NAMED(Op48E0M1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushB)(NAME.Registers.AL);
 	NAME.OpenBus = NAME.Registers.AL;
 }
 
 static void NAMED(Op48E0M0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushW)(NAME.Registers.A.W);
 	NAME.OpenBus = NAME.Registers.AL;
 }
 
 static void NAMED(Op48Slow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(PushBE)(NAME.Registers.AL);
@@ -1768,21 +1768,21 @@ static void NAMED(Op48Slow)(void)
 /* PHB */
 static void NAMED(Op8BE1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushBE)(NAME.Registers.DB);
 	NAME.OpenBus = NAME.Registers.DB;
 }
 
 static void NAMED(Op8BE0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushB)(NAME.Registers.DB);
 	NAME.OpenBus = NAME.Registers.DB;
 }
 
 static void NAMED(Op8BSlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(PushBE)(NAME.Registers.DB);
@@ -1797,7 +1797,7 @@ static void NAMED(Op0BE1)(void)
 {
 	/* Note: PHD is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushW)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DL;
 	NAME.Registers.SH = 1;
@@ -1805,14 +1805,14 @@ static void NAMED(Op0BE1)(void)
 
 static void NAMED(Op0BE0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushW)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DL;
 }
 
 static void NAMED(Op0BSlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushW)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DL;
 
@@ -1823,21 +1823,21 @@ static void NAMED(Op0BSlow)(void)
 /* PHK */
 static void NAMED(Op4BE1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushBE)(NAME.Registers.PB);
 	NAME.OpenBus = NAME.Registers.PB;
 }
 
 static void NAMED(Op4BE0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushB)(NAME.Registers.PB);
 	NAME.OpenBus = NAME.Registers.PB;
 }
 
 static void NAMED(Op4BSlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(PushBE)(NAME.Registers.PB);
@@ -1851,7 +1851,7 @@ static void NAMED(Op4BSlow)(void)
 static void NAMED(Op08E1)(void)
 {
 	NAMED(PackStatus)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushBE)(NAME.Registers.PL);
 	NAME.OpenBus = NAME.Registers.PL;
 }
@@ -1859,7 +1859,7 @@ static void NAMED(Op08E1)(void)
 static void NAMED(Op08E0)(void)
 {
 	NAMED(PackStatus)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushB)(NAME.Registers.PL);
 	NAME.OpenBus = NAME.Registers.PL;
 }
@@ -1867,7 +1867,7 @@ static void NAMED(Op08E0)(void)
 static void NAMED(Op08Slow)(void)
 {
 	NAMED(PackStatus)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(PushBE)(NAME.Registers.PL);
@@ -1880,28 +1880,28 @@ static void NAMED(Op08Slow)(void)
 /* PHX */
 static void NAMED(OpDAE1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushBE)(NAME.Registers.XL);
 	NAME.OpenBus = NAME.Registers.XL;
 }
 
 static void NAMED(OpDAE0X1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushB)(NAME.Registers.XL);
 	NAME.OpenBus = NAME.Registers.XL;
 }
 
 static void NAMED(OpDAE0X0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushW)(NAME.Registers.X.W);
 	NAME.OpenBus = NAME.Registers.XL;
 }
 
 static void NAMED(OpDASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(PushBE)(NAME.Registers.XL);
@@ -1916,28 +1916,28 @@ static void NAMED(OpDASlow)(void)
 /* PHY */
 static void NAMED(Op5AE1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushBE)(NAME.Registers.YL);
 	NAME.OpenBus = NAME.Registers.YL;
 }
 
 static void NAMED(Op5AE0X1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushB)(NAME.Registers.YL);
 	NAME.OpenBus = NAME.Registers.YL;
 }
 
 static void NAMED(Op5AE0X0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushW)(NAME.Registers.Y.W);
 	NAME.OpenBus = NAME.Registers.YL;
 }
 
 static void NAMED(Op5ASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(PushBE)(NAME.Registers.YL);
@@ -1953,7 +1953,7 @@ static void NAMED(Op5ASlow)(void)
 /* PLA */
 static void NAMED(Op68E1)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.AL = NAMED(PullBE)();
 	NAMED(SetZN8)(NAME.Registers.AL);
 	NAME.OpenBus = NAME.Registers.AL;
@@ -1961,7 +1961,7 @@ static void NAMED(Op68E1)(void)
 
 static void NAMED(Op68E0M1)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.AL = NAMED(PullB)();
 	NAMED(SetZN8)(NAME.Registers.AL);
 	NAME.OpenBus = NAME.Registers.AL;
@@ -1969,7 +1969,7 @@ static void NAMED(Op68E0M1)(void)
 
 static void NAMED(Op68E0M0)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.A.W = NAMED(PullW)();
 	NAMED(SetZN16)(NAME.Registers.A.W);
 	NAME.OpenBus = NAME.Registers.AH;
@@ -1977,7 +1977,7 @@ static void NAMED(Op68E0M0)(void)
 
 static void NAMED(Op68Slow)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 
 	if (NAMED(CheckEmulation)())
 	{
@@ -2002,7 +2002,7 @@ static void NAMED(Op68Slow)(void)
 /* PLB */
 static void NAMED(OpABE1)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.DB = NAMED(PullBE)();
 	NAMED(SetZN8)(NAME.Registers.DB);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
@@ -2011,7 +2011,7 @@ static void NAMED(OpABE1)(void)
 
 static void NAMED(OpABE0)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.DB = NAMED(PullB)();
 	NAMED(SetZN8)(NAME.Registers.DB);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
@@ -2020,7 +2020,7 @@ static void NAMED(OpABE0)(void)
 
 static void NAMED(OpABSlow)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.DB = (NAMED(CheckEmulation)() ? NAMED(PullBE)() : NAMED(PullB)());
 	NAMED(SetZN8)(NAME.Registers.DB);
 	NAME.ShiftedDB = NAME.Registers.DB << 16;
@@ -2032,7 +2032,7 @@ static void NAMED(Op2BE1)(void)
 {
 	/* Note: PLD is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.D.W = NAMED(PullW)();
 	NAMED(SetZN16)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DH;
@@ -2041,7 +2041,7 @@ static void NAMED(Op2BE1)(void)
 
 static void NAMED(Op2BE0)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.D.W = NAMED(PullW)();
 	NAMED(SetZN16)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DH;
@@ -2049,7 +2049,7 @@ static void NAMED(Op2BE0)(void)
 
 static void NAMED(Op2BSlow)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.D.W = NAMED(PullW)();
 	NAMED(SetZN16)(NAME.Registers.D.W);
 	NAME.OpenBus = NAME.Registers.DH;
@@ -2061,7 +2061,7 @@ static void NAMED(Op2BSlow)(void)
 /* PLP */
 static void NAMED(Op28E1)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.PL = NAMED(PullBE)();
 	NAME.OpenBus = NAME.Registers.PL;
 	NAMED(SetFlags)(MEMORY | INDEX);
@@ -2070,7 +2070,7 @@ static void NAMED(Op28E1)(void)
 
 static void NAMED(Op28E0)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.PL = NAMED(PullB)();
 	NAME.OpenBus = NAME.Registers.PL;
 	NAMED(UnpackStatus)();
@@ -2084,7 +2084,7 @@ static void NAMED(Op28E0)(void)
 
 static void NAMED(Op28Slow)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 
 	if (NAMED(CheckEmulation)())
 	{
@@ -2110,7 +2110,7 @@ static void NAMED(Op28Slow)(void)
 /* PLX */
 static void NAMED(OpFAE1)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.XL = NAMED(PullBE)();
 	NAMED(SetZN8)(NAME.Registers.XL);
 	NAME.OpenBus = NAME.Registers.XL;
@@ -2118,7 +2118,7 @@ static void NAMED(OpFAE1)(void)
 
 static void NAMED(OpFAE0X1)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.XL = NAMED(PullB)();
 	NAMED(SetZN8)(NAME.Registers.XL);
 	NAME.OpenBus = NAME.Registers.XL;
@@ -2126,7 +2126,7 @@ static void NAMED(OpFAE0X1)(void)
 
 static void NAMED(OpFAE0X0)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.X.W = NAMED(PullW)();
 	NAMED(SetZN16)(NAME.Registers.X.W);
 	NAME.OpenBus = NAME.Registers.XH;
@@ -2134,7 +2134,7 @@ static void NAMED(OpFAE0X0)(void)
 
 static void NAMED(OpFASlow)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 
 	if (NAMED(CheckEmulation)())
 	{
@@ -2159,7 +2159,7 @@ static void NAMED(OpFASlow)(void)
 /* PLY */
 static void NAMED(Op7AE1)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.YL = NAMED(PullBE)();
 	NAMED(SetZN8)(NAME.Registers.YL);
 	NAME.OpenBus = NAME.Registers.YL;
@@ -2167,7 +2167,7 @@ static void NAMED(Op7AE1)(void)
 
 static void NAMED(Op7AE0X1)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.YL = NAMED(PullB)();
 	NAMED(SetZN8)(NAME.Registers.YL);
 	NAME.OpenBus = NAME.Registers.YL;
@@ -2175,7 +2175,7 @@ static void NAMED(Op7AE0X1)(void)
 
 static void NAMED(Op7AE0X0)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.Y.W = NAMED(PullW)();
 	NAMED(SetZN16)(NAME.Registers.Y.W);
 	NAME.OpenBus = NAME.Registers.YH;
@@ -2183,7 +2183,7 @@ static void NAMED(Op7AE0X0)(void)
 
 static void NAMED(Op7ASlow)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 
 	if (NAMED(CheckEmulation)())
 	{
@@ -2209,21 +2209,21 @@ static void NAMED(Op7ASlow)(void)
 /* TAX */
 static void NAMED(OpAAX1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.XL = NAME.Registers.AL;
 	NAMED(SetZN8)(NAME.Registers.XL);
 }
 
 static void NAMED(OpAAX0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.X.W = NAME.Registers.A.W;
 	NAMED(SetZN16)(NAME.Registers.X.W);
 }
 
 static void NAMED(OpAASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckIndex)())
 	{
@@ -2240,21 +2240,21 @@ static void NAMED(OpAASlow)(void)
 /* TAY */
 static void NAMED(OpA8X1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.YL = NAME.Registers.AL;
 	NAMED(SetZN8)(NAME.Registers.YL);
 }
 
 static void NAMED(OpA8X0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.Y.W = NAME.Registers.A.W;
 	NAMED(SetZN16)(NAME.Registers.Y.W);
 }
 
 static void NAMED(OpA8Slow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckIndex)())
 	{
@@ -2270,14 +2270,14 @@ static void NAMED(OpA8Slow)(void)
 
 static void NAMED(Op5B)(void) /* TCD */
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.D.W = NAME.Registers.A.W;
 	NAMED(SetZN16)(NAME.Registers.D.W);
 }
 
 static void NAMED(Op1B)(void) /* TCS */
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.S.W = NAME.Registers.A.W;
 
 	if (NAMED(CheckEmulation)())
@@ -2286,14 +2286,14 @@ static void NAMED(Op1B)(void) /* TCS */
 
 static void NAMED(Op7B)(void) /* TDC */
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.A.W = NAME.Registers.D.W;
 	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
 static void NAMED(Op3B)(void) /* TSC */
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.A.W = NAME.Registers.S.W;
 	NAMED(SetZN16)(NAME.Registers.A.W);
 }
@@ -2301,21 +2301,21 @@ static void NAMED(Op3B)(void) /* TSC */
 /* TSX */
 static void NAMED(OpBAX1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.XL = NAME.Registers.SL;
 	NAMED(SetZN8)(NAME.Registers.XL);
 }
 
 static void NAMED(OpBAX0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.X.W = NAME.Registers.S.W;
 	NAMED(SetZN16)(NAME.Registers.X.W);
 }
 
 static void NAMED(OpBASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckIndex)())
 	{
@@ -2332,21 +2332,21 @@ static void NAMED(OpBASlow)(void)
 /* TXA */
 static void NAMED(Op8AM1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.AL = NAME.Registers.XL;
 	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
 static void NAMED(Op8AM0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.A.W = NAME.Registers.X.W;
 	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
 static void NAMED(Op8ASlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckMemory)())
 	{
@@ -2362,7 +2362,7 @@ static void NAMED(Op8ASlow)(void)
 
 static void NAMED(Op9A)(void) /* TXS */
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.S.W = NAME.Registers.X.W;
 
 	if (NAMED(CheckEmulation)())
@@ -2372,21 +2372,21 @@ static void NAMED(Op9A)(void) /* TXS */
 /* TXY */
 static void NAMED(Op9BX1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.YL = NAME.Registers.XL;
 	NAMED(SetZN8)(NAME.Registers.YL);
 }
 
 static void NAMED(Op9BX0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.Y.W = NAME.Registers.X.W;
 	NAMED(SetZN16)(NAME.Registers.Y.W);
 }
 
 static void NAMED(Op9BSlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckIndex)())
 	{
@@ -2403,21 +2403,21 @@ static void NAMED(Op9BSlow)(void)
 /* TYA */
 static void NAMED(Op98M1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.AL = NAME.Registers.YL;
 	NAMED(SetZN8)(NAME.Registers.AL);
 }
 
 static void NAMED(Op98M0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.A.W = NAME.Registers.Y.W;
 	NAMED(SetZN16)(NAME.Registers.A.W);
 }
 
 static void NAMED(Op98Slow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckMemory)())
 	{
@@ -2434,21 +2434,21 @@ static void NAMED(Op98Slow)(void)
 /* TYX */
 static void NAMED(OpBBX1)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.XL = NAME.Registers.YL;
 	NAMED(SetZN8)(NAME.Registers.XL);
 }
 
 static void NAMED(OpBBX0)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.X.W = NAME.Registers.Y.W;
 	NAMED(SetZN16)(NAME.Registers.X.W);
 }
 
 static void NAMED(OpBBSlow)(void)
 {
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckIndex)())
 	{
@@ -2465,7 +2465,7 @@ static void NAMED(OpBBSlow)(void)
 static void NAMED(OpFB)(void) /* XCE */
 {
 	uint8_t A1, A2;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	A1 = NAME.Carry;
 	A2 = NAME.Registers.PH;
 	NAME.Carry = !!(A2 & 1);
@@ -2516,7 +2516,7 @@ static void NAMED(Op00)(void) /* BRK */
 static void NAMED(OpcodeIRQ)(void) /* IRQ */
 {
 	bool emulation;
-	NAMED(AddCycles)(CPUExtra.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
+	NAMED(AddCycles)(CPUExtra.MemSpeed + ONE_CYCLE); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
 	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
@@ -2542,7 +2542,7 @@ static void NAMED(OpcodeIRQ)(void) /* IRQ */
 static void NAMED(OpcodeNMI)(void) /* NMI */
 {
 	bool emulation;
-	NAMED(AddCycles)(CPUExtra.MemSpeed + Timings.OneCycle); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
+	NAMED(AddCycles)(CPUExtra.MemSpeed + ONE_CYCLE); /* IRQ and NMI do an opcode fetch as their first "IO" cycle. */
 	emulation = NAMED(CheckEmulation)();
 
 	if (emulation)
@@ -2654,7 +2654,7 @@ static void NAMED(Op22E1)(void)
 	/* Note: JSL is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
 	uint32_t addr = NAMED(AbsoluteLong)(JSR);
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushB)(NAME.Registers.PB);
 	NAMED(PushW)(NAME.Registers.PCw - 1);
 	NAME.Registers.SH = 1;
@@ -2664,7 +2664,7 @@ static void NAMED(Op22E1)(void)
 static void NAMED(Op22E0)(void)
 {
 	uint32_t addr = NAMED(AbsoluteLong)(JSR);
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushB)(NAME.Registers.PB);
 	NAMED(PushW)(NAME.Registers.PCw - 1);
 	NAMED(SetPCBase)(addr);
@@ -2673,7 +2673,7 @@ static void NAMED(Op22E0)(void)
 static void NAMED(Op22Slow)(void)
 {
 	uint32_t addr = NAMED(AbsoluteLongSlow)(JSR);
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushB)(NAME.Registers.PB);
 	NAMED(PushW)(NAME.Registers.PCw - 1);
 
@@ -2687,7 +2687,7 @@ static void NAMED(Op6BE1)(void)
 {
 	/* Note: RTL is a new instruction,
 	 * and so doesn't respect the emu-mode stack bounds. */
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.PCw = NAMED(PullW)();
 	NAME.Registers.PB = NAMED(PullB)();
 	NAME.Registers.SH = 1;
@@ -2697,7 +2697,7 @@ static void NAMED(Op6BE1)(void)
 
 static void NAMED(Op6BE0)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.PCw = NAMED(PullW)();
 	NAME.Registers.PB = NAMED(PullB)();
 	NAME.Registers.PCw++;
@@ -2706,7 +2706,7 @@ static void NAMED(Op6BE0)(void)
 
 static void NAMED(Op6BSlow)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.PCw = NAMED(PullW)();
 	NAME.Registers.PB = NAMED(PullB)();
 
@@ -2721,7 +2721,7 @@ static void NAMED(Op6BSlow)(void)
 static void NAMED(Op20E1)(void)
 {
 	uint16_t addr = NAMED(Absolute)(JSR);
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushWE)(NAME.Registers.PCw - 1);
 	NAMED(SetPCBase)(NAME.ShiftedPB + addr);
 }
@@ -2729,7 +2729,7 @@ static void NAMED(Op20E1)(void)
 static void NAMED(Op20E0)(void)
 {
 	uint16_t addr = NAMED(Absolute)(JSR);
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(PushW)(NAME.Registers.PCw - 1);
 	NAMED(SetPCBase)(NAME.ShiftedPB + addr);
 }
@@ -2737,7 +2737,7 @@ static void NAMED(Op20E0)(void)
 static void NAMED(Op20Slow)(void)
 {
 	uint16_t addr = NAMED(AbsoluteSlow)(JSR);
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(PushWE)(NAME.Registers.PCw - 1);
@@ -2778,32 +2778,32 @@ static void NAMED(OpFCSlow)(void)
 
 static void NAMED(Op60E1)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.PCw = NAMED(PullWE)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.PCw++;
 	NAMED(SetPCBase)(NAME.Registers.PBPC);
 }
 
 static void NAMED(Op60E0)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 	NAME.Registers.PCw = NAMED(PullW)();
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.PCw++;
 	NAMED(SetPCBase)(NAME.Registers.PBPC);
 }
 
 static void NAMED(Op60Slow)(void)
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 
 	if (NAMED(CheckEmulation)())
 		NAME.Registers.PCw = NAMED(PullWE)();
 	else
 		NAME.Registers.PCw = NAMED(PullW)();
 
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAME.Registers.PCw++;
 	NAMED(SetPCBase)(NAME.Registers.PBPC);
 }
@@ -2824,7 +2824,7 @@ static void NAMED(Op54X1)(void)
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 }
 
 static void NAMED(Op54X0)(void)
@@ -2842,7 +2842,7 @@ static void NAMED(Op54X0)(void)
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 }
 
 static void NAMED(Op54Slow)(void)
@@ -2870,7 +2870,7 @@ static void NAMED(Op54Slow)(void)
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 }
 
 static void NAMED(Op44X1)(void)
@@ -2888,7 +2888,7 @@ static void NAMED(Op44X1)(void)
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 }
 
 static void NAMED(Op44X0)(void)
@@ -2906,7 +2906,7 @@ static void NAMED(Op44X0)(void)
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 }
 
 static void NAMED(Op44Slow)(void)
@@ -2934,7 +2934,7 @@ static void NAMED(Op44Slow)(void)
 	if (NAME.Registers.A.W != 0xffff)
 		NAME.Registers.PCw -= 3;
 
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 }
 
 /* REP/SEP */
@@ -2946,7 +2946,7 @@ static void NAMED(OpC2)(void)
 	NAME.Overflow = !!(NAME.Overflow & (Work8 >> 6));
 	NAME.Negative &= Work8;
 	NAME.Zero = (NAME.Zero | (~Work8 & ZERO));
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(SetFlags)(MEMORY | INDEX);
@@ -2966,7 +2966,7 @@ static void NAMED(OpC2Slow)(void)
 	NAME.Overflow = !!(NAME.Overflow & (Work8 >> 6));
 	NAME.Negative &= Work8;
 	NAME.Zero = (NAME.Zero | (~Work8 & ZERO));
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(SetFlags)(MEMORY | INDEX);
@@ -2989,7 +2989,7 @@ static void NAMED(OpE2)(void)
 	if (Work8 & ZERO)
 		NAME.Zero = 0;
 
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(SetFlags)(MEMORY | INDEX);
@@ -3012,7 +3012,7 @@ static void NAMED(OpE2Slow)(void)
 	if (Work8 & ZERO)
 		NAME.Zero = 0;
 
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 
 	if (NAMED(CheckEmulation)())
 		NAMED(SetFlags)(MEMORY | INDEX);
@@ -3030,12 +3030,12 @@ static void NAMED(OpEB)(void) /* XBA */
 	NAME.Registers.AL = NAME.Registers.AH;
 	NAME.Registers.AH = Work8;
 	NAMED(SetZN8)(NAME.Registers.AL);
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 }
 
 static void NAMED(Op40Slow)(void) /* RTI */
 {
-	NAMED(AddCycles)(Timings.TwoCycles);
+	NAMED(AddCycles)(TWO_CYCLES);
 
 	if (!NAMED(CheckEmulation)())
 	{
@@ -3080,7 +3080,6 @@ static void NAMED(OpDB)(void) /* STP / SNESAdvance speed hack, not implemented i
 	if (!Settings.ROMHacks)
 	{
 		NAME.Registers.PCw--;
-		NAME.Flags |= HALTED_FLAG;
 		return;
 	}
 
@@ -3090,7 +3089,7 @@ static void NAMED(OpDB)(void) /* STP / SNESAdvance speed hack, not implemented i
 		NextByte = NAME.OpenBus = CPUGetByte(NAME.Registers.PBPC);
 
 	NAMED(ForceShutdown)();
-	BranchOffset = (NextByte & 0x7F) | ((NextByte & 0x40) << 1);
+	BranchOffset = (NextByte & 0x7f) | ((NextByte & 0x40) << 1);
 	OpAddress = (NAME.Registers.PCw + BranchOffset) & 0xffff;
 	NAMED(bOpBody)(OpAddress, NAMED(CheckZero)() == !!(NextByte & 0x80), NAMED(CheckEmulation)());
 }
@@ -3114,37 +3113,37 @@ static void NAMED(Op42)(void) /* WDM / SNESAdvance speed hack, as implemented in
 		NextByte = NAME.OpenBus = CPUGetByte(NAME.Registers.PBPC);
 
 	NAMED(ForceShutdown)();
-	BranchOffset = 0xF0 | (NextByte & 0xF); /* always negative */
+	BranchOffset = 0xf0 | (NextByte & 0xf); /* always negative */
 	OpAddress = (NAME.Registers.PCw + BranchOffset) & 0xffff;
 
-	switch (NextByte & 0xF0)
+	switch (NextByte & 0xf0)
 	{
-		case 0xB0: /* BCS */
-			NAMED(bOpBody)(OpAddress,  NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
-			return;
-		case 0x90: /* BCC */
-			NAMED(bOpBody)(OpAddress, !NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
-			return;
-		case 0xF0: /* BEQ */
-			NAMED(bOpBody)(OpAddress,  NAMED(CheckZero)(),     NAMED(CheckEmulation)());
-			return;
-		case 0xD0: /* BNE */
-			NAMED(bOpBody)(OpAddress, !NAMED(CheckZero)(),     NAMED(CheckEmulation)());
+		case 0x10: /* BPL */
+			NAMED(bOpBody)(OpAddress, !NAMED(CheckNegative)(), NAMED(CheckEmulation)());
 			return;
 		case 0x30: /* BMI */
 			NAMED(bOpBody)(OpAddress,  NAMED(CheckNegative)(), NAMED(CheckEmulation)());
 			return;
-		case 0x10: /* BPL */
-			NAMED(bOpBody)(OpAddress, !NAMED(CheckNegative)(), NAMED(CheckEmulation)());
+		case 0x50: /* BVC */
+			NAMED(bOpBody)(OpAddress, !NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
 			return;
 		case 0x70: /* BVS */
 			NAMED(bOpBody)(OpAddress,  NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
 			return;
-		case 0x50: /* BVC */
-			NAMED(bOpBody)(OpAddress, !NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
-			return;
 		case 0x80: /* BRA */
 			NAMED(bOpBody)(OpAddress,  true,                   NAMED(CheckEmulation)());
+			return;
+		case 0x90: /* BCC */
+			NAMED(bOpBody)(OpAddress, !NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
+			return;
+		case 0xb0: /* BCS */
+			NAMED(bOpBody)(OpAddress,  NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
+			return;
+		case 0xd0: /* BNE */
+			NAMED(bOpBody)(OpAddress, !NAMED(CheckZero)(),     NAMED(CheckEmulation)());
+			return;
+		case 0xf0: /* BEQ */
+			NAMED(bOpBody)(OpAddress,  NAMED(CheckZero)(),     NAMED(CheckEmulation)());
 			return;
 	}
 }

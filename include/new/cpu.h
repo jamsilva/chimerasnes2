@@ -4,9 +4,9 @@
 
 typedef struct
 {
-	BITS(4,  FastROMSpeed); /* At most SlowOneCycle -> 8. */
-	BITS(4,  MemSpeed);     /* At most SlowOneCycle -> 8. */
-	BITS(5,  MemSpeedX2);   /* At most SlowOneCycle * 2 -> 16 */
+	BITS(4,  FastROMSpeed); /* At most SLOW_ONE_CYCLE -> 8. */
+	BITS(4,  MemSpeed);     /* At most SLOW_ONE_CYCLE -> 8. */
+	BITS(5,  MemSpeedX2);   /* At most SLOW_ONE_CYCLE * 2 -> 16 */
 	BITS(2,  IRQPending);   /* At most 3 */
 	BIT(     InDMA);
 	BIT(     InHDMA);

@@ -13,8 +13,7 @@ void     NAMED(Set)      (uint8_t byte, uint16_t address);
 uint8_t  NAMED(GetByte)  (uint32_t address);
 uint16_t NAMED(GetWord)  (uint32_t address, wrap_t w);
 void     NAMED(SetByte)  (uint8_t byte, uint32_t address);
-void     NAMED(SetWord)  (uint16_t word, uint32_t address, wrap_t w, writeorder_t o);
-void     NAMED(SetPCBase)(uint32_t address);
+void     NAMED(SetWord)  (uint16_t word, uint32_t address, wrap_t w);
 
 /* {cpu,sa1}/state.c */
 size_t NAMED(SaveSize)(void);

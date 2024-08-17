@@ -86,7 +86,7 @@ static inline uint16_t NAMED(AbsoluteIndexedIndirectSlow)(AccessMode a) /* (a,X)
 	else
 		addr = NAMED(Immediate16Slow)(READ);
 
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	addr += NAME.Registers.X.W;
 	addr2 = NAMED(GetWord)(NAME.ShiftedPB | addr, WRAP_BANK); /* Address load wraps within the bank */
 	NAME.OpenBus = addr2 >> 8;
@@ -98,7 +98,7 @@ static inline uint16_t NAMED(AbsoluteIndexedIndirect)(AccessMode a) /* (a,X) */
 	uint16_t addr = NAMED(Immediate16Slow)(READ);
 	uint16_t addr2;
 	(void) a;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	addr += NAME.Registers.X.W;
 	addr2 = NAMED(GetWord)(NAME.ShiftedPB | addr, WRAP_BANK); /* Address load wraps within the bank */
 	NAME.OpenBus = addr2 >> 8;
@@ -181,7 +181,7 @@ static inline uint16_t NAMED(DirectSlow)(AccessMode a) /* d */
 	uint16_t addr = NAMED(Immediate8Slow)(a) + NAME.Registers.D.W;
 
 	if (NAME.Registers.DL)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr;
 }
@@ -191,7 +191,7 @@ static inline uint16_t NAMED(Direct)(AccessMode a) /* d */
 	uint16_t addr = NAMED(Immediate8)(a) + NAME.Registers.D.W;
 
 	if (NAME.Registers.DL)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr;
 }
@@ -231,7 +231,7 @@ static inline uint32_t NAMED(DirectIndirectIndexedSlow)(AccessMode a) /* (d),Y *
 	uint32_t addr = NAMED(DirectIndirectSlow)(a);
 
 	if ((a & WRITE) || !NAMED(CheckIndex)() || (addr & 0xff) + NAME.Registers.YL >= 0x100)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr + NAME.Registers.Y.W;
 }
@@ -241,7 +241,7 @@ static inline uint32_t NAMED(DirectIndirectIndexedE0X0)(AccessMode a) /* (d),Y *
 	uint32_t addr = NAMED(DirectIndirectE0)(a);
 
 	if ((addr & 0xff) + NAME.Registers.YL >= 0x100) /* We should always add a cycle here but that breaks Aero the Acro-bat, using this if as a workaround */
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr + NAME.Registers.Y.W;
 }
@@ -251,7 +251,7 @@ static inline uint32_t NAMED(DirectIndirectIndexedE0X1)(AccessMode a) /* (d),Y *
 	uint32_t addr = NAMED(DirectIndirectE0)(a);
 
 	if ((a & WRITE) || (addr & 0xff) + NAME.Registers.YL >= 0x100)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr + NAME.Registers.Y.W;
 }
@@ -261,7 +261,7 @@ static inline uint32_t NAMED(DirectIndirectIndexedE1)(AccessMode a) /* (d),Y */
 	uint32_t addr = NAMED(DirectIndirectE1)(a);
 
 	if ((a & WRITE) || (addr & 0xff) + NAME.Registers.YL >= 0x100)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr + NAME.Registers.Y.W;
 }
@@ -306,14 +306,14 @@ static inline uint32_t NAMED(DirectIndexedXSlow)(AccessMode a) /* d,X */
 	else
 		addr.B.l += NAME.Registers.XL;
 
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr.W;
 }
 
 static inline uint16_t NAMED(DirectIndexedXE0)(AccessMode a) /* d,X */
 {
 	uint16_t addr = NAMED(Direct)(a) + NAME.Registers.X.W;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr;
 }
 
@@ -326,7 +326,7 @@ static inline uint32_t NAMED(DirectIndexedXE1)(AccessMode a) /* d,X */
 
 	addr.W = NAMED(Direct)(a);
 	addr.B.l += NAME.Registers.XL;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr.W;
 }
 
@@ -340,14 +340,14 @@ static inline uint32_t NAMED(DirectIndexedYSlow)(AccessMode a) /* d,Y */
 	else
 		addr.B.l += NAME.Registers.YL;
 
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr.W;
 }
 
 static inline uint16_t NAMED(DirectIndexedYE0)(AccessMode a) /* d,Y */
 {
 	uint16_t addr = NAMED(Direct)(a) + NAME.Registers.Y.W;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr;
 }
 
@@ -360,7 +360,7 @@ static inline uint32_t NAMED(DirectIndexedYE1)(AccessMode a) /* d,Y */
 
 	addr.W = NAMED(Direct)(a);
 	addr.B.l += NAME.Registers.YL;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr.W;
 }
 
@@ -399,7 +399,7 @@ static inline uint32_t NAMED(AbsoluteIndexedXSlow)(AccessMode a) /* a,X */
 	uint32_t addr = NAMED(AbsoluteSlow)(a);
 
 	if ((a & WRITE) || !NAMED(CheckIndex)() || (addr & 0xff) + NAME.Registers.XL >= 0x100)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr + NAME.Registers.X.W;
 }
@@ -407,7 +407,7 @@ static inline uint32_t NAMED(AbsoluteIndexedXSlow)(AccessMode a) /* a,X */
 static inline uint32_t NAMED(AbsoluteIndexedXX0)(AccessMode a) /* a,X */
 {
 	uint32_t addr = NAMED(Absolute)(a);
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr + NAME.Registers.X.W;
 }
 
@@ -416,7 +416,7 @@ static inline uint32_t NAMED(AbsoluteIndexedXX1)(AccessMode a) /* a,X */
 	uint32_t addr = NAMED(Absolute)(a);
 
 	if ((a & WRITE) || (addr & 0xff) + NAME.Registers.XL >= 0x100)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr + NAME.Registers.X.W;
 }
@@ -426,7 +426,7 @@ static inline uint32_t NAMED(AbsoluteIndexedYSlow)(AccessMode a) /* a,Y */
 	uint32_t addr = NAMED(AbsoluteSlow)(a);
 
 	if ((a & WRITE) || !NAMED(CheckIndex)() || (addr & 0xff) + NAME.Registers.YL >= 0x100)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr + NAME.Registers.Y.W;
 }
@@ -434,7 +434,7 @@ static inline uint32_t NAMED(AbsoluteIndexedYSlow)(AccessMode a) /* a,Y */
 static inline uint32_t NAMED(AbsoluteIndexedYX0)(AccessMode a) /* a,Y */
 {
 	uint32_t addr = NAMED(Absolute)(a);
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr + NAME.Registers.Y.W;
 }
 
@@ -443,7 +443,7 @@ static inline uint32_t NAMED(AbsoluteIndexedYX1)(AccessMode a) /* a,Y */
 	uint32_t addr = NAMED(Absolute)(a);
 
 	if ((a & WRITE) || (addr & 0xff) + NAME.Registers.YL >= 0x100)
-		NAMED(AddCycles)(Timings.OneCycle);
+		NAMED(AddCycles)(ONE_CYCLE);
 
 	return addr + NAME.Registers.Y.W;
 }
@@ -461,14 +461,14 @@ static inline uint32_t NAMED(AbsoluteLongIndexedX)(AccessMode a) /* l,X */
 static inline uint16_t NAMED(StackRelativeSlow)(AccessMode a) /* d,S */
 {
 	uint16_t addr = NAMED(Immediate8Slow)(a) + NAME.Registers.S.W;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr;
 }
 
 static inline uint16_t NAMED(StackRelative)(AccessMode a) /* d,S */
 {
 	uint16_t addr = NAMED(Immediate8)(a) + NAME.Registers.S.W;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr;
 }
 
@@ -480,7 +480,7 @@ static inline uint32_t NAMED(StackRelativeIndirectIndexedSlow)(AccessMode a) /* 
 		NAME.OpenBus = (uint8_t) (addr >> 8);
 
 	addr = (addr + NAME.Registers.Y.W + NAME.ShiftedDB) & 0xffffff;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr;
 }
 
@@ -492,6 +492,6 @@ static inline uint32_t NAMED(StackRelativeIndirectIndexed)(AccessMode a) /* (d,S
 		NAME.OpenBus = (uint8_t) (addr >> 8);
 
 	addr = (addr + NAME.Registers.Y.W + NAME.ShiftedDB) & 0xffffff;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	return addr;
 }

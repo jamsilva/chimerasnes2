@@ -35,10 +35,9 @@ enum
 
 typedef enum
 {
-	SCAN_KEYS_FLAG = BIT_AT(0), /* CPU */
-	NMI_FLAG       = BIT_AT(1), /* CPU */
-	IRQ_FLAG       = BIT_AT(2), /* CPU */
-	HALTED_FLAG    = BIT_AT(3)  /* APU */
+	SCAN_KEYS_FLAG = BIT_AT(0),
+	NMI_FLAG       = BIT_AT(1),
+	IRQ_FLAG       = BIT_AT(2),
 } Flag;
 
 typedef enum
@@ -56,12 +55,6 @@ typedef enum
 	WRAP_BANK,
 	WRAP_PAGE
 } wrap_t;
-
-typedef enum
-{
-	WRITE_01,
-	WRITE_10
-} writeorder_t;
 
 typedef union
 {
@@ -107,10 +100,9 @@ typedef struct
 	BIT(       Carry);
 	BIT(       Overflow);
 	BIT(       Zero);
-	BIT(       Executing);
+	BIT(       WaitingForInterrupt);
 	BITS(4,    Flags);               /* See enum Flag */
 	BITS(5,    IRQActive);           /* See enum IRQSource */
-	BIT(       WaitingForInterrupt);
 	uint8_t    Negative;
 	uint8_t    OpenBus;
 	uint8_t    WaitCounter;

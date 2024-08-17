@@ -4,6 +4,7 @@
 #include "new/config.h"
 
 #include "chisnes.h"
+#include "getset.h"
 
 void (*CPUMainLoop)(void);
 
@@ -15,7 +16,7 @@ void CPUReset(bool full)
 	CPU.PCBase = NULL;
 	CPU.IRQActive = 0;
 	CPUExtra.IRQPending = 0;
-	CPUExtra.FastROMSpeed = Timings.SlowOneCycle;
+	CPUExtra.FastROMSpeed = SLOW_ONE_CYCLE;
 	CPUExtra.InDMA = false;
 	CPUExtra.InHDMA = false;
 	CPUExtra.InDMAorHDMA = false;
@@ -58,7 +59,6 @@ void CPUReset(bool full)
 	Timings.NMITriggerPos = 0xffff;
 	CPUSetPCBase(CPU.Registers.PBPC);
 	CPUSetMainLoop();
-	CPU.Executing = true;
 	CPUUnpackStatus();
 }
 

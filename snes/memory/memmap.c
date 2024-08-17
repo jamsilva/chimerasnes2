@@ -1129,14 +1129,6 @@ void InitROM(void)
 
 	/* Initialize emulation */
 	Timings.VMax = Settings.PAL ? SNES_MAX_PAL_VCOUNTER : SNES_MAX_NTSC_VCOUNTER;
-	Timings.OneCycle     = ONE_CYCLE;
-	Timings.SlowOneCycle = SLOW_ONE_CYCLE;
-	Timings.TwoCycles    = TWO_CYCLES;
-	/* From byuu: The total delay time for both the initial (H)DMA sync (to the DMA clock),
-	 * and the end (H)DMA sync (back to the last CPU cycle's mcycle rate (6, 8, or 12)) always takes between 12-24 mcycles.
-	 * Possible delays: { 12, 14, 16, 18, 20, 22, 24 }
-	 * XXX: We can't emulate this timing :( so let's use the average value... */
-	Timings.DMACPUSync = 18;
 	CleanupString(Memory->ROMName);
 	CleanupString(Memory->ROMId);
 	ReadFixIni(false);

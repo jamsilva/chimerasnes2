@@ -28,8 +28,6 @@ SRTCData        RTCData;
 SSettings       Settings;
 CMemory*        Memory;
 
-uint8_t* HDMAMemPointers[8];
-uint16_t BlackColorMap[256];
 uint16_t DirectColorMaps[8][256];
 
 uint8_t mul_brightness[16][32] =

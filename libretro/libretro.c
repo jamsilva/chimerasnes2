@@ -115,6 +115,7 @@ static char*                      ROMFile         = NULL;
 static char*                      SaveDir         = NULL;
 static char*                      AssetDir        = NULL;
 static char*                      SystemDir       = NULL;
+static bool                       BitmaskSupport;
 static double                     RefreshRate;
 
 void retro_set_input_state       (retro_input_state_t cb)        { ReadInput       = cb; }
@@ -197,6 +198,7 @@ void retro_init(void)
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,                 &rgb565);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,               controller_info);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,             input_description);
+	BitmaskSupport = !!EnvironmentCall(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL);
 	StateInit();
 }
 
@@ -255,7 +257,7 @@ void retro_unload_game(void) {}
 void retro_run(void)
 {
 	CheckInput();
-	ProcessInput();
+	ProcessInput(BitmaskSupport);
 	CPUMainLoop();
 	SubmitSamples(APUSampleBuffer(), APUSampleCount() >> 1);
 	APUFlushSampleBuffer();

@@ -43,7 +43,7 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 		}
 	}
 
-	for (; i < 3 && SA1.Executing; i++)
+	for (; i < 3 && SA1Extra.Executing; i++)
 	{
 		SA1.PBPCAtOpcodeStart = SA1.Registers.PBPC;
 
@@ -85,7 +85,7 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 			case 0xFB:
 				SA1FixCycles();
 
-				if (i < 2 && SA1.Executing)
+				if (i < 2 && SA1Extra.Executing)
 					SA1MainLoop(i + 1);
 
 				return;

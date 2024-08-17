@@ -331,7 +331,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 				return;
 
 			if (byte) /* XXX: Not quite right... */
-				CPUAddCycles(Timings.DMACPUSync);
+				CPUAddCycles(DMA_CPU_SYNC);
 
 			for (i = 0, shift = 1; i <= 7; i++, shift <<= 1)
 				if (byte & shift)
@@ -349,7 +349,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 		case 0x420d: /* Cycle speed 0 - 2.68Mhz, 1 - 3.58Mhz (banks 0x80 +) */
 			if ((byte & 1) != (Memory->FillRAM[address] & 1))
 			{
-				CPUExtra.FastROMSpeed = (byte & 1) ? Timings.OneCycle : Timings.SlowOneCycle;
+				CPUExtra.FastROMSpeed = (byte & 1) ? ONE_CYCLE : SLOW_ONE_CYCLE;
 				CPUSetPCBase(CPU.Registers.PBPC); /* will update CPU.MemSpeed and CPU.MemSpeedx2 */
 			}
 
@@ -377,25 +377,6 @@ void CPUSet(uint8_t byte, uint16_t address)
 			Memory->FillRAM[address] = byte;
 			return;
 	}
-}
-
-static inline int32_t MemorySpeed(uint32_t address)
-{
-	if (address & 0x408000)
-	{
-		if (address & 0x800000)
-			return CPUExtra.FastROMSpeed;
-
-		return Timings.SlowOneCycle;
-	}
-
-	if ((address + 0x6000) & 0x4000)
-		return Timings.SlowOneCycle;
-
-	if ((address - 0x4000) & 0x7e00)
-		return Timings.OneCycle;
-
-	return Timings.TwoCycles;
 }
 
 static inline void AddNumCyclesInMemAccess(int32_t cycles)
@@ -519,8 +500,9 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 				a.W.xPC++;
 				return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
 			case WRAP_NONE:
-			default:
 				return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
+			default:
+				unreachable();
 		}
 	}
 
@@ -654,7 +636,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 
 		if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
 		{
-			SA1.Executing = !!SA1MainLoop;
+			SA1Extra.Executing = !!SA1MainLoop;
 			SA1.WaitCounter = 0;
 		}
 
@@ -694,7 +676,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			return;
 		case MAP_SA1RAM:
 			Memory->SRAM[address & 0xffff] = byte;
-			SA1.Executing = !SA1Extra.Waiting;
+			SA1Extra.Executing = !SA1Extra.Waiting;
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_DSP:
@@ -727,7 +709,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 	}
 }
 
-void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
+void CPUSetWord(uint16_t word, uint32_t address, wrap_t w)
 {
 	int32_t  block;
 	uint8_t* setAddress;
@@ -736,9 +718,7 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 	if ((address & mask) == mask)
 	{
 		PC_t a;
-
-		if (!o)
-			CPUSetByte((uint8_t) word, address);
+		CPUSetByte((uint8_t) word, address);
 
 		switch (w)
 		{
@@ -746,22 +726,18 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 				a.xPBPC = address;
 				a.B.xPCl++;
 				CPUSetByte(word >> 8, a.xPBPC);
-				break;
+				return;
 			case WRAP_BANK:
 				a.xPBPC = address;
 				a.W.xPC++;
 				CPUSetByte(word >> 8, a.xPBPC);
-				break;
+				return;
 			case WRAP_NONE:
-			default:
 				CPUSetByte(word >> 8, address + 1);
-				break;
+				return;
+			default:
+				unreachable();
 		}
-
-		if (o)
-			CPUSetByte((uint8_t) word, address);
-
-		return;
 	}
 
 	CPU.WaitAddress = 0;
@@ -781,7 +757,7 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 
 		if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
 		{
-			SA1.Executing = !!SA1MainLoop;
+			SA1Extra.Executing = !!SA1MainLoop;
 			SA1.WaitCounter = 0;
 		}
 
@@ -793,19 +769,9 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 	switch ((intptr_t) setAddress)
 	{
 		case MAP_CPU:
-			if (o)
-			{
-				CPUSet(word >> 8, (address + 1) & 0xffff);
-				AddCyclesInMemAccess(address);
-				CPUSet((uint8_t) word, address & 0xffff);
-			}
-			else
-			{
-				CPUSet((uint8_t) word, address & 0xffff);
-				AddCyclesInMemAccess(address);
-				CPUSet(word >> 8, (address + 1) & 0xffff);
-			}
-
+			CPUSet((uint8_t) word, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			CPUSet(word >> 8, (address + 1) & 0xffff);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_PPU:
@@ -820,19 +786,9 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 				return;
 			}
 
-			if (o)
-			{
-				SetPPU(word >> 8, (address + 1) & 0xffff);
-				AddCyclesInMemAccess(address);
-				SetPPU((uint8_t) word, address & 0xffff);
-			}
-			else
-			{
-				SetPPU((uint8_t) word, address & 0xffff);
-				AddCyclesInMemAccess(address);
-				SetPPU(word >> 8, (address + 1) & 0xffff);
-			}
-
+			SetPPU((uint8_t) word, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			SetPPU(word >> 8, (address + 1) & 0xffff);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_LOROM_SRAM:
@@ -869,116 +825,47 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w, writeorder_t o)
 			return;
 		case MAP_SA1RAM:
 			Write16u(Memory->SRAM + (address & 0xffff), word);
-			SA1.Executing = !SA1Extra.Waiting;
+			SA1Extra.Executing = !SA1Extra.Waiting;
 			AddCyclesX2InMemAccess(address);
 			return;
 		case MAP_DSP:
-			if (o)
-			{
-				SetDSP(word >> 8, (address + 1) & 0xffff);
-				AddCyclesInMemAccess(address);
-				SetDSP((uint8_t) word, address & 0xffff);
-			}
-			else
-			{
-				SetDSP((uint8_t) word, address & 0xffff);
-				AddCyclesInMemAccess(address);
-				SetDSP(word >> 8, (address + 1) & 0xffff);
-			}
-
+			SetDSP((uint8_t) word, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			SetDSP(word >> 8, (address + 1) & 0xffff);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_CX4:
-			if (o)
-			{
-				Cx4Set(word >> 8, (address + 1) & 0xffff);
-				AddCyclesInMemAccess(address);
-				Cx4Set((uint8_t) word, address & 0xffff);
-			}
-			else
-			{
-				Cx4Set((uint8_t) word, address & 0xffff);
-				AddCyclesInMemAccess(address);
-				Cx4Set(word >> 8, (address + 1) & 0xffff);
-			}
-
+			Cx4Set((uint8_t) word, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			Cx4Set(word >> 8, (address + 1) & 0xffff);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_OBC_RAM:
-			if (o)
-			{
-				OBC1Set(word >> 8, (address + 1) & 0xffff);
-				AddCyclesInMemAccess(address);
-				OBC1Set((uint8_t) word, address & 0xffff);
-			}
-			else
-			{
-				OBC1Set((uint8_t) word, address & 0xffff);
-				AddCyclesInMemAccess(address);
-				OBC1Set(word >> 8, (address + 1) & 0xffff);
-			}
-
+			OBC1Set((uint8_t) word, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			OBC1Set(word >> 8, (address + 1) & 0xffff);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_SETA_DSP:
-			if (o)
-			{
-				SETASet(word >> 8, address + 1);
-				AddCyclesInMemAccess(address);
-				SETASet((uint8_t) word, address);
-			}
-			else
-			{
-				SETASet((uint8_t) word, address);
-				AddCyclesInMemAccess(address);
-				SETASet(word >> 8, address + 1);
-			}
-
+			SETASet((uint8_t) word, address);
+			AddCyclesInMemAccess(address);
+			SETASet(word >> 8, address + 1);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_BSX:
-			if (o)
-			{
-				SetBSX(word >> 8, address + 1);
-				AddCyclesInMemAccess(address);
-				SetBSX((uint8_t) word, address);
-			}
-			else
-			{
-				SetBSX((uint8_t) word, address);
-				AddCyclesInMemAccess(address);
-				SetBSX(word >> 8, address + 1);
-			}
-
+			SetBSX((uint8_t) word, address);
+			AddCyclesInMemAccess(address);
+			SetBSX(word >> 8, address + 1);
 			AddCyclesInMemAccess(address);
 			return;
 		case MAP_XBAND:
-			if (o)
-			{
-				XBANDSet((uint8_t) (word >> 8), address + 1);
-				AddCyclesInMemAccess(address);
-				XBANDSet((uint8_t) word, address);
-			}
-			else
-			{
-				XBANDSet((uint8_t) word, address);
-				AddCyclesInMemAccess(address);
-				XBANDSet((uint8_t) (word >> 8), address + 1);
-			}
-
+			XBANDSet((uint8_t) word, address);
+			AddCyclesInMemAccess(address);
+			XBANDSet((uint8_t) (word >> 8), address + 1);
 			AddCyclesInMemAccess(address);
 			return;
 		default:
 			AddCyclesX2InMemAccess(address);
 			return;
 	}
-}
-
-void CPUSetPCBase(uint32_t address)
-{
-	CPU.Registers.PBPC = address & 0xffffff;
-	CPU.ShiftedPB = address & 0xff0000;
-	CPUExtra.MemSpeed = MemorySpeed(address);
-	CPUExtra.MemSpeedX2 = CPUExtra.MemSpeed << 1;
-	CPU.PCBase = GetPCBasePointer(address);
 }

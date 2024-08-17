@@ -16,7 +16,6 @@ static inline void IPPUReset(void)
 	memset(IPPU.TileCached[TILE_8BIT], 0, MAX_8BIT_TILES);
 	IPPU.FirstVRAMRead = false;
 	IPPU.Interlace = false;
-	IPPU.HalfWidthPixels = false;
 	IPPU.DoubleWidthPixels = false;
 	IPPU.DoubleHeightPixels = false;
 	IPPU.CurrentLine = 0;

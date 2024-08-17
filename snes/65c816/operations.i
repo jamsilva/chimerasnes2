@@ -11,14 +11,14 @@ static inline void NAMED(PushBE)(uint8_t b)
 
 static inline void NAMED(PushW)(uint16_t w)
 {
-	NAMED(SetWord)(w, NAME.Registers.S.W - 1, WRAP_BANK, WRITE_10);
+	NAMED(SetWord)(w, NAME.Registers.S.W - 1, WRAP_BANK);
 	NAME.Registers.S.W -= 2;
 }
 
 static inline void NAMED(PushWE)(uint16_t w)
 {
 	NAME.Registers.SL--;
-	NAMED(SetWord)(w, NAME.Registers.S.W, WRAP_PAGE, WRITE_10);
+	NAMED(SetWord)(w, NAME.Registers.S.W, WRAP_PAGE);
 	NAME.Registers.SL--;
 }
 
@@ -177,8 +177,8 @@ static inline void NAMED(ASL16)(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16 = NAMED(GetWord)(OpAddress, w);
 	NAME.Carry = !!(Work16 & 0x8000);
 	Work16 <<= 1;
-	NAMED(AddCycles)(Timings.OneCycle);
-	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
+	NAMED(AddCycles)(ONE_CYCLE);
+	NAMED(SetWord)(Work16, OpAddress, w);
 	NAME.OpenBus = Work16 & 0xff;
 	NAMED(SetZN16)(Work16);
 }
@@ -188,7 +188,7 @@ static inline void NAMED(ASL8)(uint32_t OpAddress)
 	uint8_t Work8 = NAMED(GetByte)(OpAddress);
 	NAME.Carry = !!(Work8 & 0x80);
 	Work8 <<= 1;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(SetByte)(Work8, OpAddress);
 	NAME.OpenBus = Work8;
 	NAMED(SetZN8)(Work8);
@@ -255,8 +255,8 @@ static inline void NAMED(DEC16)(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16;
 	NAMED(ResetWait)();
 	Work16 = NAMED(GetWord)(OpAddress, w) - 1;
-	NAMED(AddCycles)(Timings.OneCycle);
-	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
+	NAMED(AddCycles)(ONE_CYCLE);
+	NAMED(SetWord)(Work16, OpAddress, w);
 	NAME.OpenBus = Work16 & 0xff;
 	NAMED(SetZN16)(Work16);
 }
@@ -266,7 +266,7 @@ static inline void NAMED(DEC8)(uint32_t OpAddress)
 	uint8_t Work8;
 	NAMED(ResetWait)();
 	Work8 = NAMED(GetByte)(OpAddress) - 1;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(SetByte)(Work8, OpAddress);
 	NAME.OpenBus = Work8;
 	NAMED(SetZN8)(Work8);
@@ -289,8 +289,8 @@ static inline void NAMED(INC16)(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16;
 	NAMED(ResetWait)();
 	Work16 = NAMED(GetWord)(OpAddress, w) + 1;
-	NAMED(AddCycles)(Timings.OneCycle);
-	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
+	NAMED(AddCycles)(ONE_CYCLE);
+	NAMED(SetWord)(Work16, OpAddress, w);
 	NAME.OpenBus = Work16 & 0xff;
 	NAMED(SetZN16)(Work16);
 }
@@ -300,7 +300,7 @@ static inline void NAMED(INC8)(uint32_t OpAddress)
 	uint8_t Work8;
 	NAMED(ResetWait)();
 	Work8 = NAMED(GetByte)(OpAddress) + 1;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(SetByte)(Work8, OpAddress);
 	NAME.OpenBus = Work8;
 	NAMED(SetZN8)(Work8);
@@ -347,8 +347,8 @@ static inline void NAMED(LSR16)(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16 = NAMED(GetWord)(OpAddress, w);
 	NAME.Carry = Work16 & 1;
 	Work16 >>= 1;
-	NAMED(AddCycles)(Timings.OneCycle);
-	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
+	NAMED(AddCycles)(ONE_CYCLE);
+	NAMED(SetWord)(Work16, OpAddress, w);
 	NAME.OpenBus = Work16 & 0xff;
 	NAMED(SetZN16)(Work16);
 }
@@ -358,7 +358,7 @@ static inline void NAMED(LSR8)(uint32_t OpAddress)
 	uint8_t Work8 = NAMED(GetByte)(OpAddress);
 	NAME.Carry = Work8 & 1;
 	Work8 >>= 1;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(SetByte)(Work8, OpAddress);
 	NAME.OpenBus = Work8;
 	NAMED(SetZN8)(Work8);
@@ -380,8 +380,8 @@ static inline void NAMED(ROL16)(uint32_t OpAddress, wrap_t w)
 {
 	uint32_t Work32 = ((uint32_t) (NAMED(GetWord)(OpAddress, w)) << 1) | (uint32_t) (NAMED(CheckCarry)());
 	NAME.Carry = (Work32 > 0xffff);
-	NAMED(AddCycles)(Timings.OneCycle);
-	NAMED(SetWord)((uint16_t) Work32, OpAddress, w, WRITE_10);
+	NAMED(AddCycles)(ONE_CYCLE);
+	NAMED(SetWord)((uint16_t) Work32, OpAddress, w);
 	NAME.OpenBus = Work32 & 0xff;
 	NAMED(SetZN16)((uint16_t) Work32);
 }
@@ -390,7 +390,7 @@ static inline void NAMED(ROL8)(uint32_t OpAddress)
 {
 	uint16_t Work16 = ((uint16_t) (NAMED(GetByte)(OpAddress)) << 1) | (uint16_t) (NAMED(CheckCarry)());
 	NAME.Carry = (Work16 > 0xff);
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(SetByte)((uint8_t) Work16, OpAddress);
 	NAME.OpenBus = Work16 & 0xff;
 	NAMED(SetZN8)((uint8_t) Work16);
@@ -401,8 +401,8 @@ static inline void NAMED(ROR16)(uint32_t OpAddress, wrap_t w)
 	uint32_t Work32 = (uint32_t) (NAMED(GetWord)(OpAddress, w)) | ((uint32_t) (NAMED(CheckCarry)()) << 16);
 	NAME.Carry = Work32 & 1;
 	Work32 >>= 1;
-	NAMED(AddCycles)(Timings.OneCycle);
-	NAMED(SetWord)((uint16_t) Work32, OpAddress, w, WRITE_10);
+	NAMED(AddCycles)(ONE_CYCLE);
+	NAMED(SetWord)((uint16_t) Work32, OpAddress, w);
 	NAME.OpenBus = Work32 & 0xff;
 	NAMED(SetZN16)((uint16_t) Work32);
 }
@@ -412,7 +412,7 @@ static inline void NAMED(ROR8)(uint32_t OpAddress)
 	uint16_t Work16 = (uint16_t) (NAMED(GetByte)(OpAddress)) | ((uint16_t) (NAMED(CheckCarry)()) << 8);
 	NAME.Carry = !!(Work16 & 1);
 	Work16 >>= 1;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(SetByte)((uint8_t) Work16, OpAddress);
 	NAME.OpenBus = Work16 & 0xff;
 	NAMED(SetZN8)((uint8_t) Work16);
@@ -524,7 +524,7 @@ static inline void NAMED(SBC8)(uint8_t Work8)
 
 static inline void NAMED(STA16)(uint32_t OpAddress, wrap_t w)
 {
-	NAMED(SetWord)(NAME.Registers.A.W, OpAddress, w, WRITE_01);
+	NAMED(SetWord)(NAME.Registers.A.W, OpAddress, w);
 	NAME.OpenBus = NAME.Registers.AH;
 }
 
@@ -536,7 +536,7 @@ static inline void NAMED(STA8)(uint32_t OpAddress)
 
 static inline void NAMED(STX16)(uint32_t OpAddress, wrap_t w)
 {
-	NAMED(SetWord)(NAME.Registers.X.W, OpAddress, w, WRITE_01);
+	NAMED(SetWord)(NAME.Registers.X.W, OpAddress, w);
 	NAME.OpenBus = NAME.Registers.XH;
 }
 
@@ -548,7 +548,7 @@ static inline void NAMED(STX8)(uint32_t OpAddress)
 
 static inline void NAMED(STY16)(uint32_t OpAddress, wrap_t w)
 {
-	NAMED(SetWord)(NAME.Registers.Y.W, OpAddress, w, WRITE_01);
+	NAMED(SetWord)(NAME.Registers.Y.W, OpAddress, w);
 	NAME.OpenBus = NAME.Registers.YH;
 }
 
@@ -560,7 +560,7 @@ static inline void NAMED(STY8)(uint32_t OpAddress)
 
 static inline void NAMED(STZ16)(uint32_t OpAddress, wrap_t w)
 {
-	NAMED(SetWord)(0, OpAddress, w, WRITE_01);
+	NAMED(SetWord)(0, OpAddress, w);
 	NAME.OpenBus = 0;
 }
 
@@ -575,8 +575,8 @@ static inline void NAMED(TSB16)(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16 = NAMED(GetWord)(OpAddress, w);
 	NAME.Zero = !!(Work16 & NAME.Registers.A.W);
 	Work16 |= NAME.Registers.A.W;
-	NAMED(AddCycles)(Timings.OneCycle);
-	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
+	NAMED(AddCycles)(ONE_CYCLE);
+	NAMED(SetWord)(Work16, OpAddress, w);
 	NAME.OpenBus = Work16 & 0xff;
 }
 
@@ -585,7 +585,7 @@ static inline void NAMED(TSB8)(uint32_t OpAddress)
 	uint8_t Work8 = NAMED(GetByte)(OpAddress);
 	NAME.Zero = !!(Work8 & NAME.Registers.AL);
 	Work8 |= NAME.Registers.AL;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(SetByte)(Work8, OpAddress);
 	NAME.OpenBus = Work8;
 }
@@ -595,8 +595,8 @@ static inline void NAMED(TRB16)(uint32_t OpAddress, wrap_t w)
 	uint16_t Work16 = NAMED(GetWord)(OpAddress, w);
 	NAME.Zero = !!(Work16 & NAME.Registers.A.W);
 	Work16 &= ~NAME.Registers.A.W;
-	NAMED(AddCycles)(Timings.OneCycle);
-	NAMED(SetWord)(Work16, OpAddress, w, WRITE_10);
+	NAMED(AddCycles)(ONE_CYCLE);
+	NAMED(SetWord)(Work16, OpAddress, w);
 	NAME.OpenBus = Work16 & 0xff;
 }
 
@@ -605,7 +605,7 @@ static inline void NAMED(TRB8)(uint32_t OpAddress)
 	uint8_t Work8 = NAMED(GetByte)(OpAddress);
 	NAME.Zero = Work8 & NAME.Registers.AL;
 	Work8 &= ~NAME.Registers.AL;
-	NAMED(AddCycles)(Timings.OneCycle);
+	NAMED(AddCycles)(ONE_CYCLE);
 	NAMED(SetByte)(Work8, OpAddress);
 	NAME.OpenBus = Work8;
 }
