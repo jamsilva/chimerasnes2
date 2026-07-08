@@ -118,6 +118,179 @@ void FixColorBrightness(void)
 		);
 }
 
+static inline uint8_t DeferredPPURegIndex(uint16_t address)
+{
+	return (uint8_t) (address & 0x3f);
+}
+
+static inline uint16_t DeferredPPURegAddress(uint8_t index)
+{
+	return 0x2100 | index;
+} 
+
+static inline void HandleReg(uint16_t reg, uint8_t byte)
+{
+	switch (reg)
+	{
+		case 0x2101: /* Sprite (OBJ) tile address */
+			PPU.OBJNameBase   =  (byte       & 3) << 14;
+			PPU.OBJNameSelect = ((byte >> 3) & 3) << 13;
+			PPU.OBJSizeSelect =  (byte >> 5) & 7;
+			IPPU.OBJChanged = true;
+			break;
+		case 0x2105: /* Screen mode (0 - 7), background tile sizes and background 3 priority */
+			PPU.BG[0].BGSize = !!(byte & BIT_AT(4));
+			PPU.BG[1].BGSize = !!(byte & BIT_AT(5));
+			PPU.BG[2].BGSize = !!(byte & BIT_AT(6));
+			PPU.BG[3].BGSize = !!(byte & BIT_AT(7));
+			PPU.BGMode = byte & 7;
+			PPU.BG3Priority = ((byte & 0x0f) == 0x09); /* BJ: BG3Priority only takes effect if BGMode == 1 and the bit is set */
+
+			if (PPU.BGMode == 5 || PPU.BGMode == 6 || PPU.BGMode == 7)
+				IPPU.Interlace = !!(Memory->FillRAM[0x2133] & 1);
+			else
+				IPPU.Interlace = false;
+
+			break;
+		case 0x2106: /* Mosaic pixel size and enable */
+			PPU.Mosaic = (byte >> 4) + 1;
+			SET_VALUE_OF_BITS(PPU.BGMosaic, byte & BIT_AT(0), BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.BGMosaic, byte & BIT_AT(1), BIT_AT(1));
+			SET_VALUE_OF_BITS(PPU.BGMosaic, byte & BIT_AT(2), BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.BGMosaic, byte & BIT_AT(3), BIT_AT(3));
+			break;
+		case 0x2107: /* BG1SC */
+		case 0x2108: /* BG2SC */
+		case 0x2109: /* BG3SC */
+		case 0x210a: /* BG4SC */
+			PPU.BG[reg - 0x2107].SCSize =  byte & 3;
+			PPU.BG[reg - 0x2107].SCBase = (byte & 0x7c) << 8;
+			break;
+		case 0x210b: /* BG12NBA */
+			PPU.BG[0].NameBaseS12 =  byte       & 7;
+			PPU.BG[1].NameBaseS12 = (byte >> 4) & 7;
+			break;
+		case 0x210c: /* BG34NBA */
+			PPU.BG[2].NameBaseS12 =  byte       & 7;
+			PPU.BG[3].NameBaseS12 = (byte >> 4) & 7;
+			break;
+		case 0x211a: /* Mode 7 outside rotation area display mode and flipping */
+			PPU.Mode7Repeat = byte >> 6;
+
+			if (PPU.Mode7Repeat == 1)
+				PPU.Mode7Repeat = 0;
+
+			PPU.Mode7VFlip = !!(byte & 2);
+			PPU.Mode7HFlip = !!(byte & 1);
+			break;
+		case 0x2123: /* Window 1 and 2 enable for backgrounds 1 and 2 */
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(1));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x08), BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x80), BIT_AT(1));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x01), BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x10), BIT_AT(1));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x04), BIT_AT(0));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x40), BIT_AT(1));
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x2124: /* Window 1 and 2 enable for backgrounds 3 and 4 */
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(3));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x08), BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x80), BIT_AT(3));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x01), BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x10), BIT_AT(3));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x04), BIT_AT(2));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x40), BIT_AT(3));
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x2125: /* Window 1 and 2 enable for objects and color window */
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(4));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(5));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x08), BIT_AT(4));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x80), BIT_AT(5));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x01), BIT_AT(4));
+			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x10), BIT_AT(5));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x04), BIT_AT(4));
+			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x40), BIT_AT(5));
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x2126: /* Window 1 left position */
+			PPU.Window1Left = byte;
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x2127: /* Window 1 right position */
+			PPU.Window1Right = byte;
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x2128: /* Window 2 left position */
+			PPU.Window2Left = byte;
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x2129: /* Window 2 right position */
+			PPU.Window2Right = byte;
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x212a: /* Windows 1 & 2 overlap logic for backgrounds 1 - 4 */
+			PPU.ClipWindowOverlapLogic[0] =  byte & 0x03;
+			PPU.ClipWindowOverlapLogic[1] = (byte & 0x0c) >> 2;
+			PPU.ClipWindowOverlapLogic[2] = (byte & 0x30) >> 4;
+			PPU.ClipWindowOverlapLogic[3] = (byte & 0xc0) >> 6;
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x212b: /* Windows 1 & 2 overlap logic for objects and color window */
+			PPU.ClipWindowOverlapLogic[4] =  byte & 0x03;
+			PPU.ClipWindowOverlapLogic[5] = (byte & 0x0c) >> 2;
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x212c: /* Main screen designation (backgrounds 1 - 4 and objects) */
+		case 0x212d: /* Sub-screen designation (backgrounds 1 - 4 and objects) */
+		case 0x212e: /* Window mask designation for main screen ? */
+		case 0x212f: /* Window mask designation for sub-screen ? */
+		case 0x2130: /* Fixed color addition or screen addition */
+			PPU.RecomputeClipWindows = true;
+			break;
+		case 0x2131: /* Color addition or subtraction select */
+			break;
+		case 0x2133: /* Screen settings */
+			if ((Memory->FillRAM[reg] ^ byte) & 8)
+				GFX.Pseudo = byte & 8;
+
+			if (byte & 0x04)
+				PPU.ScreenHeight = SNES_HEIGHT_EXTENDED;
+			else
+				PPU.ScreenHeight = SNES_HEIGHT;
+
+			if (IPPU.DoubleHeightPixels)
+				IPPU.RenderedScreenHeight = PPU.ScreenHeight << 1;
+			else
+				IPPU.RenderedScreenHeight = PPU.ScreenHeight;
+
+			if (!((Memory->FillRAM[reg] ^ byte) & 3))
+				break;
+
+			if ((Memory->FillRAM[reg] ^ byte) & 2)
+				IPPU.OBJChanged = true;
+
+			if (PPU.BGMode == 5 || PPU.BGMode == 6)
+				IPPU.Interlace = byte & 1;
+
+			break;
+		default:
+			return;
+	}
+
+	Memory->FillRAM[reg] = byte;
+}
+
+static inline void DeferReg(uint16_t reg, uint8_t byte)
+{
+	uint8_t index = DeferredPPURegIndex(reg);
+	IPPU.DeferredRegisterWrite[index] = byte;
+	IPPU.DeferredRegisterDirty |= BIT_AT(index);
+}
+
 void SetPPU(uint8_t Byte, uint16_t Address)
 {
 	if (CPUExtra.InDMAorHDMA)
@@ -175,8 +348,36 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 
 	switch (Address)
 	{
+		case 0x2101: /* Sprite (OBJ) tile address */
+		case 0x2105: /* Screen mode (0 - 7), background tile sizes and background 3 priority */
+		case 0x2106: /* Mosaic pixel size and enable */
+		case 0x2107: /* BG1SC */
+		case 0x2108: /* BG2SC */
+		case 0x2109: /* BG3SC */
+		case 0x210a: /* BG4SC */
+		case 0x210b: /* BG12NBA */
+		case 0x210c: /* BG34NBA */
+		case 0x211a: /* Mode 7 outside rotation area display mode and flipping */
+		case 0x2123: /* Window 1 and 2 enable for backgrounds 1 and 2 */
+		case 0x2124: /* Window 1 and 2 enable for backgrounds 3 and 4 */
+		case 0x2125: /* Window 1 and 2 enable for objects and color window */
+		case 0x2126: /* Window 1 left position */
+		case 0x2127: /* Window 1 right position */
+		case 0x2128: /* Window 2 left position */
+		case 0x2129: /* Window 2 right position */
+		case 0x212a: /* Windows 1 & 2 overlap logic for backgrounds 1 - 4 */
+		case 0x212b: /* Windows 1 & 2 overlap logic for objects and color window */
+		case 0x212c: /* Main screen designation (backgrounds 1 - 4 and objects) */
+		case 0x212d: /* Sub-screen designation (backgrounds 1 - 4 and objects) */
+		case 0x212e: /* Window mask designation for main screen ? */
+		case 0x212f: /* Window mask designation for sub-screen ? */
+		case 0x2130: /* Fixed color addition or screen addition */
+		case 0x2131: /* Color addition or subtraction select */
+		case 0x2133: /* Screen settings */
+			DeferReg(Address, Byte);
+			return;
 		case 0x2100: /* Brightness and screen blank bit */
-			if (Byte == Memory->FillRAM[0x2100])
+			if (Byte == Memory->FillRAM[Address])
 				break;
 
 			FlushRedraw();
@@ -189,22 +390,12 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 				FixColorBrightness();
 			}
 
-			if ((Memory->FillRAM[0x2100] & 0x80) != (Byte & 0x80))
+			if ((Memory->FillRAM[Address] & 0x80) != (Byte & 0x80))
 			{
 				IPPU.ColorsChanged = true;
-				PPU.ForcedBlanking = (Byte >> 7) & 1;
+				PPU.ForcedBlanking = !!(Byte & BIT_AT(7));
 			}
 
-			break;
-		case 0x2101: /* Sprite (OBJ) tile address */
-			if (Byte == Memory->FillRAM[0x2101])
-				break;
-
-			FlushRedraw();
-			PPU.OBJNameBase   = (Byte & 3) << 14;
-			PPU.OBJNameSelect = ((Byte >> 3) & 3) << 13;
-			PPU.OBJSizeSelect = (Byte >> 5) & 7;
-			IPPU.OBJChanged   = true;
 			break;
 		case 0x2102: /* Sprite write address (low) */
 			PPU.OAMAddr = ((Memory->FillRAM[0x2103] & 1) << 8) | Byte;
@@ -244,62 +435,6 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			break;
 		case 0x2104: /* Sprite register write */
 			Register2104(Byte);
-			break;
-		case 0x2105: /* Screen mode (0 - 7), background tile sizes and background 3 priority */
-			if (Byte == Memory->FillRAM[0x2105])
-				break;
-
-			FlushRedraw();
-			PPU.BG[0].BGSize = !!((Byte >> 4) & 1);
-			PPU.BG[1].BGSize = !!((Byte >> 5) & 1);
-			PPU.BG[2].BGSize = !!((Byte >> 6) & 1);
-			PPU.BG[3].BGSize = !!((Byte >> 7) & 1);
-			PPU.BGMode = Byte & 7;
-			PPU.BG3Priority = ((Byte & 0x0f) == 0x09); /* BJ: BG3Priority only takes effect if BGMode == 1 and the bit is set */
-
-			if (PPU.BGMode == 5 || PPU.BGMode == 6 || PPU.BGMode == 7)
-				IPPU.Interlace = !!(Memory->FillRAM[0x2133] & 1);
-			else
-				IPPU.Interlace = false;
-
-			break;
-		case 0x2106: /* Mosaic pixel size and enable */
-			if (Byte == Memory->FillRAM[0x2106])
-				break;
-
-			FlushRedraw();
-			PPU.Mosaic = (Byte >> 4) + 1;
-			SET_VALUE_OF_BITS(PPU.BGMosaic, Byte & 1, BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.BGMosaic, Byte & 2, BIT_AT(1));
-			SET_VALUE_OF_BITS(PPU.BGMosaic, Byte & 4, BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.BGMosaic, Byte & 8, BIT_AT(3));
-			break;
-		case 0x2107: /* BG1SC */
-		case 0x2108: /* BG2SC */
-		case 0x2109: /* BG3SC */
-		case 0x210a: /* BG4SC */
-			if (Byte == Memory->FillRAM[Address])
-				break;
-
-			FlushRedraw();
-			PPU.BG[Address - 0x2107].SCSize = Byte & 3;
-			PPU.BG[Address - 0x2107].SCBase = (Byte & 0x7c) << 8;
-			break;
-		case 0x210b: /* BG12NBA */
-			if (Byte == Memory->FillRAM[0x210b])
-				break;
-
-			FlushRedraw();
-			PPU.BG[0].NameBaseS12 = (Byte & 7);
-			PPU.BG[1].NameBaseS12 = ((Byte >> 4) & 7);
-			break;
-		case 0x210c: /* BG34NBA */
-			if (Byte == Memory->FillRAM[0x210c])
-				break;
-
-			FlushRedraw();
-			PPU.BG[2].NameBaseS12 = (Byte & 7);
-			PPU.BG[3].NameBaseS12 = ((Byte >> 4) & 7);
 			break;
 		case 0x210d: // BG1HOFS, M7HOFS
 			PPU.BG[0].HOffset = (Byte << 8) | (PPU.BGnxOFSbyte & ~7) | ((PPU.BG[0].HOffset >> 8) & 7);
@@ -383,19 +518,6 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			IPPU.FirstVRAMRead = true;
 			Register2119(Byte);
 			break;
-		case 0x211a: /* Mode 7 outside rotation area display mode and flipping */
-			if (Byte == Memory->FillRAM[0x211a])
-				break;
-
-			FlushRedraw();
-			PPU.Mode7Repeat = Byte >> 6;
-
-			if (PPU.Mode7Repeat == 1)
-				PPU.Mode7Repeat = 0;
-
-			PPU.Mode7VFlip = !!(Byte & 2);
-			PPU.Mode7HFlip = !!(Byte & 1);
-			break;
 		case 0x211b: /* Mode 7 matrix A (low & high) */
 			PPU.MatrixA = PPU.M7byte | (Byte << 8);
 			PPU.Need16x8Multiply = true;
@@ -430,122 +552,8 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 		case 0x2122: /* CGDATA */
 			Register2122(Byte);
 			break;
-		case 0x2123: /* Window 1 and 2 enable for backgrounds 1 and 2 */
-			if (Byte == Memory->FillRAM[0x2123])
-				break;
-
-			FlushRedraw();
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x02), BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x20), BIT_AT(1));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x08), BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x80), BIT_AT(1));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x01), BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x10), BIT_AT(1));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x04), BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x40), BIT_AT(1));
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x2124: /* Window 1 and 2 enable for backgrounds 3 and 4 */
-			if (Byte == Memory->FillRAM[0x2124])
-				break;
-
-			FlushRedraw();
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x02), BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x20), BIT_AT(3));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x08), BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x80), BIT_AT(3));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x01), BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x10), BIT_AT(3));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x04), BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x40), BIT_AT(3));
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x2125: /* Window 1 and 2 enable for objects and color window */
-			if (Byte == Memory->FillRAM[0x2125])
-				break;
-
-			FlushRedraw();
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x02), BIT_AT(4));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(Byte & 0x20), BIT_AT(5));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x08), BIT_AT(4));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(Byte & 0x80), BIT_AT(5));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x01), BIT_AT(4));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(Byte & 0x10), BIT_AT(5));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x04), BIT_AT(4));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(Byte & 0x40), BIT_AT(5));
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x2126: /* Window 1 left position */
-			if (Byte == Memory->FillRAM[0x2126])
-				break;
-
-			FlushRedraw();
-			PPU.Window1Left = Byte;
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x2127: /* Window 1 right position */
-			if (Byte == Memory->FillRAM[0x2127])
-				break;
-
-			FlushRedraw();
-			PPU.Window1Right = Byte;
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x2128: /* Window 2 left position */
-			if (Byte == Memory->FillRAM[0x2128])
-				break;
-
-			FlushRedraw();
-			PPU.Window2Left = Byte;
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x2129: /* Window 2 right position */
-			if (Byte == Memory->FillRAM[0x2129])
-				break;
-
-			FlushRedraw();
-			PPU.Window2Right = Byte;
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x212a: /* Windows 1 & 2 overlap logic for backgrounds 1 - 4 */
-			if (Byte == Memory->FillRAM[0x212a])
-				break;
-
-			FlushRedraw();
-			PPU.ClipWindowOverlapLogic[0] = (Byte & 0x03);
-			PPU.ClipWindowOverlapLogic[1] = (Byte & 0x0c) >> 2;
-			PPU.ClipWindowOverlapLogic[2] = (Byte & 0x30) >> 4;
-			PPU.ClipWindowOverlapLogic[3] = (Byte & 0xc0) >> 6;
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x212b: /* Windows 1 & 2 overlap logic for objects and color window */
-			if (Byte == Memory->FillRAM[0x212b])
-				break;
-
-			FlushRedraw();
-			PPU.ClipWindowOverlapLogic[4] =  Byte & 0x03;
-			PPU.ClipWindowOverlapLogic[5] = (Byte & 0x0c) >> 2;
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x212c: /* Main screen designation (backgrounds 1 - 4 and objects) */
-		case 0x212d: /* Sub-screen designation (backgrounds 1 - 4 and objects) */
-		case 0x212e: /* Window mask designation for main screen ? */
-		case 0x212f: /* Window mask designation for sub-screen ? */
-		case 0x2130: /* Fixed color addition or screen addition */
-			if (Byte == Memory->FillRAM[Address])
-				break;
-
-			FlushRedraw();
-			PPU.RecomputeClipWindows = true;
-			break;
-		case 0x2131: /* Color addition or subtraction select */
-			if (Byte == Memory->FillRAM[0x2131])
-				break;
-
-			FlushRedraw();
-			break;
 		case 0x2132: /* COLDATA */
-			if (Byte == Memory->FillRAM[0x2132])
+			if (Byte == Memory->FillRAM[Address])
 				break;
 
 			FlushRedraw();
@@ -558,38 +566,6 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 
 			if (Byte & 0x20)
 				PPU.FixedColorRed = Byte & 0x1f;
-
-			break;
-		case 0x2133: /* Screen settings */
-			if (Byte == Memory->FillRAM[0x2133])
-				break;
-
-			if ((Memory->FillRAM[0x2133] ^ Byte) & 8)
-			{
-				FlushRedraw();
-				GFX.Pseudo = Byte & 8;
-			}
-
-			if (Byte & 0x04)
-				PPU.ScreenHeight = SNES_HEIGHT_EXTENDED;
-			else
-				PPU.ScreenHeight = SNES_HEIGHT;
-
-			if (IPPU.DoubleHeightPixels)
-				IPPU.RenderedScreenHeight = PPU.ScreenHeight << 1;
-			else
-				IPPU.RenderedScreenHeight = PPU.ScreenHeight;
-
-			if (!((Memory->FillRAM[0x2133] ^ Byte) & 3))
-				break;
-
-			FlushRedraw();
-
-			if ((Memory->FillRAM[0x2133] ^ Byte) & 2)
-				IPPU.OBJChanged = true;
-
-			if (PPU.BGMode == 5 || PPU.BGMode == 6)
-				IPPU.Interlace = Byte & 1;
 
 			break;
 		case 0x2134: /* MPYL */
@@ -866,5 +842,20 @@ uint8_t GetPPU(uint16_t Address)
 			return byte;
 		default:
 			return CPU.OpenBus;
+	}
+}
+
+void ApplyDeferredRegs(void)
+{
+	if (IPPU.DeferredRegisterDirty == 0)
+		return;
+
+	FlushRedraw();
+
+	while (IPPU.DeferredRegisterDirty)
+	{
+		uint8_t i = FindFirstSetBit(IPPU.DeferredRegisterDirty);
+		HandleReg(DeferredPPURegAddress(i), IPPU.DeferredRegisterWrite[i]);
+		IPPU.DeferredRegisterDirty &= ~BIT_AT(i);
 	}
 }

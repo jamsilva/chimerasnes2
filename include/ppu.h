@@ -36,23 +36,25 @@ enum
 
 typedef struct
 {
-	BIT(     ColorsChanged);
-	BIT(     DirectColorMapsNeedRebuild);
-	BIT(     DoubleWidthPixels);
-	BIT(     DoubleHeightPixels);
-	BIT(     FirstVRAMRead);
-	BIT(     Interlace);
-	BIT(     OBJChanged);
-	BIT(     FinishedFrame);
-	BIT(     RenderThisFrame);
-	uint16_t RenderedScreenWidth;
-	uint16_t RenderedScreenHeight;
-	uint16_t ScreenColors[256];
-	uint16_t CurrentLine;
-	uint16_t PreviousLine;
-	uint8_t* XB;
-	uint8_t* TileCache[3];
-	uint8_t* TileCached[3];
+	BIT(          ColorsChanged);
+	BIT(          DirectColorMapsNeedRebuild);
+	BIT(          DoubleWidthPixels);
+	BIT(          DoubleHeightPixels);
+	BIT(          FirstVRAMRead);
+	BIT(          Interlace);
+	BIT(          OBJChanged);
+	BIT(          FinishedFrame);
+	BIT(          RenderThisFrame);
+	uint8_t       DeferredRegisterWrite[0x33];
+	uint16_t      RenderedScreenWidth;
+	uint16_t      RenderedScreenHeight;
+	uint16_t      CurrentLine;
+	uint16_t      PreviousLine;
+	uint16_t      ScreenColors[256];
+	BIT_ARRAY(64, DeferredRegisterDirty);
+	uint8_t*      XB;
+	uint8_t*      TileCache[3];
+	uint8_t*      TileCached[3];
 } InternalPPU;
 
 typedef struct
@@ -161,6 +163,7 @@ extern InternalPPU IPPU;
 
 void    SetPPU            (uint8_t, uint16_t);
 uint8_t GetPPU            (uint16_t);
+void    ApplyDeferredRegs (void);
 void    CPUSet            (uint8_t, uint16_t);
 uint8_t CPUGet            (uint16_t);
 void    UpdateHTimer      (void);
@@ -168,6 +171,11 @@ void    FixColorBrightness(void);
 void    DoAutoJoypad      (void);
 void    LatchCounters     (bool force);
 void    TryGunLatch       (bool force);
+
+static inline void InitDeferredRegs(void)
+{
+	IPPU.DeferredRegisterDirty = 0;
+}
 
 static inline bool BlankCheck(void)
 {

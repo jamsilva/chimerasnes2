@@ -27,6 +27,7 @@ static inline void IPPUReset(void)
 	IPPU.RenderedScreenWidth = SNES_WIDTH;
 	IPPU.RenderedScreenHeight = SNES_HEIGHT;
 	FixColorBrightness();
+	InitDeferredRegs();
 }
 
 void PPUReset(bool full)
@@ -135,6 +136,7 @@ size_t PPUSaveSize(void)
 
 void PPUSave(uint8_t** buffer)
 {
+	ApplyDeferredRegs();
 	SaveToBuffer(buffer, &PPU, sizeof(PPU));
 }
 

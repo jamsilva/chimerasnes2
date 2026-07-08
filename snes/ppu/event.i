@@ -16,6 +16,9 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			APUSetReferenceTime(CPUExtra.Cycles);
 			CPUExtra.VCounter++;
 
+			if (CPUExtra.VCounter <= PPU.ScreenHeight)
+				ApplyDeferredRegs();
+
 			if (CPUExtra.VCounter == FIRST_VISIBLE_LINE)
 			{
 				StartScreenRefresh();
