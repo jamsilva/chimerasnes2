@@ -8,7 +8,7 @@ extern const int16_t SinTable[256];
 static inline int16_t Cos16s(int16_t angle) /* Cosine extracted from dsp1.c */
 {
 	int32_t s;
-	int16_t angleS8;
+	int16_t angleS8, mulAngle;
 
 	if (angle < 0)
 	{
@@ -18,8 +18,10 @@ static inline int16_t Cos16s(int16_t angle) /* Cosine extracted from dsp1.c */
 		angle = -angle;
 	}
 
+	mulAngle = angle & 0xff;
+	mulAngle = mulAngle + (mulAngle << 1);
 	angleS8 = ShiftRight16s(angle, 8);
-	s = SinTable[0x40 + angleS8] - ShiftRight32s(MulTable[angle & 0xff] * SinTable[angleS8], 15);
+	s = SinTable[0x40 + angleS8] - ShiftRight32s(mulAngle * SinTable[angleS8], 15);
 
 	if (s < -32768)
 		s = -32767;
@@ -30,7 +32,7 @@ static inline int16_t Cos16s(int16_t angle) /* Cosine extracted from dsp1.c */
 static inline int16_t Sin16s(int16_t angle) /* Sine extracted from dsp1.c */
 {
 	int32_t s;
-	int16_t angleS8;
+	int16_t angleS8, mulAngle;
 	bool neg = false;
 
 	if (angle < 0)
@@ -42,8 +44,10 @@ static inline int16_t Sin16s(int16_t angle) /* Sine extracted from dsp1.c */
 		neg = true;
 	}
 
+	mulAngle = angle & 0xff;
+	mulAngle = mulAngle + (mulAngle << 1);
 	angleS8 = ShiftRight16s(angle, 8);
-	s = SinTable[angleS8] + ShiftRight32s(MulTable[angle & 0xff] * SinTable[0x40 + angleS8], 15);
+	s = SinTable[angleS8] + ShiftRight32s(mulAngle * SinTable[0x40 + angleS8], 15);
 
 	if (s > 32767)
 		s = 32767;

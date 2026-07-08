@@ -10,6 +10,7 @@
 #ifdef _MSC_VER
 	#include <intrin.h>
 	#pragma intrinsic(_BitScanReverse)
+	#pragma intrinsic(_BitScanForward64)
 
 	#define SAME_ENDIANNESS_AS_SNES 1
 	#define SWAP16                  _byteswap_ushort
@@ -19,6 +20,13 @@
 		unsigned long    index;     \
 		_BitScanReverse(&index, v); \
 		return (uint8_t) index
+
+	static inline uint8_t FindFirstSetBit(uint64_t v)
+	{
+		unsigned long index;
+		_BitScanForward64(&index, v);
+		return (uint8_t) index;
+	}
 #else
 	#define SAME_ENDIANNESS_AS_SNES (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
 	#define SWAP16                   __builtin_bswap16
@@ -26,6 +34,11 @@
 
 	#define BINARY_LOG(v) \
 		return (uint8_t) ((sizeof(unsigned int) << 3) - (uint8_t) __builtin_clz(v) - 1u)
+
+	static inline uint8_t FindFirstSetBit(uint64_t v)
+	{
+		return (uint8_t) __builtin_ctzll(v);
+	}
 #endif
 
 #if __STDC_VERSION__ >= 202000L
@@ -56,7 +69,7 @@
 #define BITS(n, name)                      uint8_t name : n
 #define BIT(name)                          bool    name : 1
 #define BIT_ARRAY(bits, name)              uint##bits##_t name
-#define BIT_AT(index)                      (1 << (index))
+#define BIT_AT(index)                      (((uint64_t) 1) << (index))
 #define SET_VALUE_OF_BITS(var, cond, bits) ((cond) ? ((var) |= (bits)) : ((var) &= ~(bits)))
 
 #define ABS_DECL(bits)                                         \
