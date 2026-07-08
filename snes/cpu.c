@@ -18,7 +18,7 @@
 
 enum
 {
-	RAM_INITIAL_VALUE=0x55
+	RAM_INITIAL_VALUE = 0x55
 };
 
 void Reset(bool full)

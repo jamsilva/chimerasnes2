@@ -467,10 +467,10 @@ else
         CODE_DEFINES = \
             -Ofast -DNDEBUG -fomit-frame-pointer \
             -fno-stack-protector -fvisibility=protected -fno-ident \
-            -fmerge-all-constants -ffast-math -fno-math-errno \
-            -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables \
+            -ffast-math -fno-math-errno -fno-exceptions \
+            -fno-unwind-tables -fno-asynchronous-unwind-tables \
             -fdata-sections -ffunction-sections
-        LDFLAGS += -Wl,-O1 -Wl,--gc-sections -Wl,--as-needed -Wl,-s
+        LDFLAGS += -Wl,-O1,--sort-common,--gc-sections,--as-needed,-s
     endif
 
     COMMON_DEFINES += $(CODE_DEFINES) $(WARNINGS_DEFINES) $(fpic) $(LTO)

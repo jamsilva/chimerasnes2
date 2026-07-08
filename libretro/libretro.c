@@ -188,16 +188,26 @@ static bool TrimAndSaveROMFile(const char* path)
 	return true;
 }
 
+static void AudioStatus(bool active, unsigned occupancy, bool underrun_likely)
+{
+	(void) occupancy;
+	IPPU.RenderThisFrame = !(active && underrun_likely);
+}
+
 unsigned retro_api_version(void) { return RETRO_API_VERSION; }
 
 void retro_init(void)
 {
 	bool achievements = true;
 	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
+	struct retro_audio_buffer_status_callback audioStatus;
+	audioStatus.callback = AudioStatus;
+	IPPU.RenderThisFrame = true;
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS,         &achievements);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,                 &rgb565);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,               controller_info);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,             input_description);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK, &audioStatus);
 	BitmaskSupport = !!EnvironmentCall(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL);
 	StateInit();
 }
@@ -285,7 +295,7 @@ void retro_get_system_av_info(struct retro_system_av_info* info)
 	info->geometry.base_height  = SNES_HEIGHT;
 	info->geometry.max_width    = MAX_SNES_WIDTH;
 	info->geometry.max_height   = MAX_SNES_HEIGHT;
-	info->geometry.aspect_ratio = 4.f/3;
+	info->geometry.aspect_ratio = SNES_WIDTH / PPU.ScreenHeight;
 	info->timing.sample_rate    = SNES_SAMPLE_RATE;
 	info->timing.fps            = RefreshRate;
 }

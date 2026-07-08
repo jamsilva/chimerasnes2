@@ -108,7 +108,8 @@ static inline void ssmp_reset(bool full) /* Resets SPC to power-on state (full) 
 	if (full)
 		memset(ssmp_state.ram, 0xFF, 0x10000);
 
-	ssmp_reset_common(full ? 0x0F : 0);
+	/* Slightly inaccurate soft reset 0x01 instead of 0x00. Fixes some freezes on soft reset (e.g. TG3K)! */
+	ssmp_reset_common(full ? 0x0F : 0x01);
 	sdsp_reset(full);
 }
 
