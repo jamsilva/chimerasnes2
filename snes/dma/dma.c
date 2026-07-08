@@ -153,7 +153,7 @@ static inline bool DMAFromCPUToPPU(uint16_t (*next)(uint8_t*), uint8_t (*getByte
 	return true;
 }
 
-static inline void DMAFromCPUToPPURegister(void (*registerCall)(uint8_t), uint8_t channel, int32_t inc, uint32_t count, uint16_t* pp, const uint8_t* base)
+static inline bool DMAFromCPUToPPURegister(void (*registerCall)(uint8_t), uint8_t channel, int32_t inc, uint32_t count, uint16_t* pp, const uint8_t* base)
 {
 	uint16_t p = *pp;
 
@@ -161,11 +161,15 @@ static inline void DMAFromCPUToPPURegister(void (*registerCall)(uint8_t), uint8_
 	{
 		uint8_t work = base[p];
 		registerCall(work);
-		UpdateCounters(channel, inc);
+
+		if (!UpdateCounters(channel, inc))
+			return false;
+
 		p += inc;
 	} while (--count > 0);
 
 	*pp = p;
+	return true;
 }
 
 static inline void SetInWRAMDMAorHDMA(const SDMA* d)
@@ -178,7 +182,7 @@ static inline void SetNothing(const SDMA* d)
 	(void) d;
 }
 
-static inline void DMAFromPPUToCPU(uint16_t (*next)(uint8_t*), void (*setter)(const SDMA*), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp)
+static inline bool DMAFromPPUToCPU(uint16_t (*next)(uint8_t*), void (*setter)(const SDMA*), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp)
 {
 	SDMA* d = DMA + channel;
 	uint16_t address = 0x2100 | *bp;
@@ -187,9 +191,14 @@ static inline void DMAFromPPUToCPU(uint16_t (*next)(uint8_t*), void (*setter)(co
 	{
 		setter(d);
 		CPUSetByte(GetPPU(address + d->BAddress), (d->ABank << 16) + d->AAddress);
-		UpdateCounters(channel, inc);
+
+		if (!UpdateCounters(channel, inc))
+			return false;
+
 		address = 0x2100 | next(bp);
 	} while (--count > 0);
+
+	return true;
 }
 
 bool DoDMA(uint8_t channel)
@@ -430,26 +439,31 @@ bool DoDMA(uint8_t channel)
 				switch (d->BAddress)
 				{
 					case 0x04: /* OAMDATA */
-						DMAFromCPUToPPURegister(Register2104, channel, inc, count, &p, base);
+						result &= DMAFromCPUToPPURegister(Register2104, channel, inc, count, &p, base);
 						break;
 					case 0x18: /* VMDATAL */
 					case 0x19: /* VMDATAH */
-						DMAFromCPUToPPURegister(registerCalls[d->BAddress & 1], channel, inc, count, &p, base);
+						result &= DMAFromCPUToPPURegister(registerCalls[d->BAddress & 1], channel, inc, count, &p, base);
 						break;
 					case 0x22: /* CGDATA */
-						DMAFromCPUToPPURegister(&Register2122, channel, inc, count, &p, base);
+						result &= DMAFromCPUToPPURegister(&Register2122, channel, inc, count, &p, base);
 						break;
 					case 0x80: /* WMDATA */
 						if (CPUExtra.InWRAMDMAorHDMA)
 						{
 							do
 							{
-								UpdateCounters(channel, inc);
+								if (!UpdateCounters(channel, inc))
+								{
+									result = false;
+									break;
+								}
+
 								p += inc;
 							} while (--count > 0);
 						}
 						else
-							DMAFromCPUToPPURegister(&Register2180, channel, inc, count, &p, base);
+							result &= DMAFromCPUToPPURegister(&Register2180, channel, inc, count, &p, base);
 
 						break;
 					default:
@@ -463,7 +477,13 @@ bool DoDMA(uint8_t channel)
 				{
 					CPU.OpenBus = base[p];
 					registerCalls[b](CPU.OpenBus);
-					UpdateCounters(channel, inc);
+
+					if (!UpdateCounters(channel, inc))
+					{
+						result = false;
+						break;
+					}
+
 					p += inc;
 					b ^= 1;
 				} while (--count > 0);
@@ -501,7 +521,8 @@ bool DoDMA(uint8_t channel)
 			CPUExtra.InWRAMDMAorHDMA = (d->ABank == 0x7e || d->ABank == 0x7f);
 		}
 
-		DMAFromPPUToCPU(next, setter, channel, inc, count, &b);
+		if (!DMAFromPPUToCPU(next, setter, channel, inc, count, &b))
+			return false;
 	}
 
 	if (!(CPU.Flags & NMI_FLAG) || Timings.NMITriggerPos == 0xffff)
