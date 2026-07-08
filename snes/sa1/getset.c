@@ -464,9 +464,6 @@ uint8_t SA1GetByte(uint32_t address)
 {
 	uint8_t* getAddress = SA1Extra.Map[(address & 0xffffff) >> MEMMAP_SHIFT];
 
-	if (getAddress >= (uint8_t*) MAP_LAST)
-		return getAddress[address & 0xffff];
-
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_PPU:
@@ -492,7 +489,10 @@ uint8_t SA1GetByte(uint32_t address)
 			else
 				return (SA1Extra.BWRAM[(address >> 1) & 0x3ffff] >> ((address & 1) << 2)) & 15;
 		default:
-			return SA1.OpenBus;
+			if (getAddress < (uint8_t*) MAP_LAST)
+				return SA1.OpenBus;
+
+			return getAddress[address & 0xffff];
 	}
 }
 
@@ -524,17 +524,7 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 	uint8_t* setAddress;
 	CPU.WaitAddress = 0;
 	CPU.WaitCounter = 1;
-
-	if (Memory->BlockMapType[block] == MAP_TYPE_ROM)
-		return;
-
 	setAddress = SA1Extra.Map[block];
-
-	if (setAddress >= (uint8_t*) MAP_LAST)
-	{
-		setAddress[address & 0xffff] = byte;
-		return;
-	}
 
 	switch ((intptr_t) setAddress)
 	{
@@ -584,6 +574,10 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 
 			return;
 		default:
+			if (setAddress < (uint8_t*) MAP_LAST || Memory->BlockMapType[block] == MAP_TYPE_ROM)
+				return;
+
+			setAddress[address & 0xffff] = byte;
 			return;
 	}
 }
@@ -620,12 +614,6 @@ void SA1SetPCBase(uint32_t address)
 	SA1.Registers.PBPC = address & 0xffffff;
 	SA1.ShiftedPB = address & 0xff0000;
 
-	if (getAddress >= (uint8_t*) MAP_LAST)
-	{
-		SA1.PCBase = getAddress;
-		return;
-	}
-
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_LOROM_SRAM:
@@ -649,7 +637,11 @@ void SA1SetPCBase(uint32_t address)
 			SA1.PCBase = Memory->SRAM;
 			return;
 		default:
-			SA1.PCBase = NULL;
+			if (getAddress < (uint8_t*) MAP_LAST)
+				SA1.PCBase = NULL;
+			else
+				SA1.PCBase = getAddress;
+
 			return;
 	}
 }

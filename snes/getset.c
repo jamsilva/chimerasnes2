@@ -15,9 +15,6 @@ uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
 {
 	uint8_t* getAddress = Memory->Map[(address & 0xffffff) >> MEMMAP_SHIFT];
 
-	if (getAddress >= (uint8_t*) MAP_LAST)
-		return getAddress;
-
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_LOROM_SRAM:
@@ -43,21 +40,21 @@ uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX)
 		case MAP_XBAND:
 			return XBANDGetBasePointer(address);
 		case MAP_BSX:
-			if (includeBSX)
-				return GetBasePointerBSX(address);
+			if (!includeBSX)
+				return NULL;
 
-			fallthrough();
+			return GetBasePointerBSX(address);
 		default:
-			return NULL;
+			if (getAddress < (uint8_t*) MAP_LAST)
+				return NULL;
+
+			return getAddress;
 	}
 }
 
 uint8_t* GetMemPointer(uint32_t address)
 {
 	uint8_t* getAddress = Memory->Map[(address & 0xffffff) >> MEMMAP_SHIFT];
-
-	if (getAddress >= (uint8_t*) MAP_LAST)
-		return getAddress + (address & 0xffff);
 
 	switch ((intptr_t) getAddress)
 	{
@@ -84,6 +81,9 @@ uint8_t* GetMemPointer(uint32_t address)
 		case MAP_XBAND:
 			return XBANDGetMemPointer(address);
 		default:
-			return NULL;
+			if (getAddress < (uint8_t*) MAP_LAST)
+				return NULL;
+
+			return getAddress + (address & 0xffff);
 	}
 }
