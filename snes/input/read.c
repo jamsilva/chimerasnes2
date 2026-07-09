@@ -78,14 +78,15 @@ static uint8_t DetectControlConfig(void)
 		case DEV_JUSTIFIER:
 			return JUSTIFIERS;
 		case DEV_JOYPAD:
-		case DEV_NONE:
 			return JOYPADS;
+		case DEV_NONE:
+			return JOYPAD;
 		case DEV_SUPERSCOPE:
 		case DEV_MACSRIFLE: /* these are unreachable */
 			break;
 	}
 
-	return JOYPADS;
+	return JOYPAD;
 }
 
 static uint8_t FindNthPortOfType(uint8_t port, uint32_t type1, uint32_t type2)
@@ -205,8 +206,19 @@ void ProcessInput(bool hasBitmaskSupport)
 
 	switch (ControlConfig)
 	{
+		case JOYPAD:
+			ReadJoypad(0, hasBitmaskSupport);
+			break;
 		case JOYPADS:
+			for (i = 0; i < 2; i++)
+				ReadJoypad(i, hasBitmaskSupport);
+
+			break;
 		case MULTI5:
+			for (i = 0; i < 5; i++)
+				ReadJoypad(i, hasBitmaskSupport);
+
+			break;
 		case MULTI8:
 			for (i = 0; i < 8; i++)
 				ReadJoypad(i, hasBitmaskSupport);

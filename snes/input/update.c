@@ -13,8 +13,8 @@ enum
 };
 
 SControlState ControlState;
-uint8_t ControlConfig        = JOYPADS;
-uint8_t PendingControlConfig = JOYPADS;
+uint8_t ControlConfig        = JOYPAD;
+uint8_t PendingControlConfig = JOYPAD;
 
 static inline uint8_t FlagIOBit(uint8_t n)
 {
@@ -113,6 +113,7 @@ static inline uint8_t ReadJOYSERnLatched(uint8_t n)
 			return 0;
 		case MACSRIFLE:
 			return !!ControlState.miscButtons[0];
+		case JOYPAD:
 		default:
 			return 0;
 	}
@@ -182,6 +183,7 @@ uint8_t ReadJOYSERn(uint8_t n)
 			return bits | 1;
 		case MACSRIFLE:
 			return bits | (uint8_t) !!ControlState.miscButtons[0];
+		case JOYPAD:
 		default:
 			return 0;
 	}
@@ -212,6 +214,7 @@ void DoAutoJoypad(void)
 			break;
 		case MULTI5:
 		case MOUSE_PORT2:
+		case JOYPAD:
 		case JOYPADS:
 		case SUPERSCOPE:
 		case MACSRIFLE:
@@ -243,6 +246,10 @@ void DoAutoJoypad(void)
 			Write16u(Memory->FillRAM + 0x421e, 0);
 			ControlState.readIndex[1][0] = 16;
 			break;
+		case JOYPAD:
+			Write16u(Memory->FillRAM + 0x421a, 0);
+			Write16u(Memory->FillRAM + 0x421e, 0);
+			break;
 		case MOUSE_PORT1:
 		case JOYPADS:
 			Write16u(Memory->FillRAM + 0x421a, ControlState.joypadButtons[1]);
@@ -272,6 +279,7 @@ void ControlEOF(void)
 
 	switch (ControlConfig)
 	{
+		case JOYPAD:
 		case JOYPADS:
 		case MULTI5:
 		case MULTI8:

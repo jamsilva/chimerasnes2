@@ -6,6 +6,7 @@
 
 enum
 {
+	JOYPAD,
 	JOYPADS,
 	MULTI5,
 	MULTI8,
