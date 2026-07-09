@@ -108,10 +108,10 @@
 		return (v < 0 ? ~((int##bits##_t) (((uint##bits##_t) (~v)) >> shift)) : (int##bits##_t) (((uint##bits##_t) v) >> shift)); \
 	}
 
-#define SWAP_DECL(bits)                                          \
-	static inline uint##bits##_t Swap##bits##u(uint##bits##_t v) \
-	{                                                            \
-		return SWAP##bits(v);                                    \
+#define SWAP_DECL(bits, tbits)                                     \
+	static inline uint##tbits##_t Swap##bits##u(uint##tbits##_t v) \
+	{                                                              \
+		return SWAP##tbits(v << (tbits - bits));                   \
 	}
 
 #define BINARY_LOG_DECL(bits)                                  \
@@ -120,16 +120,16 @@
 		BINARY_LOG(v);                                         \
 	}
 
-#define SNES_DECL(bits)                                          \
-	static inline uint##bits##_t SNES##bits##u(uint##bits##_t v) \
-	{                                                            \
-		return SNES(bits, v);                                    \
+#define SNES_DECL(bits, tbits)                                     \
+	static inline uint##tbits##_t SNES##bits##u(uint##tbits##_t v) \
+	{                                                              \
+		return SNES(bits, v);                                      \
 	}
 
-#define SNES_SWAPPED_DECL(bits)                                         \
-	static inline uint##bits##_t SNESSwapped##bits##u(uint##bits##_t v) \
-	{                                                                   \
-		return SNES_SWAPPED(bits, v);                                   \
+#define SNES_SWAPPED_DECL(bits, tbits)                                    \
+	static inline uint##tbits##_t SNESSwapped##bits##u(uint##tbits##_t v) \
+	{                                                                     \
+		return SNES_SWAPPED(bits, v);                                     \
 	}
 
 #define CLAMP_DECL(bits, tbits, bottom, top)                    \
@@ -143,7 +143,7 @@
 	{                                                                    \
 		uint##tbits##_t v;                                               \
 		memcpy(&v, mem, bits >> 3);                                      \
-		return SNES##suffix##tbits##u(v);                                \
+		return SNES##suffix##bits##u(v);                                 \
 	}                                                                    \
 	                                                                     \
 	static inline int##tbits##_t Read##suffix##bits##s(const void* mem)  \
@@ -154,7 +154,7 @@
 #define WRITE_DECL(bits, tbits, suffix)                                     \
 	static inline void Write##suffix##bits##u(void* mem, uint##tbits##_t v) \
 	{                                                                       \
-		v = SNES##suffix##tbits##u(v);                                      \
+		v = SNES##suffix##bits##u(v);                                       \
 		memcpy(mem, &v, bits >> 3);                                         \
 	}                                                                       \
 	                                                                        \
@@ -193,15 +193,18 @@ SHIFT_LEFT_DECL(  32, 64)
 SHIFT_RIGHT_DECL(  8)
 SHIFT_RIGHT_DECL( 16)
 SHIFT_RIGHT_DECL( 32)
-SWAP_DECL(        16)
-SWAP_DECL(        32)
+SWAP_DECL(        16, 16)
+SWAP_DECL(        24, 32)
+SWAP_DECL(        32, 32)
 BINARY_LOG_DECL(   8)
 BINARY_LOG_DECL(  16)
 BINARY_LOG_DECL(  32)
-SNES_DECL(        16)
-SNES_DECL(        32)
-SNES_SWAPPED_DECL(16)
-SNES_SWAPPED_DECL(32)
+SNES_DECL(        16, 16)
+SNES_DECL(        24, 32)
+SNES_DECL(        32, 32)
+SNES_SWAPPED_DECL(16, 16)
+SNES_SWAPPED_DECL(24, 32)
+SNES_SWAPPED_DECL(32, 32)
 CLAMP_DECL(        8,  8,     -128,     127)
 CLAMP_DECL(       16, 16,   -32768,   32767)
 CLAMP_DECL(       24, 32, -8388608, 8388607)

@@ -46,13 +46,13 @@ static int HandleFix(const char* section, const char* name, const char* value)
 							Memory->ROM[utmp] = (uint8_t) utmp2;
 							break;
 						case 1:
-							Write16u(Memory->ROM + utmp, (uint16_t) utmp2);
+							WriteSwapped16u(Memory->ROM + utmp, (uint16_t) utmp2);
 							break;
 						case 2:
-							Write24u(Memory->ROM + utmp, (uint32_t) utmp2);
+							WriteSwapped24u(Memory->ROM + utmp, (uint32_t) utmp2);
 							break;
 						case 3:
-							Write32u(Memory->ROM + utmp, (uint32_t) utmp2);
+							WriteSwapped32u(Memory->ROM + utmp, (uint32_t) utmp2);
 							break;
 						default:
 							break;
