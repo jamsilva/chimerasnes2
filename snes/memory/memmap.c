@@ -767,7 +767,6 @@ void InitROM(void)
 	CleanupString(Memory->ROMName);
 	CleanupString(Memory->ROMId);
 	ReadFixIni(false);
-	ReadSNESAdvanceDat();
 
 	if ((Settings.Chip & BS) == BS)
 		BSXLoadUserData();

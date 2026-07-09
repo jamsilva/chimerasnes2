@@ -72,7 +72,6 @@ typedef struct
 	BIT(    PAL);
 	BIT(    BlockInvalidVRAMAccess);
 	BIT(    ClearIRQActiveOnCLIHack);
-	BIT(    ROMHacks);
 	BITS(7, Chip); /* Bitmask, see the related enum above */
 	uint8_t SRAMInitialValue;
 } SSettings;

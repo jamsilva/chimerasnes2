@@ -11,114 +11,6 @@
 
 static bool EarlyFixes;
 
-void ReadSNESAdvanceDat(void)
-{
-	unsigned size;
-	uint32_t i = 0;
-	char c;
-	uint8_t* saDAT;
-	FILE* f = OpenAssetFile("snesadvance.dat");
-
-	if (!f)
-		f = OpenFileAtROMPath("snesadvance.dat");
-
-	if (!f)
-		return;
-
-	fseek(f, 0, SEEK_END);
-	size = ftell(f);
-	fseek(f, 0, SEEK_SET);
-	saDAT = malloc(size);
-	fread(saDAT, 1, size, f);
-	fclose(f);
-
-	while (true)
-	{
-		uint32_t hack_crc32, j = i;
-
-		while ((i < size) && (saDAT[i] != '|')) /* get CRC32 */
-			i++;
-
-		if (i == size)
-			break;
-
-		hack_crc32 = 0;
-
-		while (j < i) /* Convert CRC32 to number */
-		{
-			c = saDAT[j];
-
-			if (c >= '0' && c <= '9')
-				hack_crc32 = (hack_crc32 << 4) | (c - '0');
-			else if (c >= 'A' && c <= 'F')
-				hack_crc32 = (hack_crc32 << 4) | (c - 'A' + 10);
-			else if (c >= 'a' && c <= 'f')
-				hack_crc32 = (hack_crc32 << 4) | (c - 'a' + 10);
-
-			j++;
-		}
-
-		if (Memory->CRC32 == hack_crc32)
-		{
-			while (true)
-			{
-				unsigned int addr, val = 0xffffffff;
-				char str[256];
-				i++;
-				j = i;
-
-				while (i < size && saDAT[i] != '\r' && saDAT[i] != '\n' && saDAT[i] != ',')
-				{
-					if (saDAT[i] == '|')
-						j = i + 1;
-
-					i++;
-				}
-
-				if (i == size)
-				{
-					free(saDAT);
-					return;
-				}
-
-				memcpy(str, &saDAT[j], i - j);
-				str[i - j] = 0;
-				sscanf(str, "%X=%X", &addr, &val);
-
-				if (val != 0xffffffff)
-				{
-					Settings.ROMHacks = true;
-
-					if (val & 0xff000000)
-						WriteSwapped32u(Memory->ROM + addr, val);
-					else if (val & 0xff0000)
-						WriteSwapped24u(Memory->ROM + addr, val);
-					else if (val & 0xff00)
-						WriteSwapped16u(Memory->ROM + addr, val);
-					else
-						Memory->ROM[addr] = val;
-				}
-
-				if (saDAT[i] != '\r' && saDAT[i] != '\n')
-					continue;
-
-				free(saDAT);
-				return;
-			}
-		}
-
-		while (i < size && saDAT[i] != '\r' && saDAT[i] != '\n')
-			i++;
-
-		if (i == size)
-			break;
-
-		i++; /* new line */
-	}
-
-	free(saDAT);
-}
-
 static int HandleFix(const char* section, const char* name, const char* value)
 {
 	int          tmp;
@@ -144,23 +36,30 @@ static int HandleFix(const char* section, const char* name, const char* value)
 		{
 			if (sscanf(name + 8, "%x", &utmp) && sscanf(value, "%x", &utmp2) && utmp < (1 << 24))
 			{
-				if (utmp2 == 0)
+				if (utmp2 != 0)
 				{
+					uint8_t bytes_1 = BinaryLog32u(utmp2) >> 3;
+
+					switch (bytes_1)
+					{
+						case 0:
+							Memory->ROM[utmp] = (uint8_t) utmp2;
+							break;
+						case 1:
+							Write16u(Memory->ROM + utmp, (uint16_t) utmp2);
+							break;
+						case 2:
+							Write24u(Memory->ROM + utmp, (uint32_t) utmp2);
+							break;
+						case 3:
+							Write32u(Memory->ROM + utmp, (uint32_t) utmp2);
+							break;
+						default:
+							break;
+					}
+				}
+				else
 					Memory->ROM[utmp] = 0;
-					return 1;
-				}
-
-				utmp += BinaryLog32u(utmp2) >> 3;
-
-				while (utmp2 != 0)
-				{
-					uint8_t utmp3 = utmp2 & 0xff;
-					Memory->ROM[utmp--] = utmp3;
-					utmp2 >>= 8;
-
-					if (utmp3 == 0x42 || utmp3 == 0xDB)
-						Settings.ROMHacks = true;
-				}
 			}
 		}
 
@@ -277,8 +176,6 @@ void ReadFixIni(bool earlyFixes)
 		SA1Extra.WaitByteAddress2 = NULL;
 		Settings.SRAMInitialValue = 0x60;
 	}
-	else
-		Settings.ROMHacks = false;
 
 	fixDB = OpenAssetFile("chimerasnes2fixes.ini");
 

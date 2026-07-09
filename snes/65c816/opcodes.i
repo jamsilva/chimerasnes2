@@ -3071,81 +3071,15 @@ static void NAMED(OpCB)(void) /* WAI */
 	NAMED(OpCBExtra)();
 }
 
-static void NAMED(OpDB)(void) /* STP / SNESAdvance speed hack, not implemented in snes9xTYL | snes9x-euphoria */
+static void NAMED(OpDB)(void) /* STP */
 {
-	uint8_t  NextByte;
-	uint16_t OpAddress;
-	int8_t   BranchOffset;
-
-	if (!Settings.ROMHacks)
-	{
-		NAME.Registers.PCw--;
-		return;
-	}
-
-	if (NAME.PCBase)
-		NextByte = NAME.PCBase[NAME.Registers.PCw++];
-	else
-		NextByte = NAME.OpenBus = CPUGetByte(NAME.Registers.PBPC);
-
-	NAMED(ForceShutdown)();
-	BranchOffset = (NextByte & 0x7f) | ((NextByte & 0x40) << 1);
-	OpAddress = (NAME.Registers.PCw + BranchOffset) & 0xffff;
-	NAMED(bOpBody)(OpAddress, NAMED(CheckZero)() == !!(NextByte & 0x80), NAMED(CheckEmulation)());
+	NAME.Registers.PCw--;
 }
 
-static void NAMED(Op42)(void) /* WDM / SNESAdvance speed hack, as implemented in snes9xTYL / snes9x-euphoria */
+static void NAMED(Op42)(void) /* WDM */
 {
-	uint8_t  NextByte;
-	uint16_t OpAddress;
-	int8_t   BranchOffset;
-
-	if (!Settings.ROMHacks)
-	{
-		(void) NAMED(GetWord)(NAME.Registers.PBPC, WRAP_NONE);
-		NAME.Registers.PCw++;
-		return;
-	}
-
-	if (NAME.PCBase)
-		NextByte = NAME.PCBase[NAME.Registers.PCw++];
-	else
-		NextByte = NAME.OpenBus = CPUGetByte(NAME.Registers.PBPC);
-
-	NAMED(ForceShutdown)();
-	BranchOffset = 0xf0 | (NextByte & 0xf); /* always negative */
-	OpAddress = (NAME.Registers.PCw + BranchOffset) & 0xffff;
-
-	switch (NextByte & 0xf0)
-	{
-		case 0x10: /* BPL */
-			NAMED(bOpBody)(OpAddress, !NAMED(CheckNegative)(), NAMED(CheckEmulation)());
-			return;
-		case 0x30: /* BMI */
-			NAMED(bOpBody)(OpAddress,  NAMED(CheckNegative)(), NAMED(CheckEmulation)());
-			return;
-		case 0x50: /* BVC */
-			NAMED(bOpBody)(OpAddress, !NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
-			return;
-		case 0x70: /* BVS */
-			NAMED(bOpBody)(OpAddress,  NAMED(CheckOverflow)(), NAMED(CheckEmulation)());
-			return;
-		case 0x80: /* BRA */
-			NAMED(bOpBody)(OpAddress,  true,                   NAMED(CheckEmulation)());
-			return;
-		case 0x90: /* BCC */
-			NAMED(bOpBody)(OpAddress, !NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
-			return;
-		case 0xb0: /* BCS */
-			NAMED(bOpBody)(OpAddress,  NAMED(CheckCarry)(),    NAMED(CheckEmulation)());
-			return;
-		case 0xd0: /* BNE */
-			NAMED(bOpBody)(OpAddress, !NAMED(CheckZero)(),     NAMED(CheckEmulation)());
-			return;
-		case 0xf0: /* BEQ */
-			NAMED(bOpBody)(OpAddress,  NAMED(CheckZero)(),     NAMED(CheckEmulation)());
-			return;
-	}
+	(void) NAMED(GetWord)(NAME.Registers.PBPC, WRAP_NONE);
+	NAME.Registers.PCw++;
 }
 
 SCPU                    NAME;
