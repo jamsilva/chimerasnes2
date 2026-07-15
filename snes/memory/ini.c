@@ -1,4 +1,7 @@
 #include "ini.h"
+
+#include "utils/buffer.h"
+
 #include "memmap.h"
 
 #define MAX_LINE    200
@@ -58,7 +61,7 @@ int ini_parse_file(FILE* file, ini_handler handler)
 				return 0;
 
 			*end = '\0';
-			snprintf(section, sizeof(section), "%s", start + 1);
+			PrintStrN(section, start + 1, sizeof(section));
 			*prev_name = '\0';
 		}
 		else if (*start) /* Not a comment, must be a name=value pair */
@@ -75,7 +78,7 @@ int ini_parse_file(FILE* file, ini_handler handler)
 			*end = '\0';
 			value = ini_lskip(value);
 			ini_rstrip(value);
-			snprintf(prev_name, sizeof(prev_name), "%s", name);
+			PrintStrN(prev_name, name, sizeof(prev_name));
 
 			if (!handler(section, name, value)) /* Valid name=value pair found, call handler */
 				return 0;

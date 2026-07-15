@@ -140,10 +140,10 @@ static void FXWriteRegisterSpaceAfterUse(void)
 		Write16u(p++, FX.R[i]);
 
 	/* Update status register */
-	SET_VALUE_OF_BITS(FX.StatusReg, !FX.Zero,     FLG_Z);
-	SET_VALUE_OF_BITS(FX.StatusReg,  FX.Sign,     FLG_S);
-	SET_VALUE_OF_BITS(FX.StatusReg,  FX.Overflow, FLG_OV);
-	SET_VALUE_OF_BITS(FX.StatusReg,  FX.Carry,    FLG_CY);
+	ASSIGN_BIT(FX.StatusReg, !FX.Zero,     FLG_Z);
+	ASSIGN_BIT(FX.StatusReg,  FX.Sign,     FLG_S);
+	ASSIGN_BIT(FX.StatusReg,  FX.Overflow, FLG_OV);
+	ASSIGN_BIT(FX.StatusReg,  FX.Carry,    FLG_CY);
 	FX.RegMemory[GSU_PBR]   = (uint8_t) FX.ProgramBankReg;
 	FX.RegMemory[GSU_ROMBR] = (uint8_t) FX.ROMBankReg;
 	FX.RegMemory[GSU_RAMBR] = (uint8_t) FX.RAMBankReg;

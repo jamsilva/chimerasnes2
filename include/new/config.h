@@ -42,9 +42,7 @@ enum
 	SA_1       = OTHERCHIP | V0,
 	CX_4       = OTHERCHIP | V1,
 	S_DD1      = OTHERCHIP | V2,
-	OBC_1      = OTHERCHIP | V3,
-
-	NUMCHIPS   = 0x7f
+	OBC_1      = OTHERCHIP | V3
 };
 
 enum /* Version of the SNES chips for the original SNES model; model 2 (Mini / Jr.) increased each by 1; also the SA-1 chip version */
@@ -68,6 +66,7 @@ extern STimings Timings;
 
 typedef struct
 {
+	BIT(    JoypadSupportsBitmask);
 	BIT(    LoadBSXBIOS);
 	BIT(    PAL);
 	BIT(    BlockInvalidVRAMAccess);

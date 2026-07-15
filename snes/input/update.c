@@ -109,6 +109,7 @@ static inline uint8_t ReadJOYSERnLatched(uint8_t n)
 
 			return 0;
 		case SUPERSCOPE:
+		case JUSTIFIER:
 		case JUSTIFIERS:
 			return 0;
 		case MACSRIFLE:
@@ -172,6 +173,7 @@ uint8_t ReadJOYSERn(uint8_t n)
 		case SUPERSCOPE:
 			read = IncreaseReadIdx(n, 0);
 			return bits | ((read >= 8) || (ControlState.miscButtons[0] & (0x80 >> read)));
+		case JUSTIFIER:
 		case JUSTIFIERS:
 			read = IncreaseReadIdx(n, 0);
 
@@ -218,6 +220,7 @@ void DoAutoJoypad(void)
 		case JOYPADS:
 		case SUPERSCOPE:
 		case MACSRIFLE:
+		case JUSTIFIER:
 		case JUSTIFIERS:
 			Write16u(Memory->FillRAM + 0x4218, ControlState.joypadButtons[0]);
 			Write16u(Memory->FillRAM + 0x421c, 0);
@@ -263,6 +266,7 @@ void DoAutoJoypad(void)
 			Write16u(Memory->FillRAM + 0x421e, 0);
 			ControlState.readIndex[1][0] = 16;
 			break;
+		case JUSTIFIER:
 		case JUSTIFIERS:
 			Write16u(Memory->FillRAM + 0x421a, 0x000e);
 			Write16u(Memory->FillRAM + 0x421e, 0);
@@ -291,13 +295,23 @@ void ControlEOF(void)
 			return;
 		case SUPERSCOPE:
 			DoGunLatch(ControlState.x[0], ControlState.y[0]);
+			DrawCrosshair(ControlState.crosshairs, ControlState.x[0], ControlState.y[0]);
 			return;
+		case JUSTIFIER:
+			ControlState.miscButtons[0] &= ~JUSTIFIER_SELECT;
+			fallthrough();
 		case JUSTIFIERS:
 			justifierIndex = !!(ControlState.miscButtons[0] & JUSTIFIER_SELECT);
 			DoGunLatch(ControlState.x[justifierIndex], ControlState.y[justifierIndex]);
+			DrawCrosshair(ControlState.crosshairs + 1, ControlState.x[0], ControlState.y[0]);
+
+			if (ControlConfig == JUSTIFIERS)
+				DrawCrosshair(ControlState.crosshairs + 2, ControlState.x[1], ControlState.y[1]);
+
 			return;
 		case MACSRIFLE:
 			DoMACSRifleLatch(ControlState.x[0], ControlState.y[0]);
+			DrawCrosshair(ControlState.crosshairs + 3, ControlState.x[0], ControlState.y[0]);
 			return;
 		default:
 			return;

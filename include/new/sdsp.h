@@ -73,21 +73,27 @@ typedef struct
 	int16_t  hidden_env;                 /* used by GAIN mode 7, very obscure quirk. */
 	int16_t  buf[SDSP_BRR_BUF_SIZE * 2]; /* decoded samples (twice the size to simplify wrap handling). */
 
-	struct
+	union
 	{
-		BITS(5, buf_pos);                   /* place in buffer where next samples will be decoded, at most SDSP_BRR_BUF_SIZE * 2 - 1. */
-		uint8_t t_envx_out;
-		uint8_t vbit;                       /* bitmask for voice: 0x01 for voice 0, 0x02 for voice 1, etc. */
-	} accurate;
+		struct
+		{
+			BITS(5, buf_pos);   /* place in buffer where next samples will be decoded, at most SDSP_BRR_BUF_SIZE * 2 - 1. */
+			uint8_t t_envx_out;
+			uint8_t vbit;       /* bitmask for voice: 0x01 for voice 0, 0x02 for voice 1, etc. */
+		} accurate;
 
-	struct
+		struct
+		{
+			int32_t enabled;
+			int32_t volume[2]; /* copy of volume from DSP registers, with surround disabled. */
+		} fast;
+	};
+
+	union
 	{
-		int32_t enabled;
-		int32_t volume[2];                  /* copy of volume from DSP registers, with surround disabled. */
-	} fast;
-
-	uint8_t* accurate_regs; /* pointer to voice's DSP registers. */
-	int16_t* fast_buf_pos;  /* place in buffer where next samples will be decoded. */
+		uint8_t* accurate_regs; /* pointer to voice's DSP registers. */
+		int16_t* fast_buf_pos; /* place in buffer where next samples will be decoded. */
+	};
 } sdsp_voice_t;
 
 typedef struct
@@ -106,39 +112,42 @@ typedef struct
 	int16_t  echo_hist[SDSP_ECHO_HIST_SIZE * 2][2]; /* Echo history keeps most recent 8 samples (twice the size to simplify wrap handling) */
 	sample_t extra[EXTRA_BUFFER_SIZE];
 
-	struct
+	union
 	{
-		uint8_t  endx_buf;
-		uint8_t  envx_buf;
-		uint8_t  outx_buf;
-		uint8_t  t_pmon;
-		uint8_t  t_non;
-		uint8_t  t_eon;
-		uint8_t  t_dir;
-		uint8_t  t_adsr0;
-		uint8_t  t_brr_header;
-		uint8_t  t_brr_byte;
-		uint8_t  t_srcn;
-		uint8_t  t_esa;
-		uint8_t  t_echo_enabled;
-		uint8_t  t_looped;
-		uint16_t t_brr_next_addr;
-		uint16_t t_dir_addr;
-		uint16_t t_pitch;
-		uint16_t t_echo_ptr;
-		int16_t  counter;
-		int16_t  t_output;
-		int16_t  t_echo_in[2];
-		int16_t  t_echo_out[2];
-		int16_t  t_main_out[2];
-	} accurate;
+		struct
+		{
+			uint8_t  endx_buf;
+			uint8_t  envx_buf;
+			uint8_t  outx_buf;
+			uint8_t  t_pmon;
+			uint8_t  t_non;
+			uint8_t  t_eon;
+			uint8_t  t_dir;
+			uint8_t  t_adsr0;
+			uint8_t  t_brr_header;
+			uint8_t  t_brr_byte;
+			uint8_t  t_srcn;
+			uint8_t  t_esa;
+			uint8_t  t_echo_enabled;
+			uint8_t  t_looped;
+			uint16_t t_brr_next_addr;
+			uint16_t t_dir_addr;
+			uint16_t t_pitch;
+			uint16_t t_echo_ptr;
+			int16_t  counter;
+			int16_t  t_output;
+			int16_t  t_echo_in[2];
+			int16_t  t_echo_out[2];
+			int16_t  t_main_out[2];
+		} accurate;
 
-	struct
-	{
-		uint16_t  mute_mask;
-		uint16_t  counters[4];
-		uint16_t* counter_select[32];
-	} fast;
+		struct
+		{
+			uint16_t  mute_mask;
+			uint16_t  counters[4];
+			uint16_t* counter_select[32];
+		} fast;
+	};
 
 	sdsp_voice_t voices[SDSP_VOICE_COUNT];
 	int16_t    (*echo_hist_pos)[2]; /* &echo_hist[0 to 7] */

@@ -1,11 +1,12 @@
 #include "bsx.h"
 
+#include "utils/buffer.h"
+
 #include "chisnes.h"
 #include "cpuexec.h"
 #include "getset.h"
 #include "memmap.h"
 
-#include <stdio.h>
 #include <time.h>
 
 enum
@@ -631,7 +632,12 @@ void SetBSX(uint8_t byte, uint32_t address)
 static void BSXSetStream(uint8_t count, stream_t* stream, uint32_t firstreg)
 {
 	char file[20];
-	sprintf(file, "BSX%04X-%d.bin", (BSX.PPU[firstreg - BSXPPUBASE] | (BSX.PPU[firstreg + 1 - BSXPPUBASE] * 256)), count); /* BSXHHHH-DDD.bin */
+	char *p = file;
+	p += PrintStrLit(p, "BSX");
+	p += LPadded(p, '0', 4, Print32u(p, 16, BSX.PPU[firstreg - BSXPPUBASE] | (BSX.PPU[firstreg + 1 - BSXPPUBASE] * 256)));
+	*p++ = '-';
+	p += Print32u(p, 10, count);
+	PrintStrLit(p, ".bin");
 	stream_open(stream, file);
 
 	if (stream->file)

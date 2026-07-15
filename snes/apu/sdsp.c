@@ -82,8 +82,6 @@ void sdsp_set_output(sample_t* out, uint16_t size)
 
 /* Setup */
 
-#include <stdio.h>
-
 void sdsp_init(uint8_t* ram64k)
 {
 	sdsp_state.ram = ram64k;

@@ -621,8 +621,8 @@ static void FXPlot2Bit(void) /* 4c - plot - plot pixel with FX.R[1],FX.R[2] as x
 
 	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
-	SET_VALUE_OF_BITS(a[0x00], c & 0x01, v);
-	SET_VALUE_OF_BITS(a[0x01], c & 0x02, v);
+	ASSIGN_BIT(a[0x00], c & 0x01, v);
+	ASSIGN_BIT(a[0x01], c & 0x02, v);
 }
 
 static void FXPlot4Bit(void) /* 4c - plot - plot pixel with FX.R[1],FX.R[2] as x,y and the color register as the color */
@@ -645,10 +645,10 @@ static void FXPlot4Bit(void) /* 4c - plot - plot pixel with FX.R[1],FX.R[2] as x
 
 	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
-	SET_VALUE_OF_BITS(a[0x00], c & 0x01, v);
-	SET_VALUE_OF_BITS(a[0x01], c & 0x02, v);
-	SET_VALUE_OF_BITS(a[0x10], c & 0x04, v);
-	SET_VALUE_OF_BITS(a[0x11], c & 0x08, v);
+	ASSIGN_BIT(a[0x00], c & 0x01, v);
+	ASSIGN_BIT(a[0x01], c & 0x02, v);
+	ASSIGN_BIT(a[0x10], c & 0x04, v);
+	ASSIGN_BIT(a[0x11], c & 0x08, v);
 }
 
 static void FXPlot8Bit(void) /* 8c - plot - plot pixel with FX.R[1],FX.R[2] as x,y and the color register as the color */
@@ -672,14 +672,14 @@ static void FXPlot8Bit(void) /* 8c - plot - plot pixel with FX.R[1],FX.R[2] as x
 
 	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
-	SET_VALUE_OF_BITS(a[0x00], c & 0x01, v);
-	SET_VALUE_OF_BITS(a[0x01], c & 0x02, v);
-	SET_VALUE_OF_BITS(a[0x10], c & 0x04, v);
-	SET_VALUE_OF_BITS(a[0x11], c & 0x08, v);
-	SET_VALUE_OF_BITS(a[0x20], c & 0x10, v);
-	SET_VALUE_OF_BITS(a[0x21], c & 0x20, v);
-	SET_VALUE_OF_BITS(a[0x30], c & 0x40, v);
-	SET_VALUE_OF_BITS(a[0x31], c & 0x80, v);
+	ASSIGN_BIT(a[0x00], c & 0x01, v);
+	ASSIGN_BIT(a[0x01], c & 0x02, v);
+	ASSIGN_BIT(a[0x10], c & 0x04, v);
+	ASSIGN_BIT(a[0x11], c & 0x08, v);
+	ASSIGN_BIT(a[0x20], c & 0x10, v);
+	ASSIGN_BIT(a[0x21], c & 0x20, v);
+	ASSIGN_BIT(a[0x30], c & 0x40, v);
+	ASSIGN_BIT(a[0x31], c & 0x80, v);
 }
 
 static void FXOp4CA02(void)

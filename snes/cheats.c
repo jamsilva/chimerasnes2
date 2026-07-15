@@ -1,5 +1,7 @@
 #include <stdio.h>
 
+#include "utils/buffer.h"
+
 #include "cheats.h"
 #include "memmap.h"
 
@@ -100,19 +102,19 @@ static bool GoldFingerToRaw(const char* code, uint32_t* address, uint8_t* num_by
 	if (strlen(code) != 14)
 		return false;
 
-	snprintf(tmp, 6, "%s", code);
+	PrintStrExactPlusNul(tmp, code, 5);
 
-	if (sscanf(tmp, "%x", &addr) != 1)
+	if (!Scan32u(tmp, 16, &addr))
 		return false;
 
 	*address = (addr & 0x7FFF) | ((addr & 0x7F8000) << 1) | 0x8000;
 
 	for (i = 0; i < 3; i++)
 	{
-		unsigned int byte;
-		snprintf(tmp, 3, "%s", code + 5 + i * 2);
+		uint32_t byte;
+		PrintStrExactPlusNul(tmp, code + 5 + i * 2, 3);
 
-		if (!sscanf(tmp, "%x", &byte))
+		if (!Scan32u(tmp, 16, &byte))
 			continue;
 
 		bytes[count] = (uint8_t) byte;
@@ -127,7 +129,7 @@ static bool ProActionReplayToRaw(const char* code, uint32_t* address, uint8_t* b
 {
 	uint32_t data = 0;
 
-	if (strlen(code) != 8 || !AllHex(code, 8) || sscanf(code, "%x", &data) != 1)
+	if (Scan32u(code, 16, &data) != 8 || code[8] != '\0')
 		return false;
 
 	*address = data >> 8;

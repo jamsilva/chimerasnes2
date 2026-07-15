@@ -1,5 +1,7 @@
 #include "memmap.h"
 
+#include "utils/buffer.h"
+
 #include "chisnes.h"
 #include "fxemu.h"
 #include "fxinst.h"
@@ -17,27 +19,6 @@
 #include "new/cpu.h"
 #include "new/sa1.h"
 #include "new/seta.h"
-
-static const char* EnhancementChips[NUMCHIPS] =
-{[DSP_1]      = "DSP-1",
- [DSP_2]      = "DSP-2",
- [DSP_3]      = "DSP-3",
- [DSP_4]      = "DSP-4",
- [GSU]        = "SuperFX",
- [ST_010]     = "ST-010",
- [ST_011]     = "ST-011",
- [ST_018]     = "ST-018",
- [SFT]        = "SuFami Turbo",
- [XBAND]      = "XBAND Firmware",
- [BS]         = "BS-X",
- [BSFW]       = "BS-X Firmware",
- [S_RTC]      = "S-RTC",
- [SPC7110]    = "SPC7110",
- [SPC7110RTC] = "SPC7110+RTC",
- [SA_1]       = "SA-1",
- [CX_4]       = "Cx4",
- [S_DD1]      = "S-DD1",
- [OBC_1]      = "OBC-1"};
 
 static uint32_t CalcCRC32(const uint8_t* array, uint32_t size)
 {
@@ -242,28 +223,33 @@ static void LoadSFTBIOS(void)
 
 static char* ROMName(char* buf)
 {
-	return buf + sprintf(buf, "\"%s\"", Memory->ROMName);
+	buf += PrintStrLit(buf, "\"");
+	buf += PrintStr(buf, Memory->ROMName);
+	return buf + PrintStrLit(buf, "\"");
 }
 
 static char* ROMId(char* buf)
 {
-	return buf + sprintf(buf, "(%s)", Memory->ROMId);
+	buf += PrintStrLit(buf, "(");
+	buf += PrintStr(buf, Memory->ROMId);
+	return buf + PrintStrLit(buf, ")");
 }
 
 static char* CompanyName(char* buf)
 {
-	return buf + sprintf(buf, "publisher 0x%03X", Memory->CompanyId);
+	buf += PrintStrLit(buf, "publisher 0x");
+	return buf + LPadded(buf, '0', 3, Print32u(buf, 16, Memory->CompanyId));
 }
 
 static char* HeaderType(char* buf, bool headered)
 {
-	return buf + (headered ? sprintf(buf, "Headered ") : 0);
+	return buf + (headered ? PrintStrLit(buf, "Headered ") : 0);
 }
 
 static char* MapType(char* buf)
 {
-	buf += (Memory->ExtendedFormat != NOPE) ? sprintf(buf, "Ex") : 0;
-	return buf + sprintf(buf, Memory->LoROM ? "LoROM" : "HiROM");
+	buf += (Memory->ExtendedFormat != NOPE) ? PrintStrLit(buf, "Ex") : 0;
+	return buf + (Memory->LoROM ? PrintStrLit(buf, "LoROM") : PrintStrLit(buf, "HiROM"));
 }
 
 static char* CartType(char* buf)
@@ -271,8 +257,31 @@ static char* CartType(char* buf)
 	if (Settings.Chip == NOCHIP)
 		return buf;
 
-	const char* chip = EnhancementChips[Settings.Chip] ? EnhancementChips[Settings.Chip] : "bad chip";
-	return buf + sprintf(buf, "+%s", chip);
+	*buf++ = '+';
+
+	switch (Settings.Chip)
+	{
+		case DSP_1:      return buf + PrintStrLit(buf, "DSP-1");
+		case DSP_2:      return buf + PrintStrLit(buf, "DSP-2");
+		case DSP_3:      return buf + PrintStrLit(buf, "DSP-3");
+		case DSP_4:      return buf + PrintStrLit(buf, "DSP-4");
+		case GSU:        return buf + PrintStrLit(buf, "SuperFX");
+		case ST_010:     return buf + PrintStrLit(buf, "ST-010");
+		case ST_011:     return buf + PrintStrLit(buf, "ST-011");
+		case ST_018:     return buf + PrintStrLit(buf, "ST-018");
+		case SFT:        return buf + PrintStrLit(buf, "SuFami Turbo");
+		case XBAND:      return buf + PrintStrLit(buf, "XBAND Firmware");
+		case BS:         return buf + PrintStrLit(buf, "BS-X");
+		case BSFW:       return buf + PrintStrLit(buf, "BS-X Firmware");
+		case S_RTC:      return buf + PrintStrLit(buf, "S-RTC");
+		case SPC7110:    return buf + PrintStrLit(buf, "SPC7110");
+		case SPC7110RTC: return buf + PrintStrLit(buf, "SPC7110+RTC");
+		case SA_1:       return buf + PrintStrLit(buf, "SA-1");
+		case CX_4:       return buf + PrintStrLit(buf, "Cx4");
+		case S_DD1:      return buf + PrintStrLit(buf, "S-DD1");
+		case OBC_1:      return buf + PrintStrLit(buf, "OBC-1");
+		default:         return buf + PrintStrLit(buf, "bad chip");
+	}
 }
 
 static char* CartSize(char* buf)
@@ -281,7 +290,7 @@ static char* CartSize(char* buf)
 	uint8_t romSize = Memory->ROMSize;
 
 	if (romSize < 6 || romSize > 30)
-		return buf + sprintf(buf, "with corrupted size");
+		return buf + PrintStrLit(buf, "with corrupted size");
 
 	if (romSize >= 10)
 	{
@@ -289,7 +298,9 @@ static char* CartSize(char* buf)
 		romSize -= 10;
 	}
 
-	return buf + sprintf(buf, "%ld%cB cartridge", BIT_AT(romSize), prefix);
+	buf += Print32u(buf, 10, BIT_AT(romSize));
+	*buf++ = prefix;
+	return buf + PrintStrLit(buf, "B cartridge");
 }
 
 static char* SRAMSize(char* buf)
@@ -298,24 +309,30 @@ static char* SRAMSize(char* buf)
 		return buf;
 
 	if (Memory->SRAMSize > 16)
-		return buf + sprintf(buf, ", SRAM Error");
-	else
-		return buf + sprintf(buf, " with %uKB SRAM", (Memory->SRAMMask + 1) >> 10);
+		return buf + PrintStrLit(buf, ", SRAM Error");
+
+	buf += PrintStrLit(buf, " with ");
+	buf += Print32u(buf, 10, (Memory->SRAMMask + 1) >> 10);
+	return buf + PrintStrLit(buf, "KB SRAM");
 }
 
 static char* CRC32(char* buf)
 {
-	return buf + sprintf(buf, " with CRC32=%08X", Memory->CRC32);
+	buf += PrintStrLit(buf, ", with CRC32=");
+	return buf + LPadded(buf, '0', 8, Print32u(buf, 16, Memory->CRC32));
 }
 
 static char* ROMSpeed(char* buf)
 {
-	return buf + sprintf(buf, "%sROM (0x%02X)", (Memory->ROMSpeed & 0x10) ? "Fast" : "Slow", Memory->ROMSpeed);
+	buf += (Memory->ROMSpeed & 0x10) ? PrintStrLit(buf, "Fast") : PrintStrLit(buf, "Slow");
+	buf += PrintStrLit(buf, "ROM (0x");
+	buf += Print32u(buf, 16, Memory->ROMSpeed);
+	return buf + PrintStrLit(buf, ")");
 }
 
 static char* TVStandard(char* buf)
 {
-	return buf + sprintf(buf, Settings.PAL ? "PAL" : "NTSC");
+	return buf + (Settings.PAL ? PrintStrLit(buf, "PAL") : PrintStrLit(buf, "NTSC"));
 }
 
 static char* ROMInfo(char* buf, bool headered)
@@ -328,9 +345,9 @@ static char* ROMInfo(char* buf, bool headered)
 		at =  ROMId(at);
 	}
 
-	at += sprintf(at, " by ");
+	at += PrintStrLit(at, " by ");
 	at =  CompanyName(at);
-	at += sprintf(at, ", ");
+	at += PrintStrLit(at, ", ");
 	at =  HeaderType(at, headered);
 	at =  MapType(at);
 	at =  CartType(at);
@@ -338,11 +355,11 @@ static char* ROMInfo(char* buf, bool headered)
 	at =  CartSize(at);
 	at =  SRAMSize(at);
 	at =  CRC32(at);
-	at += sprintf(at, ", ");
+	at += PrintStrLit(at, ", ");
 	at =  ROMSpeed(at);
-	at += sprintf(at, ", ");
+	at += PrintStrLit(at, ", ");
 	at =  TVStandard(at);
-	sprintf(at, "\n");
+	PrintStrLit(at, "\n");
 	return buf;
 }
 
@@ -358,7 +375,7 @@ bool match_offset_na(const char* str, uint16_t offset)
 	if (strncmp(pos, str, strlen(str)))
 		return false;
 
-	snprintf(Memory->ROMName, ROM_NAME_LEN, "%s", pos);
+	PrintStrExactPlusNul(Memory->ROMName, pos, ROM_NAME_LEN - 1);
 	return true;
 }
 
@@ -527,7 +544,7 @@ void ParseSNESHeader(const uint8_t* RomHeader)
 	if (isBSXROM)
 	{
 		uint32_t size_count;
-		snprintf(Memory->ROMName, 0x12, "%s", (char*) (RomHeader + 0x10));
+		PrintStrExactPlusNul(Memory->ROMName, (char*) (RomHeader + 0x10), 0x11);
 		Memory->ROMSize   = 1;
 		Memory->SRAMSize  = 0x05;
 		Memory->ROMSpeed  = RomHeader[0x28];
@@ -540,14 +557,14 @@ void ParseSNESHeader(const uint8_t* RomHeader)
 	{
 		if (Settings.Chip == SFT)
 		{
-			snprintf(Memory->ROMName, 0x0f, "%s", (char*) (Memory->ROM + 0x100010));
+			PrintStrExactPlusNul(Memory->ROMName, (char*) (Memory->ROM + 0x100010), 0x0e);
 			Memory->ROMSize  = 7 + BinaryLog16u(Memory->ROM[0x100036]);
 			Memory->SRAMSize = 0x05;
 		}
 		else
 		{
 			if (!Memory->ROMName[0])
-				snprintf(Memory->ROMName, ROM_NAME_LEN, "%s", (char*) (RomHeader + 0x10));
+				PrintStrExactPlusNul(Memory->ROMName, (char*) (RomHeader + 0x10), ROM_NAME_LEN - 1);
 
 			Memory->ROMSize  = RomHeader[0x27];
 			Memory->SRAMSize = RomHeader[0x28];
@@ -658,7 +675,7 @@ void InitROM(void)
 			break;
 	}
 
-	switch (((Memory->ROMType & 0xff) << 8) + (Memory->ROMSpeed & 0xff))
+	switch (((Memory->ROMType & 0xff) << 8) | (Memory->ROMSpeed & 0xff))
 	{
 		case 0x5535:
 			Settings.Chip = S_RTC;

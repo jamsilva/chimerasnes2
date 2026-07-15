@@ -1,11 +1,10 @@
-INCFLAGS    := -I$(INCLUDE_DIR) -I$(LIBRETRO_DIR)
+INCFLAGS := -I$(INCLUDE_DIR) -I$(LIBRETRO_DIR)
 
 SOURCES_C := \
 	$(CORE_DIR)/cheats.c \
 	$(CORE_DIR)/cpu.c \
 	$(CORE_DIR)/globals.c \
 	$(CORE_DIR)/getset.c \
-	$(CORE_DIR)/trigtables.c \
 	$(CORE_DIR)/clip.c \
 	$(CORE_DIR)/gfx.c \
 	$(CORE_DIR)/ppu.c \
@@ -30,6 +29,7 @@ SOURCES_C := \
 	$(CORE_DIR)/cx4/state.c \
 	$(CORE_DIR)/dma/dma.c \
 	$(CORE_DIR)/dma/state.c \
+	$(CORE_DIR)/input/crosshairs.c \
 	$(CORE_DIR)/input/read.c \
 	$(CORE_DIR)/input/update.c \
 	$(CORE_DIR)/memory/config.c \
@@ -52,5 +52,8 @@ SOURCES_C := \
 	$(CORE_DIR)/spc7110/spc7110dec.c \
 	$(CORE_DIR)/srtc/srtc.c \
 	$(CORE_DIR)/state/state.c \
+	$(CORE_DIR)/utils/buffer.c \
+	$(CORE_DIR)/utils/math.c \
 	$(CORE_DIR)/xband/getset.c \
-	$(LIBRETRO_DIR)/libretro.c
+	$(LIBRETRO_DIR)/libretro.c \
+	$(LIBRETRO_DIR)/libretro_options.c

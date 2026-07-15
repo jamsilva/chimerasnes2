@@ -1,3 +1,7 @@
+#include "libretro.h"
+#include "libretro_options.h"
+
+#include "utils/buffer.h"
 #include "utils/state.h"
 
 #include "new/apu.h"
@@ -9,7 +13,6 @@
 #include "cpuexec.h"
 #include "fxinst.h"
 #include "gfx.h"
-#include "libretro.h"
 #include "memmap.h"
 #include "ppu.h"
 #include "spc7110.h"
@@ -23,19 +26,10 @@
 
 enum
 {
-#ifdef _WIN32
-	SEPARATOR = '\\'
-#else
-	SEPARATOR = '/'
-#endif
-};
-
-enum
-{
 	SNES_SAMPLE_RATE = 32040
 };
 
-static struct retro_controller_description controller_description[] =
+static const struct retro_controller_description controller_description[] =
 {{ "Gamepad",    DEV_JOYPAD     },
  { "Multitap",   DEV_MULTITAP   },
  { "Mouse",      DEV_MOUSE      },
@@ -43,7 +37,7 @@ static struct retro_controller_description controller_description[] =
  { "SuperScope", DEV_SUPERSCOPE },
  { "MACS Rifle", DEV_MACSRIFLE  }};
 
-static struct retro_controller_info controller_info[] =
+static const struct retro_controller_info controller_info[] =
 {{ controller_description, 6 },
  { controller_description, 4 },
  { controller_description, 1 },
@@ -54,93 +48,48 @@ static struct retro_controller_info controller_info[] =
  { controller_description, 1 },
  { 0,                      0 }};
 
-#define INPUT(index, type, button, desc) \
-	{index, DEV_##type, 0, RETRO_DEVICE_ID_##button, desc}
-
-#define JOYPAD_BUTTON_LIST(index)                       \
-	INPUT(index, JOYPAD, JOYPAD_UP,     "D-Pad Up"),    \
-	INPUT(index, JOYPAD, JOYPAD_DOWN,   "D-Pad Down"),  \
-	INPUT(index, JOYPAD, JOYPAD_LEFT,   "D-Pad Left"),  \
-	INPUT(index, JOYPAD, JOYPAD_RIGHT,  "D-Pad Right"), \
-	INPUT(index, JOYPAD, JOYPAD_A,      "A"),           \
-	INPUT(index, JOYPAD, JOYPAD_B,      "B"),           \
-	INPUT(index, JOYPAD, JOYPAD_X,      "X"),           \
-	INPUT(index, JOYPAD, JOYPAD_Y,      "Y"),           \
-	INPUT(index, JOYPAD, JOYPAD_L,      "L"),           \
-	INPUT(index, JOYPAD, JOYPAD_R,      "R"),           \
-	INPUT(index, JOYPAD, JOYPAD_SELECT, "Select"),      \
-	INPUT(index, JOYPAD, JOYPAD_START,  "Start")
-
-#define MOUSE_BUTTON_LIST(index)                                   \
-	INPUT(index, MOUSE, MOUSE_X,     "Horizontal Mouse Movement"), \
-	INPUT(index, MOUSE, MOUSE_Y,     "Vertical Mouse Movement"),   \
-	INPUT(index, MOUSE, MOUSE_LEFT,  "Left Mouse Button"),         \
-	INPUT(index, MOUSE, MOUSE_RIGHT, "Right Mouse Button")
-
-#define JUSTIFIER_BUTTON_LIST(index)                    \
-	INPUT(index, JUSTIFIER, LIGHTGUN_TRIGGER, "Fire"),  \
-	INPUT(index, JUSTIFIER, LIGHTGUN_PAUSE,   "Start"), \
-	INPUT(index, JUSTIFIER, LIGHTGUN_START,   "Start")
-
-static struct retro_input_descriptor input_description[] =
-{JOYPAD_BUTTON_LIST   (0),
- JOYPAD_BUTTON_LIST   (1),
- JOYPAD_BUTTON_LIST   (2),
- JOYPAD_BUTTON_LIST   (3),
- JOYPAD_BUTTON_LIST   (4),
- JOYPAD_BUTTON_LIST   (5),
- JOYPAD_BUTTON_LIST   (6),
- JOYPAD_BUTTON_LIST   (7),
- MOUSE_BUTTON_LIST    (0),
- MOUSE_BUTTON_LIST    (1),
- JUSTIFIER_BUTTON_LIST(0),
- JUSTIFIER_BUTTON_LIST(1),
- INPUT(0, MACSRIFLE,  LIGHTGUN_TRIGGER, "Fire"),
- INPUT(0, SUPERSCOPE, LIGHTGUN_TRIGGER, "Fire"),
- INPUT(0, SUPERSCOPE, LIGHTGUN_AUX_A,   "Cursor"),
- INPUT(0, SUPERSCOPE, LIGHTGUN_AUX_B,   "Turbo"),
- INPUT(0, SUPERSCOPE, LIGHTGUN_PAUSE,   "Pause"),
- INPUT(0, SUPERSCOPE, LIGHTGUN_START,   "Pause"),
- INPUT(0, SUPERSCOPE, LIGHTGUN_SELECT,  "Offscreen"),
- {0, 0, 0, 0, NULL}};
-
+retro_environment_t               EnvironmentCall = NULL;
 retro_input_state_t               ReadInput       = NULL;
+
 static retro_input_poll_t         CheckInput      = NULL;
 static retro_video_refresh_t      RefreshScreen   = NULL;
 static retro_audio_sample_batch_t SubmitSamples   = NULL;
-static retro_environment_t        EnvironmentCall = NULL;
 static char*                      ROMPathStorage  = NULL;
 static char*                      ROMDir          = NULL;
 static char*                      ROMFile         = NULL;
 static char*                      SaveDir         = NULL;
 static char*                      AssetDir        = NULL;
 static char*                      SystemDir       = NULL;
-static bool                       BitmaskSupport;
 static double                     RefreshRate;
 
+void retro_set_environment       (retro_environment_t cb)        { EnvironmentCall = cb; }
 void retro_set_input_state       (retro_input_state_t cb)        { ReadInput       = cb; }
 void retro_set_input_poll        (retro_input_poll_t cb)         { CheckInput      = cb; }
 void retro_set_video_refresh     (retro_video_refresh_t cb)      { RefreshScreen   = cb; }
 void retro_set_audio_sample      (retro_audio_sample_t cb)       { (void)            cb; }
 void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { SubmitSamples   = cb; }
-void retro_set_environment       (retro_environment_t cb)        { EnvironmentCall = cb; }
 
 static bool StrReallocCpy(char** p, const char* s)
 {
-	char* t = NULL;
+	char* t;
+	size_t len;
 
 	if (s)
-		t = realloc(*p, strlen(s) + 1);
+	{
+		len = strlen(s) + 1;
+		t = realloc(*p, len);
+	}
 
-	if (!t)
+	if (!s || !t)
+	{
 		free(*p);
+		*p = NULL;
+		return !s;
+	}
 
 	*p = t;
-
-	if (t)
-		strcpy(t, s);
-
-	return !!t;
+	memcpy(t, s, len);
+	return true;
 }
 
 static bool TrimAndSaveROMFile(const char* path)
@@ -205,10 +154,10 @@ void retro_init(void)
 	IPPU.RenderThisFrame = true;
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS,         &achievements);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,                 &rgb565);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,               controller_info);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS,             input_description);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,      (void*)  controller_info);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK, &audioStatus);
-	BitmaskSupport = !!EnvironmentCall(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL);
+	Settings.JoypadSupportsBitmask = !!EnvironmentCall(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL);
+	SetCoreOptions();
 	StateInit();
 }
 
@@ -246,10 +195,10 @@ bool retro_load_game(const struct retro_game_info* game)
 		return false;
 
 	RefreshRate = Settings.PAL ? 50.006977968 : 60.09881389744051;
-	FX.SpeedPerLine = (uint16_t) (10 * 582340.5 / (((uint32_t) RefreshRate) * Timings.VMax));
-	msg.frames = (uint32_t) RefreshRate * 2;
+	UpdateCoreOptions(true);
+	msg.frames = ((uint32_t) RefreshRate) << 1;
 	msg.msg = info_buf;
-	printf("%s", info_buf);
+	fputs(info_buf, stdout);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_MESSAGE, (void*) &msg);
 	return true;
 }
@@ -266,8 +215,13 @@ void retro_unload_game(void) {}
 
 void retro_run(void)
 {
+	bool updated = false;
+
+	if (EnvironmentCall(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated)
+		UpdateCoreOptions(false);
+
 	CheckInput();
-	ProcessInput(BitmaskSupport);
+	ProcessInput();
 	CPUMainLoop();
 	SubmitSamples(APUSampleBuffer(), APUSampleCount() >> 1);
 	APUFlushSampleBuffer();
@@ -360,21 +314,27 @@ bool retro_unserialize(const void* data, size_t size)                  { return 
 void retro_cheat_set  (unsigned index, bool enabled, const char* code) { SetCheat(code, (uint16_t) index, enabled); }
 void retro_cheat_reset(void)                                           { RemoveCheats(); }
 
+#include "winfopen.i"
+
 static FILE* OpenRelativeFile(const char* dir, const char* file, const char* suffix, const char* mode)
 {
-	char* fullPath;
-	FILE* f;
-
 	if (!dir)
 		return NULL;
 
-	fullPath = malloc(strlen(dir) + 1 + strlen(file) + strlen(suffix) + 1);
+	size_t dirLen = strlen(dir);
+	size_t fileLen = strlen(file);
+	size_t suffixLen = strlen(suffix);
+	char* fullPath = malloc(dirLen + 1 + fileLen + suffixLen + 1);
 
 	if (!fullPath)
 		return NULL;
 
-	sprintf(fullPath, "%s%c%s%s", dir, SEPARATOR, file, suffix);
-	f = fopen(fullPath, mode);
+	char* p = fullPath;
+	p += PrintStrExactPlusNul(p, dir, dirLen);
+	*p++ = '/';
+	p += PrintStrExactPlusNul(p, file, fileLen);
+	p += PrintStrExactPlusNul(p, suffix, suffixLen);
+	FILE* f = fopen(fullPath, mode);
 	free(fullPath);
 	return f;
 }

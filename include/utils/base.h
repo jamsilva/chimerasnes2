@@ -7,6 +7,9 @@
 #include <stdlib.h>  /* malloc/free everywhere and _byteswap_ushort/_byteswap_ulong on Windows */
 #include <string.h>  /* memset, memcpy, etc. are commonly used */
 
+#define STATIC_ASSERT_EXPR(expr) \
+	((void) sizeof(struct { int _: (expr) ? 1 : -1; }))
+
 #ifdef _MSC_VER
 	#include <intrin.h>
 	#pragma intrinsic(_BitScanReverse)
@@ -66,11 +69,11 @@
 #define CONCAT_(a, b) a##b
 #define CONCAT(a, b)  CONCAT_(a, b)
 
-#define BITS(n, name)                      uint8_t name : n
-#define BIT(name)                          bool    name : 1
-#define BIT_ARRAY(bits, name)              uint##bits##_t name
-#define BIT_AT(index)                      (((uint64_t) 1) << (index))
-#define SET_VALUE_OF_BITS(var, cond, bits) ((cond) ? ((var) |= (bits)) : ((var) &= ~(bits)))
+#define BITS(n, name)               uint8_t name : n
+#define BIT(name)                   bool    name : 1
+#define BIT_ARRAY(bits, name)       uint##bits##_t name
+#define BIT_AT(index)               (((uint64_t) 1) << (index))
+#define ASSIGN_BIT(var, cond, bits) ((var) = ((var) & ~(bits)) | (-(!!(cond)) & (bits)))
 
 #define ABS_DECL(bits)                                         \
 	static inline uint##bits##_t Abs##bits##s(int##bits##_t v) \
@@ -102,10 +105,10 @@
 		return (int##bits##_t) (((uint##castBits##_t) v) << shift);                \
 	}
 
-#define SHIFT_RIGHT_DECL(bits)                                                                                                    \
-	static inline int##bits##_t ShiftRight##bits##s(int##bits##_t v, uint8_t shift)                                               \
-	{                                                                                                                             \
-		return (v < 0 ? ~((int##bits##_t) (((uint##bits##_t) (~v)) >> shift)) : (int##bits##_t) (((uint##bits##_t) v) >> shift)); \
+#define SHIFT_RIGHT_DECL(bits)                                                      \
+	static inline int##bits##_t ShiftRight##bits##s(int##bits##_t v, uint8_t shift) \
+	{                                                                               \
+		return v >> shift;                                                          \
 	}
 
 #define SWAP_DECL(bits, tbits)                                     \
@@ -232,9 +235,7 @@ static inline int32_t SignExtend24u(int32_t v)
 
 static inline int32_t SignExtend24s(int32_t v)
 {
-	uint32_t tmp = (((uint32_t) v) & 0xffffff);
-	tmp |= (tmp & 0x800000) ? 0xff000000 : 0;
-	return (int32_t) tmp;
+	return (v << 8) >> 8;
 }
 
 #undef ABS_DECL

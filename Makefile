@@ -218,6 +218,7 @@ else
         CC              = arm-vita-eabi-gcc$(EXE_EXT)
         AR              = arm-vita-eabi-ar$(EXE_EXT)
         CFLAGS         += -DARM -DVITA
+        CFLAGS         += -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard
         STATIC_LINKING  = 1
     else ifeq ($(platform), ctr) # CTR (3DS)
         EXT             = a
@@ -443,7 +444,6 @@ else
 
     ifeq ($(STATIC_LINKING),1)
         DEFINES += -DSTATIC_LINKING
-        FLTO     =
     endif
 
     WARNINGS_DEFINES = \
@@ -465,7 +465,7 @@ else
         CODE_DEFINES = -O2 -DNDEBUG
     else
         CODE_DEFINES = \
-            -Ofast -DNDEBUG -fomit-frame-pointer \
+            -Ofast -DNDEBUG -fomit-frame-pointer -fstrict-aliasing \
             -fno-stack-protector -fvisibility=protected -fno-ident \
             -ffast-math -fno-math-errno -fno-exceptions \
             -fno-unwind-tables -fno-asynchronous-unwind-tables \
@@ -499,13 +499,16 @@ else
         ${LIBRARY_NAME}_FILES = $(SOURCES_C)
         include $(THEOS_MAKE_PATH)/library.mk
     else
+        ifeq ($(STATIC_LINKING), 1)
+            LINK_RULE = $(AR) rcs $@ $(OBJECTS)
+        else
+            LINK_RULE = $(LD) $(LINKOUT)$@ $(SHARED) $(OBJECTS) $(LDFLAGS) $(LIBS)
+        endif
+
         all: $(TARGET)
+
         $(TARGET): $(OBJECTS)
-            ifeq ($(STATIC_LINKING), 1)
-		$(AR) rcs $@ $(OBJECTS)
-            else
-		$(LD) $(LINKOUT)$@ $(SHARED) $(OBJECTS) $(LDFLAGS) $(LIBS)
-            endif
+		$(LINK_RULE)
 
         %.o: %.c
 		$(CC) -c $(OBJOUT)$@ $< $(CFLAGS) $(INCFLAGS)

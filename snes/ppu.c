@@ -154,10 +154,10 @@ static inline void HandleReg(uint16_t reg, uint8_t byte)
 			break;
 		case 0x2106: /* Mosaic pixel size and enable */
 			PPU.Mosaic = (byte >> 4) + 1;
-			SET_VALUE_OF_BITS(PPU.BGMosaic, byte & BIT_AT(0), BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.BGMosaic, byte & BIT_AT(1), BIT_AT(1));
-			SET_VALUE_OF_BITS(PPU.BGMosaic, byte & BIT_AT(2), BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.BGMosaic, byte & BIT_AT(3), BIT_AT(3));
+			ASSIGN_BIT(PPU.BGMosaic, byte & BIT_AT(0), BIT_AT(0));
+			ASSIGN_BIT(PPU.BGMosaic, byte & BIT_AT(1), BIT_AT(1));
+			ASSIGN_BIT(PPU.BGMosaic, byte & BIT_AT(2), BIT_AT(2));
+			ASSIGN_BIT(PPU.BGMosaic, byte & BIT_AT(3), BIT_AT(3));
 			break;
 		case 0x2107: /* BG1SC */
 		case 0x2108: /* BG2SC */
@@ -184,36 +184,36 @@ static inline void HandleReg(uint16_t reg, uint8_t byte)
 			PPU.Mode7HFlip = !!(byte & 1);
 			break;
 		case 0x2123: /* Window 1 and 2 enable for backgrounds 1 and 2 */
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(1));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x08), BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x80), BIT_AT(1));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x01), BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x10), BIT_AT(1));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x04), BIT_AT(0));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x40), BIT_AT(1));
+			ASSIGN_BIT(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(0));
+			ASSIGN_BIT(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(1));
+			ASSIGN_BIT(PPU.ClipWindow2Enable, !!(byte & 0x08), BIT_AT(0));
+			ASSIGN_BIT(PPU.ClipWindow2Enable, !!(byte & 0x80), BIT_AT(1));
+			ASSIGN_BIT(PPU.ClipWindow1Inside,  !(byte & 0x01), BIT_AT(0));
+			ASSIGN_BIT(PPU.ClipWindow1Inside,  !(byte & 0x10), BIT_AT(1));
+			ASSIGN_BIT(PPU.ClipWindow2Inside,  !(byte & 0x04), BIT_AT(0));
+			ASSIGN_BIT(PPU.ClipWindow2Inside,  !(byte & 0x40), BIT_AT(1));
 			PPU.RecomputeClipWindows = true;
 			break;
 		case 0x2124: /* Window 1 and 2 enable for backgrounds 3 and 4 */
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(3));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x08), BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x80), BIT_AT(3));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x01), BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x10), BIT_AT(3));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x04), BIT_AT(2));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x40), BIT_AT(3));
+			ASSIGN_BIT(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(2));
+			ASSIGN_BIT(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(3));
+			ASSIGN_BIT(PPU.ClipWindow2Enable, !!(byte & 0x08), BIT_AT(2));
+			ASSIGN_BIT(PPU.ClipWindow2Enable, !!(byte & 0x80), BIT_AT(3));
+			ASSIGN_BIT(PPU.ClipWindow1Inside,  !(byte & 0x01), BIT_AT(2));
+			ASSIGN_BIT(PPU.ClipWindow1Inside,  !(byte & 0x10), BIT_AT(3));
+			ASSIGN_BIT(PPU.ClipWindow2Inside,  !(byte & 0x04), BIT_AT(2));
+			ASSIGN_BIT(PPU.ClipWindow2Inside,  !(byte & 0x40), BIT_AT(3));
 			PPU.RecomputeClipWindows = true;
 			break;
 		case 0x2125: /* Window 1 and 2 enable for objects and color window */
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(4));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(5));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x08), BIT_AT(4));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Enable, !!(byte & 0x80), BIT_AT(5));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x01), BIT_AT(4));
-			SET_VALUE_OF_BITS(PPU.ClipWindow1Inside,  !(byte & 0x10), BIT_AT(5));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x04), BIT_AT(4));
-			SET_VALUE_OF_BITS(PPU.ClipWindow2Inside,  !(byte & 0x40), BIT_AT(5));
+			ASSIGN_BIT(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(4));
+			ASSIGN_BIT(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(5));
+			ASSIGN_BIT(PPU.ClipWindow2Enable, !!(byte & 0x08), BIT_AT(4));
+			ASSIGN_BIT(PPU.ClipWindow2Enable, !!(byte & 0x80), BIT_AT(5));
+			ASSIGN_BIT(PPU.ClipWindow1Inside,  !(byte & 0x01), BIT_AT(4));
+			ASSIGN_BIT(PPU.ClipWindow1Inside,  !(byte & 0x10), BIT_AT(5));
+			ASSIGN_BIT(PPU.ClipWindow2Inside,  !(byte & 0x04), BIT_AT(4));
+			ASSIGN_BIT(PPU.ClipWindow2Inside,  !(byte & 0x40), BIT_AT(5));
 			PPU.RecomputeClipWindows = true;
 			break;
 		case 0x2126: /* Window 1 left position */
