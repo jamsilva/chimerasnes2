@@ -51,12 +51,9 @@ static bool CompatibleFix(const char* section)
 	return false;
 }
 
-static int HandleEarlyFix(const char* section, const char* name, const char* value)
+static int ApplyRomPatch(const char* name, const char* value)
 {
 	uint32_t utmp, utmp2;
-
-	if (!CompatibleFix(section))
-		return 1;
 
 	if ((HASH_OF(name) & 0xff00) != HASH_ROM_PATCH || !Scan32u(name + 8, 16, &utmp) || !Scan32u(value, 16, &utmp2) || utmp >= (1 << 24))
 		return 1;
@@ -89,13 +86,22 @@ static int HandleEarlyFix(const char* section, const char* name, const char* val
 	return 1;
 }
 
+
+static int HandleEarlyFix(const char* section, const char* name, const char* value)
+{
+	if (!CompatibleFix(section))
+		return 1;
+
+	return ApplyRomPatch(name, value);
+}
+
 static int HandleLateFix(const char* section, const char* name, const char* value)
 {
 	int32_t  tmp;
 	uint32_t utmp;
 	uint16_t hash = HASH_OF(name);
 
-	if (!CompatibleFix(section) || (hash & 0xff00) == HASH_ROM_PATCH)
+	if (!CompatibleFix(section))
 		return 1;
 
 	switch (hash)
@@ -184,6 +190,7 @@ static int HandleLateFix(const char* section, const char* name, const char* valu
 
 			break;
 		default:
+			ApplyRomPatch(name, value);
 			break;
 	}
 
