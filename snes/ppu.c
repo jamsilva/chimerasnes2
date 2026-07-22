@@ -61,48 +61,90 @@ void TryGunLatch(bool force)
 	PPU.GunVLatch = 1000;
 }
 
-void UpdateHTimer(void)
+void CheckMissingHTimerPosition(int32_t hc)
 {
-	if (!PPU.HTimerEnabled)
+	if (!PPU.HTimerEnabled || PPU.HTimerPosition != hc)
 		return;
 
-	PPU.HTimerPosition = PPU.IRQHBeamPos * Timings.HMax / SNES_MAX_HCOUNTER;
+	if (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.VTimerPosition)
+		CPUSetIRQSource(PPU_IRQ_SOURCE);
+}
 
-	if (PPU.HTimerPosition == Timings.HMax || PPU.HTimerPosition == Timings.HBlankStart)
-		PPU.HTimerPosition--;
-
-	if (PPU.VTimerEnabled && CPUExtra.VCounter != PPU.IRQVBeamPos)
+void CheckMissingHTimerRange(int32_t hc_from, int32_t range)
+{
+	if (!PPU.HTimerEnabled || PPU.HTimerPosition < hc_from || PPU.HTimerPosition >= (hc_from + range))
 		return;
 
-	if (PPU.HTimerPosition < CPUExtra.Cycles) /* Missed the IRQ on this line already */
+	if (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.VTimerPosition)
+		CPUSetIRQSource(PPU_IRQ_SOURCE);
+}
+
+static inline void DeleteHTimerEvent(void)
+{
+	switch (CPUExtra.WhichEvent)
 	{
-		if (CPUExtra.WhichEvent == HBLANK_END_EVENT || CPUExtra.WhichEvent == HTIMER_AFTER_EVENT)
-		{
-			CPUExtra.WhichEvent = HBLANK_END_EVENT;
+		case HC_IRQ_1_3_EVENT:
+			CPUExtra.WhichEvent = HC_HDMA_START_EVENT;
+			CPUExtra.NextEvent = Timings.HDMAStart;
+			break;
+		case HC_IRQ_3_5_EVENT:
+			CPUExtra.WhichEvent = HC_HCOUNTER_MAX_EVENT;
 			CPUExtra.NextEvent = Timings.HMax;
-		}
-		else
-		{
-			CPUExtra.WhichEvent = HBLANK_START_EVENT;
+			break;
+		case HC_IRQ_5_7_EVENT:
+			CPUExtra.WhichEvent = HC_HDMA_INIT_EVENT;
+			CPUExtra.NextEvent = SNES_HDMA_INIT_HC;
+			break;
+		case HC_IRQ_7_9_EVENT:
+			CPUExtra.WhichEvent = HC_RENDER_EVENT;
+			CPUExtra.NextEvent = SNES_RENDER_START_HC;
+			break;
+		case HC_IRQ_9_A_EVENT:
+			CPUExtra.WhichEvent = HC_WRAM_REFRESH_EVENT;
+			CPUExtra.NextEvent = Timings.WRAMRefreshPos;
+			break;
+		case HC_IRQ_A_1_EVENT:
+			CPUExtra.WhichEvent = HC_HBLANK_START_EVENT;
 			CPUExtra.NextEvent = Timings.HBlankStart;
-		}
+			break;
 	}
-	else if (CPUExtra.WhichEvent != HTIMER_BEFORE_EVENT && CPUExtra.WhichEvent != HBLANK_START_EVENT)
+}
+
+void UpdateHVTimerPosition(void)
+{
+	PPU.HTimerPosition = PPU.IRQHBeamPos * ONE_DOT_CYCLE; /* IRQ_read */
+
+	if (Timings.HMax == SNES_CYCLES_PER_SCANLINE) /* 1364 */
 	{
-		CPUExtra.WhichEvent = HTIMER_AFTER_EVENT;
-		CPUExtra.NextEvent = PPU.HTimerPosition;
+		if (PPU.IRQHBeamPos > 326)
+			PPU.HTimerPosition += ONE_DOT_CYCLE;
+		else if (PPU.IRQHBeamPos > 322)
+			PPU.HTimerPosition += ONE_DOT_CYCLE / 2;
 	}
-	else if (PPU.HTimerPosition > Timings.HBlankStart)
+
+	PPU.VTimerPosition = PPU.IRQVBeamPos;
+
+	if (!PPU.HTimerEnabled)
 	{
-		/* HTimer was to trigger before h-blank start, now triggers after start of h-blank */
-		CPUExtra.NextEvent = Timings.HBlankStart;
-		CPUExtra.WhichEvent = HBLANK_START_EVENT;
+		DeleteHTimerEvent();
+
+		if (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition && CPUExtra.Cycles < (Timings.HMax - ONE_DOT_CYCLE * 3))
+			CPUSetIRQSource(PPU_IRQ_SOURCE);
+
+		return;
 	}
-	else
+
+	if (PPU.VTimerEnabled && CPUExtra.VCounter != PPU.VTimerPosition)
 	{
-		CPUExtra.NextEvent = PPU.HTimerPosition;
-		CPUExtra.WhichEvent = HTIMER_BEFORE_EVENT;
+		DeleteHTimerEvent();
+		return;
 	}
+
+	if (PPU.HTimerPosition < CPUExtra.Cycles || PPU.HTimerPosition >= CPUExtra.NextEvent || PPU.HTimerPosition >= Timings.HMax)
+		return;
+
+	CPUExtra.NextEvent = PPU.HTimerPosition;
+	CPUExtra.WhichEvent = (CPUExtra.WhichEvent == HC_HBLANK_START_EVENT) ? HC_IRQ_A_1_EVENT : (CPUExtra.WhichEvent - 1);
 }
 
 void FixColorBrightness(void)

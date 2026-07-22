@@ -23,7 +23,7 @@ enum
 	HASH_APU_SPEEDUP                    = ('d' << 8) | 'u',
 	HASH_BLOCK_INVALID_VRAM_ACCESS      = ('v' << 8) | 'a',
 	HASH_CLEAR_IRQ_ACTIVE_ON_CLI        = ('Q' << 8) | 'A',
-	HASH_HMAX_PERCENT_MULTIPLIER        = ('c' << 8) | 'e',
+	HASH_HDMA_TIMING_OFFSET             = ('i' << 8) | 'n',
 	HASH_IRQ_PEND_COUNT                 = ('C' << 8) | 'o',
 	HASH_REDUCED_SPRITE_FLICKER         = ('S' << 8) | 'p',
 	HASH_SA1_WAIT_ADDRESS               = ('A' << 8) | 'd',
@@ -141,11 +141,11 @@ static int HandleLateFix(const char* section, const char* name, const char* valu
 				Settings.ClearIRQActiveOnCLIHack = !!utmp;
 
 			break;
-		case HASH_HMAX_PERCENT_MULTIPLIER:
-			if (Scan32u(value, 10, &utmp) && utmp <= 200)
+		case HASH_HDMA_TIMING_OFFSET:
+			if (Scan32s(value, 10, &tmp) && Abs32s(tmp) <= 20)
 			{
-				Timings.HMax = (SNES_CYCLES_PER_SCANLINE * utmp) / 100;
-				Timings.HBlankStart = (256 * Timings.HMax) / SNES_MAX_HCOUNTER;
+				Timings.HDMAStart = SNES_HDMA_START_HC + tmp;
+				Timings.HBlankStart = SNES_HBLANK_START_HC + tmp;
 			}
 
 			break;
@@ -210,8 +210,8 @@ void ReadFixIni(bool earlyFixes)
 		APUTimingSetSpeedup(0);
 		Settings.BlockInvalidVRAMAccess = true;
 		Settings.ClearIRQActiveOnCLIHack = false;
-		Timings.HMax = SNES_CYCLES_PER_SCANLINE;
-		Timings.HBlankStart = (256 * ONE_DOT_CYCLE);
+		Timings.HDMAStart = SNES_HDMA_START_HC;
+		Timings.HBlankStart = SNES_HBLANK_START_HC;
 		Timings.IRQPendCount = 0;
 		GFX.ReducedSpriteFlicker = false;
 		SA1.WaitAddress = 0;

@@ -40,6 +40,8 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 							CPU.Registers.PCw++;
 						}
 
+						UpdateHVTimerPosition();
+
 						if (!CPU.IRQActive)
 							CPU.Flags &= ~IRQ_FLAG;
 						else if (!CPUCheckIRQ())
@@ -54,6 +56,7 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 			}
 
 			CPU.PBPCAtOpcodeStart = CPU.Registers.PBPC;
+			CPUExtra.PrevCycles = CPUExtra.Cycles;
 
 			if (CPU.PCBase)
 			{
@@ -88,6 +91,7 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 
 			CPU.Registers.PCw++;
 			CPUOpcodes[CPUOp]();
+			/* UpdateHVTimerPosition(); */
 
 		sa1:
 			RUN_SA1

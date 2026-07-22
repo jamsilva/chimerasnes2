@@ -9,6 +9,7 @@
 void CPUReset(bool full)
 {
 	CPUExtra.Cycles = 182; /* This is the cycle count just after the jump to the Reset Vector. */
+	CPUExtra.PrevCycles = -1;
 	CPUExtra.VCounter = 0;
 	CPU.Flags = 0;
 	CPU.PCBase = NULL;
@@ -21,8 +22,8 @@ void CPUReset(bool full)
 	CPUExtra.InWRAMDMAorHDMA = false;
 	CPUExtra.HDMARanInDMA = 0;
 	CPUExtra.CurrentDMAorHDMAChannel = -1;
-	CPUExtra.WhichEvent = HBLANK_START_EVENT;
-	CPUExtra.NextEvent = Timings.HBlankStart;
+	CPUExtra.WhichEvent = HC_RENDER_EVENT;
+	CPUExtra.NextEvent = SNES_RENDER_START_HC;
 	CPU.WaitingForInterrupt = false;
 	CPUResetWait();
 	CPU.PBPCAtOpcodeStart = 0;
@@ -54,6 +55,7 @@ void CPUReset(bool full)
 	CPUSetFlags(MEMORY | INDEX | IRQ | EMULATION);
 	CPUClearFlags(DECIMAL);
 	Timings.HMax = SNES_CYCLES_PER_SCANLINE;
+	Timings.InterlaceField = false;
 	Timings.NMITriggerPos = 0xffff;
 	CPUSetPCBase(CPU.Registers.PBPC);
 	CPUSetMainLoop();

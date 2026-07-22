@@ -16,6 +16,7 @@ typedef struct
 	uint8_t  WhichEvent;
 	uint16_t VCounter;
 	int32_t  Cycles;
+	int32_t  PrevCycles;    /* HC at start of current instruction */
 	int32_t  CurrentDMAorHDMAChannel;
 	int32_t  NextEvent;
 } SCPUExtra;

@@ -781,6 +781,7 @@ void InitROM(void)
 	Memory->SRAMMask = Memory->SRAMSize ? (BIT_AT(Memory->SRAMSize + 3) * 128) - 1 : 0;
 
 	/* Initialize emulation */
+	Timings.HMax = SNES_CYCLES_PER_SCANLINE;
 	Timings.VMax = Settings.PAL ? SNES_MAX_PAL_VCOUNTER : SNES_MAX_NTSC_VCOUNTER;
 	CleanupString(Memory->ROMName);
 	CleanupString(Memory->ROMId);

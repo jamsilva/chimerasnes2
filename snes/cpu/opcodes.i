@@ -17,6 +17,7 @@ static inline void CPUShutdown(void)
 
 	if (CPU.WaitCounter == 1)
 	{
+		CPUExtra.PrevCycles = CPUExtra.Cycles;
 		CPU.WaitCounter = 0;
 		return;
 	}

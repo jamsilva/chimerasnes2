@@ -117,6 +117,7 @@ typedef struct
 	int16_t      CenterX;
 	int16_t      CenterY;
 	int16_t      HTimerPosition;
+	int16_t      VTimerPosition;
 	int16_t      MatrixA;
 	int16_t      MatrixB;
 	int16_t      MatrixC;
@@ -161,16 +162,19 @@ typedef struct
 extern SPPU        PPU;
 extern InternalPPU IPPU;
 
-void    SetPPU            (uint8_t, uint16_t);
-uint8_t GetPPU            (uint16_t);
-void    ApplyDeferredRegs (void);
-void    CPUSet            (uint8_t, uint16_t);
-uint8_t CPUGet            (uint16_t);
-void    UpdateHTimer      (void);
-void    FixColorBrightness(void);
-void    DoAutoJoypad      (void);
-void    LatchCounters     (bool force);
-void    TryGunLatch       (bool force);
+void    SetPPU                    (uint8_t, uint16_t);
+uint8_t GetPPU                    (uint16_t);
+void    ApplyDeferredRegs         (void);
+void    CPUSet                    (uint8_t, uint16_t);
+uint8_t CPUGet                    (uint16_t);
+void    UpdateHVTimerPosition     (void);
+void    CheckMissingHTimerPosition(int32_t);
+void    CheckMissingHTimerRange   (int32_t, int32_t);
+void    CheckMissingHTimerHalt    (int32_t, int32_t);
+void    FixColorBrightness        (void);
+void    DoAutoJoypad              (void);
+void    LatchCounters             (bool force);
+void    TryGunLatch               (bool force);
 
 static inline void InitDeferredRegs(void)
 {
@@ -426,7 +430,7 @@ static inline uint8_t Register4212(void)
 	if (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE && CPUExtra.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE + 3)
 		byte  = 0x01;
 
-	if (CPUExtra.Cycles >= Timings.HBlankStart)
+	if (CPUExtra.Cycles < SNES_HBLANK_END_HC || CPUExtra.Cycles >= Timings.HBlankStart)
 		byte |= 0x40;
 
 	if (CPUExtra.VCounter >= PPU.ScreenHeight + FIRST_VISIBLE_LINE)

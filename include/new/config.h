@@ -55,11 +55,14 @@ enum /* Version of the SNES chips for the original SNES model; model 2 (Mini / J
 
 typedef struct
 {
-	BITS(2,  IRQPendCount); /* At most 3.  Hack - we can't emulate any events in an opcode. */
-	uint16_t HMax;
-	uint16_t VMax;
-	uint16_t HBlankStart;
-	uint16_t NMITriggerPos;
+	BIT(     InterlaceField);
+	BITS(2,  IRQPendCount);  /* At most 3.  Hack - we can't emulate any events in an opcode. */
+	uint16_t HMax;           /* 1364 (or 1360 on missing dot scanline) */
+	uint16_t VMax;           /* 262 (NTSC) or 312 (PAL) - LSB toggled for interlace */
+	uint16_t HBlankStart;    /* 1096 (H=274) */
+	uint16_t HDMAStart;      /* ~1106 (H=~276) */
+	uint16_t WRAMRefreshPos; /* 534 or 538 (H=534 or H=538) */
+	uint16_t NMITriggerPos;  /* HC position where NMI triggers */
 } STimings;
 
 extern STimings Timings;

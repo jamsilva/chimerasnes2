@@ -65,6 +65,7 @@ void PPUReset(bool full)
 	PPU.HTimerEnabled = false;
 	PPU.VTimerEnabled = false;
 	PPU.HTimerPosition = Timings.HMax + 1;
+	PPU.VTimerPosition = Timings.VMax + 1;
 	PPU.IRQHBeamPos = 0x1ff;
 	PPU.IRQVBeamPos = 0x1ff;
 	PPU.HBeamFlip = 0;
