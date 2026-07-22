@@ -34,7 +34,8 @@ uint8_t XBANDGet(uint32_t address)
 void XBANDSet(uint8_t byte, uint32_t address)
 {
 	uint8_t bank = (address >> 16) & 0xff;
+	uint16_t offset = address & 0xffff;
 
 	if (bank >= 0xe0 && bank <= 0xfa)
-		Memory->SRAM[address & 0xffff] = byte;
+		Memory->SRAM[offset] = byte;
 }

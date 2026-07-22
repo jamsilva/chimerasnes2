@@ -17,21 +17,21 @@ enum
 {
 	HASH_ROM_PATCH                      = ('h' << 8),
 	HASH_APU_ACCURATE_DSP               = ('r' << 8) | 'a',
-	HASH_APU_ALLOW_TIME_OVERFLOW        = ('l' << 8) | 'l',
-	HASH_APU_DO_NOT_CLEAR_CPUIO0        = ('o' << 8) | 't',
-	HASH_APU_ENABLE_ECHO_RAM_SEPARATION = ('b' << 8) | 'l',
-	HASH_APU_SPEEDUP                    = ('e' << 8) | 'e',
-	HASH_BLOCK_INVALID_VRAM_ACCESS      = ('n' << 8) | 'v',
-	HASH_CLEAR_IRQ_ACTIVE_ON_CLI        = ('I' << 8) | 'R',
-	HASH_HMAX_PERCENT_MULTIPLIER        = ('x' << 8) | 'P',
-	HASH_IRQ_PEND_COUNT                 = ('e' << 8) | 'n',
-	HASH_REDUCED_SPRITE_FLICKER         = ('c' << 8) | 'e',
+	HASH_APU_ALLOW_TIME_OVERFLOW        = ('w' << 8) | 'T',
+	HASH_APU_DO_NOT_CLEAR_CPUIO0        = ('t' << 8) | 'C',
+	HASH_APU_ENABLE_ECHO_RAM_SEPARATION = ('l' << 8) | 'e',
+	HASH_APU_SPEEDUP                    = ('d' << 8) | 'u',
+	HASH_BLOCK_INVALID_VRAM_ACCESS      = ('v' << 8) | 'a',
+	HASH_CLEAR_IRQ_ACTIVE_ON_CLI        = ('Q' << 8) | 'A',
+	HASH_HMAX_PERCENT_MULTIPLIER        = ('c' << 8) | 'e',
+	HASH_IRQ_PEND_COUNT                 = ('C' << 8) | 'o',
+	HASH_REDUCED_SPRITE_FLICKER         = ('S' << 8) | 'p',
 	HASH_SA1_WAIT_ADDRESS               = ('A' << 8) | 'd',
 	HASH_SA1_WAIT1_FILL_RAM             = ('1' << 8) | 'F',
 	HASH_SA1_WAIT1_SRAM                 = ('1' << 8) | 'S',
 	HASH_SA1_WAIT2_FILL_RAM             = ('2' << 8) | 'F',
 	HASH_SA1_WAIT2_SRAM                 = ('2' << 8) | 'S',
-	HASH_SRAM_INITIAL_VALUE             = ('I' << 8) | 'n'
+	HASH_SRAM_INITIAL_VALUE             = ('t' << 8) | 'i'
 };
 
 static bool CompatibleFix(const char* section)

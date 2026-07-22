@@ -1,7 +1,7 @@
 #define LOCAL_CONCAT_(a, b) a##b
 #define LOCAL_CONCAT(a, b)  LOCAL_CONCAT_(a, b)
 
-static void CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
+static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 {
 	LOCAL_CONCAT(OPCODE_TAB_, TAB);
 
@@ -104,18 +104,17 @@ static void CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 				case 0xFB:
 					CONCAT(CPUFixCycles, SUFFIX)();
 
-					if (IPPU.FinishedFrame)
-						IPPU.FinishedFrame = false;
-					else
-						CPUMainLoop();
+					if (!IPPU.FinishedFrame)
+						return true;
 
-					return;
+					IPPU.FinishedFrame = false;
+					return false;
 				default:
 					if (!IPPU.FinishedFrame)
 						continue;
 
 					IPPU.FinishedFrame = false;
-					return;
+					return false;
 			}
 		} while (true);
 

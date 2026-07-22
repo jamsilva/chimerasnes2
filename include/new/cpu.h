@@ -20,9 +20,8 @@ typedef struct
 	int32_t  NextEvent;
 } SCPUExtra;
 
-extern void (*CPUMainLoop)(void);
-
 /* exec.c */
+void CPUMainLoop         (void);
 void CPUSetIRQSourceExtra(void);
 
 /* state.c */

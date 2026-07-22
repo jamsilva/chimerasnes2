@@ -73,21 +73,18 @@ typedef struct
 	int16_t  hidden_env;                 /* used by GAIN mode 7, very obscure quirk. */
 	int16_t  buf[SDSP_BRR_BUF_SIZE * 2]; /* decoded samples (twice the size to simplify wrap handling). */
 
-	union
+	struct
 	{
-		struct
-		{
-			BITS(5, buf_pos);   /* place in buffer where next samples will be decoded, at most SDSP_BRR_BUF_SIZE * 2 - 1. */
-			uint8_t t_envx_out;
-			uint8_t vbit;       /* bitmask for voice: 0x01 for voice 0, 0x02 for voice 1, etc. */
-		} accurate;
+		BITS(5, buf_pos);                   /* place in buffer where next samples will be decoded, at most SDSP_BRR_BUF_SIZE * 2 - 1. */
+		uint8_t t_envx_out;
+		uint8_t vbit;                       /* bitmask for voice: 0x01 for voice 0, 0x02 for voice 1, etc. */
+	} accurate;
 
-		struct
-		{
-			int32_t enabled;
-			int32_t volume[2]; /* copy of volume from DSP registers, with surround disabled. */
-		} fast;
-	};
+	struct
+	{
+		int32_t enabled;
+		int32_t volume[2];                  /* copy of volume from DSP registers, with surround disabled. */
+	} fast;
 
 	union
 	{

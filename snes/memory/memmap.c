@@ -15,6 +15,7 @@
 #include "cpuexec.h"
 
 #include "new/apu.h"
+#include "new/bootleg.h"
 #include "new/config.h"
 #include "new/cpu.h"
 #include "new/sa1.h"
@@ -77,53 +78,53 @@ static void DeinterleaveType1(int32_t size, uint8_t* base)
 static int32_t ScoreHiROM(bool skip_header, int32_t romoff)
 {
 	const uint8_t* buf = Memory->ROM + 0xff00 + romoff + (skip_header ? 0x200 : 0);
-	int32_t  score = 0;
+	int32_t score = 0;
 
 	/* Check for extended HiROM expansion used in Mother 2 Deluxe et al.*/
 	/* Looks for size byte 13 (8MB) and an actual ROM size greater than 4MB */
 	if (buf[0xd7] == 13 && Memory->CalculatedSize > 1024 * 1024 * 4)
-		score += 3;
+		score += 30;
 
 	if (buf[0xd5] & 0x1)
-		score += 2;
+		score += 20;
 
 	if (buf[0xd5] == 0x23) /* Mode 23 is SA-1 */
-		score -= 2;
+		score -= 20;
 
 	if (buf[0xd4] == 0x20)
-		score += 2;
+		score += 20;
 
 	if (Read16u(buf + 0xdc) + Read16u(buf + 0xde) == 0xffff)
 	{
-		score += 2;
+		score += 20;
 
 		if (Read16u(buf + 0xde))
-			score++;
+			score += 10;
 	}
 
 	if (buf[0xda] == 0x33)
-		score += 2;
+		score += 20;
 
 	if ((buf[0xd5] & 0xf) < 4)
-		score += 2;
+		score += 20;
 
 	if (!(buf[0xfd] & 0x80))
-		score -= 6;
+		score -= 60;
 
 	if (Read16u(buf + 0xfc) > 0xffb0)
-		score -= 2; /* reduced after looking at a scan by Cowering */
+		score -= 20; /* reduced after looking at a scan by Cowering */
 
 	if (Memory->CalculatedSize > 1024 * 1024 * 3)
-		score += 4;
+		score += 40;
 
 	if (buf[0xd7] > 12)
-		score -= 1;
+		score -= 10;
 
 	if (!AllPrintableASCIILength(buf + 0xb0, 6))
-		score -= 1;
+		score -= 11;
 
 	if (!AllPrintableASCIILength(buf + 0xc0, ROM_NAME_LEN - 1))
-		score -= 1;
+		score -= 12;
 
 	return score;
 }
@@ -131,45 +132,45 @@ static int32_t ScoreHiROM(bool skip_header, int32_t romoff)
 static int32_t ScoreLoROM(bool skip_header, int32_t romoff)
 {
 	const uint8_t* buf = Memory->ROM + 0x7f00 + romoff + (skip_header ? 0x200 : 0);
-	int32_t  score = 0;
+	int32_t score = 0;
 
 	if (!(buf[0xd5] & 0x1))
-		score += 3;
+		score += 30;
 
 	if (buf[0xd5] == 0x23) /* Mode 23 is SA-1 */
-		score += 2;
+		score += 20;
 
 	if (Read16u(buf + 0xdc) + Read16u(buf + 0xde) == 0xffff)
 	{
-		score += 2;
+		score += 20;
 
 		if (Read16u(buf + 0xde))
-			score++;
+			score += 10;
 	}
 
 	if (buf[0xda] == 0x33)
-		score += 2;
+		score += 20;
 
 	if ((buf[0xd5] & 0xf) < 4)
-		score += 2;
+		score += 20;
 
 	if (!(buf[0xfd] & 0x80))
-		score -= 6;
+		score -= 60;
 
 	if (Read16u(buf + 0xfc) > 0xffb0)
-		score -= 2; /* reduced per Cowering suggestion */
+		score -= 20; /* reduced per Cowering suggestion */
 
 	if (Memory->CalculatedSize <= 1024 * 1024 * 16)
-		score += 2;
+		score += 20;
 
 	if (buf[0xd7] > 12)
-		score -= 1;
+		score -= 10;
 
 	if (!AllPrintableASCIILength(buf + 0xb0, 6))
-		score -= 1;
+		score -= 11;
 
 	if (!AllPrintableASCIILength(buf + 0xc0, ROM_NAME_LEN - 1))
-		score -= 1;
+		score -= 12;
 
 	return score;
 }
@@ -1008,14 +1009,70 @@ void Map_LoROMMap(void)
 	map_lorom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
 	map_lorom(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize);
 
-	if ((Settings.Chip & DSP) == DSP)
-		map_DSP();
-	else if (Settings.Chip == CX_4)
-		map_Cx4();
-	else if (Settings.Chip == OBC_1)
-		map_OBC1();
+	switch(Settings.Chip)
+	{
+		case DSP_1:
+		case DSP_2:
+		case DSP_3:
+		case DSP_4:
+			map_DSP();
+			break;
+		case CX_4:
+			map_Cx4();
+			break;
+		case OBC_1:
+			map_OBC1();
+			break;
+		case NOCHIP:
+			switch (Memory->CRC32)
+			{
+				case 0x5BBA4EB3: /* Dragon Ball Z - Final Bout */
+				case 0x45874D3D: /* Hercules */
+				case 0xC97D1D7B: /* Soul Blade */
+					SetBootlegType(BOOTLEG_FIXED);
+					map_index(0x80, 0x80, 0x8000, 0xffff, MAP_BOOTLEG, MAP_TYPE_ROM);
+					map_index(0x81, 0xbf, 0x0000, 0xffff, MAP_BOOTLEG, MAP_TYPE_ROM);
+					break;
+				case 0x752A25D3: /* Aladdin 2000 */
+				case 0x4F660972: /* Digimon Adventure */
+				case 0xA7813943: /* King of Fighters 2000  (aka KOF2000) */
+				case 0x892C6765: /* Pocket Monster (aka Picachu) */
+				case 0x7C0B798D: /* Pokemon Gold & Silver */
+				case 0xF863C642: /* Pokemon Stadium */
+				case 0x5E4ADA04: /* Soul Edge Vs Samurai */
+				case 0xBAD1D9B8: /* Squirrel */
+				case 0x40242231: /* X-Men vs. Street Fighter */
+					SetBootlegType(BOOTLEG_BITSWAP);
+					map_index(0x80, 0x80, 0x8000, 0xffff, MAP_BOOTLEG, MAP_TYPE_I_O);
+					map_index(0x88, 0x88, 0x8000, 0xffff, MAP_BOOTLEG, MAP_TYPE_I_O);
+					map_index(0x90, 0x90, 0x8000, 0xffff, MAP_BOOTLEG, MAP_TYPE_I_O);
+					map_index(0x98, 0x98, 0x8000, 0xffff, MAP_BOOTLEG, MAP_TYPE_I_O);
+					break;
+				case 0xCDB590E4: /* Marvel Super Heroes vs. Street Fighter */
+					SetBootlegType(BOOTLEG_BITSWAP);
+					map_index(0x40, 0x4f, 0x8000, 0xffff, MAP_BOOTLEG, MAP_TYPE_I_O);
+					break;
+				case 0x066687CA: /* Tekken 2 */
+					SetBootlegType(BOOTLEG_ALU);
+					map_index(0x80, 0xbf, 0x8000, 0x8fff, MAP_BOOTLEG, MAP_TYPE_I_O);
+					break;
+				default:
+					break;
+			}
 
-	map_LoROMSRAM();
+			break;
+		default:
+			break;
+	}
+
+	if (Memory->CRC32 == 0xF36B620D) /* Gamars Puzzle */
+	{
+		Memory->SRAMSize = 1;
+		map_index(0x30, 0x31, 0x6000, 0x7FFF, MAP_LOROM_SRAM, MAP_TYPE_RAM);
+	}
+	else
+		map_LoROMSRAM();
+
 	map_WRAM();
 }
 

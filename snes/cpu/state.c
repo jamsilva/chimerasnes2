@@ -6,8 +6,6 @@
 #include "chisnes.h"
 #include "getset.h"
 
-void (*CPUMainLoop)(void);
-
 void CPUReset(bool full)
 {
 	CPUExtra.Cycles = 182; /* This is the cycle count just after the jump to the Reset Vector. */

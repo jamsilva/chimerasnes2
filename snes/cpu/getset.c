@@ -1,5 +1,6 @@
 #include "new/cpu.h"
 
+#include "new/bootleg.h"
 #include "new/config.h"
 #include "new/cx4.h"
 #include "new/input.h"
@@ -447,6 +448,9 @@ uint8_t CPUGetByte(uint32_t address)
 		case MAP_XBAND:
 			byte = XBANDGet(address);
 			break;
+		case MAP_BOOTLEG:
+			byte = BootlegGet(address);
+			break;
 		default:
 			if (getAddress < (uint8_t*) MAP_LAST)
 			{
@@ -574,6 +578,11 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 			AddCyclesX2InMemAccess(address);
 			word |= XBANDGet(address + 1) << 8;
 			return word;
+		case MAP_BOOTLEG:
+			word  = BootlegGet(address);
+			AddCyclesX2InMemAccess(address);
+			word |= BootlegGet(address + 1) << 8;
+			return word;
 		default:
 			if (getAddress < (uint8_t*) MAP_LAST)
 			{
@@ -644,6 +653,9 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			break;
 		case MAP_XBAND:
 			XBANDSet(byte, address);
+			break;
+		case MAP_BOOTLEG:
+			BootlegSet(byte, address);
 			break;
 		default:
 			if (setAddress < (uint8_t*) MAP_LAST || Memory->BlockMapType[block] == MAP_TYPE_ROM)
@@ -785,6 +797,11 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w)
 			XBANDSet((uint8_t) word, address);
 			AddCyclesX2InMemAccess(address);
 			XBANDSet((uint8_t) (word >> 8), address + 1);
+			return;
+		case MAP_BOOTLEG:
+			BootlegSet((uint8_t) word, address);
+			AddCyclesX2InMemAccess(address);
+			BootlegSet((uint8_t) (word >> 8), address + 1);
 			return;
 		default:
 			if (setAddress < (uint8_t*) MAP_LAST || Memory->BlockMapType[block] == MAP_TYPE_ROM)

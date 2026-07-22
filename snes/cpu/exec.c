@@ -83,73 +83,75 @@ static inline void CPUFixCyclesFast(void);
 #include "mainloop.i"
 #undef TAB
 
+static bool (*CPUMainLoopPtr)(void);
+
 static inline void CPUFixCyclesSA1(void)
 {
 	if (CPUCheckEmulation())
 	{
-		CPUMainLoop = &CPUMainLoopE1SA1;
+		CPUMainLoopPtr = &CPUMainLoopE1SA1;
 		return;
 	}
 
 	if (CPUCheckMemory())
 	{
 		if (CPUCheckIndex())
-			CPUMainLoop = &CPUMainLoopM1X1SA1;
+			CPUMainLoopPtr = &CPUMainLoopM1X1SA1;
 		else
-			CPUMainLoop = &CPUMainLoopM1X0SA1;
+			CPUMainLoopPtr = &CPUMainLoopM1X0SA1;
 
 		return;
 	}
 
 	if (CPUCheckIndex())
-		CPUMainLoop = &CPUMainLoopM0X1SA1;
+		CPUMainLoopPtr = &CPUMainLoopM0X1SA1;
 	else
-		CPUMainLoop = &CPUMainLoopM0X0SA1;
+		CPUMainLoopPtr = &CPUMainLoopM0X0SA1;
 }
 
 static inline void CPUFixCyclesFX(void)
 {
 	if (CPUCheckEmulation())
 	{
-		CPUMainLoop = &CPUMainLoopE1FX;
+		CPUMainLoopPtr = &CPUMainLoopE1FX;
 		return;
 	}
 
 	if (CPUCheckMemory())
 	{
 		if (CPUCheckIndex())
-			CPUMainLoop = &CPUMainLoopM1X1FX;
+			CPUMainLoopPtr = &CPUMainLoopM1X1FX;
 		else
-			CPUMainLoop = &CPUMainLoopM1X0FX;
+			CPUMainLoopPtr = &CPUMainLoopM1X0FX;
 
 		return;
 	}
 
 	if (CPUCheckIndex())
-		CPUMainLoop = &CPUMainLoopM0X1FX;
+		CPUMainLoopPtr = &CPUMainLoopM0X1FX;
 	else
-		CPUMainLoop = &CPUMainLoopM0X0FX;
+		CPUMainLoopPtr = &CPUMainLoopM0X0FX;
 }
 
 static inline void CPUFixCyclesFast(void)
 {
 	if (CPUCheckEmulation())
-		CPUMainLoop = &CPUMainLoopE1Fast;
+		CPUMainLoopPtr = &CPUMainLoopE1Fast;
 
 	if (CPUCheckMemory())
 	{
 		if (CPUCheckIndex())
-			CPUMainLoop = &CPUMainLoopM1X1Fast;
+			CPUMainLoopPtr = &CPUMainLoopM1X1Fast;
 		else
-			CPUMainLoop = &CPUMainLoopM1X0Fast;
+			CPUMainLoopPtr = &CPUMainLoopM1X0Fast;
 
 		return;
 	}
 
 	if (CPUCheckIndex())
-		CPUMainLoop = &CPUMainLoopM0X1Fast;
+		CPUMainLoopPtr = &CPUMainLoopM0X1Fast;
 	else
-		CPUMainLoop = &CPUMainLoopM0X0Fast;
+		CPUMainLoopPtr = &CPUMainLoopM0X0Fast;
 }
 
 void CPUFixCycles(void)
@@ -165,11 +167,16 @@ void CPUFixCycles(void)
 void CPUSetMainLoop(void)
 {
 	if (Settings.Chip == SA_1)
-		CPUMainLoop = &CPUMainLoopE1SA1;
+		CPUMainLoopPtr = &CPUMainLoopE1SA1;
 	else if (Settings.Chip == GSU)
-		CPUMainLoop = &CPUMainLoopE1FX;
+		CPUMainLoopPtr = &CPUMainLoopE1FX;
 	else
-		CPUMainLoop = &CPUMainLoopE1Fast;
+		CPUMainLoopPtr = &CPUMainLoopE1Fast;
+}
+
+void CPUMainLoop(void)
+{
+	while (CPUMainLoopPtr());
 }
 
 void CPUSetIRQSourceExtra(void)

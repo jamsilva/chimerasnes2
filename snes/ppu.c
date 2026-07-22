@@ -489,12 +489,21 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 
 			if (Byte & 0x0c)
 			{
-				static const uint16_t Shift[4] = {0, 5, 6, 7};
-				static const uint16_t IncCount[4] = {0, 32, 64, 128};
 				uint8_t i = (Byte & 0x0c) >> 2;
-				PPU.VMA.FullGraphicCount = IncCount[i];
-				PPU.VMA.Mask1 = IncCount[i] * 8 - 1;
-				PPU.VMA.Shift = Shift[i];
+
+				switch (i)
+				{
+					case 0:
+						PPU.VMA.Shift = 0;
+						PPU.VMA.FullGraphicCount = 0;
+						PPU.VMA.Mask1 = ~0;
+						break;
+					default:
+						PPU.VMA.Shift = 4 | i;
+						PPU.VMA.FullGraphicCount = 16 << i;
+						PPU.VMA.Mask1 = (128 << i) - 1;
+						break;
+				}
 			}
 			else
 				PPU.VMA.FullGraphicCount = 0;
