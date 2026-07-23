@@ -369,17 +369,6 @@ bool match_na(const char* str)
 	return !strncmp(Memory->ROMName, str, strlen(str));
 }
 
-bool match_offset_na(const char* str, uint16_t offset)
-{
-	const char* pos = (const char*) Memory->ROM + offset;
-
-	if (strncmp(pos, str, strlen(str)))
-		return false;
-
-	PrintStrExactPlusNul(Memory->ROMName, pos, ROM_NAME_LEN - 1);
-	return true;
-}
-
 bool match_id(const char* str)
 {
 	return !strncmp(Memory->ROMId, str, strlen(str));
@@ -497,14 +486,12 @@ bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 	{
 		Settings.Chip = SFT;
 		Memory->LoROM = true;
-		memmove(Memory->ROM + 0x100000, Memory->ROM, Memory->CalculatedSize);
-		LoadSFTBIOS();
-	}
-	else if (match_offset_na("YUYU NO QUIZ DE GO!GO!", 0x7fc0) ||
-	         match_offset_na("BATMAN--REVENGE JOKER",  0xffc0))
-	{
-		Memory->LoROM = true;
-		interleaved = false;
+
+		if (TotalFileSize < (0x100000 + 0x0e) || strncmp((char*) Memory->ROM + 0x100000, "BANDAI SFC-ADX", 0x0e))
+		{
+			memmove(Memory->ROM + 0x100000, Memory->ROM, Memory->CalculatedSize);
+			LoadSFTBIOS();
+		}
 	}
 
 	if (interleaved)
@@ -546,10 +533,10 @@ void ParseSNESHeader(const uint8_t* RomHeader)
 	{
 		uint32_t size_count;
 		PrintStrExactPlusNul(Memory->ROMName, (char*) (RomHeader + 0x10), 0x11);
-		Memory->ROMSize   = 1;
-		Memory->SRAMSize  = 0x05;
-		Memory->ROMSpeed  = RomHeader[0x28];
-		Memory->ROMType   = 0xe5;
+		Memory->ROMSize = 1;
+		Memory->SRAMSize = 0x05;
+		Memory->ROMSpeed = RomHeader[0x28];
+		Memory->ROMType = 0xe5;
 		Memory->ROMRegion = 0;
 
 		for (size_count = 0x800; size_count < Memory->CalculatedSize; size_count <<= 1, ++Memory->ROMSize);
@@ -559,7 +546,7 @@ void ParseSNESHeader(const uint8_t* RomHeader)
 		if (Settings.Chip == SFT)
 		{
 			PrintStrExactPlusNul(Memory->ROMName, (char*) (Memory->ROM + 0x100010), 0x0e);
-			Memory->ROMSize  = 7 + BinaryLog16u(Memory->ROM[0x100036]);
+			Memory->ROMSize = 7 + BinaryLog16u(Memory->ROM[0x100036]);
 			Memory->SRAMSize = 0x05;
 		}
 		else
@@ -567,12 +554,12 @@ void ParseSNESHeader(const uint8_t* RomHeader)
 			if (!Memory->ROMName[0])
 				PrintStrExactPlusNul(Memory->ROMName, (char*) (RomHeader + 0x10), ROM_NAME_LEN - 1);
 
-			Memory->ROMSize  = RomHeader[0x27];
+			Memory->ROMSize = RomHeader[0x27];
 			Memory->SRAMSize = RomHeader[0x28];
 		}
 
-		Memory->ROMSpeed  = RomHeader[0x25];
-		Memory->ROMType   = RomHeader[0x26];
+		Memory->ROMSpeed = RomHeader[0x25];
+		Memory->ROMType = RomHeader[0x26];
 		Memory->ROMRegion = RomHeader[0x29];
 	}
 
@@ -599,7 +586,7 @@ void ParseSNESHeader(const uint8_t* RomHeader)
 
 void InitROM(void)
 {
-	uint8_t* RomHeader = Memory->ROM + 0x7FB0;
+	uint8_t* RomHeader = Memory->ROM + 0x7fb0;
 
 	if (Memory->ExtendedFormat == BIGFIRST)
 		RomHeader += 0x400000;
@@ -608,7 +595,6 @@ void InitROM(void)
 		RomHeader += 0x8000;
 
 	Memory->CompanyId = 0;
-	Settings.LoadBSXBIOS = true;
 	ParseSNESHeader(RomHeader);
 
 	/* Detect and initialize chips - detection codes are compatible with NSRT */
@@ -636,17 +622,17 @@ void InitROM(void)
 			if (!Memory->LoROM)
 			{
 				DSP0.boundary = 0x7000;
-				DSP0.maptype  = M_DSP1_HIROM;
+				DSP0.maptype = M_DSP1_HIROM;
 			}
 			else if (Memory->CalculatedSize > 0x100000)
 			{
 				DSP0.boundary = 0x4000;
-				DSP0.maptype  = M_DSP1_LOROM_L;
+				DSP0.maptype = M_DSP1_LOROM_L;
 			}
 			else
 			{
 				DSP0.boundary = 0xc000;
-				DSP0.maptype  = M_DSP1_LOROM_S;
+				DSP0.maptype = M_DSP1_LOROM_S;
 			}
 
 			SetDSP = &DSP1SetByte;
@@ -654,21 +640,21 @@ void InitROM(void)
 			break;
 		case DSP_2:
 			DSP0.boundary = 0x10000;
-			DSP0.maptype  = M_DSP2_LOROM;
-			SetDSP        = &DSP2SetByte;
-			GetDSP        = &DSP2GetByte;
+			DSP0.maptype = M_DSP2_LOROM;
+			SetDSP = &DSP2SetByte;
+			GetDSP = &DSP2GetByte;
 			break;
 		case DSP_3:
 			DSP0.boundary = 0xc000;
-			DSP0.maptype  = M_DSP3_LOROM;
-			SetDSP        = &DSP3SetByte;
-			GetDSP        = &DSP3GetByte;
+			DSP0.maptype = M_DSP3_LOROM;
+			SetDSP = &DSP3SetByte;
+			GetDSP = &DSP3GetByte;
 			break;
 		case DSP_4:
 			DSP0.boundary = 0xc000;
-			DSP0.maptype  = M_DSP4_LOROM;
-			SetDSP        = &DSP4SetByte;
-			GetDSP        = &DSP4GetByte;
+			DSP0.maptype = M_DSP4_LOROM;
+			SetDSP = &DSP4SetByte;
+			GetDSP = &DSP4GetByte;
 			break;
 		default:
 			SetDSP = NULL;
@@ -682,10 +668,10 @@ void InitROM(void)
 			Settings.Chip = S_RTC;
 			SRTCInit();
 			break;
-		case 0xF93A:
+		case 0xf93a:
 			Settings.Chip = SPC7110RTC;
 			fallthrough();
-		case 0xF53A:
+		case 0xf53a:
 			Settings.Chip |= SPC7110;
 			InitSPC7110();
 			break;
@@ -706,8 +692,8 @@ void InitROM(void)
 		case 0x1A30:
 			Settings.Chip = GSU;
 
-			if (Memory->ROM[0x7FDA] == 0x33)
-				Memory->SRAMSize = Memory->ROM[0x7FBD];
+			if (Memory->ROM[0x7fda] == 0x33)
+				Memory->SRAMSize = Memory->ROM[0x7fbd];
 			else
 				Memory->SRAMSize = 5;
 
@@ -721,7 +707,7 @@ void InitROM(void)
 			Memory->SRAMSize = 2;
 			break;
 		case 0xF630:
-			if (Memory->ROM[0x7FD7] == 0x09)
+			if (Memory->ROM[0x7fd7] == 0x09)
 				Settings.Chip = ST_011;
 			else
 				Settings.Chip = ST_010;
