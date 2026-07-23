@@ -1,18 +1,6 @@
 #include "new/bootleg.h"
 #include "new/cpu.h"
 
-typedef struct SBootlegProtection
-{
-	union
-	{
-		uint8_t      bitswapLatch;
-		BIT_ARRAY(8, aluState);
-	};
-
-	uint8_t (*get)(const struct SBootlegProtection* bp, uint32_t address);
-	void    (*set)(struct SBootlegProtection* bp, uint8_t byte, uint32_t address);
-} SBootlegProtection;
-
 #define FUNC_TO_BIT(func) BIT_AT((func) - 2)
 #define ALU_PORT(address)  (((address) >> 8) & 0x7)
 
@@ -40,7 +28,7 @@ SBootlegProtection* BootlegProtection(void)
 	return &BootlegProtection;
 }
 
-uint8_t BootlegFixedGet(const SBootlegProtection* bp, uint32_t address)
+static uint8_t BootlegFixedGet(const SBootlegProtection* bp, uint32_t address)
 {
 	(void) bp;
 	uint16_t offset = address & 0xffff;
@@ -54,20 +42,20 @@ uint8_t BootlegFixedGet(const SBootlegProtection* bp, uint32_t address)
 	}
 }
 
-void BootlegFixedSet(SBootlegProtection* bp, uint8_t byte, uint32_t address)
+static void BootlegFixedSet(SBootlegProtection* bp, uint8_t byte, uint32_t address)
 {
 	(void) bp;
 	(void) byte;
 	(void) address;
 }
 
-uint8_t BootlegBitswapGet(const SBootlegProtection* bp, uint32_t address)
+static uint8_t BootlegBitswapGet(const SBootlegProtection* bp, uint32_t address)
 {
 	(void) address;
 	return bp->bitswapLatch;
 }
 
-void BootlegBitswapSet(SBootlegProtection* bp, uint8_t byte, uint32_t address)
+static void BootlegBitswapSet(SBootlegProtection* bp, uint8_t byte, uint32_t address)
 {
 	(void) address;
 
@@ -82,7 +70,7 @@ void BootlegBitswapSet(SBootlegProtection* bp, uint8_t byte, uint32_t address)
 					   ((byte & BIT_AT(0)) << 7);
 }
 
-uint8_t BootlegALUGet(const SBootlegProtection* bp, uint32_t address)
+static uint8_t BootlegALUGet(const SBootlegProtection* bp, uint32_t address)
 {
 	uint8_t port = ALU_PORT(address);
 	uint8_t data = bp->aluState & ALU_DATA_BITS; /* Get current data bits */
@@ -105,7 +93,7 @@ uint8_t BootlegALUGet(const SBootlegProtection* bp, uint32_t address)
 	return (data + 1) & ALU_DATA_BITS; /* Direction = Up/Left (plus) */
 }
 
-void BootlegALUSet(SBootlegProtection* bp, uint8_t byte, uint32_t address)
+static void BootlegALUSet(SBootlegProtection* bp, uint8_t byte, uint32_t address)
 {
 	(void) byte;
 	uint8_t port = ALU_PORT(address);
@@ -153,7 +141,7 @@ void BootlegSet(uint8_t byte, uint32_t address)
 void SetBootlegType(uint8_t type)
 {
 	SBootlegProtection* bp = BootlegProtection();
-	memset(bp, 0, sizeof(SBootlegProtection));
+	bp->type = type;
 	
 	switch (type)
 	{
@@ -164,10 +152,14 @@ void SetBootlegType(uint8_t type)
 		case BOOTLEG_BITSWAP:
 			bp->get = &BootlegBitswapGet;
 			bp->set = &BootlegBitswapSet;
+			bp->bitswapLatch = 0;
 			return;
 		case BOOTLEG_ALU:
 			bp->get = &BootlegALUGet;
 			bp->set = &BootlegALUSet;
+			bp->aluState = 0;
+			return;
+		default:
 			return;
 	}
 }

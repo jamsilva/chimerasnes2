@@ -1,6 +1,7 @@
 #include "utils/state.h"
 
 #include "new/apu.h"
+#include "new/bootleg.h"
 #include "new/config.h"
 #include "new/cpu.h"
 #include "new/ppu.h"
@@ -152,7 +153,8 @@ size_t StateSize(void)
 	       CPUSaveSize() +
 	       PPUSaveSize() +
 	       APUSaveSize() +
-	       ChipSaveSize();
+	       ChipSaveSize() +
+	       BootlegSaveSize();
 }
 
 void StateSave(uint8_t* buffer)
@@ -164,6 +166,7 @@ void StateSave(uint8_t* buffer)
 	DMASave(&buffer);
 	APUSave(&buffer);
 	ChipSave(&buffer);
+	BootlegSave(&buffer);
 }
 
 bool StateLoad(const uint8_t* buffer, size_t size)
@@ -185,5 +188,6 @@ bool StateLoad(const uint8_t* buffer, size_t size)
 	DMALoad(&buffer);
 	APULoad(&buffer);
 	ChipLoad(&buffer);
+	BootlegLoad(&buffer);
 	return true;
 }

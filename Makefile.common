@@ -15,6 +15,7 @@ SOURCES_C := \
 	$(CORE_DIR)/apu/ssmp.c \
 	$(CORE_DIR)/apu/state.c \
 	$(CORE_DIR)/bootleg/getset.c \
+	$(CORE_DIR)/bootleg/state.c \
 	$(CORE_DIR)/bsx/bsx.c \
 	$(CORE_DIR)/dsp/dsp.c \
 	$(CORE_DIR)/dsp/dsp1.c \

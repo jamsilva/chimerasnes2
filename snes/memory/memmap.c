@@ -388,6 +388,7 @@ bool LoadROM(const uint8_t* data, size_t size, char* info_buf)
 	DeinitSPC7110();
 	Memory->CalculatedSize = 0;
 	Memory->ExtendedFormat = NOPE;
+	SetBootlegType(BOOTLEG_NONE);
 
 	if (!strncmp("NSRT", nsrt, 4) || (TotalFileSize & 0x1FFF) == 0x200)
 	{
