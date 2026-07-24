@@ -10,7 +10,10 @@
 #define STATIC_ASSERT_EXPR(expr) \
 	((void) sizeof(struct { int _: (expr) ? 1 : -1; }))
 
-#ifdef _MSC_VER
+#undef unreachable
+#undef fallthrough
+
+#if defined(_MSC_VER) && !defined(__clang__)
 	#include <intrin.h>
 	#pragma intrinsic(_BitScanReverse)
 	#pragma intrinsic(_BitScanForward64)
@@ -30,6 +33,8 @@
 		_BitScanForward64(&index, v);
 		return (uint8_t) index;
 	}
+
+	#define unreachable() __assume(false)
 #else
 	#define SAME_ENDIANNESS_AS_SNES (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
 	#define SWAP16                   __builtin_bswap16
@@ -42,16 +47,16 @@
 	{
 		return (uint8_t) __builtin_ctzll(v);
 	}
+
+	#define unreachable() __builtin_unreachable()
 #endif
 
 #if __STDC_VERSION__ >= 202000L
 	#define fallthrough() [[fallthrough]]
 #elif defined(_MSC_VER)
 	#define fallthrough() /* fall through */
-	#define unreachable() __assume(false)
 #else
 	#define fallthrough() __attribute__((fallthrough))
-	#define unreachable() __builtin_unreachable()
 #endif
 
 #if SAME_ENDIANNESS_AS_SNES

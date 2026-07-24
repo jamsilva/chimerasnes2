@@ -34,7 +34,7 @@ static const int8_t Cx4AtanTable[256] =
 
 static inline int16_t Cx4CosToSinAngle(int16_t angle)
 {
-	return (angle + 0x7f) & 0x1ff;
+	return angle ^ 0x80;
 }
 
 static inline int16_t Cx4Atan(int16_t x, int16_t y)
@@ -301,10 +301,10 @@ static void Cx4DoScaleRotate(int32_t row_padding)
 		int16_t AngleS = (Read16u(Cx4.RAM + 0x1f80) + 1) & 0x1ff;
 		int16_t AngleC = ShiftRight16s(Cx4CosToSinAngle(AngleS), 1);
 		AngleS = ShiftRight16s(AngleS, 1);
-		A = (int16_t)   SAR32s(SinTable[AngleC] * XScale, 15);
-		B = (int16_t) (-SAR32s(SinTable[AngleS] * YScale, 15));
-		C = (int16_t)   SAR32s(SinTable[AngleS] * XScale, 15);
-		D = (int16_t)   SAR32s(SinTable[AngleC] * YScale, 15);
+		A = (int16_t)   SAR32s(SinTable(AngleC) * XScale, 15);
+		B = (int16_t) (-SAR32s(SinTable(AngleS) * YScale, 15));
+		C = (int16_t)   SAR32s(SinTable(AngleS) * XScale, 15);
+		D = (int16_t)   SAR32s(SinTable(AngleC) * YScale, 15);
 	}
 
 	/* Calculate Pixel Resolution */
@@ -698,9 +698,9 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 				r1 &=  0x7fff;
 
 			r1 <<= 1;
-			tmp = SAR32s(r1 * SinTable[AngleC], 16);
+			tmp = SAR32s(r1 * SinTable(AngleC), 16);
 			Write24u(Cx4.RAM + 0x1f86, tmp);
-			tmp = SAR32s(r1 * SinTable[AngleS], 16);
+			tmp = SAR32s(r1 * SinTable(AngleS), 16);
 			Write24u(Cx4.RAM + 0x1f89, (tmp - SAR32s(tmp, 6)));
 			break;
 		}
@@ -709,9 +709,9 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			int16_t AngleS = (Read16u(Cx4.RAM + 0x1f80) + 1) & 0x1ff;
 			int16_t AngleC = Cx4CosToSinAngle(AngleS) >> 1;
 			AngleS >>= 1;
-			tmp = SAR32s((int32_t) Read16u(Cx4.RAM + 0x1f83) * SinTable[AngleC] * 2, 8);
+			tmp = SAR32s((int32_t) Read16u(Cx4.RAM + 0x1f83) * SinTable(AngleC) * 2, 8);
 			Write24u(Cx4.RAM + 0x1f86, tmp);
-			tmp = SAR32s((int32_t) Read16u(Cx4.RAM + 0x1f83) * SinTable[AngleS] * 2, 8);
+			tmp = SAR32s((int32_t) Read16u(Cx4.RAM + 0x1f83) * SinTable(AngleS) * 2, 8);
 			Write24u(Cx4.RAM + 0x1f89, tmp);
 			break;
 		}
@@ -751,8 +751,8 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			int16_t y, left, right;
 			angleS1 >>= 1;
 			angleS2 >>= 1;
-			tan1 = (SinTable[angleC1] != 0) ? ((((int32_t) SinTable[angleS1]) << 16) / SinTable[angleC1]) : (int32_t) 0x80000000;
-			tan2 = (SinTable[angleC2] != 0) ? ((((int32_t) SinTable[angleS2]) << 16) / SinTable[angleC2]) : (int32_t) 0x80000000;
+			tan1 = (SinTable(angleC1) != 0) ? ((((int32_t) SinTable(angleS1)) << 16) / SinTable(angleC1)) : (int32_t) 0x80000000;
+			tan2 = (SinTable(angleC2) != 0) ? ((((int32_t) SinTable(angleS2)) << 16) / SinTable(angleC2)) : (int32_t) 0x80000000;
 			y = Read16u(Cx4.RAM + 0x1f83) - Read16u(Cx4.RAM + 0x1f89);
 
 			for (i = 0; i < 225; i++)
