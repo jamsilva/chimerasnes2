@@ -65,8 +65,8 @@ static void DSP2_Op0D(void) /* scale bitmap */
 	for (i = 0; i < DSP2.Op0DOutLen; i++) /* (Modified) Overload's algorithm */
 	{
 		int32_t j = i << 1;
-		int32_t pixel_offset_low = ((j * DSP2.Op0DInLen) / DSP2.Op0DOutLen) >> 1;
-		int32_t pixel_offset_high = (((j + 1) * DSP2.Op0DInLen) / DSP2.Op0DOutLen) >> 1;
+		int32_t pixel_offset_low = QDIVL(int32_t, j * DSP2.Op0DInLen, DSP2.Op0DOutLen) >> 1;
+		int32_t pixel_offset_high = QDIVL(int32_t, (j + 1) * DSP2.Op0DInLen, DSP2.Op0DOutLen) >> 1;
 		uint8_t pixel_low = DSP2.parameters[pixel_offset_low] >> 4;
 		uint8_t pixel_high = DSP2.parameters[pixel_offset_high] & 0x0f;
 		DSP2.output[i] = (pixel_low << 4) | pixel_high;

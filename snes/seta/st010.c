@@ -4,6 +4,12 @@
 
 #include "memmap.h"
 
+enum
+{
+	DIST_COEFF_A = 0x3d78, /* ~0.9604 * 2^14 */
+	DIST_COEFF_B = 0x1976  /* ~0.3978 * 2^14 */
+};
+
 static const int16_t ST010M7Scale[] = /* Mode 7 scaling constants for all raster lines */
 {0x0380, 0x0325, 0x02da, 0x029c, 0x0268, 0x023b, 0x0215, 0x01f3,
  0x01d5, 0x01bb, 0x01a3, 0x018e, 0x017b, 0x016a, 0x015a, 0x014b,
@@ -96,107 +102,116 @@ static const uint8_t ST010AtanTable[32][32] =
 
 static void ST010Compass(int16_t x0, int16_t y0, int16_t* x1, int16_t* y1, int16_t* quadrant, int16_t* theta)
 {
-	int16_t x1Tmp, y1Tmp, thetaTmp, quadrantTmp;
+	static const struct {
+		int8_t outS8;
+		int8_t thetaS8;
+	} QuadrantTable[8] =
+	{{  0x00,  0x00 }, {  0x40,  0x40 }, { -0x40, -0x40 }, { -0x80, -0x80 },
+	 {  0x00,  0x00 }, {  0x40, -0x80 }, {  0x00,  0x00 }, {  0x00,  0x00 }};
 
-	if ((x0 <= 0) && (y0 < 0))
-	{
-		x1Tmp = -x0;
-		y1Tmp = -y0;
-		quadrantTmp = -0x8000;
-	}
-	else if (x0 < 0)
-	{
-		x1Tmp =  y0;
-		y1Tmp = -x0;
-		quadrantTmp = -0x4000;
-	}
-	else if (y0 < 0)
-	{
-		x1Tmp = -y0;
-		y1Tmp =  x0;
-		quadrantTmp = 0x4000;
-	}
-	else
-	{
-		x1Tmp = x0;
-		y1Tmp = y0;
-		quadrantTmp = 0x0000;
-	}
+	int16_t ax = Abs16s(x0);
+	int16_t ay = Abs16s(y0);
+	bool eq0 = (x0 == 0);
+	bool lt0 = (x0 < 0);
+	bool ny = (y0 < 0);
+	uint8_t idx = (eq0 << 2) | (lt0 << 1) | ny; /* Table index */
 
-	while ((x1Tmp > 0x1f) || (y1Tmp > 0x1f))
+	/* Get quadrants from table */
+	int16_t quadrantTmp = ((int16_t) QuadrantTable[idx].outS8) << 8;
+	int16_t thetaQuadrant = ((int16_t) QuadrantTable[idx].thetaS8) << 8;
+	bool swap = (!!x0) && (lt0 ^ ny); /* Swap: x==0 → no swap, otherwise swap when exactly one is negative */
+
+	int16_t x1Tmp = swap ? ay : ax;
+	int16_t y1Tmp = swap ? ax : ay;
+	int16_t max_val = Max16s(Max16s(x1Tmp, y1Tmp), 0);
+
+	if (max_val > 31)
 	{
+		uint8_t iterations = BinaryLog16u((uint16_t) max_val) - 4;
+
 		if (x1Tmp > 1)
-			x1Tmp >>= 1;
+		{
+			uint8_t x_shift = Min8u(iterations, BinaryLog16u((uint16_t) x1Tmp));
+			x1Tmp >>= x_shift;
+		}
 
 		if (y1Tmp > 1)
-			y1Tmp >>= 1;
+		{
+			uint8_t y_shift = Min8u(iterations, BinaryLog16u((uint16_t) y1Tmp));
+			y1Tmp >>= y_shift;
+		}
 	}
 
-	thetaTmp = ShiftLeft16s(ST010AtanTable[x1Tmp & 0x1f][y1Tmp & 0x1f], 8);
-	*theta = (thetaTmp | quadrantTmp) ^ 0x8000;
-
-	if (x0 == 0 && y0 < 0)
-		quadrantTmp = 0x4000;
-
+	int16_t thetaTmp = ShiftLeft16s(ST010AtanTable[x1Tmp & 0x1f][y1Tmp & 0x1f], 8);
+	*theta = (thetaTmp | thetaQuadrant) ^ 0x8000;
 	*x1 = x1Tmp;
 	*y1 = y1Tmp;
 	*quadrant = quadrantTmp;
 }
 
-static void ST010Scale(int16_t multiplier, int16_t x0, int16_t y0, int32_t* x1, int32_t* y1)
+static inline void ST010Scale(int16_t multiplier, int16_t x0, int16_t y0, int32_t* x1, int32_t* y1)
 {
 	*x1 = ShiftLeft32s(x0 * multiplier, 1);
 	*y1 = ShiftLeft32s(y0 * multiplier, 1);
 }
 
-static void ST010Rotate(int16_t theta, int16_t x0, int16_t y0, int16_t* x1, int16_t* y1)
+static inline void ST010Rotate(int16_t theta, int16_t x0, int16_t y0, int16_t* x1, int16_t* y1)
 {
-	*x1 = (int16_t) (ShiftRight32s(y0 * Sin16s(theta), 15) + ShiftRight32s(x0 * Cos16s(theta), 15));
-	*y1 = (int16_t) (ShiftRight32s(y0 * Cos16s(theta), 15) - ShiftRight32s(x0 * Sin16s(theta), 15));
+	int16_t sin_t = Sin16s(theta);
+	int16_t cos_t = Cos16s(theta);
+	*x1 = (int16_t) (ShiftRight32s(y0 * sin_t, 15) + ShiftRight32s(x0 * cos_t, 15));
+	*y1 = (int16_t) (ShiftRight32s(y0 * cos_t, 15) - ShiftRight32s(x0 * sin_t, 15));
 }
 
-static void ST010SortDrivers(uint16_t positions, uint16_t* places, uint16_t* drivers)
+static inline void ST010SortDrivers(uint16_t positions)
 {
-	bool sorted;
-
 	if (positions <= 1)
 		return;
 
-	do
+	uint8_t* sram = Memory->SRAM;
+
+	for (uint16_t i = 1; i < positions; i++)
 	{
-		int32_t i;
-		uint16_t temp;
-		sorted = true;
+		uint16_t j = i;
+		uint16_t j2 = j << 1;
+		uint16_t key_place = Read16u(sram + 0x40 + j2);
+		uint16_t key_driver = Read16u(sram + 0x80 + j2);
 
-		for (i = 0; i < positions - 1; i++)
+		while (j > 0)
 		{
-			if (places[i] >= places[i + 1])
-				continue;
+			j2 = j << 1;
+			uint16_t j2_2 = j2 - 2;
+			uint16_t prev_place = Read16u(sram + 0x40 + j2_2);
 
-			temp = places[i + 1];
-			places[i + 1] = places[i];
-			places[i] = temp;
-			temp = drivers[i + 1];
-			drivers[i + 1] = drivers[i];
-			drivers[i] = temp;
-			sorted = false;
+			if (prev_place >= key_place)
+				break;
+
+			Write16u(sram + 0x40 + j2, prev_place);
+			Write16u(sram + 0x80 + j2, Read16u(sram + 0x80 + j2_2));
+			j--;
 		}
 
-		positions--;
-	} while (!sorted);
+		if (j != i)
+		{
+			Write16u(sram + 0x40 + j2, key_place);
+			Write16u(sram + 0x80 + j2, key_driver);
+		}
+	}
 }
 
-static void ST010Raster(int16_t theta)
+static inline void ST010Raster(int16_t theta)
 {
 	int16_t i;
 	uint8_t* base = Memory->SRAM;
+	int16_t sin_t = Sin16s(theta);
+	int16_t cos_t = Cos16s(theta);
 
 	for (i = 0; i < 176; i++, base += 2)
 	{
-		int16_t data = ShiftRight32s(ST010M7Scale[i] * Cos16s(theta), 15);
+		int16_t data = ShiftRight32s(ST010M7Scale[i] * cos_t, 15);
 		Write16s(base + 0x0f0, data);
 		Write16s(base + 0x510, data);
-		data = ShiftRight32s(ST010M7Scale[i] * Sin16s(theta), 15);
+		data = ShiftRight32s(ST010M7Scale[i] * sin_t, 15);
 		Write16s(base + 0x250, data);
 
 		if (data)
@@ -206,56 +221,72 @@ static void ST010Raster(int16_t theta)
 	}
 }
 
-static void ST010Distance(int16_t x0, int16_t y0, int16_t* distance)
+static inline void ST010Distance(int16_t x0, int16_t y0, int16_t* distance)
 {
-	int32_t product;
-
-	x0 = (x0 < 0) ? -x0 : x0;
-	y0 = (y0 < 0) ? -y0 : y0;
-
-	if((uint16_t) x0 >= (uint16_t) y0)
-		product = ShiftLeft32s(x0 * 0x3d78 + y0 * 0x1976, 2);
-	else
-		product = ShiftLeft32s(y0 * 0x3d78 + x0 * 0x1976, 2);
-
+	x0 = Abs16s(x0);
+	y0 = Abs16s(y0);
+	int16_t primary = Max16s(x0, y0);
+	int16_t secondary = Min16s(x0, y0);
+	int32_t product = ShiftLeft32s(primary * DIST_COEFF_A + secondary * DIST_COEFF_B, 2);
 	*distance = (product + 0x8000) >> 16;
 }
 
-static void ST010Navigation(int16_t* maxX, int16_t* maxY, int32_t* x0, int32_t* y0, int16_t* theta0, int16_t* theta1, int16_t* x1, int16_t* y1, uint16_t* radius, uint16_t increment, uint16_t maxRadius, int16_t* compass, int16_t* flags, int16_t newMaxX, int16_t newMaxY)
+static inline void ST010Navigation(void)
 {
-	int16_t dummy1, dummy2, dummy3, maxRadiusX, maxRadiusY, tmpTheta1;
-	uint16_t utemp16;
-	int32_t temp32;
-	int16_t tmpX = *maxX;
-	int16_t tmpY = *maxY;
-	int16_t tmpTheta0 = *theta0;
-	uint16_t tmpRadius = *radius;
-	tmpX -= *x0 >> 16;
-	tmpY -= *y0 >> 16;
-	ST010Compass(tmpX, tmpY, &dummy1, &dummy2, &dummy3, &tmpTheta1);
-	tmpTheta1 -= tmpTheta0;
+	int16_t xMax = Read16s(Memory->SRAM + 0xc0);
+	int16_t yMax = Read16s(Memory->SRAM + 0xc2);
+	int32_t x0 = Read32s(Memory->SRAM + 0xc4);
+	int32_t y0 = Read32s(Memory->SRAM + 0xc8);
+	int16_t theta0 = Read16s(Memory->SRAM + 0xcc);
+	uint16_t radius = Read16u(Memory->SRAM + 0xd4);
+	uint16_t increment = Read16u(Memory->SRAM + 0xd6);
+	uint16_t maxRadius = Read16u(Memory->SRAM + 0xd8);
+	int16_t compass = Read16s(Memory->SRAM + 0xda);
+	int16_t flags = Read16s(Memory->SRAM + 0xdc);
+	int16_t newMaxX = Read16s(Memory->SRAM + 0xde);
+	int16_t newMaxY = Read16s(Memory->SRAM + 0xe0);
 
-	if (tmpTheta1 & 0xff00)
-		tmpTheta0 += (tmpTheta1 & 0x8000) ? 0xfd80 : 0x0280;
+	/* Compute delta */
+	int16_t tmpX = xMax - (int16_t) (x0 >> 16);
+	int16_t tmpY = yMax - (int16_t) (y0 >> 16);
 
-	/* compiler notice: -0x8000 ==> +0x8000 */
-	utemp16 = ((tmpTheta1 < 0) ? (int16_t) -tmpTheta1 : tmpTheta1) >> 4;
+	int16_t theta1;
+	int16_t dummy;
+	ST010Compass(tmpX, tmpY, &dummy, &dummy, &dummy, &theta1); /* Get compass heading */
+	theta1 -= theta0;
 
+	if (theta1 & 0xff00) /* Adjust theta0 based on theta1 */
+		theta0 += (theta1 & 0x8000) ? 0xfd80 : 0x0280;
+
+	/* Absolute value for radius adjustment */
+	uint16_t absTheta1 = (theta1 < 0) ? (uint16_t) (-theta1) : (uint16_t) theta1;
+	uint16_t utemp16 = absTheta1 >> 4;
+
+	/* Update radius */
 	if (utemp16 < 0x0100)
 	{
-		temp32 = tmpRadius + increment;
-		tmpRadius = (temp32 >= maxRadius) ? maxRadius : (uint16_t) temp32;
+		uint32_t temp32 = (uint32_t) radius + increment;
+		radius = (temp32 >= maxRadius) ? maxRadius : (uint16_t) temp32;
 	}
 	else
 	{
-		temp32 = tmpRadius - utemp16;
-		tmpRadius = (temp32 <= 0) ? 0 : (uint16_t) temp32;
+		uint32_t temp32 = (uint32_t) radius - utemp16;
+		radius = (temp32 <= 0) ? 0 : (uint16_t) temp32;
 	}
 
-	*x0 = (*x0 - (((Sin16s(tmpTheta0) >> 5) * (tmpRadius >> 8)) << 1)) & 0x1fffffff;
-	*y0 = (*y0 - (((Cos16s(tmpTheta0) >> 5) * (tmpRadius >> 8)) << 1)) & 0x1fffffff;
+	/* Precompute sin/cos once */
+	int16_t sin_t = Sin16s(theta0);
+	int16_t cos_t = Cos16s(theta0);
+	int16_t scaledRadius = (int16_t) (radius >> 8);
 
-	if (*compass & 0x8000)
+	/* Update position */
+	x0 = (x0 - (((sin_t >> 5) * scaledRadius) << 1)) & 0x1fffffff;
+	y0 = (y0 - (((cos_t >> 5) * scaledRadius) << 1)) & 0x1fffffff;
+
+	/* Determine max radius bounds */
+	int16_t maxRadiusX, maxRadiusY;
+
+	if (compass & 0x8000)
 	{
 		maxRadiusX = 0x0008;
 		maxRadiusY = 0x0080;
@@ -266,19 +297,29 @@ static void ST010Navigation(int16_t* maxX, int16_t* maxY, int32_t* x0, int32_t* 
 		maxRadiusY = 0x0008;
 	}
 
-	*x1 = tmpX;
-	*y1 = tmpY;
-	*theta0 = tmpTheta0;
-	*theta1 = tmpTheta1;
-	*radius = tmpRadius;
+	/* Check bounds and update */
+	int16_t ax = Abs16s(tmpX);
+	int16_t ay = Abs16s(tmpY);
 
-	if ((Abs16s(tmpX) < maxRadiusX) && (Abs16s(tmpY) < maxRadiusY))
+	if (ax < maxRadiusX && ay < maxRadiusY)
 	{
-		*maxX = newMaxX;
-		*maxY = newMaxY & 0x0fff;
-		*compass = (newMaxY & 0x8000) ? 0xffff : 0x0000;
-		*flags |= 0x0008;
+		xMax = newMaxX;
+		yMax = newMaxY & 0x0fff;
+		compass = (newMaxY & 0x8000) ? 0xffff : 0x0000;
+		flags |= 0x0008;
 	}
+
+	Write16s(Memory->SRAM + 0xc0, xMax);
+	Write16s(Memory->SRAM + 0xc2, yMax);
+	Write32s(Memory->SRAM + 0xc4, x0);
+	Write32s(Memory->SRAM + 0xc8, y0);
+	Write16s(Memory->SRAM + 0xcc, theta0);
+	Write16s(Memory->SRAM + 0xce, theta1);
+	Write16s(Memory->SRAM + 0xd0, tmpX);
+	Write16s(Memory->SRAM + 0xd2, tmpY);
+	Write16u(Memory->SRAM + 0xd4, radius);
+	Write16s(Memory->SRAM + 0xda, compass);
+	Write16s(Memory->SRAM + 0xdc, flags);
 }
 
 uint8_t ST010Get(uint32_t address)
@@ -328,21 +369,8 @@ void ST010Set(uint8_t byte, uint32_t address)
 			break;
 		}
 		case 0x02: /* Sorts Driver Placements */
-		{
-			int32_t pos, offset;
-			uint16_t positions = Read16u(Memory->SRAM + 0x24);
-			uint16_t places[32];
-
-			for (pos = 0, offset = 0; pos < positions; pos++, offset += 2)
-				places[pos] = Read16u(Memory->SRAM + 0x40 + offset);
-
-			ST010SortDrivers(positions, places, (uint16_t*) (Memory->SRAM + 0x80));
-
-			for (pos = 0, offset = 0; pos < positions; pos++, offset += 2)
-				Write16u(Memory->SRAM + 0x40 + offset, places[pos]);
-
+			ST010SortDrivers(Read16u(Memory->SRAM + 0x24));
 			break;
-		}
 		case 0x03: /* Two Dimensional Coordinate Scale */
 		{
 			int32_t x, y;
@@ -359,30 +387,8 @@ void ST010Set(uint8_t byte, uint32_t address)
 			break;
 		}
 		case 0x05: /* calculate AI orientation based on specific guidelines */
-		{
-			int16_t  theta1, x1, y1;
-			int16_t  xMax    = Read16s(Memory->SRAM + 0xc0);
-			int16_t  yMax    = Read16s(Memory->SRAM + 0xc2);
-			int32_t  x0      = Read32s(Memory->SRAM + 0xc4);
-			int32_t  y0      = Read32s(Memory->SRAM + 0xc8);
-			int16_t  theta0  = Read16s(Memory->SRAM + 0xcc);
-			uint16_t radius  = Read16u(Memory->SRAM + 0xd4);
-			int16_t  compass = Read16s(Memory->SRAM + 0xda);
-			int16_t  flags   = Read16s(Memory->SRAM + 0xdc);
-			ST010Navigation(&xMax, &yMax, &x0, &y0, &theta0, &theta1, &x1, &y1, &radius, Read16u(Memory->SRAM + 0xd6), Read16u(Memory->SRAM + 0xd8), &compass, &flags, Read16s(Memory->SRAM + 0xde), Read16s(Memory->SRAM + 0xe0));
-			Write16s(Memory->SRAM + 0xc0, xMax);
-			Write16s(Memory->SRAM + 0xc2, yMax);
-			Write32s(Memory->SRAM + 0xc4, x0);
-			Write32s(Memory->SRAM + 0xc8, y0);
-			Write16s(Memory->SRAM + 0xcc, theta0);
-			Write16s(Memory->SRAM + 0xce, theta1);
-			Write16s(Memory->SRAM + 0xd0, x1);
-			Write16s(Memory->SRAM + 0xd2, y1);
-			Write16u(Memory->SRAM + 0xd4, radius);
-			Write16s(Memory->SRAM + 0xda, compass);
-			Write16s(Memory->SRAM + 0xdc, flags);
+			ST010Navigation();
 			break;
-		}
 		case 0x06: /* 16-bit Multiplication */
 		{
 			int32_t product = Read16s(Memory->SRAM) * Read16s(Memory->SRAM + 0x02);

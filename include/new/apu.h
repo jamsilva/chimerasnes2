@@ -64,7 +64,7 @@ static inline void APUReset(bool full)
 
 static inline int32_t APUGetClock(void)
 {
-	return (apu_state.ratio_numerator * (CPUExtra.Cycles - apu_state.reference_time) + apu_state.ssmp_remainder) / apu_state.ratio_denominator;
+	return QDIVL(int32_t, apu_state.ratio_numerator * (CPUExtra.Cycles - apu_state.reference_time) + apu_state.ssmp_remainder, apu_state.ratio_denominator);
 }
 
 static inline uint8_t APUReadPort(uint8_t port) /* Emulated port read at specified time */

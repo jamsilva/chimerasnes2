@@ -282,13 +282,16 @@ void FXReset(void) /* Reset the FX chip */
 
 		if (b >= 0x40)
 		{
-			b %= FX.NumROMBanks;
-			FX.ROMBanks[i] = Memory->ROM + (b << FX_RAM_SHIFT);
+			uint32_t quotient = QDIV(uint32_t, b, FX.NumROMBanks);
+			uint32_t remainder = b - quotient * FX.NumROMBanks;
+			FX.ROMBanks[i] = Memory->ROM + (remainder << FX_RAM_SHIFT);
 		}
 		else
 		{
-			b %= FX.NumROMBanks << 1;
-			FX.ROMBanks[i] = Memory->ROM + (b << FX_RAM_SHIFT) + 0x800000;
+			uint32_t divisor = FX.NumROMBanks << 1;
+			uint32_t quotient = QDIV(uint32_t, b, divisor);
+			uint32_t remainder = b - quotient * divisor;
+			FX.ROMBanks[i] = Memory->ROM + (remainder << FX_RAM_SHIFT) + 0x800000;
 		}
 	}
 

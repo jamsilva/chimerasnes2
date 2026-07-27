@@ -67,6 +67,9 @@ static uint8_t DMAGetByteFromBase(const SDMA* d, const uint8_t* base, uint16_t p
 	return base[p];
 }
 
+static uint8_t (*const GetByteFunc[2])(const SDMA*, const uint8_t*, uint16_t) =
+{&DMAGetByteFromCPU, &DMAGetByteFromBase};
+
 static uint16_t Next026(uint8_t* bp)
 {
 	(void) bp;
@@ -293,9 +296,8 @@ bool DoDMA(uint8_t channel)
 			for (i = 0; i < d->DMACountOrHDMAIndirectAddress; i++)
 				spc7110DMA[i] = spc7110dec_read();
 
-			icount = (s7r.reg4809 | (s7r.reg480A << 8)) - d->DMACountOrHDMAIndirectAddress;
-			s7r.reg4809 = icount & 0x00ff;
-			s7r.reg480A = (icount & 0xff00) >> 8;
+			icount = Read16u(s7r.reg48 + 0x09) - d->DMACountOrHDMAIndirectAddress;
+			Write16s(s7r.reg48 + 0x09, icount);
 			inc = 1;
 			d->AAddress -= count;
 		}
@@ -308,16 +310,19 @@ bool DoDMA(uint8_t channel)
 			 * before transmitting it to V-RAM via-DMA. */
 			uint32_t i, j, k, l;
 			uint32_t numChars = BIT_AT((Memory->FillRAM[0x2231] >> 2) & 7);
-			uint32_t depth = (Memory->FillRAM[0x2231] & 3) == 0 ? 8 : (Memory->FillRAM[0x2231] & 3) == 1 ? 4 : 2;
-			uint32_t bytesPerChar = 8 * depth;
-			uint32_t bytesPerLine = depth * numChars;
-			uint32_t charLineBytes = bytesPerChar * numChars;
-			uint32_t addr = (d->AAddress / charLineBytes) * charLineBytes;
+			uint32_t depthShift = (Memory->FillRAM[0x2231] & 3) == 0 ? 3 : (Memory->FillRAM[0x2231] & 3) == 1 ? 2 : 1;
+			uint32_t depth = BIT_AT(depthShift);
+			uint32_t bytesPerCharShift = depthShift + 3;
+			uint32_t bytesPerLine = numChars << depthShift;
+			uint32_t charLineBytes = numChars << bytesPerCharShift;
+			uint32_t addr = QDIV(uint32_t, d->AAddress, charLineBytes) * charLineBytes;
 			uint8_t* base = GetBasePointer((d->ABank << 16) + addr);
 			uint8_t* buffer = Memory->ROM + MAX_ROM_SIZE - 0x10000;
 			uint8_t* p = buffer;
-			uint32_t incSA1 = charLineBytes - (d->AAddress % charLineBytes);
-			uint32_t charCount = incSA1 / bytesPerChar;
+			uint32_t addr_quotient = QDIV(uint32_t, d->AAddress, charLineBytes);
+			uint32_t addr_remainder = d->AAddress - addr_quotient * charLineBytes;
+			uint32_t incSA1 = charLineBytes - addr_remainder;
+			uint32_t charCount = incSA1 >> bytesPerCharShift;
 			uint8_t mask = 0;
 			inSA1DMA = true;
 
@@ -378,7 +383,7 @@ bool DoDMA(uint8_t channel)
 		bool inWRAM_DMA;
 		uint32_t rem = count;
 		bool result = true;
-		void (*registerCalls[2])(uint8_t);
+		void (*const *registerCalls)(uint8_t);
 		uint8_t (*getByte)(const SDMA*, const uint8_t*, uint16_t);
 
 		if (inSA1DMA) /* Settings for custom chip DMA */
@@ -406,6 +411,11 @@ bool DoDMA(uint8_t channel)
 			count = d->AAddressFixed ? rem : (uint32_t) (d->AAddressDecrement ? ((p & MEMMAP_MASK) + 1) : (MEMMAP_BLOCK_SIZE - (p & MEMMAP_MASK))); /* Transfer per block if d->AAdressFixed is false */
 		}
 
+		static void (*const RegisterFuncs[2][2])(uint8_t) =
+		{{&Register2118Tile,   &Register2119Tile},
+		 {&Register2118Linear, &Register2119Linear}};
+
+		registerCalls = RegisterFuncs[!PPU.VMA.FullGraphicCount];
 		inWRAM_DMA = ((!inSA1DMA && !inSDD1DMA && !spc7110DMA) && (d->ABank == 0x7e || d->ABank == 0x7f || (!(d->ABank & 0x40) && d->AAddress < 0x2000)));
 
 		while (true)
@@ -415,24 +425,7 @@ bool DoDMA(uint8_t channel)
 
 			rem -= count;
 			CPUExtra.InWRAMDMAorHDMA = inWRAM_DMA;
-
-			if (base) /* DMA fast path */
-			{
-				getByte = &DMAGetByteFromBase;
-
-				if (!PPU.VMA.FullGraphicCount)
-				{
-					registerCalls[0] = &Register2118Linear;
-					registerCalls[1] = &Register2119Linear;
-				}
-				else
-				{
-					registerCalls[0] = &Register2118Tile;
-					registerCalls[1] = &Register2119Tile;
-				}
-			}
-			else /* DMA slow path */
-				getByte = &DMAGetByteFromCPU;
+			getByte = GetByteFunc[!!base];
 
 			if (base && (d->TransferMode == 0 || d->TransferMode == 2 || d->TransferMode == 6))
 			{
@@ -787,24 +780,23 @@ uint8_t DoHDMA(uint8_t byte)
 void ResetDMA(void)
 {
 	int16_t d;
+	DMA[0].ReverseTransfer = true;
+	DMA[0].HDMAIndirectAddressing = true;
+	DMA[0].AAddressFixed = true;
+	DMA[0].AAddressDecrement = true;
+	DMA[0].TransferMode = 7;
+	DMA[0].AAddress = 0xffff;
+	DMA[0].BAddress = 0xff;
+	DMA[0].ABank = 0xff;
+	DMA[0].DMACountOrHDMAIndirectAddress = 0xffff;
+	DMA[0].IndirectBank = 0xff;
+	DMA[0].Address = 0xffff;
+	DMA[0].Repeat = false;
+	DMA[0].LineCount = 0x7f;
+	DMA[0].UnknownByte = 0xff;
+	DMA[0].DoTransfer = false;
+	DMA[0].UnusedBit43x0 = 1;
 
-	for (d = 0; d < 8; d++)
-	{
-		DMA[d].ReverseTransfer = true;
-		DMA[d].HDMAIndirectAddressing = true;
-		DMA[d].AAddressFixed = true;
-		DMA[d].AAddressDecrement = true;
-		DMA[d].TransferMode = 7;
-		DMA[d].AAddress = 0xffff;
-		DMA[d].BAddress = 0xff;
-		DMA[d].ABank = 0xff;
-		DMA[d].DMACountOrHDMAIndirectAddress = 0xffff;
-		DMA[d].IndirectBank = 0xff;
-		DMA[d].Address = 0xffff;
-		DMA[d].Repeat = false;
-		DMA[d].LineCount = 0x7f;
-		DMA[d].UnknownByte = 0xff;
-		DMA[d].DoTransfer = false;
-		DMA[d].UnusedBit43x0 = 1;
-	}
+	for (d = 1; d < 8; d++)
+		DMA[d] = DMA[0];
 }

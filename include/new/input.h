@@ -60,8 +60,7 @@ typedef struct
 typedef struct
 {
 	BIT(           latch);
-	BITS(3,        turboCounter);
-	BITS(3,        turboMax);
+	BIT(           turboSwap);
 	uint8_t        miscButtons[2];
 	uint8_t        readIndex[2][2];
 	int16_t        x[2];

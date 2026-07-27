@@ -113,7 +113,7 @@ void CPUSet(uint8_t byte, uint16_t address)
 {
 	int32_t  d;
 	uint8_t  i, shift;
-	uint16_t a, div, rem;
+	uint16_t a;
 	uint32_t res;
 
 	if (address < 0x4200)
@@ -254,10 +254,20 @@ void CPUSet(uint8_t byte, uint16_t address)
 			return;
 		case 0x4206: /* Divisor */
 			a = Read16u(Memory->FillRAM + 0x4204);
-			div = byte ? a / byte : 0xffff;
-			rem = byte ? a % byte : a;
-			Write16u(Memory->FillRAM + 0x4214, div);
-			Write16u(Memory->FillRAM + 0x4216, rem);
+
+			if (byte)
+			{
+				uint32_t quotient = QDIV(uint32_t, a, byte);
+				uint32_t remainder = a - quotient * byte;
+				Write16u(Memory->FillRAM + 0x4214, (uint16_t) quotient);
+				Write16u(Memory->FillRAM + 0x4216, (uint16_t) remainder);
+			}
+			else
+			{
+				Write16u(Memory->FillRAM + 0x4214, 0xffff);
+				Write16u(Memory->FillRAM + 0x4216, a);
+			}
+
 			Memory->FillRAM[address] = byte;
 			return;
 		case 0x4207: /* HTimer Low */
@@ -596,8 +606,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			if (Memory->SRAMMask)
 				Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] = byte;
 
-			AddCyclesInMemAccess(address);
-			return;
+			break;
 		case MAP_BWRAM:
 			Memory->BWRAM[(address & 0x7fff) - 0x6000] = byte;
 			break;

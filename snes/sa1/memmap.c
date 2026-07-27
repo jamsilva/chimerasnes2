@@ -41,7 +41,7 @@ void SA1MapBWRAM(uint8_t val)
 			SA1Extra.Map[c + 7] = SA1Extra.Map[c + 0x807] = (uint8_t*) MAP_BWRAM_BITMAP2;
 		}
 
-		SA1Extra.BWRAM = Memory->SRAM + (val & 0x7f) * 0x2000 / 4;
+		SA1Extra.BWRAM = Memory->SRAM + (val & 0x7f) * 0x800;
 		return;
 	}
 

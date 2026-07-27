@@ -19,6 +19,17 @@ enum
 SSRTCSnap srtcsnap;
 static const uint32_t months[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
+static inline uint32_t srtc_leap_check(uint32_t year)
+{
+	uint32_t y_div4 = !(year & 3);
+	uint32_t cent_q;
+	uint8_t  y_div100;
+	divmod(year, 100, &cent_q, &y_div100);
+	y_div100 ^= 1;
+	uint32_t y_div400 = (!(cent_q & 3)) & y_div100;
+	return y_div400 ^ y_div100 ^ y_div4;
+}
+
 static void srtc_update_time(void)
 {
 	time_t rtc_time = Read32u(RTCData.reg + 16);
@@ -33,7 +44,7 @@ static void srtc_update_time(void)
 	time_t max_time = (time_t) -1;
 	time_t diff = (current_time >= rtc_time) ? (current_time - rtc_time) : (max_time - rtc_time + current_time + 1); /* compensate for overflow */
 
-	if (diff > max_time / 2)
+	if (diff > (max_time >> 1))
 		diff = 0; /* compensate for underflow */
 
 	if (diff > 0)
@@ -50,6 +61,7 @@ static void srtc_update_time(void)
 
 		while (second >= 60)
 		{
+			uint8_t tmonth;
 			second -= 60;
 			minute++;
 
@@ -64,13 +76,9 @@ static void srtc_update_time(void)
 
 			hour = 0;
 			day++;
-			weekday = (weekday + 1) % 7;
-			tmp = month % 12;
-
-			if (tmp == 1)
-				days = 28 | ((uint32_t) !(year % 400) ^ (uint32_t) !(year % 100) ^ (uint32_t) !(year & 3));
-			else
-				days = months[tmp];
+			weekday++;
+			divmod(month, 12, &tmp, &tmonth);
+			days = months[tmonth] + ((tmonth == 1) & srtc_leap_check(year));
 
 			if (day < days)
 				continue;
@@ -88,19 +96,19 @@ static void srtc_update_time(void)
 		day++;
 		month++;
 		year -= 1000;
-		RTCData.reg[0] = second % 10;
-		RTCData.reg[1] = second / 10;
-		RTCData.reg[2] = minute % 10;
-		RTCData.reg[3] = minute / 10;
-		RTCData.reg[4] = hour % 10;
-		RTCData.reg[5] = hour / 10;
-		RTCData.reg[6] = day % 10;
-		RTCData.reg[7] = day / 10;
-		RTCData.reg[8] = month;
-		RTCData.reg[9] = year % 10;
-		RTCData.reg[10] = (year / 10) % 10;
-		RTCData.reg[11] = year / 100;
-		RTCData.reg[12] = weekday % 7;
+		divmod(second, 10, &tmp, RTCData.reg);
+		RTCData.reg[1]  = (uint8_t) tmp;
+		divmod(minute, 10, &tmp, RTCData.reg + 2);
+		RTCData.reg[3]  = (uint8_t) tmp;
+		divmod(hour,   10, &tmp, RTCData.reg + 4);
+		RTCData.reg[5]  = (uint8_t) tmp;
+		divmod(day,    10, &tmp, RTCData.reg + 6);
+		RTCData.reg[7]  = (uint8_t) tmp;
+		RTCData.reg[8]  = month;
+		divmod(year,   10, &tmp, RTCData.reg + 9);
+		divmod(tmp,    10, &tmp, RTCData.reg + 10);
+		RTCData.reg[11] = (uint8_t) tmp;
+		divmod(weekday, 7, &tmp, RTCData.reg + 12);
 	}
 
 	Write32u(RTCData.reg + 16, (uint32_t) current_time);
@@ -110,6 +118,8 @@ static void srtc_update_time(void)
 /* usage: weekday(2008, 1, 1) returns weekday of January 1st, 2008 */
 static uint32_t srtc_weekday(uint32_t year, uint32_t month, uint32_t day)
 {
+	uint8_t  weekday;
+	uint32_t tmp;
 	uint32_t y   = 1900u;
 	uint32_t m   = 1u; /* epoch is 1900-01-01 */
 	uint32_t sum = 0u; /* number of days passed since epoch */
@@ -119,7 +129,7 @@ static uint32_t srtc_weekday(uint32_t year, uint32_t month, uint32_t day)
 
 	while (y < year)
 	{
-		sum += 365 + !(y % 400) - !(y % 100) + !(y % 4);
+		sum += 365 + srtc_leap_check(y);
 		y++;
 	}
 
@@ -128,14 +138,15 @@ static uint32_t srtc_weekday(uint32_t year, uint32_t month, uint32_t day)
 		uint32_t days = months[m - 1];
 
 		if (days == 28)
-			days += !(y % 400) - !(y % 100) + !(y % 4);
+			days += srtc_leap_check(y);
 
 		sum += days;
 		m++;
 	}
 
 	sum += day;
-	return sum % 7; /* 1900-01-01 was a Monday */
+	divmod(sum, 7, &tmp, &weekday);
+	return weekday;
 }
 
 void SetSRTC(uint8_t data, uint16_t address)

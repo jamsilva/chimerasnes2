@@ -39,24 +39,17 @@ static inline int16_t Cx4CosToSinAngle(int16_t angle)
 
 static inline int16_t Cx4Atan(int16_t x, int16_t y)
 {
-	int32_t absAtan;
-	int32_t x1, y1;
-
 	if (x == 0)
 		return 0;
 
-	x1 = Abs16s(x);
-	y1 = Abs16s(y);
-
-	if (x1 > y1)
-		absAtan = Cx4AtanTable[(uint8_t) (ShiftLeft32s(y1, 8) / x1)];
-	else
-		absAtan = Cx4AtanTable[(uint8_t) (ShiftLeft32s(x1, 8) / y1)];
-
-	if ((x < 0) ^ (y < 0))
-		return -absAtan;
-
-	return absAtan;
+	int32_t x1 = Abs32s(x);
+	int32_t y1 = Abs32s(y);
+	int32_t cond = (x1 > y1);
+	int32_t num = cond ? y1 : x1;
+	int32_t den = cond ? x1 : y1;
+	int32_t absAtan = Cx4AtanTable[QDIV(uint8_t, ShiftLeft32s(num, 8), den)];
+	int32_t mask = (x ^ y) >> 15;
+	return (int16_t) ((absAtan ^ mask) - mask);
 }
 
 static inline int32_t SAR32s(const int32_t b, const int32_t n)
@@ -74,18 +67,24 @@ static void Cx4TransfWireFrameCommon(void)
 
 	/* Rotate X */
 	Cx4.TanVal = ShiftLeft32s(-Cx4.FX2ValW, 9);
-	Cx4.Y2 = ShiftRight32s(Cx4.Y * Cos16s(Cx4.TanVal) - Cx4.Z * Sin16s(Cx4.TanVal), 15);
-	Cx4.Z2 = ShiftRight32s(Cx4.Y * Sin16s(Cx4.TanVal) + Cx4.Z * Cos16s(Cx4.TanVal), 15);
+	int16_t sin_t = Sin16s(Cx4.TanVal);
+	int16_t cos_t = Cos16s(Cx4.TanVal);
+	Cx4.Y2 = ShiftRight32s(Cx4.Y * cos_t - Cx4.Z * sin_t, 15);
+	Cx4.Z2 = ShiftRight32s(Cx4.Y * sin_t + Cx4.Z * cos_t, 15);
 
 	/* Rotate Y */
 	Cx4.TanVal = ShiftLeft32s(-Cx4.FY2ValW, 9);
-	Cx4.X2 = ShiftRight32s(Cx4.X * Cos16s(Cx4.TanVal) + Cx4.Z2 * Sin16s(Cx4.TanVal), 15);
-	Cx4.Z = ShiftRight32s(Cx4.X * -Sin16s(Cx4.TanVal) + Cx4.Z2 * Cos16s(Cx4.TanVal), 15);
+	sin_t = Sin16s(Cx4.TanVal);
+	cos_t = Cos16s(Cx4.TanVal);
+	Cx4.X2 = ShiftRight32s(Cx4.X * cos_t + Cx4.Z2 * sin_t, 15);
+	Cx4.Z = ShiftRight32s(Cx4.X * -sin_t + Cx4.Z2 * cos_t, 15);
 
 	/* Rotate Z */
 	Cx4.TanVal = ShiftLeft32s(-Cx4.FDistW, 9);
-	Cx4.X = ShiftRight32s(Cx4.X2 * Cos16s(Cx4.TanVal) - Cx4.Y2 * Sin16s(Cx4.TanVal), 15);
-	Cx4.Y = ShiftRight32s(Cx4.X2 * Sin16s(Cx4.TanVal) + Cx4.Y2 * Cos16s(Cx4.TanVal), 15);
+	sin_t = Sin16s(Cx4.TanVal);
+	cos_t = Cos16s(Cx4.TanVal);
+	Cx4.X = ShiftRight32s(Cx4.X2 * cos_t - Cx4.Y2 * sin_t, 15);
+	Cx4.Y = ShiftRight32s(Cx4.X2 * sin_t + Cx4.Y2 * cos_t, 15);
 }
 
 static void Cx4TransfWireFrame(void)
@@ -97,8 +96,8 @@ static void Cx4TransfWireFrame(void)
 	/* Scale */
 	scale = (int32_t) Cx4.FScaleW * 0x95;
 	div = (0x90 * ((int32_t) Cx4.Z + 0x95));
-	Cx4.FXValW = (int16_t) (Cx4.X * scale / div);
-	Cx4.FYValW = (int16_t) (Cx4.Y * scale / div);
+	Cx4.FXValW = QDIVL(int16_t, Cx4.X * scale, div);
+	Cx4.FYValW = QDIVL(int16_t, Cx4.Y * scale, div);
 }
 
 static void Cx4TransfWireFrame2(void)
@@ -119,7 +118,7 @@ static void Cx4CalcWireFrame(void)
 	if (Abs16s(Cx4.FXValW) > Abs16s(Cx4.FYValW))
 	{
 		Cx4.FDistW = Abs16s(Cx4.FXValW) + 1;
-		Cx4.FYValW = (int16_t) (ShiftLeft32s((int32_t) Cx4.FYValW, 8) / Abs16s(Cx4.FXValW));
+		Cx4.FYValW = QDIV(int16_t, ShiftLeft32s((int32_t) Cx4.FYValW, 8), Abs16s(Cx4.FXValW));
 
 		if (Cx4.FXValW < 0)
 			Cx4.FXValW = -256;
@@ -129,7 +128,7 @@ static void Cx4CalcWireFrame(void)
 	else if (Cx4.FYValW != 0)
 	{
 		Cx4.FDistW = Abs16s(Cx4.FYValW) + 1;
-		Cx4.FXValW = (int16_t) (ShiftLeft32s((int32_t) Cx4.FXValW, 8) / Abs16s(Cx4.FYValW));
+		Cx4.FXValW = QDIV(int16_t, ShiftLeft32s((int32_t) Cx4.FXValW, 8), Abs16s(Cx4.FYValW));
 
 		if (Cx4.FYValW < 0)
 			Cx4.FYValW = -256;
@@ -312,7 +311,7 @@ static void Cx4DoScaleRotate(int32_t row_padding)
 	h = Cx4.RAM[0x1f8c] & ~7;
 
 	/* Clear the output RAM */
-	memset(Cx4.RAM, 0, (w + row_padding / 4) * h / 2);
+	memset(Cx4.RAM, 0, (w + (row_padding >> 2)) * (h >> 1));
 	Cx = Read16s(Cx4.RAM + 0x1f83);
 	Cy = Read16s(Cx4.RAM + 0x1f86);
 
@@ -568,7 +567,7 @@ static void Cx4SprDisintegrate(void)
 	uint32_t StartX = -Cx * scaleX + (Cx << 8);
 	uint32_t StartY = -Cy * scaleY + (Cy << 8);
 	uint8_t* src = Cx4.RAM + 0x600;
-	memset(Cx4.RAM, 0, width * height / 2);
+	memset(Cx4.RAM, 0, (width * height) >> 1);
 
 	for (y = StartY, i = 0; i < height; i++, y += scaleY)
 	{
@@ -639,6 +638,8 @@ uint8_t Cx4Get(uint16_t Address)
 
 void Cx4Set(uint8_t byte, uint16_t Address)
 {
+	uint8_t  dummy;
+	uint32_t utmp;
 	int32_t i, tmp;
 	Memory->FillRAM[Address] = byte;
 
@@ -671,7 +672,7 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			tmp = 0x10000;
 
 			if (Read16u(Cx4.RAM + 0x1f83))
-				tmp = SAR32s((tmp / Read16u(Cx4.RAM + 0x1f83)) * Read16u(Cx4.RAM + 0x1f81), 8);
+				tmp = SAR32s(QDIV(int32_t, tmp, Read16u(Cx4.RAM + 0x1f83)) * Read16u(Cx4.RAM + 0x1f81), 8);
 
 			Write16u(Cx4.RAM + 0x1f80, (uint16_t) tmp);
 			break;
@@ -679,9 +680,10 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			Cx4.FXVal1 = Read16u(Cx4.RAM + 0x1f80);
 			Cx4.FYVal1 = Read16u(Cx4.RAM + 0x1f83);
 			Cx4.FDistVal1 = Read16u(Cx4.RAM + 0x1f86);
-			Cx4.TanVal = Cx4.FDistVal1 / Sqrt32s((int32_t) Cx4.FYVal1 * Cx4.FYVal1 + (int32_t) Cx4.FXVal1 * Cx4.FXVal1);
-			Cx4.FYVal1 = (int16_t) (((int32_t) Cx4.FYVal1 * Cx4.TanVal * 99) / 100);
-			Cx4.FXVal1 = (int16_t) (((int32_t) Cx4.FXVal1 * Cx4.TanVal * 98) / 100);
+			divmod((int32_t) Cx4.FYVal1 * Cx4.TanVal * 99, 100, &utmp, &dummy);
+			Cx4.FYVal1 = (int16_t) utmp;
+			divmod((int32_t) Cx4.FXVal1 * Cx4.TanVal * 98, 100, &utmp, &dummy);
+			Cx4.FXVal1 = (int16_t) utmp;
 			Write16u(Cx4.RAM + 0x1f89, Cx4.FXVal1);
 			Write16u(Cx4.RAM + 0x1f8c, Cx4.FYVal1);
 			break;
@@ -727,7 +729,7 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 
 			if (Cx4.FXVal1 != 0)
 			{
-				Cx4.FAngleRes1 = Cx4Atan(Cx4.FYVal1, Cx4.FXVal1) / 2;
+				Cx4.FAngleRes1 = Cx4Atan(Cx4.FYVal1, Cx4.FXVal1) >> 1;
 
 				if (Cx4.FXVal1 < 0)
 					Cx4.FAngleRes1 += 0x100;
@@ -751,8 +753,8 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			int16_t y, left, right;
 			angleS1 >>= 1;
 			angleS2 >>= 1;
-			tan1 = (SinTable(angleC1) != 0) ? ((((int32_t) SinTable(angleS1)) << 16) / SinTable(angleC1)) : (int32_t) 0x80000000;
-			tan2 = (SinTable(angleC2) != 0) ? ((((int32_t) SinTable(angleS2)) << 16) / SinTable(angleC2)) : (int32_t) 0x80000000;
+			tan1 = SinTable(angleC1) ? QDIV(int32_t, ((int32_t) SinTable(angleS1)) << 16, SinTable(angleC1)) : (int32_t) 0x80000000;
+			tan2 = SinTable(angleC2) ? QDIV(int32_t, ((int32_t) SinTable(angleS2)) << 16, SinTable(angleC2)) : (int32_t) 0x80000000;
 			y = Read16u(Cx4.RAM + 0x1f83) - Read16u(Cx4.RAM + 0x1f89);
 
 			for (i = 0; i < 225; i++)
@@ -829,11 +831,11 @@ void Cx4Set(uint8_t byte, uint16_t Address)
 			int64_t a = Read24u(Cx4.RAM + 0x1f80);
 
 			if (a & BIT_AT(23))
-				a |= 0xffffffffff000000;
+				a |= 0xffffffffff000000ll;
 
 			a *= a;
-			Write24u(Cx4.RAM + 0x1f83,  a);
-			Write24u(Cx4.RAM + 0x1f86, (a >> 24));
+			Write24u(Cx4.RAM + 0x1f83, a);
+			Write24u(Cx4.RAM + 0x1f86, a >> 24);
 			break;
 		}
 		case 0x5c: /* Immediate Reg */

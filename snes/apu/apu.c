@@ -32,7 +32,9 @@ void APUDeinit(void)
 
 static inline uint32_t APUGetClockRemainder(void)
 {
-	return (apu_state.ratio_numerator * (CPUExtra.Cycles - apu_state.reference_time) + apu_state.ssmp_remainder) % apu_state.ratio_denominator;
+	uint32_t value = apu_state.ratio_numerator * (CPUExtra.Cycles - apu_state.reference_time) + apu_state.ssmp_remainder;
+	uint32_t quotient = QDIVL(uint32_t, value, apu_state.ratio_denominator);
+	return value - quotient * apu_state.ratio_denominator;
 }
 
 void APUExecute(void)
@@ -46,6 +48,6 @@ void APUTimingSetSpeedup(int8_t ticks)
 {
 	apu_state.timing_hack_denominator = SSMP_TEMPO_UNIT - ticks;
 	ssmp_set_tempo(apu_state.timing_hack_denominator);
-	apu_state.ratio_numerator   =  Settings.PAL ? APU_NUMERATOR_PAL   : APU_NUMERATOR_NTSC;
-	apu_state.ratio_denominator = (Settings.PAL ? APU_DENOMINATOR_PAL : APU_DENOMINATOR_NTSC) * apu_state.timing_hack_denominator / SSMP_TEMPO_UNIT;
+	apu_state.ratio_numerator   = Settings.PAL ? APU_NUMERATOR_PAL   : APU_NUMERATOR_NTSC;
+	apu_state.ratio_denominator = QDIVL(uint32_t, (Settings.PAL ? APU_DENOMINATOR_PAL : APU_DENOMINATOR_NTSC) * apu_state.timing_hack_denominator, SSMP_TEMPO_UNIT);
 }

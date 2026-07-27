@@ -419,12 +419,12 @@ void SA1Set(uint8_t byte, uint16_t address)
 				case 1: /* divide */
 					if (SA1Extra.Op2 != 0)
 					{
-						int16_t  dividend = (int16_t) SA1Extra.Op1;
+						int16_t dividend = (int16_t) SA1Extra.Op1;
 						uint16_t divisor = (uint16_t) SA1Extra.Op2;
 						uint32_t dividend_ext = dividend + (uint32_t) divisor * 65536;
-						uint16_t remainder = dividend_ext % divisor;
-						uint16_t quotient = dividend_ext / divisor;
-						SA1Extra.CumulativeSum = (remainder << 16) | quotient;
+						uint32_t quotient = QDIVL(uint32_t, dividend_ext, divisor);
+						uint16_t remainder = (uint16_t) (dividend_ext - quotient * divisor);
+						SA1Extra.CumulativeSum = (remainder << 16) | (uint16_t) quotient;
 					}
 					else
 						SA1Extra.CumulativeSum = 0;

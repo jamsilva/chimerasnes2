@@ -78,7 +78,7 @@ ssmp_timer_t* ssmp_run_timer_helper(ssmp_timer_t* t, ssmp_rel_time_t time)
 
 	if (over >= 0)
 	{
-		int32_t n = over / t->period;
+		int32_t n = QDIV(int32_t, over, t->period);
 		t->counter = (t->counter + 1 + n) & 0x0F;
 		divider = over - n * t->period;
 	}
@@ -158,7 +158,7 @@ static inline void ssmp_cpu_write_smp_reg_helper(int32_t data, ssmp_rel_time_t t
 		case SSMP_R_T0OUT:
 		case SSMP_R_T1OUT:
 		case SSMP_R_T2OUT:
-			if (data < SSMP_NO_READ_BEFORE_WRITE / 2)
+			if (data < (SSMP_NO_READ_BEFORE_WRITE >> 1))
 				ssmp_run_timer(ssmp_state.timers + addr - SSMP_R_T0OUT, time - 1)->counter = 0;
 
 			break;
@@ -964,13 +964,17 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 
 				if (y < x * 2)
 				{
-					a = ya / x;
+					a = QDIV(uint8_t, ya, x);
 					y = ya - a * x;
 				}
 				else
 				{
-					a = 255 - (ya - x * 0x200) / (256 - x);
-					y = x + (ya - x * 0x200) % (256 - x);
+					uint32_t divisor = 256 - x;
+					uint32_t numerator = ya - x * 0x200;
+					uint32_t quotient = QDIV(uint8_t, numerator, divisor);
+					uint8_t remainder = (uint8_t) (numerator - quotient * divisor);
+					a = 255 - quotient;
+					y = x + remainder;
 				}
 
 				nz = (uint8_t) a;
@@ -1275,7 +1279,7 @@ static void ssmp_reset_buf(void)
 {
 	sample_t* out = ssmp_state.extra_buf;
 
-	while (out < ssmp_state.extra_buf + EXTRA_BUFFER_SIZE / 2) /* Start with half extra buffer of silence */
+	while (out < ssmp_state.extra_buf + (EXTRA_BUFFER_SIZE >> 1)) /* Start with half extra buffer of silence */
 		*out++ = 0;
 
 	ssmp_state.extra_pos = out;

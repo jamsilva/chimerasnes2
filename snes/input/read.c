@@ -140,7 +140,7 @@ static void ReadJoypad(uint8_t port)
 
 		if (!(retroBits & BIT_AT(i)))
 			ControlState.turboLast[port] &= ~lutVal;
-		else if (!(ControlState.turboMask[port] & lutVal) || !ControlState.turboCounter)
+		else if (!(ControlState.turboMask[port] & lutVal) || ControlState.turboSwap)
 			ControlState.turboLast[port] ^=  lutVal;
 
 		ASSIGN_BIT(ControlState.joypadButtons[nth], ControlState.turboLast[port] & lutVal, lutVal);
@@ -183,7 +183,7 @@ static void ReadGun(uint8_t port, uint32_t deviceType, const uint8_t* lut)
 
 		if (!ReadInput(nth, DEV_JOYPAD, 0, GunButtons[i]))
 			ControlState.turboLast[GUN_TURBO_BASE + port] &= ~lutVal;
-		else if (!(ControlState.turboMask[GUN_TURBO_BASE + port] & lutVal) || !ControlState.turboCounter)
+		else if (!(ControlState.turboMask[GUN_TURBO_BASE + port] & lutVal) || ControlState.turboSwap)
 			ControlState.turboLast[GUN_TURBO_BASE + port] ^=  lutVal;
 
 		ASSIGN_BIT(ControlState.miscButtons[0], ControlState.turboLast[GUN_TURBO_BASE + port] & lutVal, lutVal);
@@ -215,8 +215,6 @@ void ProcessInput(void)
 
 	if (!ReadInput)
 		return;
-
-	ControlState.turboMax = 1;
 
 	switch (ControlConfig)
 	{
@@ -274,5 +272,5 @@ void ProcessInput(void)
 			break;
 	}
 
-	ControlState.turboCounter = (ControlState.turboCounter + 1) % (ControlState.turboMax + 1);
+	ControlState.turboSwap = !ControlState.turboSwap;
 }

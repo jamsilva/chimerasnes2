@@ -33,6 +33,7 @@ static inline void IPPUReset(void)
 void PPUReset(bool full)
 {
 	uint16_t c;
+	uint32_t zbuf_size;
 	ControlsReset(full);
 	PPU.VMA.High = 0;
 	PPU.VMA.Increment = 1;
@@ -123,8 +124,9 @@ void PPUReset(bool full)
 	memset(Memory->FillRAM + 0x1000, 0, 0x1000);
 	Memory->FillRAM[0x4201] = Memory->FillRAM[0x4213] = 0xff;
 	Memory->FillRAM[0x2126] = Memory->FillRAM[0x2128] = 1;
-	memset(GFX.ZBuffer,    0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
-	memset(GFX.SubZBuffer, 0, GFX.Pitch / 2 * SNES_HEIGHT_EXTENDED * 2);
+	zbuf_size = QDIV(uint32_t, GFX.Pitch, SNES_HEIGHT_EXTENDED << 2);
+	memset(GFX.ZBuffer,    0, zbuf_size);
+	memset(GFX.SubZBuffer, 0, zbuf_size);
 
 	if (full)
 		PPU.M7byte = 0;

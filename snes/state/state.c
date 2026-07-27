@@ -9,6 +9,7 @@
 #include "new/sa1.h"
 #include "new/seta.h"
 
+#include "bsx.h"
 #include "cpuexec.h"
 #include "dma.h"
 #include "dsp.h"
@@ -39,6 +40,9 @@ static inline size_t ChipSaveSize(void)
 {
 	switch (Settings.Chip)
 	{
+		case BS:
+		case BSFW:
+			return BSXSaveSize();
 		case DSP_1:
 			return sizeof(DSP1);
 		case DSP_2:
@@ -69,6 +73,10 @@ static inline void ChipSave(uint8_t** buffer)
 {
 	switch (Settings.Chip)
 	{
+		case BS:
+		case BSFW:
+			BSXSave(buffer);
+			return;
 		case DSP_1:
 			SaveToBuffer(buffer, &DSP1, sizeof(DSP1));
 			return;
@@ -109,6 +117,10 @@ static inline void ChipLoad(const uint8_t** buffer)
 {
 	switch (Settings.Chip)
 	{
+		case BS:
+		case BSFW:
+			BSXLoad(buffer);
+			return;
 		case DSP_1:
 			LoadFromBuffer(buffer, &DSP1, sizeof(DSP1));
 			return;

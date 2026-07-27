@@ -1,5 +1,3 @@
-#include <stdio.h>
-
 #include "utils/buffer.h"
 
 #include "cheats.h"
@@ -12,10 +10,10 @@ enum
 
 typedef struct
 {
-	uint8_t  byte;
-	uint8_t  saved_byte;
-	uint32_t saved   : 1;
-	uint32_t address : 31;
+	uint8_t    byte;
+	uint8_t    saved_byte;
+	BITS32(1,  saved);
+	BITS32(31, address);
 } SCheat;
 
 typedef struct
@@ -178,8 +176,8 @@ static void UndoCheat(uint16_t index)
 
 void SetCheat(const char* code, uint16_t index, bool enabled)
 {
-	uint8_t  bytes[3];
-	uint8_t  i, num_bytes = 1;
+	uint8_t bytes[3];
+	uint8_t i, num_bytes = 1;
 	uint32_t address;
 
 	if (index >= MAX_CHEATS)

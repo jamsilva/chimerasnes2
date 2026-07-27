@@ -13,6 +13,49 @@
 #undef unreachable
 #undef fallthrough
 
+#if   defined(VITA) || defined(__3DS__) || \
+    ((defined(__arm__) || defined(__thumb__)) && !defined(__ARM_ARCH_EXT_IDIV__)) || \
+     (defined(__mips__) && !defined(__mips_isa_rev)) || \
+     (defined(__riscv) && defined(__riscv_flen) && !defined(__riscv_mul))
+	#define QDIV(type, left, right) \
+		((type) (((float) (left)) / ((float) (right))))
+
+	#define QDIVL(type, left, right) \
+		((type) (((double) (left)) / ((double) (right))))
+#else
+	#define QDIV(type, left, right) \
+		((type) ((left) / (right)))
+
+	#define QDIVL(type, left, right) \
+		((type) ((left) / (right)))
+#endif
+
+enum
+{
+	MULCONST7   = 0x24924925ULL,
+	SHRCONST7   = 32,
+	MULCONST10  = 0xCCCCCCCDULL,
+	SHRCONST10  = 35,
+	MULCONST12  = 0xAAAAAAABULL,
+	SHRCONST12  = 35,
+	MULCONST24  = 0x55555556ULL,
+	SHRCONST24  = 35,
+	MULCONST60  = 0x22222223ULL,
+	SHRCONST60  = 35,
+	MULCONST100 = 0x51EB851FULL,
+	SHRCONST100 = 37,
+};
+
+static inline void divmod_constant(uint32_t num, uint8_t mul, uint64_t mul_const, uint8_t shr_const, uint32_t* quot, uint8_t* rem)
+{
+	uint32_t q = (uint32_t) ((num * mul_const) >> shr_const);
+	*rem = (uint8_t) (num - q * mul);
+	*quot = q;
+}
+
+#define divmod(num, den, quot, rem) \
+	divmod_constant(num, den, MULCONST##den, SHRCONST##den, quot, rem)
+
 #if defined(_MSC_VER) && !defined(__clang__)
 	#include <intrin.h>
 	#pragma intrinsic(_BitScanReverse)
@@ -74,8 +117,9 @@
 #define CONCAT_(a, b) a##b
 #define CONCAT(a, b)  CONCAT_(a, b)
 
-#define BITS(n, name)               uint8_t name : n
-#define BIT(name)                   bool    name : 1
+#define BIT(name)                   bool     name : 1
+#define BITS(n, name)               uint8_t  name : n
+#define BITS32(n, name)             uint32_t name : n
 #define BIT_ARRAY(bits, name)       uint##bits##_t name
 #define BIT_AT(index)               (((uint64_t) 1) << (index))
 #define ASSIGN_BIT(var, cond, bits) ((var) = ((var) & ~(bits)) | (-(!!(cond)) & (bits)))

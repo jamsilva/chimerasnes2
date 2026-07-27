@@ -37,7 +37,7 @@ void Reset(bool full)
 	APUReset(full);
 
 	if ((Settings.Chip & BS) == BS)
-		ResetBSX();
+		ResetBSX(full);
 	else if ((Settings.Chip & DSP) == DSP)
 		ResetDSP();
 	else if (Settings.Chip == GSU)

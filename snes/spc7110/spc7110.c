@@ -22,6 +22,40 @@ enum
 SPC7110Regs s7r;    /* SPC7110 registers, about 33KB */
 S7RTC       rtc_f9; /* FEOEZ (and Shounen Jump no Shou) RTC */
 
+static inline void WriteBCD(uint8_t* reg, uint8_t value)
+{
+	uint32_t tmp;
+	divmod(value, 10, &tmp, reg);
+	reg[1] = (uint8_t) tmp;
+}
+
+static inline uint8_t ReadBCD(const uint8_t* reg)
+{
+	return reg[0] + 10 * reg[1];
+}
+
+static inline uint32_t spc7110_leap_check(uint8_t month, uint16_t year)
+{
+	uint32_t y_div4 = !(year & 3);
+	uint32_t cent_q;
+	uint8_t  y_div100;
+	divmod(year, 100, &cent_q, &y_div100);
+	y_div100 ^= 1;
+	uint32_t y_div400 = (!(cent_q & 3)) & y_div100;
+	return (month == 2) & (y_div400 ^ y_div100 ^ y_div4);
+}
+
+static inline uint8_t spc7110_days_in_month(uint8_t month, uint16_t year)
+{
+	static const uint8_t days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+	return days[month - 1] + spc7110_leap_check(month, year);
+}
+
+static inline uint64_t spc7110_rtc_get_system_time(void)
+{
+	return (uint64_t) time(NULL);
+}
+
 static void SetSPC7110SRAMMap(uint8_t newstate)
 {
 	if (newstate & 0x80)
@@ -42,319 +76,217 @@ static void SetSPC7110SRAMMap(uint8_t newstate)
 
 void UpdateRTC(void) /* Advance the RTC time */
 {
-	time_t cur_systime;
-	int32_t seconds, minutes, hours, days, month, year, year_tens, year_ones, time_diff;
-
-	/* Keep track of game time by computing the number of seconds that pass on the system
-	 *   clock and adding the same number of seconds to the RTC clock structure. */
 	if (!rtc_f9.init || (rtc_f9.reg[0x0D] & 0x01) != 0 || (rtc_f9.reg[0x0F] & 0x03) != 0)
 		return;
 
-	/* This method assumes one time_t clock tick is one second */
-	cur_systime = time(NULL);
-	time_diff = (int32_t) (cur_systime - rtc_f9.last_used);
-	rtc_f9.last_used = cur_systime;
+	uint64_t now = spc7110_rtc_get_system_time();
+	uint64_t diff = now - rtc_f9.last_used;
+	rtc_f9.last_used = now;
 
-	if (time_diff <= 0)
+	if (diff <= 0)
 		return;
 
-	if (time_diff > DAYTICKS)
+	uint32_t tmp;
+	uint8_t rem;
+	diff += ReadBCD(rtc_f9.reg) + 60 * (ReadBCD(rtc_f9.reg + 2) + 60 * ReadBCD(rtc_f9.reg + 4));
+	divmod(diff, 60, &tmp, &rem);
+	uint32_t sec = rem;
+	divmod(tmp, 60, &tmp, &rem);
+	uint32_t min = rem;
+	divmod(tmp, 24, &tmp, &rem);
+	uint32_t hour = rem;
+	uint32_t day = !!tmp;
+	uint32_t year = ReadBCD(rtc_f9.reg + 10) + 1900;
+	uint32_t month = ReadBCD(rtc_f9.reg + 8);
+	rtc_f9.reg[12] += day;
+	day += ReadBCD(rtc_f9.reg + 6);
+
+	while (day > 0) /* Handle months */
 	{
-		days = time_diff / DAYTICKS;
-		time_diff = time_diff - days * DAYTICKS;
-	}
-	else
-		days = 0;
+		uint8_t days_in_month = spc7110_days_in_month(month, year);
 
-	if (time_diff > HOURTICKS)
-	{
-		hours = time_diff / HOURTICKS;
-		time_diff = time_diff - hours * HOURTICKS;
-	}
-	else
-		hours = 0;
-
-	if (time_diff > MINUTETICKS)
-	{
-		minutes = time_diff / MINUTETICKS;
-		time_diff = time_diff - minutes * MINUTETICKS;
-	}
-	else
-		minutes = 0;
-
-	if (time_diff > 0)
-		seconds = time_diff;
-	else
-		seconds = 0;
-
-	seconds += (rtc_f9.reg[1] * 10 + rtc_f9.reg[0]);
-
-	if (seconds >= 60)
-	{
-		seconds -= 60;
-		minutes += 1;
-	}
-
-	minutes += (rtc_f9.reg[3] * 10 + rtc_f9.reg[2]);
-
-	if (minutes >= 60)
-	{
-		minutes -= 60;
-		hours += 1;
-	}
-
-	hours += (rtc_f9.reg[5] * 10 + rtc_f9.reg[4]);
-
-	if (hours >= 24)
-	{
-		hours -= 24;
-		days += 1;
-	}
-
-	year = rtc_f9.reg[11] * 10 + rtc_f9.reg[10];
-	year += (1900);
-	month = rtc_f9.reg[8] + 10 * rtc_f9.reg[9];
-	rtc_f9.reg[12] += days;
-	days += (rtc_f9.reg[7] * 10 + rtc_f9.reg[6]);
-
-	if (days > 0)
-	{
-		int32_t temp_days = RTCDaysInMonth(month, year);
-
-		while (days > temp_days)
+		if (day >= days_in_month)
 		{
-			days -= temp_days;
-			month += 1;
+			day -= days_in_month;
+			month++;
 
 			if (month > 12)
 			{
-				year += 1;
+				year++;
 				month = 1;
 			}
 		}
+		else
+			break;
 	}
 
-	year_tens       = year % 100;
-	year_ones       = year_tens % 10;
-	year_tens      /= 10;
-	rtc_f9.reg[0]   = seconds % 10;
-	rtc_f9.reg[1]   = seconds / 10;
-	rtc_f9.reg[2]   = minutes % 10;
-	rtc_f9.reg[3]   = minutes / 10;
-	rtc_f9.reg[4]   = hours % 10;
-	rtc_f9.reg[5]   = hours / 10;
-	rtc_f9.reg[6]   = days % 10;
-	rtc_f9.reg[7]   = days / 10;
-	rtc_f9.reg[8]   = month % 10;
-	rtc_f9.reg[9]   = month / 10;
-	rtc_f9.reg[10]  = year_ones;
-	rtc_f9.reg[11]  = year_tens;
-	rtc_f9.reg[12] %= 7;
-	return;
+	WriteBCD(rtc_f9.reg,     (uint8_t) sec);
+	WriteBCD(rtc_f9.reg + 2, (uint8_t) min);
+	WriteBCD(rtc_f9.reg + 4, (uint8_t) hour);
+	WriteBCD(rtc_f9.reg + 6, (uint8_t) day);
+	WriteBCD(rtc_f9.reg + 8, (uint8_t) month);
+	divmod(year, 100, &tmp, &rem);
+	WriteBCD(rtc_f9.reg + 10, rem);
+	divmod(rtc_f9.reg[12], 7, &tmp, rtc_f9.reg + 12);
+}
+
+static inline uint32_t spc7110_mod_data_rom(uint32_t value)
+{
+	uint32_t quotient = QDIVL(uint32_t, value, s7r.DataRomSize);
+	return value - quotient * s7r.DataRomSize;
 }
 
 uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 {
-	uint32_t i;
+	uint32_t addr, i;
 	uint8_t tmp;
 
 	switch (Address)
 	{
+		case 0x4801: /* table register low */
+		case 0x4802: /* table register middle */
+		case 0x4803: /* table register high */
+		case 0x4804: /* index of pointer in table (each entry is 4 bytes) */
+		case 0x4805: /* offset register low */
+		case 0x4806: /* offset register high */
+		case 0x4807: /* DMA channel (not that I see this usually set, regardless of what channel DMA is on) */
+		case 0x4808: /* C r/w option, unknown, defval:00 is what Dark Force says afaict, we don't use this at all. */
+		case 0x4809: /* C-Length low counts down the number of bytes left to read from the decompression buffer. this is set by the ROM, and wraps on bounds. */
+		case 0x480A: /* C Length high */
+		case 0x480B: /* Offset enable. If this is zero, 4805-6 are useless. Emulated by setting AlignBy to 0 */
+		case 0x4811: /* direct read address low */
+		case 0x4812: /* direct read address middle */
+		case 0x4813: /* direct read access high */
+		case 0x4814: /* read adjust low */
+		case 0x4815: /* read adjust high */
+		case 0x4816: /* read increment low */
+		case 0x4817: /* read increment high */
+		case 0x4818: /* Data ROM command mode; essentially, this controls the insane code of $4810 and $481A */
+		case 0x4820: /* multiplicand low or dividend lowest */
+		case 0x4821: /* multiplicand high or divdend lower */
+		case 0x4822: /* dividend higher */
+		case 0x4823: /* dividend highest */
+		case 0x4824: /* multiplier low */
+		case 0x4825: /* multiplier high */
+		case 0x4826: /* divisor low */
+		case 0x4827: /* divisor high */
+		case 0x4828: /* result lowest */
+		case 0x4829: /* result lower */
+		case 0x482A: /* result higher */
+		case 0x482B: /* result highest */
+		case 0x482C: /* remainder (division) low */
+		case 0x482D: /* remainder (division) high */
+		case 0x482E: /* signed/unsigned */
+		case 0x4830: /* SRAM toggle */
+		case 0x4831: /* DX bank mapping */
+		case 0x4832: /* EX bank mapping */
+		case 0x4833: /* FX bank mapping */
+		case 0x4834: /* SRAM mapping? We have no clue! */
+			return s7r.reg48[Address & 0xff];
 		/* decompressed data read port. decrements 4809-A (with wrap)
 		   4805-6 is the offset into the bank
 		   AlignBy is set (afaik) at decompression time, and is the offset multiplier */
 		case 0x4800:
 		{
-			uint16_t count = s7r.reg4809 | (s7r.reg480A << 8);
+			uint16_t count = Read16u(s7r.reg48 + 0x09);
 
 			if (count > 0)
 				count--;
 			else
 				count = 0xFFFF;
 
-			s7r.reg4809 = 0x00ff & count;
-			s7r.reg480A = (0xff00 & count) >> 8;
-			s7r.reg4800 = spc7110dec_read();
-			return s7r.reg4800;
+			Write16u(s7r.reg48 + 0x09, count);
+			s7r.reg48[0x00] = spc7110dec_read();
+			return s7r.reg48[0x00];
 		}
-		case 0x4801: /* table register low */
-			return s7r.reg4801;
-		case 0x4802: /* table register middle */
-			return s7r.reg4802;
-		case 0x4803: /* table register high */
-			return s7r.reg4803;
-		case 0x4804: /* index of pointer in table (each entry is 4 bytes) */
-			return s7r.reg4804;
-		case 0x4805: /* offset register low */
-			return s7r.reg4805;
-		case 0x4806: /* offset register high */
-			return s7r.reg4806;
-		/* DMA channel (not that I see this usually set,
-		   regardless of what channel DMA is on) */
-		case 0x4807:
-			return s7r.reg4807;
-		/* C r/w option, unknown, defval:00 is what Dark Force says
-		   afaict, we don't use this at all. */
-		case 0x4808:
-			return s7r.reg4808;
-		/* C-Length low
-		   counts down the number of bytes left to read from the decompression buffer.
-		   this is set by the ROM, and wraps on bounds. */
-		case 0x4809:
-			return s7r.reg4809;
-		case 0x480A: /* C Length high */
-			return s7r.reg480A;
-		case 0x480B: /* Offset enable. If this is zero, 4805-6 are useless. Emulated by setting AlignBy to 0 */
-			return s7r.reg480B;
 		case 0x480C: /* decompression finished: just emulated by switching each read. */
-			s7r.reg480C ^= 0x80;
-			return s7r.reg480C ^ 0x80;
+			s7r.reg48[0x0C] ^= 0x80;
+			return s7r.reg48[0x0C] ^ 0x80;
 		/* Data access port
 		 * reads from the data ROM (anywhere over the first 8 mbits
 		 * behavior is complex, will document later,
 		 * possibly missing cases, because of the number of switches in play */
 		case 0x4810:
-			if (s7r.written == 0)
+			if (s7r.written == 0 || (s7r.written & 0x07) != 0x07)
 				return 0;
 
-			if ((s7r.written & 0x07) != 0x07)
-				return 0;
+			addr = Read24u(&s7r.reg48[0x11]);
+			i = spc7110_mod_data_rom(addr);
 
-			i = ((s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811) % s7r.DataRomSize;
-
-			if (s7r.reg4818 & 0x02)
+			if (s7r.reg48[0x18] & 0x02)
 			{
-				if (s7r.reg4818 & 0x08)
-				{
-					int16_t r4814 = (s7r.reg4815 << 8) | s7r.reg4814;
-					i += r4814;
-					r4814++;
-					s7r.reg4815 = (uint8_t) (r4814 >> 8);
-					s7r.reg4814 = (uint8_t) (r4814 & 0x00FF);
-				}
+				uint16_t r4814 = Read16u(s7r.reg48 + 0x14);
+				i += r4814;
+
+				if (s7r.reg48[0x18] & 0x08)
+					r4814 = ((int16_t) r4814) + 1;
 				else
-				{
-					uint16_t r4814 = (s7r.reg4815 << 8) | s7r.reg4814;
-					i += r4814;
+					r4814++;
 
-					if (r4814 != 0xFFFF)
-						r4814++;
-					else
-						r4814 = 0;
-
-					s7r.reg4815 = (uint8_t) (r4814 >> 8);
-					s7r.reg4814 = (uint8_t) (r4814 & 0x00FF);
-				}
+				Write16u(s7r.reg48 + 0x14, r4814);
 			}
 
 			i += DATA_ROM_OFFSET;
 			tmp = Memory->ROM[i];
-			i = (s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811;
+			i = Read24u(s7r.reg48 + 0x11);
 
-			if (s7r.reg4818 & 0x02)
+			if (s7r.reg48[0x18] & 0x02)
 			{
-				i %= s7r.DataRomSize;
-				s7r.reg4811 =  i & 0x0000FF;
-				s7r.reg4812 = (i & 0x00FF00) >> 8;
-				s7r.reg4813 = (i & 0xFF0000) >> 16;
+				i = spc7110_mod_data_rom(i);
+				Write24u(s7r.reg48 + 0x11, i);
 				return tmp;
 			}
 
-			if (s7r.reg4818 & 0x01)
+			if (s7r.reg48[0x18] & 0x01)
 			{
-				if (s7r.reg4818 & 0x04)
-				{
-					int16_t inc = (s7r.reg4817 << 8) | s7r.reg4816;
+				uint16_t inc = Read16u(s7r.reg48 + 0x16);
 
-					if (s7r.reg4818 & 0x10)
+				if (s7r.reg48[0x18] & 0x10)
+				{
+					uint16_t r4814 = Read16u(s7r.reg48 + 0x14);
+
+					if (s7r.reg48[0x18] & 0x04)
 					{
-						if (s7r.reg4818 & 0x08)
-						{
-							int16_t r4814;
-							r4814 = (s7r.reg4815 << 8) | s7r.reg4814;
-							r4814 += inc;
-							s7r.reg4815 = (r4814 & 0xFF00) >> 8;
-							s7r.reg4814 = r4814 & 0xFF;
-						}
+						if (s7r.reg48[0x18] & 0x08)
+							r4814 = (uint16_t) (((int16_t) r4814) + ((int16_t) inc));
 						else
-						{
-							uint16_t r4814;
-							r4814 = (s7r.reg4815 << 8) | s7r.reg4814;
-							r4814 += inc;
-							s7r.reg4815 = (r4814 & 0xFF00) >> 8;
-							s7r.reg4814 = r4814 & 0xFF;
-						}
+							r4814 += (int16_t) inc;
 					}
 					else
-						i += inc;
+					{
+						if (s7r.reg48[0x18] & 0x08)
+							r4814 = (uint16_t) (((int16_t) r4814) + inc);
+						else
+							r4814 += inc;
+					}
+
+					Write16u(s7r.reg48 + 0x14, r4814);
 				}
 				else
 				{
-					uint16_t inc = (s7r.reg4817 << 8) | s7r.reg4816;
-
-					if (s7r.reg4818 & 0x10)
-					{
-						if (s7r.reg4818 & 0x08)
-						{
-							int16_t r4814;
-							r4814 = (s7r.reg4815 << 8) | s7r.reg4814;
-							r4814 += inc;
-							s7r.reg4815 = (r4814 & 0xFF00) >> 8;
-							s7r.reg4814 = r4814 & 0xFF;
-						}
-						else
-						{
-							uint16_t r4814;
-							r4814 = (s7r.reg4815 << 8) | s7r.reg4814;
-							r4814 += inc;
-							s7r.reg4815 = (r4814 & 0xFF00) >> 8;
-							s7r.reg4814 = r4814 & 0xFF;
-						}
-					}
+					if (s7r.reg48[0x18] & 0x04)
+						i += (int16_t) inc;
 					else
 						i += inc;
 				}
 			}
-			else if (!(s7r.reg4818 & 0x10))
+			else if (!(s7r.reg48[0x18] & 0x10))
 				++i;
-			else if (s7r.reg4818 & 0x08)
-			{
-				int16_t r4814;
-				r4814 = (s7r.reg4815 << 8) | s7r.reg4814;
-				r4814 += 1;
-				s7r.reg4815 = (r4814 & 0xFF00) >> 8;
-				s7r.reg4814 = r4814 & 0xFF;
-			}
 			else
 			{
-				uint16_t r4814;
-				r4814 = (s7r.reg4815 << 8) | s7r.reg4814;
-				r4814 += 1;
-				s7r.reg4815 = (r4814 & 0xFF00) >> 8;
-				s7r.reg4814 = r4814 & 0xFF;
+				uint16_t r4814 = Read16u(s7r.reg48 + 0x14);
+
+				if (s7r.reg48[0x18] & 0x08)
+					r4814 = (uint16_t) (((int16_t) r4814) + 1);
+				else
+					r4814 += 1;
+
+				Write16u(s7r.reg48 + 0x14, r4814);
 			}
 
-			i %= s7r.DataRomSize;
-			s7r.reg4811 =  i & 0x0000FF;
-			s7r.reg4812 = (i & 0x00FF00) >> 8;
-			s7r.reg4813 = (i & 0xFF0000) >> 16;
+			i = spc7110_mod_data_rom(i);
+			Write24u(s7r.reg48 + 0x11, i);
 			return tmp;
-		case 0x4811: /* direct read address low */
-			return s7r.reg4811;
-		case 0x4812: /* direct read address middle */
-			return s7r.reg4812;
-		case 0x4813: /* direct read access high */
-			return s7r.reg4813;
-		case 0x4814: /* read adjust low */
-			return s7r.reg4814;
-		case 0x4815: /* read adjust high */
-			return s7r.reg4815;
-		case 0x4816: /* read increment low */
-			return s7r.reg4816;
-		case 0x4817: /* read increment high */
-			return s7r.reg4817;
-		case 0x4818: /* Data ROM command mode; essentially, this controls the insane code of $4810 and $481A */
-			return s7r.reg4818;
 		/* read after adjust port
 		   what this does, besides more nasty stuff like 4810,
 		   I don't know. Just assume it is a different implementation of $4810,
@@ -363,109 +295,69 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 			if (s7r.written != 0x1F)
 				return 0;
 
-			i = ((s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811);
+			i = ((s7r.reg48[0x13] << 16) | (s7r.reg48[0x12] << 8) | s7r.reg48[0x11]);
 
-			if (s7r.reg4818 & 0x08)
-				i += ((int16_t) (s7r.reg4815 << 8)) | s7r.reg4814;
+			if (s7r.reg48[0x18] & 0x08)
+				i += ((int16_t) (s7r.reg48[0x15] << 8)) | s7r.reg48[0x14];
 			else
-				i += (s7r.reg4815 << 8) | s7r.reg4814;
+				i += (s7r.reg48[0x15] << 8) | s7r.reg48[0x14];
 
-			i %= s7r.DataRomSize;
+			i = spc7110_mod_data_rom(i);
 			i += DATA_ROM_OFFSET;
 			tmp = Memory->ROM[i];
 
-			if ((s7r.reg4818 & 0x60) != 0x60)
+			if ((s7r.reg48[0x18] & 0x60) != 0x60)
 				return tmp;
 
-			i = ((s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811);
+			i = ((s7r.reg48[0x13] << 16) | (s7r.reg48[0x12] << 8) | s7r.reg48[0x11]);
 
-			if (!(s7r.reg4818 & 0x10))
+			if (!(s7r.reg48[0x18] & 0x10))
 			{
-				if (s7r.reg4818 & 0x08)
+				if (s7r.reg48[0x18] & 0x08)
 				{
-					int16_t adj = ((int16_t) (s7r.reg4815 << 8)) | s7r.reg4814;
+					int16_t adj = ((int16_t) (s7r.reg48[0x15] << 8)) | s7r.reg48[0x14];
 					i += adj;
 				}
 				else
 				{
 					uint16_t adj;
-					adj = (s7r.reg4815 << 8) | s7r.reg4814;
+					adj = (s7r.reg48[0x15] << 8) | s7r.reg48[0x14];
 					i += adj;
 				}
 
-				i %= s7r.DataRomSize;
-				s7r.reg4811 =   i & 0x0000FF;
-				s7r.reg4812 =  (i & 0x00FF00) >> 8;
-				s7r.reg4813 = ((i & 0xFF0000) >> 16);
+				i = spc7110_mod_data_rom(i);
+				s7r.reg48[0x11] =   i & 0x0000FF;
+				s7r.reg48[0x12] =  (i & 0x00FF00) >> 8;
+				s7r.reg48[0x13] = ((i & 0xFF0000) >> 16);
 			}
-			else if (s7r.reg4818 & 0x08)
+			else if (s7r.reg48[0x18] & 0x08)
 			{
-				int16_t adj = ((int16_t) (s7r.reg4815 << 8)) | s7r.reg4814;
+				int16_t adj = ((int16_t) (s7r.reg48[0x15] << 8)) | s7r.reg48[0x14];
 				adj += adj;
-				s7r.reg4815 = (adj & 0xFF00) >> 8;
-				s7r.reg4814 =  adj & 0x00FF;
+				s7r.reg48[0x15] = (adj & 0xFF00) >> 8;
+				s7r.reg48[0x14] =  adj & 0x00FF;
 			}
 			else
 			{
 				uint16_t adj;
-				adj = (s7r.reg4815 << 8) | s7r.reg4814;
+				adj = (s7r.reg48[0x15] << 8) | s7r.reg48[0x14];
 				adj += adj;
-				s7r.reg4815 = (adj & 0xFF00) >> 8;
-				s7r.reg4814 =  adj & 0x00FF;
+				s7r.reg48[0x15] = (adj & 0xFF00) >> 8;
+				s7r.reg48[0x14] =  adj & 0x00FF;
 			}
 
 			return tmp;
-		case 0x4820: /* multiplicand low or dividend lowest */
-			return s7r.reg4820;
-		case 0x4821: /* multiplicand high or divdend lower */
-			return s7r.reg4821;
-		case 0x4822: /* dividend higher */
-			return s7r.reg4822;
-		case 0x4823: /* dividend highest */
-			return s7r.reg4823;
-		case 0x4824: /* multiplier low */
-			return s7r.reg4824;
-		case 0x4825: /* multiplier high */
-			return s7r.reg4825;
-		case 0x4826: /* divisor low */
-			return s7r.reg4826;
-		case 0x4827: /* divisor high */
-			return s7r.reg4827;
-		case 0x4828: /* result lowest */
-			return s7r.reg4828;
-		case 0x4829: /* result lower */
-			return s7r.reg4829;
-		case 0x482A: /* result higher */
-			return s7r.reg482A;
-		case 0x482B: /* result highest */
-			return s7r.reg482B;
-		case 0x482C: /* remainder (division) low */
-			return s7r.reg482C;
-		case 0x482D: /* remainder (division) high */
-			return s7r.reg482D;
-		case 0x482E: /* signed/unsigned */
-			return s7r.reg482E;
 		case 0x482F: /* finished flag, emulated as an on-read toggle. */
-			if (!s7r.reg482F)
+			if (!s7r.reg48[0x2F])
 				return 0;
 
-			s7r.reg482F = 0;
+			s7r.reg48[0x2F] = 0;
 			return 0x80;
-		case 0x4830: /* SRAM toggle */
-			return s7r.reg4830;
-		case 0x4831: /* DX bank mapping */
-			return s7r.reg4831;
-		case 0x4832: /* EX bank mapping */
-			return s7r.reg4832;
-		case 0x4833: /* FX bank mapping */
-			return s7r.reg4833;
-		case 0x4834: /* SRAM mapping? We have no clue! */
-			return s7r.reg4834;
 		case 0x4840: /* RTC enable */
 			if (Settings.Chip != SPC7110RTC)
 				return Address >> 8;
 
-			return s7r.reg4840;
+			return s7r.reg48[0x40];
 		case 0x4841: /* command/index/value of RTC (essentially, zero unless we're in read mode */
 			if (Settings.Chip != SPC7110RTC)
 				return Address >> 8;
@@ -482,8 +374,8 @@ uint8_t GetSPC7110(uint16_t Address) /* reads SPC7110 and RTC registers. */
 			if (Settings.Chip != SPC7110RTC)
 				return Address >> 8;
 
-			s7r.reg4842 ^= 0x80;
-			return s7r.reg4842 ^ 0x80;
+			s7r.reg48[0x42] ^= 0x80;
+			return s7r.reg48[0x42] ^ 0x80;
 		default:
 			return 0x00;
 	}
@@ -509,52 +401,48 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 	switch (Address)
 	{
 		case 0x4801: /* table low, middle, and high. */
-			s7r.reg4801 = data;
-			break;
 		case 0x4802:
-			s7r.reg4802 = data;
-			break;
 		case 0x4803:
-			s7r.reg4803 = data;
-			break;
 		case 0x4804: /* table index (4 byte entries, bigendian with a multiplier byte) */
-			s7r.reg4804 = data;
-			break;
 		case 0x4805: /* offset low */
-			s7r.reg4805 = data;
+		case 0x4807: /* DMA channel register (Is it used??) */
+		case 0x4808:
+		case 0x4809: /* C-Length low */
+		case 0x480A: /* C-Length high */
+		case 0x4816: /* data port increment low */
+		case 0x4817: /* data port increment high */
+		case 0x4820: /* multiplicand low or dividend lowest */
+		case 0x4821: /* multiplicand high or dividend lower */
+		case 0x4822: /* dividend higher */
+		case 0x4823: /* dividend highest */
+		case 0x4824: /* multiplier low */
+		case 0x4826: /* divisor low */
+		case 0x4831: /* Bank DX mapping */
+		case 0x4832: /* Bank EX mapping */
+		case 0x4833: /* Bank FX mapping */
+		case 0x4834: /* S-RAM mapping? who knows? */
+			s7r.reg48[Address & 0xff] = data;
 			break;
 		case 0x4806: /* offset high, starts decompression */
 		{
-			uint32_t table = (s7r.reg4801 + (s7r.reg4802 << 8) + (s7r.reg4803 << 16));
-			uint32_t index = (s7r.reg4804 << 2);
+			uint32_t table = (s7r.reg48[0x01] + (s7r.reg48[0x02] << 8) + (s7r.reg48[0x03] << 16));
+			uint32_t index = (s7r.reg48[0x04] << 2);
 			uint32_t addr = datarom_addr(table + index);
 			uint32_t mode = (Memory->ROM[addr + 0]);
 			uint32_t offset = (Memory->ROM[addr + 1] << 16) + (Memory->ROM[addr + 2] << 8) + (Memory->ROM[addr + 3]);
-			s7r.reg4806 = data;
-			spc7110dec_clear(mode, offset, (s7r.reg4805 + (s7r.reg4806 << 8)) << mode);
-			s7r.reg480C &= 0x7F;
+			s7r.reg48[0x06] = data;
+			spc7110dec_clear(mode, offset, (s7r.reg48[0x05] + (s7r.reg48[0x06] << 8)) << mode);
+			s7r.reg48[0x0C] &= 0x7F;
 			break;
 		}
-		case 0x4807: /* DMA channel register (Is it used??) */
-			s7r.reg4807 = data;
-			break;
-		case 0x4808:
-			s7r.reg4808 = data;
-			break;
-		case 0x4809: /* C-Length low */
-			s7r.reg4809 = data;
-			break;
-		case 0x480A: /* C-Length high */
-			s7r.reg480A = data;
-			break;
 		case 0x480B: /* Offset enable */
 		{
 			int32_t table, j;
-			s7r.reg480B = data;
-			table = (s7r.reg4803 << 16) | (s7r.reg4802 << 8) | s7r.reg4801;
-			j = 4 * s7r.reg4804 + DATA_ROM_OFFSET + table;
+			s7r.reg48[0x0B] = data;
+			table = (s7r.reg48[0x03] << 16) | (s7r.reg48[0x02] << 8) | s7r.reg48[0x01];
+			j = 4 * s7r.reg48[0x04] + DATA_ROM_OFFSET + table;
 
-			if (s7r.reg480B == 0)
+			if (s7r.reg48[0x0B] == 0)
 			{
 				s7r.AlignBy = 0;
 				break;
@@ -575,271 +463,193 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 			break;
 		}
 		case 0x4811: /* Data port address low */
-			s7r.reg4811 = data;
+			s7r.reg48[0x11] = data;
 			s7r.written |= 0x01;
 			break;
 		case 0x4812: /* data port address middle */
-			s7r.reg4812 = data;
+			s7r.reg48[0x12] = data;
 			s7r.written |= 0x02;
 			break;
 		case 0x4813: /* data port address high */
-			s7r.reg4813 = data;
+			s7r.reg48[0x13] = data;
 			s7r.written |= 0x04;
 			break;
 		case 0x4814: /* data port adjust low (has a funky immediate increment mode) */
-			s7r.reg4814 = data;
+			s7r.reg48[0x14] = data;
 
-			if (!(s7r.reg4818 & 0x02))
+			if (!(s7r.reg48[0x18] & 0x02))
 			{
 				s7r.written |= 0x08;
 				break;
 			}
 
-			if ((s7r.reg4818 & 0x20) && !(s7r.reg4818 & 0x40))
+			if ((s7r.reg48[0x18] & 0x20) != (s7r.reg48[0x18] & 0x40))
 			{
 				s7r.offset_add |= 0x01;
 
-				if (s7r.offset_add == 3 && !(s7r.reg4818 & 0x10))
+				if (s7r.offset_add == 3 && !(s7r.reg48[0x18] & 0x10))
 				{
-					uint32_t i = (s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811;
+					uint32_t i = Read24u(s7r.reg48 + 0x11);
 
-					if (s7r.reg4818 & 0x08)
-						i += (int8_t) s7r.reg4814;
+					if (s7r.reg48[0x18] & 0x08)
+					{
+						if (s7r.reg48[0x18] & 0x20)
+							i += (int8_t) s7r.reg48[0x14];
+						else
+							i += Read16s(s7r.reg48 + 0x14);
+					}
 					else
-						i += s7r.reg4814;
+					{
+						if (s7r.reg48[0x18] & 0x20)
+							i += s7r.reg48[0x14];
+						else
+							i += Read16u(s7r.reg48 + 0x14);
+					}
 
-					i %= s7r.DataRomSize;
-					s7r.reg4811 =  i        & 0xFF;
-					s7r.reg4812 = (i >>  8) & 0xFF;
-					s7r.reg4813 = (i >> 16) & 0xFF;
-				}
-			}
-			else if ((s7r.reg4818 & 0x40) && !(s7r.reg4818 & 0x20))
-			{
-				s7r.offset_add |= 0x01;
-
-				if (s7r.offset_add == 3 && !(s7r.reg4818 & 0x10))
-				{
-					uint32_t i = (s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811;
-
-					if (s7r.reg4818 & 0x08)
-						i += ((int16_t) (s7r.reg4815 << 8)) | s7r.reg4814;
-					else
-						i += (s7r.reg4815 << 8) | s7r.reg4814;
-
-					i %= s7r.DataRomSize;
-					s7r.reg4811 =  i        & 0xFF;
-					s7r.reg4812 = (i >>  8) & 0xFF;
-					s7r.reg4813 = (i >> 16) & 0xFF;
+					i = spc7110_mod_data_rom(i);
+					Write24u(s7r.reg48 + 0x11, i);
 				}
 			}
 
 			s7r.written |= 0x08;
 			break;
 		case 0x4815: /* data port adjust high (has a funky immediate increment mode) */
-			s7r.reg4815 = data;
-
-			if (!(s7r.reg4818 & 0x02))
+			s7r.reg48[0x15] = data;
+			
+			if (!(s7r.reg48[0x18] & 0x02))
 			{
 				s7r.written |= 0x10;
 				break;
 			}
-
-			if (s7r.reg4818 & 0x20 && !(s7r.reg4818 & 0x40))
+			
+			if ((s7r.reg48[0x18] & 0x20) != (s7r.reg48[0x18] & 0x40))
 			{
 				s7r.offset_add |= 0x02;
-
-				if (s7r.offset_add == 3 && !(s7r.reg4818 & 0x10))
+				
+				if (s7r.offset_add == 3 && !(s7r.reg48[0x18] & 0x10))
 				{
-					uint32_t i = (s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811;
-
-					if (s7r.reg4818 & 0x08)
-						i += (int8_t) s7r.reg4814;
+					uint32_t i = Read24u(s7r.reg48 + 0x11);
+					
+					if (s7r.reg48[0x18] & 0x08)
+					{
+						if (s7r.reg48[0x18] & 0x20)
+							i += (int8_t)s7r.reg48[0x14];
+						else
+							i += Read16s(s7r.reg48 + 0x14);
+					}
 					else
-						i += s7r.reg4814;
-
-					i %= s7r.DataRomSize;
-					s7r.reg4811 =  i        & 0xFF;
-					s7r.reg4812 = (i >>  8) & 0xFF;
-					s7r.reg4813 = (i >> 16) & 0xFF;
+					{
+						if (s7r.reg48[0x18] & 0x20)
+							i += s7r.reg48[0x14];
+						else
+							i += Read16u(s7r.reg48 + 0x14);
+					}
+					
+					i = spc7110_mod_data_rom(i);
+					Write24u(s7r.reg48 + 0x11, i);
 				}
 			}
-			else if (s7r.reg4818 & 0x40 && !(s7r.reg4818 & 0x20))
-			{
-				s7r.offset_add |= 0x02;
-
-				if (s7r.offset_add == 3 && !(s7r.reg4818 & 0x10))
-				{
-					uint32_t i = (s7r.reg4813 << 16) | (s7r.reg4812 << 8) | s7r.reg4811;
-
-					if (s7r.reg4818 & 0x08)
-						i += ((int16_t) (s7r.reg4815 << 8)) | s7r.reg4814;
-					else
-						i += (s7r.reg4815 << 8) | s7r.reg4814;
-
-					i %= s7r.DataRomSize;
-					s7r.reg4811 =  i        & 0xFF;
-					s7r.reg4812 = (i >>  8) & 0xFF;
-					s7r.reg4813 = (i >> 16) & 0xFF;
-				}
-			}
-
+			
 			s7r.written |= 0x10;
-			break;
-		case 0x4816: /* data port increment low */
-			s7r.reg4816 = data;
-			break;
-		case 0x4817: /* data port increment high */
-			s7r.reg4817 = data;
 			break;
 		case 0x4818: /* data port mode switches; note that it starts inactive. */
 			if ((s7r.written & 0x18) != 0x18)
 				break;
 
 			s7r.offset_add = 0;
-			s7r.reg4818 = data;
-			break;
-		case 0x4820: /* multiplicand low or dividend lowest */
-			s7r.reg4820 = data;
-			break;
-		case 0x4821: /* multiplicand high or dividend lower */
-			s7r.reg4821 = data;
-			break;
-		case 0x4822: /* dividend higher */
-			s7r.reg4822 = data;
-			break;
-		case 0x4823: /* dividend highest */
-			s7r.reg4823 = data;
-			break;
-		case 0x4824: /* multiplier low */
-			s7r.reg4824 = data;
+			s7r.reg48[0x18] = data;
 			break;
 		case 0x4825: /* multiplier high (triggers operation) */
-			s7r.reg4825 = data;
+			s7r.reg48[0x25] = data;
 
-			if (s7r.reg482E & 0x01)
+			if (s7r.reg48[0x2E] & 0x01)
 			{
-				int16_t m1  = (int16_t) ((s7r.reg4824) | (s7r.reg4825 << 8));
-				int16_t m2  = (int16_t) ((s7r.reg4820) | (s7r.reg4821 << 8));
-				int32_t mul = (int32_t) m1 * m2;
-				s7r.reg4828 = (uint8_t)               mul      & 0xFF;
-				s7r.reg4829 = (uint8_t) ShiftRight32s(mul,  8) & 0xFF;
-				s7r.reg482A = (uint8_t) ShiftRight32s(mul, 16) & 0xFF;
-				s7r.reg482B = (uint8_t) ShiftRight32s(mul, 24) & 0xFF;
+				int16_t m1 = Read16s(s7r.reg48 + 0x24);
+				int16_t m2 = Read16s(s7r.reg48 + 0x20);
+				int32_t mul = (int32_t)m1 * m2;
+				Write32s(s7r.reg48 + 0x28, mul);
 			}
 			else
 			{
-				uint16_t m1  = (uint16_t) ((s7r.reg4824) | (s7r.reg4825 << 8));
-				uint16_t m2  = (uint16_t) ((s7r.reg4820) | (s7r.reg4821 << 8));
+				uint16_t m1 = Read16u(s7r.reg48 + 0x24);
+				uint16_t m2 = Read16u(s7r.reg48 + 0x20);
 				uint32_t mul = (uint32_t) m1 * m2;
-				s7r.reg4828  = (uint8_t)  mul        & 0xFF;
-				s7r.reg4829  = (uint8_t) (mul >>  8) & 0xFF;
-				s7r.reg482A  = (uint8_t) (mul >> 16) & 0xFF;
-				s7r.reg482B  = (uint8_t) (mul >> 24) & 0xFF;
+				Write32u(s7r.reg48 + 0x28, mul);
 			}
 
-			s7r.reg482F = 0x80;
-			break;
-		case 0x4826: /* divisor low */
-			s7r.reg4826 = data;
+			s7r.reg48[0x2F] = 0x80;
 			break;
 		case 0x4827: /* divisor high (triggers operation) */
-			s7r.reg4827 = data;
-
-			if (s7r.reg482E & 0x01)
+			s7r.reg48[0x27] = data;
+			
+			if (s7r.reg48[0x2E] & 0x01)
 			{
-				int32_t quotient;
-				int16_t remainder;
-				int32_t dividend = s7r.reg4820 | (s7r.reg4821 << 8) | (s7r.reg4822 << 16) | ShiftLeft32s(s7r.reg4823, 24);
-				int16_t divisor = (int16_t) (s7r.reg4826 | (s7r.reg4827 << 8));
-
+				int32_t dividend = Read32s(s7r.reg48 + 0x20);
+				int16_t divisor = Read16s(s7r.reg48 + 0x26);
+				
 				if (divisor != 0)
 				{
-					quotient  = (int32_t) (dividend / divisor);
-					remainder = (int16_t) (dividend % divisor);
+					int32_t quotient = QDIVL(int32_t, dividend, divisor);
+					int16_t remainder = (int16_t) (dividend - quotient * divisor);
+					Write32s(s7r.reg48 + 0x28, quotient);
+					Write16s(s7r.reg48 + 0x2C, remainder);
 				}
 				else
 				{
-					quotient = 0;
-					remainder = dividend & 0x0000FFFF;
+					Write32s(s7r.reg48 + 0x28, 0);
+					Write16s(s7r.reg48 + 0x2C, (int16_t) (dividend & 0xFFFF));
 				}
-
-				s7r.reg4828 = (uint8_t)  (quotient  & 0x000000FF);
-				s7r.reg4829 = (uint8_t) ((quotient  & 0x0000FF00) >> 8);
-				s7r.reg482A = (uint8_t) ((quotient  & 0x00FF0000) >> 16);
-				s7r.reg482B = (uint8_t) ((quotient  & 0xFF000000) >> 24);
-				s7r.reg482C = (uint8_t)   remainder & 0x00FF;
-				s7r.reg482D = (uint8_t) ((remainder & 0xFF00) >> 8);
 			}
 			else
 			{
-				uint32_t quotient;
-				uint16_t remainder;
-				uint32_t dividend = s7r.reg4820 | (s7r.reg4821 << 8) | (s7r.reg4822 << 16) | ((uint32_t) s7r.reg4823 << 24);
-				uint16_t divisor = (uint16_t) (s7r.reg4826 | (s7r.reg4827 << 8));
-
+				uint32_t dividend = Read32u(s7r.reg48 + 0x20);
+				uint16_t divisor = Read16u(s7r.reg48 + 0x26);
+				
 				if (divisor != 0)
 				{
-					quotient = (uint32_t) (dividend / divisor);
-					remainder = (uint16_t) (dividend % divisor);
+					uint32_t quotient = QDIVL(uint32_t, dividend, divisor);
+					uint16_t remainder = (uint16_t) (dividend - quotient * divisor);
+					Write32u(s7r.reg48 + 0x28, quotient);
+					Write16u(s7r.reg48 + 0x2C, remainder);
 				}
 				else
 				{
-					quotient = 0;
-					remainder = dividend & 0x0000FFFF;
+					Write32u(s7r.reg48 + 0x28, 0);
+					Write16u(s7r.reg48 + 0x2C, (uint16_t) (dividend & 0xFFFF));
 				}
-
-				s7r.reg4828 = (uint8_t)  (quotient  & 0x000000FF);
-				s7r.reg4829 = (uint8_t) ((quotient  & 0x0000FF00) >> 8);
-				s7r.reg482A = (uint8_t) ((quotient  & 0x00FF0000) >> 16);
-				s7r.reg482B = (uint8_t) ((quotient  & 0xFF000000) >> 24);
-				s7r.reg482C = (uint8_t)   remainder & 0x00FF;
-				s7r.reg482D = (uint8_t) ((remainder & 0xFF00) >> 8);
 			}
-
-			s7r.reg482F = 0x80;
+			
+			s7r.reg48[0x2F] = 0x80;
 			break;
 		/* result registers are possibly read-only */
 
 		/* reset: writes here nuke the whole math unit
 		   Zero indicates unsigned math, resets with non-zero values turn on signed math */
 		case 0x482E:
-			s7r.reg4820 = s7r.reg4821 = s7r.reg4822 = s7r.reg4823 = s7r.reg4824 = s7r.reg4825 = s7r.reg4826 = s7r.reg4827 = s7r.reg4828 = s7r.reg4829 = s7r.reg482A = s7r.reg482B = s7r.reg482C = s7r.reg482D = 0;
-			s7r.reg482E = data;
+			memset(s7r.reg48 + 0x20, 0, 0x0E);
+			s7r.reg48[0x2E] = data;
 			break;
 		/* math status register possibly read only */
 		case 0x4830: /* SRAM toggle */
 			SetSPC7110SRAMMap(data);
-			s7r.reg4830 = data;
-			break;
-		case 0x4831: /* Bank DX mapping */
-			s7r.reg4831 = data;
-			break;
-		case 0x4832: /* Bank EX mapping */
-			s7r.reg4832 = data;
-			break;
-		case 0x4833: /* Bank FX mapping */
-			s7r.reg4833 = data;
-			break;
-		case 0x4834: /* S-RAM mapping? who knows? */
-			s7r.reg4834 = data;
+			s7r.reg48[0x30] = data;
 			break;
 		case 0x4840: /* RTC Toggle */
 			if (!data)
 			{
 				UpdateRTC();
-				s7r.reg4840 = data;
+				s7r.reg48[0x40] = data;
 				break;
 			}
 
 			if (data & 0x01)
 			{
-				s7r.reg4842 = 0x80;
+				s7r.reg48[0x42] = 0x80;
 				rtc_f9.init = false;
 				rtc_f9.index = -1;
 			}
 
-			s7r.reg4840 = data;
+			s7r.reg48[0x40] = data;
 			break;
 		case 0x4841: /* RTC init/command/index register */
 			if (!rtc_f9.init)
@@ -853,77 +663,72 @@ void SetSPC7110(uint8_t data, uint16_t Address)
 
 				break;
 			}
-
+			
 			if (rtc_f9.index == -1)
 			{
 				rtc_f9.index = data & 0x0F;
 				break;
 			}
-
+			
 			if (rtc_f9.control == 0x0C)
 			{
 				rtc_f9.index = data & 0x0F;
-				s7r.reg4842 = 0x80;
+				s7r.reg48[0x42] = 0x80;
 				rtc_f9.last_used = time(NULL);
 				break;
 			}
-
+			
 			if (rtc_f9.index == 0x0D)
 			{
 				if (data & 0x08)
 				{
+					UpdateRTC();
+					rtc_f9.reg[0] = 0;
+					rtc_f9.reg[1] = 0;
+					
 					if (rtc_f9.reg[1] < 3)
 					{
-						UpdateRTC();
-						rtc_f9.reg[0] = 0;
-						rtc_f9.reg[1] = 0;
 						rtc_f9.last_used = time(NULL);
 					}
 					else
 					{
-						UpdateRTC();
-						rtc_f9.reg[0] = 0;
-						rtc_f9.reg[1] = 0;
 						rtc_f9.last_used = time(NULL) - 60;
 						UpdateRTC();
 						rtc_f9.last_used = time(NULL);
 					}
-
+					
 					data &= 0x07;
 				}
-
-				if (rtc_f9.reg[0x0D] & 0x01)
+				
+				if ((rtc_f9.reg[0x0D] & 0x01) && !(data & 0x01))
 				{
-					if (!(data & 0x01))
-					{
-						rtc_f9.reg[rtc_f9.index & 0x0F] = data;
-						rtc_f9.last_used = time(NULL) - 1;
-						UpdateRTC();
-						rtc_f9.last_used = time(NULL);
-					}
+					rtc_f9.reg[rtc_f9.index & 0x0F] = data;
+					rtc_f9.last_used = time(NULL) - 1;
+					UpdateRTC();
+					rtc_f9.last_used = time(NULL);
 				}
 			}
-
+			
 			if (rtc_f9.index == 0x0F)
 			{
-				if (data & 0x01 && !(rtc_f9.reg[0x0F] & 0x01))
+				if ((data & 0x01) && !(rtc_f9.reg[0x0F] & 0x01))
 				{
 					UpdateRTC();
 					rtc_f9.reg[0] = 0;
 					rtc_f9.reg[1] = 0;
 					rtc_f9.last_used = time(NULL);
 				}
-
-				if (data & 0x02 && !(rtc_f9.reg[0x0F] & 0x02))
+				
+				if ((data & 0x02) && !(rtc_f9.reg[0x0F] & 0x02))
 				{
 					UpdateRTC();
 					rtc_f9.last_used = time(NULL);
 				}
 			}
-
+			
 			rtc_f9.reg[rtc_f9.index & 0x0F] = data;
-			s7r.reg4842 = 0x80;
-			rtc_f9.index = (rtc_f9.index + 1) % 0x10;
+			s7r.reg48[0x42] = 0x80;
+			rtc_f9.index = (rtc_f9.index + 1) & 0x0F;
 			break;
 	}
 }
@@ -935,13 +740,13 @@ uint8_t GetSPC7110Byte(uint32_t Address) /* emulate the SPC7110's ability to rem
 	switch ((Address & 0xF00000) >> 16)
 	{
 		case 0xD0:
-			i = s7r.reg4831;
+			i = s7r.reg48[0x31];
 			break;
 		case 0xE0:
-			i = s7r.reg4832;
+			i = s7r.reg48[0x32];
 			break;
 		case 0xF0:
-			i = s7r.reg4833;
+			i = s7r.reg48[0x33];
 			break;
 	}
 
@@ -951,25 +756,6 @@ uint8_t GetSPC7110Byte(uint32_t Address) /* emulate the SPC7110's ability to rem
 	return Memory->ROM[i];
 }
 
-int32_t RTCDaysInMonth(int32_t month, int32_t year)
-{
-	switch (month)
-	{
-		case 2:
-			if (!(year & 3)) /* DKJM2 only uses 199x - 22xx */
-				return 29;
-
-			return 28;
-		case 4:
-		case 6:
-		case 9:
-		case 11:
-			return 30;
-		default: /* months 1,3,5,7,8,10,12 */
-			return 31;
-	}
-}
-
 uint8_t* GetBasePointerSPC7110(uint32_t Address) /* allows DMA from the ROM (is this even possible on the SPC7110?) */
 {
 	uint32_t i = 0;
@@ -977,13 +763,13 @@ uint8_t* GetBasePointerSPC7110(uint32_t Address) /* allows DMA from the ROM (is 
 	switch ((Address & 0xF00000) >> 16)
 	{
 		case 0xD0:
-			i = s7r.reg4831;
+			i = s7r.reg48[0x31];
 			break;
 		case 0xE0:
-			i = s7r.reg4832;
+			i = s7r.reg48[0x32];
 			break;
 		case 0xF0:
-			i = s7r.reg4833;
+			i = s7r.reg48[0x33];
 			break;
 	}
 
@@ -1002,8 +788,8 @@ void InitSPC7110(void) /* Emulate power on state */
 	spc7110dec_init();
 	memset(&s7r, 0, sizeof(SPC7110Regs));
 	s7r.DataRomSize = Memory->CalculatedSize - DATA_ROM_OFFSET;
-	s7r.reg4832 = 1;
-	s7r.reg4833 = 2;
+	s7r.reg48[0x32] = 1;
+	s7r.reg48[0x33] = 2;
 	s7r.AlignBy = 1;
 	Settings.SRAMInitialValue = 0xff;
 }
@@ -1012,8 +798,8 @@ void ResetSPC7110(void) /* emulate a reset. */
 {
 	memset(&s7r, 0, sizeof(SPC7110Regs));
 	s7r.DataRomSize = Memory->CalculatedSize - DATA_ROM_OFFSET;
-	s7r.reg4832 = 1;
-	s7r.reg4833 = 2;
+	s7r.reg48[0x32] = 1;
+	s7r.reg48[0x33] = 2;
 	s7r.AlignBy = 1;
 	spc7110dec_reset();
 }

@@ -1011,7 +1011,8 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 		uint32_t ClipCount, HPos, PixWidth;
 		uint32_t VOffset = LineData[Y].BG[bg].VOffset;
 		uint32_t HOffset = LineData[Y].BG[bg].HOffset;
-		uint32_t MosaicOffset = Y % PPU.Mosaic;
+		uint32_t quotient = QDIVL(uint32_t, Y, PPU.Mosaic);
+		uint32_t MosaicOffset = Y - quotient * PPU.Mosaic;
 
 		for (Lines = 1; Lines < PPU.Mosaic - MosaicOffset; Lines++)
 			if ((VOffset != LineData[Y + Lines].BG[bg].VOffset) || (HOffset != LineData[Y + Lines].BG[bg].HOffset))
@@ -1054,10 +1055,12 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 
 			if (GFX.CurrentClip->Count[bg])
 			{
-				uint32_t r;
+				uint32_t r, divisor, quotient;
 				Left = GFX.CurrentClip->Left[clip][bg] << m5;
 				Right = GFX.CurrentClip->Right[clip][bg] << m5;
-				r = Left % (PPU.Mosaic << m5);
+				divisor = PPU.Mosaic << m5;
+				quotient = QDIVL(uint32_t, Left, divisor);
+				r = Left - quotient * divisor;
 				HPos = HOffset + Left;
 				PixWidth = (PPU.Mosaic << m5) - r;
 			}
@@ -1464,7 +1467,7 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 		SC1 = SC0;
 
 	if ((SC1 - (uint16_t*) Memory->VRAM) > 0x10000)
-		SC1 = (uint16_t*) (Memory->VRAM + ((((uint8_t*) SC1) - Memory->VRAM) % 0x10000));
+		SC1 = (uint16_t*) (Memory->VRAM + ((((uint8_t*) SC1) - Memory->VRAM) & 0xffff));
 
 	if ((PPU.BG[bg].SCSize & 2))
 		SC2 = SC1 + 1024;
@@ -1751,14 +1754,10 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 		BG.StartPalette = 0;
 
 	SC0 = (uint16_t*) (Memory->VRAM + (PPU.BG[bg].SCBase << 1));
-
-	if (PPU.BG[bg].SCSize & 1)
-		SC1 = SC0 + 1024;
-	else
-		SC1 = SC0;
+	SC1 = SC0 + ((PPU.BG[bg].SCSize & 1) << 10);
 
 	if (SC1 >= (uint16_t*) (Memory->VRAM + 0x10000))
-		SC1 = (uint16_t*) (Memory->VRAM + (((uint8_t*) SC1 - Memory->VRAM) % 0x10000));
+		SC1 = (uint16_t*) (Memory->VRAM + (((uint8_t*) SC1 - Memory->VRAM) & 0xffff));
 
 	if (PPU.BG[bg].SCSize & 2)
 		SC2 = SC1 + 1024;
@@ -1768,24 +1767,13 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 	if (((uint8_t*) SC2 - Memory->VRAM) >= 0x10000)
 		SC2 -= 0x08000;
 
-	if (PPU.BG[bg].SCSize & 1)
-		SC3 = SC2 + 1024;
-	else
-		SC3 = SC2;
+	SC3 = SC2 + ((PPU.BG[bg].SCSize & 1) << 10);
 
 	if (((uint8_t*) SC3 - Memory->VRAM) >= 0x10000)
 		SC3 -= 0x08000;
 
-	if (BG.TileSize == 16)
-	{
-		OffsetMask = 0x3ff;
-		OffsetShift = 4;
-	}
-	else
-	{
-		OffsetMask = 0x1ff;
-		OffsetShift = 3;
-	}
+	OffsetMask = 0x1ff + ((BG.TileSize == 16) << 9);
+	OffsetShift = 3 + (BG.TileSize == 16);
 
 	for (Y = GFX.StartY; Y <= GFX.EndY; Y += Lines)
 	{

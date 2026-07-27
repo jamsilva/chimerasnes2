@@ -35,7 +35,7 @@ void LatchCounters(bool force)
 			if (hc >= 1308)
 				hc -= ONE_DOT_CYCLE;
 			else if (hc >= 1292)
-				hc -= ONE_DOT_CYCLE / 2;
+				hc -= ONE_DOT_CYCLE >> 1;
 		}
 
 		PPU.HBeamPosLatched = (uint16_t) (hc / ONE_DOT_CYCLE);
@@ -119,7 +119,7 @@ void UpdateHVTimerPosition(void)
 		if (PPU.IRQHBeamPos > 326)
 			PPU.HTimerPosition += ONE_DOT_CYCLE;
 		else if (PPU.IRQHBeamPos > 322)
-			PPU.HTimerPosition += ONE_DOT_CYCLE / 2;
+			PPU.HTimerPosition += ONE_DOT_CYCLE >> 1;
 	}
 
 	PPU.VTimerPosition = PPU.IRQVBeamPos;

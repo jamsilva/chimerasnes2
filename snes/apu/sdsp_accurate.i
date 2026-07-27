@@ -60,7 +60,10 @@ static inline void sdsp_accurate_run_counters(void)
 
 static inline uint16_t sdsp_accurate_read_counter(uint8_t rate)
 {
-	return (sdsp_state.accurate.counter + sdsp_accurate_counter_offsets[rate]) % sdsp_accurate_counter_rates[rate];
+	uint32_t value = sdsp_state.accurate.counter + sdsp_accurate_counter_offsets[rate];
+	uint32_t divisor = sdsp_accurate_counter_rates[rate];
+	uint32_t quotient = QDIV(uint32_t, value, divisor);
+	return (uint16_t) (value - quotient * divisor);
 }
 
 /* Envelope */
