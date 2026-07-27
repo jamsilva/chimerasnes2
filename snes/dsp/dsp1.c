@@ -265,34 +265,34 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 	int16_t AZS = Azs; /* Copy Zenith angle for clipping */
 
 	/* Store Sine and Cosine of Azimuth and Zenith angle */
-	DSP1.SinAas = Sin16s(Aas);
-	DSP1.CosAas = Cos16s(Aas);
-	DSP1.SinAzs = Sin16s(Azs);
-	DSP1.CosAzs = Cos16s(Azs);
-	DSP1.Nx = DSP1.SinAzs * -DSP1.SinAas >> 15;
-	DSP1.Ny = DSP1.SinAzs * DSP1.CosAas >> 15;
-	DSP1.Nz = DSP1.CosAzs * 0x7fff >> 15;
-	LfeNx = Lfe * DSP1.Nx >> 15;
-	LfeNy = Lfe * DSP1.Ny >> 15;
-	LfeNz = Lfe * DSP1.Nz >> 15;
+	DSP.v._1.SinAas = Sin16s(Aas);
+	DSP.v._1.CosAas = Cos16s(Aas);
+	DSP.v._1.SinAzs = Sin16s(Azs);
+	DSP.v._1.CosAzs = Cos16s(Azs);
+	DSP.v._1.Nx = DSP.v._1.SinAzs * -DSP.v._1.SinAas >> 15;
+	DSP.v._1.Ny = DSP.v._1.SinAzs * DSP.v._1.CosAas >> 15;
+	DSP.v._1.Nz = DSP.v._1.CosAzs * 0x7fff >> 15;
+	LfeNx = Lfe * DSP.v._1.Nx >> 15;
+	LfeNy = Lfe * DSP.v._1.Ny >> 15;
+	LfeNz = Lfe * DSP.v._1.Nz >> 15;
 
 	/* Center of Projection */
-	DSP1.CenterX = Fx + LfeNx;
-	DSP1.CenterY = Fy + LfeNy;
+	DSP.v._1.CenterX = Fx + LfeNx;
+	DSP.v._1.CenterY = Fy + LfeNy;
 	CenterZ = Fz + LfeNz;
-	LesNx = Les * DSP1.Nx >> 15;
-	LesNy = Les * DSP1.Ny >> 15;
-	LesNz = Les * DSP1.Nz >> 15;
-	DSP1.Gx = DSP1.CenterX - LesNx;
-	DSP1.Gy = DSP1.CenterY - LesNy;
-	DSP1.Gz = CenterZ - LesNz;
-	DSP1.E_Les = 0;
-	DSP1_Normalize(Les, &DSP1.C_Les, &DSP1.E_Les);
-	DSP1.G_Les = Les;
+	LesNx = Les * DSP.v._1.Nx >> 15;
+	LesNy = Les * DSP.v._1.Ny >> 15;
+	LesNz = Les * DSP.v._1.Nz >> 15;
+	DSP.v._1.Gx = DSP.v._1.CenterX - LesNx;
+	DSP.v._1.Gy = DSP.v._1.CenterY - LesNy;
+	DSP.v._1.Gz = CenterZ - LesNz;
+	DSP.v._1.E_Les = 0;
+	DSP1_Normalize(Les, &DSP.v._1.C_Les, &DSP.v._1.E_Les);
+	DSP.v._1.G_Les = Les;
 	E = 0;
 	DSP1_Normalize(CenterZ, &C, &E);
-	DSP1.VPlane_C = C;
-	DSP1.VPlane_E = E;
+	DSP.v._1.VPlane_C = C;
+	DSP.v._1.VPlane_E = E;
 
 	/* Determine clip boundary and clip Zenith angle if necessary */
 	MaxAZS = MaxAZS_Exp[-E];
@@ -308,16 +308,16 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 		AZS = MaxAZS;
 
 	/* Store Sine and Cosine of clipped Zenith angle */
-	DSP1.SinAZS = Sin16s(AZS);
-	DSP1.CosAZS = Cos16s(AZS);
-	DSP1_Inverse(DSP1.CosAZS, 0, &DSP1.SecAZS_C1, &DSP1.SecAZS_E1);
-	DSP1_Normalize(C * DSP1.SecAZS_C1 >> 15, &C, &E);
-	E += DSP1.SecAZS_E1;
-	C = DSP1_Truncate(C, E) * DSP1.SinAZS >> 15;
-	DSP1.CenterX += C * DSP1.SinAas >> 15;
-	DSP1.CenterY -= C * DSP1.CosAas >> 15;
-	*Cx = DSP1.CenterX;
-	*Cy = DSP1.CenterY;
+	DSP.v._1.SinAZS = Sin16s(AZS);
+	DSP.v._1.CosAZS = Cos16s(AZS);
+	DSP1_Inverse(DSP.v._1.CosAZS, 0, &DSP.v._1.SecAZS_C1, &DSP.v._1.SecAZS_E1);
+	DSP1_Normalize(C * DSP.v._1.SecAZS_C1 >> 15, &C, &E);
+	E += DSP.v._1.SecAZS_E1;
+	C = DSP1_Truncate(C, E) * DSP.v._1.SinAZS >> 15;
+	DSP.v._1.CenterX += C * DSP.v._1.SinAas >> 15;
+	DSP.v._1.CenterY -= C * DSP.v._1.CosAas >> 15;
+	*Cx = DSP.v._1.CenterX;
+	*Cy = DSP.v._1.CenterY;
 
 	/* Raster number of imaginary center and horizontal line */
 	*Vof = 0;
@@ -340,12 +340,12 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 		*Vof -= (C * Aux >> 15) * Les >> 15;
 		C = Aux * Aux >> 15;
 		Aux = (C * DSP1ROM[0x0324] >> 15) + DSP1ROM[0x0325];
-		DSP1.CosAZS += (C * Aux >> 15) * DSP1.CosAZS >> 15;
+		DSP.v._1.CosAZS += (C * Aux >> 15) * DSP.v._1.CosAZS >> 15;
 	}
 
-	DSP1.VOffset = Les * DSP1.CosAZS >> 15;
-	DSP1_Inverse(DSP1.SinAZS, 0, &CSec, &E);
-	DSP1_Normalize(DSP1.VOffset, &C, &E);
+	DSP.v._1.VOffset = Les * DSP.v._1.CosAZS >> 15;
+	DSP1_Inverse(DSP.v._1.SinAZS, 0, &CSec, &E);
+	DSP1_Normalize(DSP.v._1.VOffset, &C, &E);
 	DSP1_Normalize(C * CSec >> 15, &C, &E);
 
 	if (C == -32768)
@@ -357,24 +357,24 @@ static void DSP1_Parameter(int16_t Fx, int16_t Fy, int16_t Fz, int16_t Lfe, int1
 	*Vva = DSP1_Truncate(-C, E);
 
 	/* Store Secant of clipped Zenith angle */
-	DSP1_Inverse(DSP1.CosAZS, 0, &DSP1.SecAZS_C2, &DSP1.SecAZS_E2);
+	DSP1_Inverse(DSP.v._1.CosAZS, 0, &DSP.v._1.SecAZS_C2, &DSP.v._1.SecAZS_E2);
 }
 
 static void DSP1_Raster(int16_t Vs, int16_t* An, int16_t* Bn, int16_t* Cn, int16_t* Dn)
 {
 	int16_t C, E, C1, E1;
-	DSP1_Inverse((Vs * DSP1.SinAzs >> 15) + DSP1.VOffset, 7, &C, &E);
-	E += DSP1.VPlane_E;
-	C1 = C * DSP1.VPlane_C >> 15;
-	E1 = E + DSP1.SecAZS_E2;
+	DSP1_Inverse((Vs * DSP.v._1.SinAzs >> 15) + DSP.v._1.VOffset, 7, &C, &E);
+	E += DSP.v._1.VPlane_E;
+	C1 = C * DSP.v._1.VPlane_C >> 15;
+	E1 = E + DSP.v._1.SecAZS_E2;
 	DSP1_Normalize(C1, &C, &E);
 	C = DSP1_Truncate(C, E);
-	*An = C * DSP1.CosAas >> 15;
-	*Cn = C * DSP1.SinAas >> 15;
-	DSP1_Normalize(C1 * DSP1.SecAZS_C2 >> 15, &C, &E1);
+	*An = C * DSP.v._1.CosAas >> 15;
+	*Cn = C * DSP.v._1.SinAas >> 15;
+	DSP1_Normalize(C1 * DSP.v._1.SecAZS_C2 >> 15, &C, &E1);
 	C = DSP1_Truncate(C, E1);
-	*Bn = C * -DSP1.SinAas >> 15;
-	*Dn = C * DSP1.CosAas >> 15;
+	*Bn = C * -DSP.v._1.SinAas >> 15;
+	*Dn = C * DSP.v._1.CosAas >> 15;
 }
 
 static int16_t DSP1_ShiftR(int16_t C, int16_t E)
@@ -388,9 +388,9 @@ static void DSP1_Project(int16_t X, int16_t Y, int16_t Z, int16_t* H, int16_t* V
 	int16_t E = 0, E2 = 0, E3 = 0, E4 = 0, E5 = 0, E6 = 0, refE;
 	int16_t C2, C4, C6, C8, C9, C10, C11, C12, C16, C17, C18, C19, C20, C21, C22, C23, C24, C25, C26;
 	int16_t Px, Py, Pz;
-	DSP1_NormalizeDouble((int32_t) X - DSP1.Gx, &Px, &E4);
-	DSP1_NormalizeDouble((int32_t) Y - DSP1.Gy, &Py, &E);
-	DSP1_NormalizeDouble((int32_t) Z - DSP1.Gz, &Pz, &E3);
+	DSP1_NormalizeDouble((int32_t) X - DSP.v._1.Gx, &Px, &E4);
+	DSP1_NormalizeDouble((int32_t) Y - DSP.v._1.Gy, &Py, &E);
+	DSP1_NormalizeDouble((int32_t) Z - DSP.v._1.Gz, &Pz, &E3);
 	Px = ShiftRight16s(Px, 1); /* to avoid overflows when calculating the scalar products */
 	E4--;
 	Py = ShiftRight16s(Py, 1);
@@ -401,9 +401,9 @@ static void DSP1_Project(int16_t X, int16_t Y, int16_t Z, int16_t* H, int16_t* V
 	Px   = DSP1_ShiftR(Px, E4 - refE); /* normalize them to the same exponent */
 	Py   = DSP1_ShiftR(Py, E  - refE);
 	Pz   = DSP1_ShiftR(Pz, E3 - refE);
-	C11  = (int16_t) -ShiftRight32s(Px * DSP1.Nx, 15);
-	C8   = (int16_t) -ShiftRight32s(Py * DSP1.Ny, 15);
-	C9   = (int16_t) -ShiftRight32s(Pz * DSP1.Nz, 15);
+	C11  = (int16_t) -ShiftRight32s(Px * DSP.v._1.Nx, 15);
+	C8   = (int16_t) -ShiftRight32s(Py * DSP.v._1.Ny, 15);
+	C9   = (int16_t) -ShiftRight32s(Pz * DSP.v._1.Nz, 15);
 	C12  = C11 + C8 + C9; /* this cannot overflow! */
 	aux4 = C12;           /* de-normalization with 32-bits arithmetic */
 	refE = 16 - refE;     /* refE can be up to 3 */
@@ -417,144 +417,144 @@ static void DSP1_Project(int16_t X, int16_t Y, int16_t Z, int16_t* H, int16_t* V
 		aux4 = 0; /* why? */
 
 	aux4 = ShiftRight32s(aux4, 1);
-	aux = ((uint16_t) DSP1.G_Les) + aux4; /* Les - the scalar product of P with the normal vector of the screen */
+	aux = ((uint16_t) DSP.v._1.G_Les) + aux4; /* Les - the scalar product of P with the normal vector of the screen */
 	DSP1_NormalizeDouble(aux, &C10, &E2);
 	E2 = 15 - E2;
 	DSP1_Inverse(C10, 0, &C4, &E4);
-	C2 = (int16_t) ShiftRight32s(C4 * DSP1.C_Les, 15); /* scale factor */
+	C2 = (int16_t) ShiftRight32s(C4 * DSP.v._1.C_Les, 15); /* scale factor */
 
 	/* H */
-	C16 = (int16_t) ShiftRight32s(Px * ShiftRight32s(DSP1.CosAas * 0x7fff, 15), 15);
-	C20 = (int16_t) ShiftRight32s(Py * ShiftRight32s(DSP1.SinAas * 0x7fff, 15), 15);
+	C16 = (int16_t) ShiftRight32s(Px * ShiftRight32s(DSP.v._1.CosAas * 0x7fff, 15), 15);
+	C20 = (int16_t) ShiftRight32s(Py * ShiftRight32s(DSP.v._1.SinAas * 0x7fff, 15), 15);
 	C17 = C16 + C20;                             /* scalar product of P with the normalized horizontal vector of the screen... */
 	C18 = (int16_t) ShiftRight32s(C17 * C2, 15); /* ... multiplied by the scale factor */
 	DSP1_Normalize(C18, &C19, &E6);
-	*H = DSP1_Truncate(C19, DSP1.E_Les - E2 + refE + E6);
+	*H = DSP1_Truncate(C19, DSP.v._1.E_Les - E2 + refE + E6);
 
 	/* V */
-	C21 = (int16_t) ShiftRight32s(Px * ShiftRight32s(DSP1.CosAzs  * -DSP1.SinAas, 15), 15);
-	C22 = (int16_t) ShiftRight32s(Py * ShiftRight32s(DSP1.CosAzs  * DSP1.CosAas,  15), 15);
-	C23 = (int16_t) ShiftRight32s(Pz * ShiftRight32s(-DSP1.SinAzs * 0x7fff,       15), 15);
+	C21 = (int16_t) ShiftRight32s(Px * ShiftRight32s(DSP.v._1.CosAzs  * -DSP.v._1.SinAas, 15), 15);
+	C22 = (int16_t) ShiftRight32s(Py * ShiftRight32s(DSP.v._1.CosAzs  * DSP.v._1.CosAas,  15), 15);
+	C23 = (int16_t) ShiftRight32s(Pz * ShiftRight32s(-DSP.v._1.SinAzs * 0x7fff,       15), 15);
 	C24 = C21 + C22 + C23;                       /* scalar product of P with the normalized vertical vector of the screen... */
 	C26 = (int16_t) ShiftRight32s(C24 * C2, 15); /* ... multiplied by the scale factor */
 	DSP1_Normalize(C26, &C25, &E5);
-	*V = DSP1_Truncate(C25, DSP1.E_Les - E2 + refE + E5);
+	*V = DSP1_Truncate(C25, DSP.v._1.E_Les - E2 + refE + E5);
 
 	/* M */
 	DSP1_Normalize(C2, &C6, &E4);
-	*M = DSP1_Truncate(C6, E4 + DSP1.E_Les - E2 - 7); /* M is the scale factor divided by 2^7 */
+	*M = DSP1_Truncate(C6, E4 + DSP.v._1.E_Les - E2 - 7); /* M is the scale factor divided by 2^7 */
 }
 
 static void DSP1_Op01(void)
 {
-	int16_t SinAz = Sin16s(DSP1.Op01Zr);
-	int16_t CosAz = Cos16s(DSP1.Op01Zr);
-	int16_t SinAy = Sin16s(DSP1.Op01Yr);
-	int16_t CosAy = Cos16s(DSP1.Op01Yr);
-	int16_t SinAx = Sin16s(DSP1.Op01Xr);
-	int16_t CosAx = Cos16s(DSP1.Op01Xr);
-	DSP1.Op01m >>= 1;
-	DSP1.matrixA[0][0] = (DSP1.Op01m * CosAz >> 15) * CosAy >> 15;
-	DSP1.matrixA[0][1] = -((DSP1.Op01m * SinAz >> 15) * CosAy >> 15);
-	DSP1.matrixA[0][2] = DSP1.Op01m * SinAy >> 15;
-	DSP1.matrixA[1][0] = ((DSP1.Op01m * SinAz >> 15) * CosAx >> 15) + (((DSP1.Op01m * CosAz >> 15) * SinAx >> 15) * SinAy >> 15);
-	DSP1.matrixA[1][1] = ((DSP1.Op01m * CosAz >> 15) * CosAx >> 15) - (((DSP1.Op01m * SinAz >> 15) * SinAx >> 15) * SinAy >> 15);
-	DSP1.matrixA[1][2] = -((DSP1.Op01m * SinAx >> 15) * CosAy >> 15);
-	DSP1.matrixA[2][0] = ((DSP1.Op01m * SinAz >> 15) * SinAx >> 15) - (((DSP1.Op01m * CosAz >> 15) * CosAx >> 15) * SinAy >> 15);
-	DSP1.matrixA[2][1] = ((DSP1.Op01m * CosAz >> 15) * SinAx >> 15) + (((DSP1.Op01m * SinAz >> 15) * CosAx >> 15) * SinAy >> 15);
-	DSP1.matrixA[2][2] = (DSP1.Op01m * CosAx >> 15) * CosAy >> 15;
+	int16_t SinAz = Sin16s(DSP.v._1.Op01Zr);
+	int16_t CosAz = Cos16s(DSP.v._1.Op01Zr);
+	int16_t SinAy = Sin16s(DSP.v._1.Op01Yr);
+	int16_t CosAy = Cos16s(DSP.v._1.Op01Yr);
+	int16_t SinAx = Sin16s(DSP.v._1.Op01Xr);
+	int16_t CosAx = Cos16s(DSP.v._1.Op01Xr);
+	DSP.v._1.Op01m >>= 1;
+	DSP.v._1.matrixA[0][0] = (DSP.v._1.Op01m * CosAz >> 15) * CosAy >> 15;
+	DSP.v._1.matrixA[0][1] = -((DSP.v._1.Op01m * SinAz >> 15) * CosAy >> 15);
+	DSP.v._1.matrixA[0][2] = DSP.v._1.Op01m * SinAy >> 15;
+	DSP.v._1.matrixA[1][0] = ((DSP.v._1.Op01m * SinAz >> 15) * CosAx >> 15) + (((DSP.v._1.Op01m * CosAz >> 15) * SinAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixA[1][1] = ((DSP.v._1.Op01m * CosAz >> 15) * CosAx >> 15) - (((DSP.v._1.Op01m * SinAz >> 15) * SinAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixA[1][2] = -((DSP.v._1.Op01m * SinAx >> 15) * CosAy >> 15);
+	DSP.v._1.matrixA[2][0] = ((DSP.v._1.Op01m * SinAz >> 15) * SinAx >> 15) - (((DSP.v._1.Op01m * CosAz >> 15) * CosAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixA[2][1] = ((DSP.v._1.Op01m * CosAz >> 15) * SinAx >> 15) + (((DSP.v._1.Op01m * SinAz >> 15) * CosAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixA[2][2] = (DSP.v._1.Op01m * CosAx >> 15) * CosAy >> 15;
 }
 
 static void DSP1_Op11(void)
 {
-	int16_t SinAz = Sin16s(DSP1.Op11Zr);
-	int16_t CosAz = Cos16s(DSP1.Op11Zr);
-	int16_t SinAy = Sin16s(DSP1.Op11Yr);
-	int16_t CosAy = Cos16s(DSP1.Op11Yr);
-	int16_t SinAx = Sin16s(DSP1.Op11Xr);
-	int16_t CosAx = Cos16s(DSP1.Op11Xr);
-	DSP1.Op11m >>= 1;
-	DSP1.matrixB[0][0] = (DSP1.Op11m * CosAz >> 15) * CosAy >> 15;
-	DSP1.matrixB[0][1] = -((DSP1.Op11m * SinAz >> 15) * CosAy >> 15);
-	DSP1.matrixB[0][2] = DSP1.Op11m * SinAy >> 15;
-	DSP1.matrixB[1][0] = ((DSP1.Op11m * SinAz >> 15) * CosAx >> 15) + (((DSP1.Op11m * CosAz >> 15) * SinAx >> 15) * SinAy >> 15);
-	DSP1.matrixB[1][1] = ((DSP1.Op11m * CosAz >> 15) * CosAx >> 15) - (((DSP1.Op11m * SinAz >> 15) * SinAx >> 15) * SinAy >> 15);
-	DSP1.matrixB[1][2] = -((DSP1.Op11m * SinAx >> 15) * CosAy >> 15);
-	DSP1.matrixB[2][0] = ((DSP1.Op11m * SinAz >> 15) * SinAx >> 15) - (((DSP1.Op11m * CosAz >> 15) * CosAx >> 15) * SinAy >> 15);
-	DSP1.matrixB[2][1] = ((DSP1.Op11m * CosAz >> 15) * SinAx >> 15) + (((DSP1.Op11m * SinAz >> 15) * CosAx >> 15) * SinAy >> 15);
-	DSP1.matrixB[2][2] = (DSP1.Op11m * CosAx >> 15) * CosAy >> 15;
+	int16_t SinAz = Sin16s(DSP.v._1.Op11Zr);
+	int16_t CosAz = Cos16s(DSP.v._1.Op11Zr);
+	int16_t SinAy = Sin16s(DSP.v._1.Op11Yr);
+	int16_t CosAy = Cos16s(DSP.v._1.Op11Yr);
+	int16_t SinAx = Sin16s(DSP.v._1.Op11Xr);
+	int16_t CosAx = Cos16s(DSP.v._1.Op11Xr);
+	DSP.v._1.Op11m >>= 1;
+	DSP.v._1.matrixB[0][0] = (DSP.v._1.Op11m * CosAz >> 15) * CosAy >> 15;
+	DSP.v._1.matrixB[0][1] = -((DSP.v._1.Op11m * SinAz >> 15) * CosAy >> 15);
+	DSP.v._1.matrixB[0][2] = DSP.v._1.Op11m * SinAy >> 15;
+	DSP.v._1.matrixB[1][0] = ((DSP.v._1.Op11m * SinAz >> 15) * CosAx >> 15) + (((DSP.v._1.Op11m * CosAz >> 15) * SinAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixB[1][1] = ((DSP.v._1.Op11m * CosAz >> 15) * CosAx >> 15) - (((DSP.v._1.Op11m * SinAz >> 15) * SinAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixB[1][2] = -((DSP.v._1.Op11m * SinAx >> 15) * CosAy >> 15);
+	DSP.v._1.matrixB[2][0] = ((DSP.v._1.Op11m * SinAz >> 15) * SinAx >> 15) - (((DSP.v._1.Op11m * CosAz >> 15) * CosAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixB[2][1] = ((DSP.v._1.Op11m * CosAz >> 15) * SinAx >> 15) + (((DSP.v._1.Op11m * SinAz >> 15) * CosAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixB[2][2] = (DSP.v._1.Op11m * CosAx >> 15) * CosAy >> 15;
 }
 
 static void DSP1_Op21(void)
 {
-	int16_t SinAz = Sin16s(DSP1.Op21Zr);
-	int16_t CosAz = Cos16s(DSP1.Op21Zr);
-	int16_t SinAy = Sin16s(DSP1.Op21Yr);
-	int16_t CosAy = Cos16s(DSP1.Op21Yr);
-	int16_t SinAx = Sin16s(DSP1.Op21Xr);
-	int16_t CosAx = Cos16s(DSP1.Op21Xr);
-	DSP1.Op21m >>= 1;
-	DSP1.matrixC[0][0] = (DSP1.Op21m * CosAz >> 15) * CosAy >> 15;
-	DSP1.matrixC[0][1] = -((DSP1.Op21m * SinAz >> 15) * CosAy >> 15);
-	DSP1.matrixC[0][2] = DSP1.Op21m * SinAy >> 15;
-	DSP1.matrixC[1][0] = ((DSP1.Op21m * SinAz >> 15) * CosAx >> 15) + (((DSP1.Op21m * CosAz >> 15) * SinAx >> 15) * SinAy >> 15);
-	DSP1.matrixC[1][1] = ((DSP1.Op21m * CosAz >> 15) * CosAx >> 15) - (((DSP1.Op21m * SinAz >> 15) * SinAx >> 15) * SinAy >> 15);
-	DSP1.matrixC[1][2] = -((DSP1.Op21m * SinAx >> 15) * CosAy >> 15);
-	DSP1.matrixC[2][0] = ((DSP1.Op21m * SinAz >> 15) * SinAx >> 15) - (((DSP1.Op21m * CosAz >> 15) * CosAx >> 15) * SinAy >> 15);
-	DSP1.matrixC[2][1] = ((DSP1.Op21m * CosAz >> 15) * SinAx >> 15) + (((DSP1.Op21m * SinAz >> 15) * CosAx >> 15) * SinAy >> 15);
-	DSP1.matrixC[2][2] = (DSP1.Op21m * CosAx >> 15) * CosAy >> 15;
+	int16_t SinAz = Sin16s(DSP.v._1.Op21Zr);
+	int16_t CosAz = Cos16s(DSP.v._1.Op21Zr);
+	int16_t SinAy = Sin16s(DSP.v._1.Op21Yr);
+	int16_t CosAy = Cos16s(DSP.v._1.Op21Yr);
+	int16_t SinAx = Sin16s(DSP.v._1.Op21Xr);
+	int16_t CosAx = Cos16s(DSP.v._1.Op21Xr);
+	DSP.v._1.Op21m >>= 1;
+	DSP.v._1.matrixC[0][0] = (DSP.v._1.Op21m * CosAz >> 15) * CosAy >> 15;
+	DSP.v._1.matrixC[0][1] = -((DSP.v._1.Op21m * SinAz >> 15) * CosAy >> 15);
+	DSP.v._1.matrixC[0][2] = DSP.v._1.Op21m * SinAy >> 15;
+	DSP.v._1.matrixC[1][0] = ((DSP.v._1.Op21m * SinAz >> 15) * CosAx >> 15) + (((DSP.v._1.Op21m * CosAz >> 15) * SinAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixC[1][1] = ((DSP.v._1.Op21m * CosAz >> 15) * CosAx >> 15) - (((DSP.v._1.Op21m * SinAz >> 15) * SinAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixC[1][2] = -((DSP.v._1.Op21m * SinAx >> 15) * CosAy >> 15);
+	DSP.v._1.matrixC[2][0] = ((DSP.v._1.Op21m * SinAz >> 15) * SinAx >> 15) - (((DSP.v._1.Op21m * CosAz >> 15) * CosAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixC[2][1] = ((DSP.v._1.Op21m * CosAz >> 15) * SinAx >> 15) + (((DSP.v._1.Op21m * SinAz >> 15) * CosAx >> 15) * SinAy >> 15);
+	DSP.v._1.matrixC[2][2] = (DSP.v._1.Op21m * CosAx >> 15) * CosAy >> 15;
 }
 
 static void DSP1_Op14(void)
 {
 	int16_t CSec, ESec, CTan, CSin, C, E;
-	DSP1_Inverse(Cos16s(DSP1.Op14Xr), 0, &CSec, &ESec);
+	DSP1_Inverse(Cos16s(DSP.v._1.Op14Xr), 0, &CSec, &ESec);
 
 	/* Rotation Around Z */
-	DSP1_NormalizeDouble(DSP1.Op14U * Cos16s(DSP1.Op14Yr) - DSP1.Op14F * Sin16s(DSP1.Op14Yr), &C, &E);
+	DSP1_NormalizeDouble(DSP.v._1.Op14U * Cos16s(DSP.v._1.Op14Yr) - DSP.v._1.Op14F * Sin16s(DSP.v._1.Op14Yr), &C, &E);
 	E = ESec - E;
 	DSP1_Normalize(C * CSec >> 15, &C, &E);
-	DSP1.Op14Zrr = DSP1.Op14Zr + DSP1_Truncate(C, E);
+	DSP.v._1.Op14Zrr = DSP.v._1.Op14Zr + DSP1_Truncate(C, E);
 
 	/* Rotation Around X */
-	DSP1.Op14Xrr = DSP1.Op14Xr + (DSP1.Op14U * Sin16s(DSP1.Op14Yr) >> 15) + (DSP1.Op14F * Cos16s(DSP1.Op14Yr) >> 15);
+	DSP.v._1.Op14Xrr = DSP.v._1.Op14Xr + (DSP.v._1.Op14U * Sin16s(DSP.v._1.Op14Yr) >> 15) + (DSP.v._1.Op14F * Cos16s(DSP.v._1.Op14Yr) >> 15);
 
 	/* Rotation Around Y */
-	DSP1_NormalizeDouble(DSP1.Op14U * Cos16s(DSP1.Op14Yr) + DSP1.Op14F * Sin16s(DSP1.Op14Yr), &C, &E);
+	DSP1_NormalizeDouble(DSP.v._1.Op14U * Cos16s(DSP.v._1.Op14Yr) + DSP.v._1.Op14F * Sin16s(DSP.v._1.Op14Yr), &C, &E);
 	E = ESec - E;
-	DSP1_Normalize(Sin16s(DSP1.Op14Xr), &CSin, &E);
+	DSP1_Normalize(Sin16s(DSP.v._1.Op14Xr), &CSin, &E);
 	CTan = CSec * CSin >> 15;
 	DSP1_Normalize(-(C * CTan >> 15), &C, &E);
-	DSP1.Op14Yrr = DSP1.Op14Yr + DSP1_Truncate(C, E) + DSP1.Op14L;
+	DSP.v._1.Op14Yrr = DSP.v._1.Op14Yr + DSP1_Truncate(C, E) + DSP.v._1.Op14L;
 }
 
 static void DSP1_Target(int16_t H, int16_t V, int16_t* X, int16_t* Y)
 {
 	int16_t C, E, C1, E1;
-	DSP1_Inverse((int16_t) ShiftRight32s(V * DSP1.SinAzs, 15) + DSP1.VOffset, 8, &C, &E);
-	E += DSP1.VPlane_E;
-	C1 = (int16_t) ShiftRight32s(C * DSP1.VPlane_C, 15);
-	E1 = E + DSP1.SecAZS_E1;
+	DSP1_Inverse((int16_t) ShiftRight32s(V * DSP.v._1.SinAzs, 15) + DSP.v._1.VOffset, 8, &C, &E);
+	E += DSP.v._1.VPlane_E;
+	C1 = (int16_t) ShiftRight32s(C * DSP.v._1.VPlane_C, 15);
+	E1 = E + DSP.v._1.SecAZS_E1;
 	H = ShiftLeft16s(H, 8);
 	DSP1_Normalize(C1, &C, &E);
 	C  = (int16_t) ShiftRight32s(DSP1_Truncate(C, E) * H, 15);
-	*X = DSP1.CenterX + (int16_t) ShiftRight32s(C * DSP1.CosAas, 15);
-	*Y = DSP1.CenterY - (int16_t) ShiftRight32s(C * DSP1.SinAas, 15);
+	*X = DSP.v._1.CenterX + (int16_t) ShiftRight32s(C * DSP.v._1.CosAas, 15);
+	*Y = DSP.v._1.CenterY - (int16_t) ShiftRight32s(C * DSP.v._1.SinAas, 15);
 	V = ShiftLeft16s(V, 8);
-	DSP1_Normalize((int16_t) ShiftRight32s(C1 * DSP1.SecAZS_C1, 15), &C, &E1);
+	DSP1_Normalize((int16_t) ShiftRight32s(C1 * DSP.v._1.SecAZS_C1, 15), &C, &E1);
 	C   = (int16_t) ShiftRight32s(DSP1_Truncate(C, E1) * V, 15);
-	*X += (int16_t) ShiftRight32s(C * -DSP1.SinAas, 15);
-	*Y += (int16_t) ShiftRight32s(C *  DSP1.CosAas, 15);
+	*X += (int16_t) ShiftRight32s(C * -DSP.v._1.SinAas, 15);
+	*Y += (int16_t) ShiftRight32s(C *  DSP.v._1.CosAas, 15);
 }
 
 static void DSP1_Op28(void)
 {
-	int32_t Radius = DSP1.Op28X * DSP1.Op28X + DSP1.Op28Y * DSP1.Op28Y + DSP1.Op28Z * DSP1.Op28Z;
+	int32_t Radius = DSP.v._1.Op28X * DSP.v._1.Op28X + DSP.v._1.Op28Y * DSP.v._1.Op28Y + DSP.v._1.Op28Z * DSP.v._1.Op28Z;
 	int16_t C, E, Pos, Node1, Node2;
 
 	if (Radius == 0)
 	{
-		DSP1.Op28R = 0;
+		DSP.v._1.Op28R = 0;
 		return;
 	}
 
@@ -566,56 +566,56 @@ static void DSP1_Op28(void)
 	Pos = (int16_t) ShiftRight32s(C * 0x40, 15);
 	Node1 = DSP1ROM[0xd5 + Pos];
 	Node2 = DSP1ROM[0xd6 + Pos];
-	DSP1.Op28R = (int16_t) ShiftRight32s((Node2 - Node1) * (C & 0x1ff), 9) + Node1;
-	DSP1.Op28R >>= ShiftRight16s(E, 1);
+	DSP.v._1.Op28R = (int16_t) ShiftRight32s((Node2 - Node1) * (C & 0x1ff), 9) + Node1;
+	DSP.v._1.Op28R >>= ShiftRight16s(E, 1);
 }
 
 static void DSP1_Op1C(void)
 {
 	/* Rotate Around Op1CZ1 */
-	DSP1.Op1CX1 = (int16_t) (ShiftRight32s(DSP1.Op1CYBR * Sin16s(DSP1.Op1CZ), 15) + ShiftRight32s(DSP1.Op1CXBR * Cos16s(DSP1.Op1CZ), 15));
-	DSP1.Op1CY1 = (int16_t) (ShiftRight32s(DSP1.Op1CYBR * Cos16s(DSP1.Op1CZ), 15) - ShiftRight32s(DSP1.Op1CXBR * Sin16s(DSP1.Op1CZ), 15));
-	DSP1.Op1CXBR = DSP1.Op1CX1;
-	DSP1.Op1CYBR = DSP1.Op1CY1;
+	DSP.v._1.Op1CX1 = (int16_t) (ShiftRight32s(DSP.v._1.Op1CYBR * Sin16s(DSP.v._1.Op1CZ), 15) + ShiftRight32s(DSP.v._1.Op1CXBR * Cos16s(DSP.v._1.Op1CZ), 15));
+	DSP.v._1.Op1CY1 = (int16_t) (ShiftRight32s(DSP.v._1.Op1CYBR * Cos16s(DSP.v._1.Op1CZ), 15) - ShiftRight32s(DSP.v._1.Op1CXBR * Sin16s(DSP.v._1.Op1CZ), 15));
+	DSP.v._1.Op1CXBR = DSP.v._1.Op1CX1;
+	DSP.v._1.Op1CYBR = DSP.v._1.Op1CY1;
 
 	/* Rotate Around Op1CY1 */
-	DSP1.Op1CZ1 = (int16_t) (ShiftRight32s(DSP1.Op1CXBR * Sin16s(DSP1.Op1CY), 15) + ShiftRight32s(DSP1.Op1CZBR * Cos16s(DSP1.Op1CY), 15));
-	DSP1.Op1CX1 = (int16_t) (ShiftRight32s(DSP1.Op1CXBR * Cos16s(DSP1.Op1CY), 15) - ShiftRight32s(DSP1.Op1CZBR * Sin16s(DSP1.Op1CY), 15));
-	DSP1.Op1CXAR = DSP1.Op1CX1;
-	DSP1.Op1CZBR = DSP1.Op1CZ1;
+	DSP.v._1.Op1CZ1 = (int16_t) (ShiftRight32s(DSP.v._1.Op1CXBR * Sin16s(DSP.v._1.Op1CY), 15) + ShiftRight32s(DSP.v._1.Op1CZBR * Cos16s(DSP.v._1.Op1CY), 15));
+	DSP.v._1.Op1CX1 = (int16_t) (ShiftRight32s(DSP.v._1.Op1CXBR * Cos16s(DSP.v._1.Op1CY), 15) - ShiftRight32s(DSP.v._1.Op1CZBR * Sin16s(DSP.v._1.Op1CY), 15));
+	DSP.v._1.Op1CXAR = DSP.v._1.Op1CX1;
+	DSP.v._1.Op1CZBR = DSP.v._1.Op1CZ1;
 
 	/* Rotate Around Op1CX1 */
-	DSP1.Op1CY1 = (int16_t) (ShiftRight32s(DSP1.Op1CZBR * Sin16s(DSP1.Op1CX), 15) + ShiftRight32s(DSP1.Op1CYBR * Cos16s(DSP1.Op1CX), 15));
-	DSP1.Op1CZ1 = (int16_t) (ShiftRight32s(DSP1.Op1CZBR * Cos16s(DSP1.Op1CX), 15) - ShiftRight32s(DSP1.Op1CYBR * Sin16s(DSP1.Op1CX), 15));
-	DSP1.Op1CYAR = DSP1.Op1CY1;
-	DSP1.Op1CZAR = DSP1.Op1CZ1;
+	DSP.v._1.Op1CY1 = (int16_t) (ShiftRight32s(DSP.v._1.Op1CZBR * Sin16s(DSP.v._1.Op1CX), 15) + ShiftRight32s(DSP.v._1.Op1CYBR * Cos16s(DSP.v._1.Op1CX), 15));
+	DSP.v._1.Op1CZ1 = (int16_t) (ShiftRight32s(DSP.v._1.Op1CZBR * Cos16s(DSP.v._1.Op1CX), 15) - ShiftRight32s(DSP.v._1.Op1CYBR * Sin16s(DSP.v._1.Op1CX), 15));
+	DSP.v._1.Op1CYAR = DSP.v._1.Op1CY1;
+	DSP.v._1.Op1CZAR = DSP.v._1.Op1CZ1;
 }
 
 void DSP1SetByte(uint8_t byte, uint16_t address)
 {
 	int32_t op08Size;
 
-	if (address >= DSP0.boundary)
+	if (address >= DSP.boundary)
 		return;
 
-	if ((DSP1.command == 0x0A || DSP1.command == 0x1A) && DSP1.out_count != 0)
+	if ((DSP.v._1.command == 0x0A || DSP.v._1.command == 0x1A) && DSP.v._1.out_count != 0)
 	{
-		DSP1.out_count--;
-		DSP1.out_index++;
+		DSP.v._1.out_count--;
+		DSP.v._1.out_index++;
 		return;
 	}
-	else if (DSP1.waiting4command)
+	else if (DSP.v._1.waiting4command)
 	{
-		DSP1.command = byte;
-		DSP1.in_index = 0;
-		DSP1.waiting4command = false;
-		DSP1.first_parameter = true;
+		DSP.v._1.command = byte;
+		DSP.v._1.in_index = 0;
+		DSP.v._1.waiting4command = false;
+		DSP.v._1.first_parameter = true;
 
 		switch (byte)
 		{
 			case 0x2a:
 			case 0x3a:
-				DSP1.command = 0x1a;
+				DSP.v._1.command = 0x1a;
 				fallthrough();
 			case 0x07:
 			case 0x0a:
@@ -624,7 +624,7 @@ void DSP1SetByte(uint8_t byte, uint16_t address)
 			case 0x1f:
 			case 0x27:
 			case 0x2f:
-				DSP1.in_count = 2;
+				DSP.v._1.in_count = 2;
 				break;
 			case 0x00:
 			case 0x04:
@@ -636,7 +636,7 @@ void DSP1SetByte(uint8_t byte, uint16_t address)
 			case 0x2e:
 			case 0x30:
 			case 0x3e:
-				DSP1.in_count = 4;
+				DSP.v._1.in_count = 4;
 				break;
 			case 0x03:
 			case 0x06:
@@ -662,7 +662,7 @@ void DSP1SetByte(uint8_t byte, uint16_t address)
 			case 0x39:
 			case 0x3b:
 			case 0x3d:
-				DSP1.in_count = 6;
+				DSP.v._1.in_count = 6;
 				break;
 			case 0x01:
 			case 0x05:
@@ -674,367 +674,367 @@ void DSP1SetByte(uint8_t byte, uint16_t address)
 			case 0x31:
 			case 0x35:
 			case 0x38:
-				DSP1.in_count = 8;
+				DSP.v._1.in_count = 8;
 				break;
 			case 0x14:
 			case 0x1c:
 			case 0x34:
 			case 0x3c:
-				DSP1.in_count = 12;
+				DSP.v._1.in_count = 12;
 				break;
 			case 0x02:
 			case 0x12:
 			case 0x22:
 			case 0x32:
-				DSP1.in_count = 14;
+				DSP.v._1.in_count = 14;
 				break;
 			case 0x17:
 			case 0x37:
 			case 0x3F:
-				DSP1.command = 0x1f;
+				DSP.v._1.command = 0x1f;
 				fallthrough();
 			default:
-				DSP1.in_count = 0;
-				DSP1.waiting4command = true;
-				DSP1.first_parameter = true;
+				DSP.v._1.in_count = 0;
+				DSP.v._1.waiting4command = true;
+				DSP.v._1.first_parameter = true;
 				break;
 		}
 	}
 	else
 	{
-		DSP1.parameters[DSP1.in_index] = byte;
-		DSP1.first_parameter = false;
-		DSP1.in_index++;
+		DSP.v._1.parameters[DSP.v._1.in_index] = byte;
+		DSP.v._1.first_parameter = false;
+		DSP.v._1.in_index++;
 	}
 
-	if (DSP1.waiting4command || (DSP1.first_parameter && byte == 0x80))
+	if (DSP.v._1.waiting4command || (DSP.v._1.first_parameter && byte == 0x80))
 	{
-		DSP1.waiting4command = true;
-		DSP1.first_parameter = false;
+		DSP.v._1.waiting4command = true;
+		DSP.v._1.first_parameter = false;
 	}
-	else if (DSP1.first_parameter && (DSP1.in_count || !DSP1.in_index))
+	else if (DSP.v._1.first_parameter && (DSP.v._1.in_count || !DSP.v._1.in_index))
 		return;
 
-	if (!DSP1.in_count || --DSP1.in_count)
+	if (!DSP.v._1.in_count || --DSP.v._1.in_count)
 		return;
 
-	DSP1.waiting4command = true;
-	DSP1.out_index = 0;
+	DSP.v._1.waiting4command = true;
+	DSP.v._1.out_index = 0;
 
-	switch (DSP1.command)
+	switch (DSP.v._1.command)
 	{
 		case 0x1f:
-			DSP1.out_count = 2048;
+			DSP.v._1.out_count = 2048;
 			break;
 		case 0x00: /* Multiple */
-			DSP1.Op00Multiplicand = Read16s(DSP1.parameters);
-			DSP1.Op00Multiplier   = Read16s(DSP1.parameters + 2);
-			DSP1.Op00Result = DSP1.Op00Multiplicand * DSP1.Op00Multiplier >> 15;
-			DSP1.out_count = 2;
-			Write16s(DSP1.output, DSP1.Op00Result);
+			DSP.v._1.Op00Multiplicand = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op00Multiplier   = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op00Result = DSP.v._1.Op00Multiplicand * DSP.v._1.Op00Multiplier >> 15;
+			DSP.v._1.out_count = 2;
+			Write16s(DSP.v._1.output, DSP.v._1.Op00Result);
 			break;
 		case 0x20: /* Multiple */
-			DSP1.Op20Multiplicand = Read16s(DSP1.parameters);
-			DSP1.Op20Multiplier   = Read16s(DSP1.parameters + 2);
-			DSP1.Op20Result = DSP1.Op20Multiplicand * DSP1.Op20Multiplier >> 15;
-			DSP1.Op20Result++;
-			DSP1.out_count = 2;
-			Write16s(DSP1.output, DSP1.Op20Result);
+			DSP.v._1.Op20Multiplicand = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op20Multiplier   = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op20Result = DSP.v._1.Op20Multiplicand * DSP.v._1.Op20Multiplier >> 15;
+			DSP.v._1.Op20Result++;
+			DSP.v._1.out_count = 2;
+			Write16s(DSP.v._1.output, DSP.v._1.Op20Result);
 			break;
 		case 0x10:
 		case 0x30: /* Inverse */
-			DSP1.Op10Coefficient = Read16s(DSP1.parameters);
-			DSP1.Op10Exponent    = Read16s(DSP1.parameters + 2);
-			DSP1_Inverse(DSP1.Op10Coefficient, DSP1.Op10Exponent, &DSP1.Op10CoefficientR, &DSP1.Op10ExponentR);
-			DSP1.out_count = 4;
-			Write16s(DSP1.output,     DSP1.Op10CoefficientR);
-			Write16s(DSP1.output + 2, DSP1.Op10ExponentR);
+			DSP.v._1.Op10Coefficient = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op10Exponent    = Read16s(DSP.v._1.parameters + 2);
+			DSP1_Inverse(DSP.v._1.Op10Coefficient, DSP.v._1.Op10Exponent, &DSP.v._1.Op10CoefficientR, &DSP.v._1.Op10ExponentR);
+			DSP.v._1.out_count = 4;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op10CoefficientR);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op10ExponentR);
 			break;
 		case 0x04:
 		case 0x24: /* Sin and Cos of angle */
-			DSP1.Op04Angle  = Read16s(DSP1.parameters);
-			DSP1.Op04Radius = Read16u(DSP1.parameters + 2);
-			DSP1.Op04Sin = Sin16s(DSP1.Op04Angle) * DSP1.Op04Radius >> 15;
-			DSP1.Op04Cos = Cos16s(DSP1.Op04Angle) * DSP1.Op04Radius >> 15;
-			DSP1.out_count = 4;
-			Write16s(DSP1.output,     DSP1.Op04Sin);
-			Write16s(DSP1.output + 2, DSP1.Op04Cos);
+			DSP.v._1.Op04Angle  = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op04Radius = Read16u(DSP.v._1.parameters + 2);
+			DSP.v._1.Op04Sin = Sin16s(DSP.v._1.Op04Angle) * DSP.v._1.Op04Radius >> 15;
+			DSP.v._1.Op04Cos = Cos16s(DSP.v._1.Op04Angle) * DSP.v._1.Op04Radius >> 15;
+			DSP.v._1.out_count = 4;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op04Sin);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op04Cos);
 			break;
 		case 0x08: /* Radius */
-			DSP1.Op08X = Read16s(DSP1.parameters);
-			DSP1.Op08Y = Read16s(DSP1.parameters + 2);
-			DSP1.Op08Z = Read16s(DSP1.parameters + 4);
-			op08Size = ShiftLeft32s(DSP1.Op08X * DSP1.Op08X + DSP1.Op08Y * DSP1.Op08Y + DSP1.Op08Z * DSP1.Op08Z, 1);
-			DSP1.Op08Ll =  op08Size        & 0xffff;
-			DSP1.Op08Lh = (op08Size >> 16) & 0xffff;
-			DSP1.out_count = 4;
-			Write16s(DSP1.output,     DSP1.Op08Ll);
-			Write16s(DSP1.output + 2, DSP1.Op08Lh);
+			DSP.v._1.Op08X = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op08Y = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op08Z = Read16s(DSP.v._1.parameters + 4);
+			op08Size = ShiftLeft32s(DSP.v._1.Op08X * DSP.v._1.Op08X + DSP.v._1.Op08Y * DSP.v._1.Op08Y + DSP.v._1.Op08Z * DSP.v._1.Op08Z, 1);
+			DSP.v._1.Op08Ll =  op08Size        & 0xffff;
+			DSP.v._1.Op08Lh = (op08Size >> 16) & 0xffff;
+			DSP.v._1.out_count = 4;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op08Ll);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op08Lh);
 			break;
 		case 0x18: /* Range */
-			DSP1.Op18X = Read16s(DSP1.parameters);
-			DSP1.Op18Y = Read16s(DSP1.parameters + 2);
-			DSP1.Op18Z = Read16s(DSP1.parameters + 4);
-			DSP1.Op18R = Read16s(DSP1.parameters + 6);
-			DSP1.Op18D = (DSP1.Op18X * DSP1.Op18X + DSP1.Op18Y * DSP1.Op18Y + DSP1.Op18Z * DSP1.Op18Z - DSP1.Op18R * DSP1.Op18R) >> 15;
-			DSP1.out_count = 2;
-			Write16s(DSP1.output, DSP1.Op18D);
+			DSP.v._1.Op18X = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op18Y = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op18Z = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op18R = Read16s(DSP.v._1.parameters + 6);
+			DSP.v._1.Op18D = (DSP.v._1.Op18X * DSP.v._1.Op18X + DSP.v._1.Op18Y * DSP.v._1.Op18Y + DSP.v._1.Op18Z * DSP.v._1.Op18Z - DSP.v._1.Op18R * DSP.v._1.Op18R) >> 15;
+			DSP.v._1.out_count = 2;
+			Write16s(DSP.v._1.output, DSP.v._1.Op18D);
 			break;
 		case 0x38: /* Range */
-			DSP1.Op38X = Read16s(DSP1.parameters);
-			DSP1.Op38Y = Read16s(DSP1.parameters + 2);
-			DSP1.Op38Z = Read16s(DSP1.parameters + 4);
-			DSP1.Op38R = Read16s(DSP1.parameters + 6);
-			DSP1.Op38D = (DSP1.Op38X * DSP1.Op38X + DSP1.Op38Y * DSP1.Op38Y + DSP1.Op38Z * DSP1.Op38Z - DSP1.Op38R * DSP1.Op38R) >> 15;
-			DSP1.Op38D++;
-			DSP1.out_count = 2;
-			Write16s(DSP1.output, DSP1.Op38D);
+			DSP.v._1.Op38X = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op38Y = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op38Z = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op38R = Read16s(DSP.v._1.parameters + 6);
+			DSP.v._1.Op38D = (DSP.v._1.Op38X * DSP.v._1.Op38X + DSP.v._1.Op38Y * DSP.v._1.Op38Y + DSP.v._1.Op38Z * DSP.v._1.Op38Z - DSP.v._1.Op38R * DSP.v._1.Op38R) >> 15;
+			DSP.v._1.Op38D++;
+			DSP.v._1.out_count = 2;
+			Write16s(DSP.v._1.output, DSP.v._1.Op38D);
 			break;
 		case 0x28: /* Distance (vector length) */
-			DSP1.Op28X = Read16s(DSP1.parameters);
-			DSP1.Op28Y = Read16s(DSP1.parameters + 2);
-			DSP1.Op28Z = Read16s(DSP1.parameters + 4);
+			DSP.v._1.Op28X = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op28Y = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op28Z = Read16s(DSP.v._1.parameters + 4);
 			DSP1_Op28();
-			DSP1.out_count = 2;
-			Write16s(DSP1.output, DSP1.Op28R);
+			DSP.v._1.out_count = 2;
+			Write16s(DSP.v._1.output, DSP.v._1.Op28R);
 			break;
 		case 0x0c:
 		case 0x2c: /* Rotate (2D rotate) */
-			DSP1.Op0CA  = Read16s(DSP1.parameters);
-			DSP1.Op0CX1 = Read16s(DSP1.parameters + 2);
-			DSP1.Op0CY1 = Read16s(DSP1.parameters + 4);
-			DSP1.Op0CX2 = (DSP1.Op0CY1 * Sin16s(DSP1.Op0CA) >> 15) + (DSP1.Op0CX1 * Cos16s(DSP1.Op0CA) >> 15);
-			DSP1.Op0CY2 = (DSP1.Op0CY1 * Cos16s(DSP1.Op0CA) >> 15) - (DSP1.Op0CX1 * Sin16s(DSP1.Op0CA) >> 15);
-			DSP1.out_count = 4;
-			Write16s(DSP1.output,     DSP1.Op0CX2);
-			Write16s(DSP1.output + 2, DSP1.Op0CY2);
+			DSP.v._1.Op0CA  = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op0CX1 = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op0CY1 = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op0CX2 = (DSP.v._1.Op0CY1 * Sin16s(DSP.v._1.Op0CA) >> 15) + (DSP.v._1.Op0CX1 * Cos16s(DSP.v._1.Op0CA) >> 15);
+			DSP.v._1.Op0CY2 = (DSP.v._1.Op0CY1 * Cos16s(DSP.v._1.Op0CA) >> 15) - (DSP.v._1.Op0CX1 * Sin16s(DSP.v._1.Op0CA) >> 15);
+			DSP.v._1.out_count = 4;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op0CX2);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op0CY2);
 			break;
 		case 0x1c:
 		case 0x3c: /* Polar (3D rotate) */
-			DSP1.Op1CZ   = Read16s(DSP1.parameters);
-			DSP1.Op1CY   = Read16s(DSP1.parameters +  2);
-			DSP1.Op1CX   = Read16s(DSP1.parameters +  4);
-			DSP1.Op1CXBR = Read16s(DSP1.parameters +  6);
-			DSP1.Op1CYBR = Read16s(DSP1.parameters +  8);
-			DSP1.Op1CZBR = Read16s(DSP1.parameters + 10);
+			DSP.v._1.Op1CZ   = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op1CY   = Read16s(DSP.v._1.parameters +  2);
+			DSP.v._1.Op1CX   = Read16s(DSP.v._1.parameters +  4);
+			DSP.v._1.Op1CXBR = Read16s(DSP.v._1.parameters +  6);
+			DSP.v._1.Op1CYBR = Read16s(DSP.v._1.parameters +  8);
+			DSP.v._1.Op1CZBR = Read16s(DSP.v._1.parameters + 10);
 			DSP1_Op1C();
-			DSP1.out_count = 6;
-			Write16s(DSP1.output,     DSP1.Op1CXAR);
-			Write16s(DSP1.output + 2, DSP1.Op1CYAR);
-			Write16s(DSP1.output + 4, DSP1.Op1CZAR);
+			DSP.v._1.out_count = 6;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op1CXAR);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op1CYAR);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op1CZAR);
 			break;
 		case 0x02:
 		case 0x12:
 		case 0x22:
 		case 0x32: /* Parameter (Projection) */
-			DSP1.Op02FX  = Read16s(DSP1.parameters);
-			DSP1.Op02FY  = Read16s(DSP1.parameters +  2);
-			DSP1.Op02FZ  = Read16s(DSP1.parameters +  4);
-			DSP1.Op02LFE = Read16s(DSP1.parameters +  6);
-			DSP1.Op02LES = Read16s(DSP1.parameters +  8);
-			DSP1.Op02AAS = Read16u(DSP1.parameters + 10);
-			DSP1.Op02AZS = Read16u(DSP1.parameters + 12);
-			DSP1_Parameter(DSP1.Op02FX, DSP1.Op02FY, DSP1.Op02FZ, DSP1.Op02LFE, DSP1.Op02LES, DSP1.Op02AAS, DSP1.Op02AZS, &DSP1.Op02VOF, &DSP1.Op02VVA, &DSP1.Op02CX, &DSP1.Op02CY);
-			DSP1.out_count = 8;
-			Write16s(DSP1.output,     DSP1.Op02VOF);
-			Write16s(DSP1.output + 2, DSP1.Op02VVA);
-			Write16s(DSP1.output + 4, DSP1.Op02CX);
-			Write16s(DSP1.output + 6, DSP1.Op02CY);
+			DSP.v._1.Op02FX  = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op02FY  = Read16s(DSP.v._1.parameters +  2);
+			DSP.v._1.Op02FZ  = Read16s(DSP.v._1.parameters +  4);
+			DSP.v._1.Op02LFE = Read16s(DSP.v._1.parameters +  6);
+			DSP.v._1.Op02LES = Read16s(DSP.v._1.parameters +  8);
+			DSP.v._1.Op02AAS = Read16u(DSP.v._1.parameters + 10);
+			DSP.v._1.Op02AZS = Read16u(DSP.v._1.parameters + 12);
+			DSP1_Parameter(DSP.v._1.Op02FX, DSP.v._1.Op02FY, DSP.v._1.Op02FZ, DSP.v._1.Op02LFE, DSP.v._1.Op02LES, DSP.v._1.Op02AAS, DSP.v._1.Op02AZS, &DSP.v._1.Op02VOF, &DSP.v._1.Op02VVA, &DSP.v._1.Op02CX, &DSP.v._1.Op02CY);
+			DSP.v._1.out_count = 8;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op02VOF);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op02VVA);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op02CX);
+			Write16s(DSP.v._1.output + 6, DSP.v._1.Op02CY);
 			break;
 		case 0x0a:
 		case 0x1a:
 		case 0x2a:
 		case 0x3a: /* Raster mode 7 matrix data */
-			DSP1.Op0AVS = Read16s(DSP1.parameters);
-			DSP1_Raster(DSP1.Op0AVS, &DSP1.Op0AA, &DSP1.Op0AB, &DSP1.Op0AC, &DSP1.Op0AD);
-			DSP1.Op0AVS++;
-			DSP1.out_count = 8;
-			Write16s(DSP1.output,     DSP1.Op0AA);
-			Write16s(DSP1.output + 2, DSP1.Op0AB);
-			Write16s(DSP1.output + 4, DSP1.Op0AC);
-			Write16s(DSP1.output + 6, DSP1.Op0AD);
-			DSP1.in_index = 0;
+			DSP.v._1.Op0AVS = Read16s(DSP.v._1.parameters);
+			DSP1_Raster(DSP.v._1.Op0AVS, &DSP.v._1.Op0AA, &DSP.v._1.Op0AB, &DSP.v._1.Op0AC, &DSP.v._1.Op0AD);
+			DSP.v._1.Op0AVS++;
+			DSP.v._1.out_count = 8;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op0AA);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op0AB);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op0AC);
+			Write16s(DSP.v._1.output + 6, DSP.v._1.Op0AD);
+			DSP.v._1.in_index = 0;
 			break;
 		case 0x06:
 		case 0x16:
 		case 0x26:
 		case 0x36: /* Project object */
-			DSP1.Op06X = Read16s(DSP1.parameters);
-			DSP1.Op06Y = Read16s(DSP1.parameters + 2);
-			DSP1.Op06Z = Read16s(DSP1.parameters + 4);
-			DSP1_Project(DSP1.Op06X, DSP1.Op06Y, DSP1.Op06Z, &DSP1.Op06H, &DSP1.Op06V, &DSP1.Op06M);
-			DSP1.out_count = 6;
-			Write16s(DSP1.output,     DSP1.Op06H);
-			Write16s(DSP1.output + 2, DSP1.Op06V);
-			Write16s(DSP1.output + 4, DSP1.Op06M);
+			DSP.v._1.Op06X = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op06Y = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op06Z = Read16s(DSP.v._1.parameters + 4);
+			DSP1_Project(DSP.v._1.Op06X, DSP.v._1.Op06Y, DSP.v._1.Op06Z, &DSP.v._1.Op06H, &DSP.v._1.Op06V, &DSP.v._1.Op06M);
+			DSP.v._1.out_count = 6;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op06H);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op06V);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op06M);
 			break;
 		case 0x0e:
 		case 0x1e:
 		case 0x2e:
 		case 0x3e: /* Target */
-			DSP1.Op0EH = Read16s(DSP1.parameters);
-			DSP1.Op0EV = Read16s(DSP1.parameters + 2);
-			DSP1_Target(DSP1.Op0EH, DSP1.Op0EV, &DSP1.Op0EX, &DSP1.Op0EY);
-			DSP1.out_count = 4;
-			Write16s(DSP1.output,     DSP1.Op0EX);
-			Write16s(DSP1.output + 2, DSP1.Op0EY);
+			DSP.v._1.Op0EH = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op0EV = Read16s(DSP.v._1.parameters + 2);
+			DSP1_Target(DSP.v._1.Op0EH, DSP.v._1.Op0EV, &DSP.v._1.Op0EX, &DSP.v._1.Op0EY);
+			DSP.v._1.out_count = 4;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op0EX);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op0EY);
 			break;
 		case 0x01:
 		case 0x05:
 		case 0x31:
 		case 0x35: /* Set attitude matrix A */
-			DSP1.Op01m  = Read16s(DSP1.parameters);
-			DSP1.Op01Zr = Read16s(DSP1.parameters + 2);
-			DSP1.Op01Yr = Read16s(DSP1.parameters + 4);
-			DSP1.Op01Xr = Read16s(DSP1.parameters + 6);
+			DSP.v._1.Op01m  = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op01Zr = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op01Yr = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op01Xr = Read16s(DSP.v._1.parameters + 6);
 			DSP1_Op01();
 			break;
 		case 0x11:
 		case 0x15: /* Set attitude matrix B */
-			DSP1.Op11m  = Read16s(DSP1.parameters);
-			DSP1.Op11Zr = Read16s(DSP1.parameters + 2);
-			DSP1.Op11Yr = Read16s(DSP1.parameters + 4);
-			DSP1.Op11Xr = Read16s(DSP1.parameters + 6);
+			DSP.v._1.Op11m  = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op11Zr = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op11Yr = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op11Xr = Read16s(DSP.v._1.parameters + 6);
 			DSP1_Op11();
 			break;
 		case 0x21:
 		case 0x25: /* Set attitude matrix C */
-			DSP1.Op21m  = Read16s(DSP1.parameters);
-			DSP1.Op21Zr = Read16s(DSP1.parameters + 2);
-			DSP1.Op21Yr = Read16s(DSP1.parameters + 4);
-			DSP1.Op21Xr = Read16s(DSP1.parameters + 6);
+			DSP.v._1.Op21m  = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op21Zr = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op21Yr = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op21Xr = Read16s(DSP.v._1.parameters + 6);
 			DSP1_Op21();
 			break;
 		case 0x09:
 		case 0x0d:
 		case 0x39:
 		case 0x3d: /* Objective matrix A */
-			DSP1.Op0DX = Read16s(DSP1.parameters);
-			DSP1.Op0DY = Read16s(DSP1.parameters + 2);
-			DSP1.Op0DZ = Read16s(DSP1.parameters + 4);
-			DSP1.Op0DF = (DSP1.Op0DX * DSP1.matrixA[0][0] >> 15) + (DSP1.Op0DY * DSP1.matrixA[0][1] >> 15) + (DSP1.Op0DZ * DSP1.matrixA[0][2] >> 15);
-			DSP1.Op0DL = (DSP1.Op0DX * DSP1.matrixA[1][0] >> 15) + (DSP1.Op0DY * DSP1.matrixA[1][1] >> 15) + (DSP1.Op0DZ * DSP1.matrixA[1][2] >> 15);
-			DSP1.Op0DU = (DSP1.Op0DX * DSP1.matrixA[2][0] >> 15) + (DSP1.Op0DY * DSP1.matrixA[2][1] >> 15) + (DSP1.Op0DZ * DSP1.matrixA[2][2] >> 15);
-			DSP1.out_count = 6;
-			Write16s(DSP1.output,     DSP1.Op0DF);
-			Write16s(DSP1.output + 2, DSP1.Op0DL);
-			Write16s(DSP1.output + 4, DSP1.Op0DU);
+			DSP.v._1.Op0DX = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op0DY = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op0DZ = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op0DF = (DSP.v._1.Op0DX * DSP.v._1.matrixA[0][0] >> 15) + (DSP.v._1.Op0DY * DSP.v._1.matrixA[0][1] >> 15) + (DSP.v._1.Op0DZ * DSP.v._1.matrixA[0][2] >> 15);
+			DSP.v._1.Op0DL = (DSP.v._1.Op0DX * DSP.v._1.matrixA[1][0] >> 15) + (DSP.v._1.Op0DY * DSP.v._1.matrixA[1][1] >> 15) + (DSP.v._1.Op0DZ * DSP.v._1.matrixA[1][2] >> 15);
+			DSP.v._1.Op0DU = (DSP.v._1.Op0DX * DSP.v._1.matrixA[2][0] >> 15) + (DSP.v._1.Op0DY * DSP.v._1.matrixA[2][1] >> 15) + (DSP.v._1.Op0DZ * DSP.v._1.matrixA[2][2] >> 15);
+			DSP.v._1.out_count = 6;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op0DF);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op0DL);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op0DU);
 			break;
 		case 0x19:
 		case 0x1d: /* Objective matrix B */
-			DSP1.Op1DX = Read16s(DSP1.parameters);
-			DSP1.Op1DY = Read16s(DSP1.parameters + 2);
-			DSP1.Op1DZ = Read16s(DSP1.parameters + 4);
-			DSP1.Op1DF = (DSP1.Op1DX * DSP1.matrixB[0][0] >> 15) + (DSP1.Op1DY * DSP1.matrixB[0][1] >> 15) + (DSP1.Op1DZ * DSP1.matrixB[0][2] >> 15);
-			DSP1.Op1DL = (DSP1.Op1DX * DSP1.matrixB[1][0] >> 15) + (DSP1.Op1DY * DSP1.matrixB[1][1] >> 15) + (DSP1.Op1DZ * DSP1.matrixB[1][2] >> 15);
-			DSP1.Op1DU = (DSP1.Op1DX * DSP1.matrixB[2][0] >> 15) + (DSP1.Op1DY * DSP1.matrixB[2][1] >> 15) + (DSP1.Op1DZ * DSP1.matrixB[2][2] >> 15);
-			DSP1.out_count = 6;
-			Write16s(DSP1.output,     DSP1.Op1DF);
-			Write16s(DSP1.output + 2, DSP1.Op1DL);
-			Write16s(DSP1.output + 4, DSP1.Op1DU);
+			DSP.v._1.Op1DX = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op1DY = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op1DZ = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op1DF = (DSP.v._1.Op1DX * DSP.v._1.matrixB[0][0] >> 15) + (DSP.v._1.Op1DY * DSP.v._1.matrixB[0][1] >> 15) + (DSP.v._1.Op1DZ * DSP.v._1.matrixB[0][2] >> 15);
+			DSP.v._1.Op1DL = (DSP.v._1.Op1DX * DSP.v._1.matrixB[1][0] >> 15) + (DSP.v._1.Op1DY * DSP.v._1.matrixB[1][1] >> 15) + (DSP.v._1.Op1DZ * DSP.v._1.matrixB[1][2] >> 15);
+			DSP.v._1.Op1DU = (DSP.v._1.Op1DX * DSP.v._1.matrixB[2][0] >> 15) + (DSP.v._1.Op1DY * DSP.v._1.matrixB[2][1] >> 15) + (DSP.v._1.Op1DZ * DSP.v._1.matrixB[2][2] >> 15);
+			DSP.v._1.out_count = 6;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op1DF);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op1DL);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op1DU);
 			break;
 		case 0x29:
 		case 0x2d: /* Objective matrix C */
-			DSP1.Op2DX = Read16s(DSP1.parameters);
-			DSP1.Op2DY = Read16s(DSP1.parameters + 2);
-			DSP1.Op2DZ = Read16s(DSP1.parameters + 4);
-			DSP1.Op2DF = (DSP1.Op2DX * DSP1.matrixC[0][0] >> 15) + (DSP1.Op2DY * DSP1.matrixC[0][1] >> 15) + (DSP1.Op2DZ * DSP1.matrixC[0][2] >> 15);
-			DSP1.Op2DL = (DSP1.Op2DX * DSP1.matrixC[1][0] >> 15) + (DSP1.Op2DY * DSP1.matrixC[1][1] >> 15) + (DSP1.Op2DZ * DSP1.matrixC[1][2] >> 15);
-			DSP1.Op2DU = (DSP1.Op2DX * DSP1.matrixC[2][0] >> 15) + (DSP1.Op2DY * DSP1.matrixC[2][1] >> 15) + (DSP1.Op2DZ * DSP1.matrixC[2][2] >> 15);
-			DSP1.out_count = 6;
-			Write16s(DSP1.output,     DSP1.Op2DF);
-			Write16s(DSP1.output + 2, DSP1.Op2DL);
-			Write16s(DSP1.output + 4, DSP1.Op2DU);
+			DSP.v._1.Op2DX = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op2DY = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op2DZ = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op2DF = (DSP.v._1.Op2DX * DSP.v._1.matrixC[0][0] >> 15) + (DSP.v._1.Op2DY * DSP.v._1.matrixC[0][1] >> 15) + (DSP.v._1.Op2DZ * DSP.v._1.matrixC[0][2] >> 15);
+			DSP.v._1.Op2DL = (DSP.v._1.Op2DX * DSP.v._1.matrixC[1][0] >> 15) + (DSP.v._1.Op2DY * DSP.v._1.matrixC[1][1] >> 15) + (DSP.v._1.Op2DZ * DSP.v._1.matrixC[1][2] >> 15);
+			DSP.v._1.Op2DU = (DSP.v._1.Op2DX * DSP.v._1.matrixC[2][0] >> 15) + (DSP.v._1.Op2DY * DSP.v._1.matrixC[2][1] >> 15) + (DSP.v._1.Op2DZ * DSP.v._1.matrixC[2][2] >> 15);
+			DSP.v._1.out_count = 6;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op2DF);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op2DL);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op2DU);
 			break;
 		case 0x03:
 		case 0x33: /* Subjective matrix A */
-			DSP1.Op03F = Read16s(DSP1.parameters);
-			DSP1.Op03L = Read16s(DSP1.parameters + 2);
-			DSP1.Op03U = Read16s(DSP1.parameters + 4);
-			DSP1.Op03X = (DSP1.Op03F * DSP1.matrixA[0][0] >> 15) + (DSP1.Op03L * DSP1.matrixA[1][0] >> 15) + (DSP1.Op03U * DSP1.matrixA[2][0] >> 15);
-			DSP1.Op03Y = (DSP1.Op03F * DSP1.matrixA[0][1] >> 15) + (DSP1.Op03L * DSP1.matrixA[1][1] >> 15) + (DSP1.Op03U * DSP1.matrixA[2][1] >> 15);
-			DSP1.Op03Z = (DSP1.Op03F * DSP1.matrixA[0][2] >> 15) + (DSP1.Op03L * DSP1.matrixA[1][2] >> 15) + (DSP1.Op03U * DSP1.matrixA[2][2] >> 15);
-			DSP1.out_count = 6;
-			Write16s(DSP1.output,     DSP1.Op03X);
-			Write16s(DSP1.output + 2, DSP1.Op03Y);
-			Write16s(DSP1.output + 4, DSP1.Op03Z);
+			DSP.v._1.Op03F = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op03L = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op03U = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op03X = (DSP.v._1.Op03F * DSP.v._1.matrixA[0][0] >> 15) + (DSP.v._1.Op03L * DSP.v._1.matrixA[1][0] >> 15) + (DSP.v._1.Op03U * DSP.v._1.matrixA[2][0] >> 15);
+			DSP.v._1.Op03Y = (DSP.v._1.Op03F * DSP.v._1.matrixA[0][1] >> 15) + (DSP.v._1.Op03L * DSP.v._1.matrixA[1][1] >> 15) + (DSP.v._1.Op03U * DSP.v._1.matrixA[2][1] >> 15);
+			DSP.v._1.Op03Z = (DSP.v._1.Op03F * DSP.v._1.matrixA[0][2] >> 15) + (DSP.v._1.Op03L * DSP.v._1.matrixA[1][2] >> 15) + (DSP.v._1.Op03U * DSP.v._1.matrixA[2][2] >> 15);
+			DSP.v._1.out_count = 6;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op03X);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op03Y);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op03Z);
 			break;
 		case 0x13: /* Subjective matrix B */
-			DSP1.Op13F = Read16s(DSP1.parameters);
-			DSP1.Op13L = Read16s(DSP1.parameters + 2);
-			DSP1.Op13U = Read16s(DSP1.parameters + 4);
-			DSP1.Op13X = (DSP1.Op13F * DSP1.matrixB[0][0] >> 15) + (DSP1.Op13L * DSP1.matrixB[1][0] >> 15) + (DSP1.Op13U * DSP1.matrixB[2][0] >> 15);
-			DSP1.Op13Y = (DSP1.Op13F * DSP1.matrixB[0][1] >> 15) + (DSP1.Op13L * DSP1.matrixB[1][1] >> 15) + (DSP1.Op13U * DSP1.matrixB[2][1] >> 15);
-			DSP1.Op13Z = (DSP1.Op13F * DSP1.matrixB[0][2] >> 15) + (DSP1.Op13L * DSP1.matrixB[1][2] >> 15) + (DSP1.Op13U * DSP1.matrixB[2][2] >> 15);
-			DSP1.out_count = 6;
-			Write16s(DSP1.output,     DSP1.Op13X);
-			Write16s(DSP1.output + 2, DSP1.Op13Y);
-			Write16s(DSP1.output + 4, DSP1.Op13Z);
+			DSP.v._1.Op13F = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op13L = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op13U = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op13X = (DSP.v._1.Op13F * DSP.v._1.matrixB[0][0] >> 15) + (DSP.v._1.Op13L * DSP.v._1.matrixB[1][0] >> 15) + (DSP.v._1.Op13U * DSP.v._1.matrixB[2][0] >> 15);
+			DSP.v._1.Op13Y = (DSP.v._1.Op13F * DSP.v._1.matrixB[0][1] >> 15) + (DSP.v._1.Op13L * DSP.v._1.matrixB[1][1] >> 15) + (DSP.v._1.Op13U * DSP.v._1.matrixB[2][1] >> 15);
+			DSP.v._1.Op13Z = (DSP.v._1.Op13F * DSP.v._1.matrixB[0][2] >> 15) + (DSP.v._1.Op13L * DSP.v._1.matrixB[1][2] >> 15) + (DSP.v._1.Op13U * DSP.v._1.matrixB[2][2] >> 15);
+			DSP.v._1.out_count = 6;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op13X);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op13Y);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op13Z);
 			break;
 		case 0x23: /* Subjective matrix C */
-			DSP1.Op23F = Read16s(DSP1.parameters);
-			DSP1.Op23L = Read16s(DSP1.parameters + 2);
-			DSP1.Op23U = Read16s(DSP1.parameters + 4);
-			DSP1.Op23X = (DSP1.Op23F * DSP1.matrixC[0][0] >> 15) + (DSP1.Op23L * DSP1.matrixC[1][0] >> 15) + (DSP1.Op23U * DSP1.matrixC[2][0] >> 15);
-			DSP1.Op23Y = (DSP1.Op23F * DSP1.matrixC[0][1] >> 15) + (DSP1.Op23L * DSP1.matrixC[1][1] >> 15) + (DSP1.Op23U * DSP1.matrixC[2][1] >> 15);
-			DSP1.Op23Z = (DSP1.Op23F * DSP1.matrixC[0][2] >> 15) + (DSP1.Op23L * DSP1.matrixC[1][2] >> 15) + (DSP1.Op23U * DSP1.matrixC[2][2] >> 15);
-			DSP1.out_count = 6;
-			Write16s(DSP1.output,     DSP1.Op23X);
-			Write16s(DSP1.output + 2, DSP1.Op23Y);
-			Write16s(DSP1.output + 4, DSP1.Op23Z);
+			DSP.v._1.Op23F = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op23L = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op23U = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op23X = (DSP.v._1.Op23F * DSP.v._1.matrixC[0][0] >> 15) + (DSP.v._1.Op23L * DSP.v._1.matrixC[1][0] >> 15) + (DSP.v._1.Op23U * DSP.v._1.matrixC[2][0] >> 15);
+			DSP.v._1.Op23Y = (DSP.v._1.Op23F * DSP.v._1.matrixC[0][1] >> 15) + (DSP.v._1.Op23L * DSP.v._1.matrixC[1][1] >> 15) + (DSP.v._1.Op23U * DSP.v._1.matrixC[2][1] >> 15);
+			DSP.v._1.Op23Z = (DSP.v._1.Op23F * DSP.v._1.matrixC[0][2] >> 15) + (DSP.v._1.Op23L * DSP.v._1.matrixC[1][2] >> 15) + (DSP.v._1.Op23U * DSP.v._1.matrixC[2][2] >> 15);
+			DSP.v._1.out_count = 6;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op23X);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op23Y);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op23Z);
 			break;
 		case 0x0b:
 		case 0x3b:
-			DSP1.Op0BX = Read16s(DSP1.parameters);
-			DSP1.Op0BY = Read16s(DSP1.parameters + 2);
-			DSP1.Op0BZ = Read16s(DSP1.parameters + 4);
-			DSP1.Op0BS = (DSP1.Op0BX * DSP1.matrixA[0][0] + DSP1.Op0BY * DSP1.matrixA[0][1] + DSP1.Op0BZ * DSP1.matrixA[0][2]) >> 15;
-			DSP1.out_count = 2;
-			Write16s(DSP1.output, DSP1.Op0BS);
+			DSP.v._1.Op0BX = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op0BY = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op0BZ = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op0BS = (DSP.v._1.Op0BX * DSP.v._1.matrixA[0][0] + DSP.v._1.Op0BY * DSP.v._1.matrixA[0][1] + DSP.v._1.Op0BZ * DSP.v._1.matrixA[0][2]) >> 15;
+			DSP.v._1.out_count = 2;
+			Write16s(DSP.v._1.output, DSP.v._1.Op0BS);
 			break;
 		case 0x1b:
-			DSP1.Op1BX = Read16s(DSP1.parameters);
-			DSP1.Op1BY = Read16s(DSP1.parameters + 2);
-			DSP1.Op1BZ = Read16s(DSP1.parameters + 4);
-			DSP1.Op1BS = (DSP1.Op1BX * DSP1.matrixB[0][0] + DSP1.Op1BY * DSP1.matrixB[0][1] + DSP1.Op1BZ * DSP1.matrixB[0][2]) >> 15;
-			DSP1.out_count = 2;
-			Write16s(DSP1.output, DSP1.Op1BS);
+			DSP.v._1.Op1BX = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op1BY = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op1BZ = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op1BS = (DSP.v._1.Op1BX * DSP.v._1.matrixB[0][0] + DSP.v._1.Op1BY * DSP.v._1.matrixB[0][1] + DSP.v._1.Op1BZ * DSP.v._1.matrixB[0][2]) >> 15;
+			DSP.v._1.out_count = 2;
+			Write16s(DSP.v._1.output, DSP.v._1.Op1BS);
 			break;
 		case 0x2b:
-			DSP1.Op2BX = Read16s(DSP1.parameters);
-			DSP1.Op2BY = Read16s(DSP1.parameters + 2);
-			DSP1.Op2BZ = Read16s(DSP1.parameters + 4);
-			DSP1.Op2BS = (DSP1.Op2BX * DSP1.matrixC[0][0] + DSP1.Op2BY * DSP1.matrixC[0][1] + DSP1.Op2BZ * DSP1.matrixC[0][2]) >> 15;
-			DSP1.out_count = 2;
-			Write16s(DSP1.output, DSP1.Op2BS);
+			DSP.v._1.Op2BX = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op2BY = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op2BZ = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op2BS = (DSP.v._1.Op2BX * DSP.v._1.matrixC[0][0] + DSP.v._1.Op2BY * DSP.v._1.matrixC[0][1] + DSP.v._1.Op2BZ * DSP.v._1.matrixC[0][2]) >> 15;
+			DSP.v._1.out_count = 2;
+			Write16s(DSP.v._1.output, DSP.v._1.Op2BS);
 			break;
 		case 0x14:
 		case 0x34:
-			DSP1.Op14Zr = Read16s(DSP1.parameters);
-			DSP1.Op14Xr = Read16s(DSP1.parameters + 2);
-			DSP1.Op14Yr = Read16s(DSP1.parameters + 4);
-			DSP1.Op14U  = Read16s(DSP1.parameters + 6);
-			DSP1.Op14F  = Read16s(DSP1.parameters + 8);
-			DSP1.Op14L  = Read16s(DSP1.parameters + 10);
+			DSP.v._1.Op14Zr = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op14Xr = Read16s(DSP.v._1.parameters + 2);
+			DSP.v._1.Op14Yr = Read16s(DSP.v._1.parameters + 4);
+			DSP.v._1.Op14U  = Read16s(DSP.v._1.parameters + 6);
+			DSP.v._1.Op14F  = Read16s(DSP.v._1.parameters + 8);
+			DSP.v._1.Op14L  = Read16s(DSP.v._1.parameters + 10);
 			DSP1_Op14();
-			DSP1.out_count = 6;
-			Write16s(DSP1.output,     DSP1.Op14Zrr);
-			Write16s(DSP1.output + 2, DSP1.Op14Xrr);
-			Write16s(DSP1.output + 4, DSP1.Op14Yrr);
+			DSP.v._1.out_count = 6;
+			Write16s(DSP.v._1.output,     DSP.v._1.Op14Zrr);
+			Write16s(DSP.v._1.output + 2, DSP.v._1.Op14Xrr);
+			Write16s(DSP.v._1.output + 4, DSP.v._1.Op14Yrr);
 			break;
 		case 0x27:
 		case 0x2F:
-			DSP1.Op2FUnknown = Read16s(DSP1.parameters);
-			DSP1.Op2FSize = 0x100;
-			DSP1.out_count = 2;
-			Write16s(DSP1.output, DSP1.Op2FSize);
+			DSP.v._1.Op2FUnknown = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op2FSize = 0x100;
+			DSP.v._1.out_count = 2;
+			Write16s(DSP.v._1.output, DSP.v._1.Op2FSize);
 			break;
 		case 0x07:
 		case 0x0F:
-			DSP1.Op0FRamsize = Read16s(DSP1.parameters);
-			DSP1.Op0FPass = 0x00;
-			DSP1.out_count = 2;
-			Write16u(DSP1.output, DSP1.Op0FPass);
+			DSP.v._1.Op0FRamsize = Read16s(DSP.v._1.parameters);
+			DSP.v._1.Op0FPass = 0x00;
+			DSP.v._1.out_count = 2;
+			Write16u(DSP.v._1.output, DSP.v._1.Op0FPass);
 			break;
 		default:
 			break;
@@ -1045,37 +1045,37 @@ uint8_t DSP1GetByte(uint16_t address)
 {
 	uint8_t t;
 
-	if (address >= DSP0.boundary || !DSP1.out_count)
+	if (address >= DSP.boundary || !DSP.v._1.out_count)
 		return 0x80;
 
-	t = (uint8_t) DSP1.output[DSP1.out_index];
-	DSP1.out_index++;
+	t = (uint8_t) DSP.v._1.output[DSP.v._1.out_index];
+	DSP.v._1.out_index++;
 
-	if (--DSP1.out_count)
+	if (--DSP.v._1.out_count)
 	{
-		DSP1.waiting4command = true;
+		DSP.v._1.waiting4command = true;
 		return t;
 	}
 
-	if (DSP1.command == 0x1a || DSP1.command == 0x0a)
+	if (DSP.v._1.command == 0x1a || DSP.v._1.command == 0x0a)
 	{
-		DSP1_Raster(DSP1.Op0AVS, &DSP1.Op0AA, &DSP1.Op0AB, &DSP1.Op0AC, &DSP1.Op0AD);
-		DSP1.Op0AVS++;
-		DSP1.out_count = 8;
-		DSP1.out_index = 0;
-		Write16s(DSP1.output,     DSP1.Op0AA);
-		Write16s(DSP1.output + 2, DSP1.Op0AB);
-		Write16s(DSP1.output + 4, DSP1.Op0AC);
-		Write16s(DSP1.output + 6, DSP1.Op0AD);
+		DSP1_Raster(DSP.v._1.Op0AVS, &DSP.v._1.Op0AA, &DSP.v._1.Op0AB, &DSP.v._1.Op0AC, &DSP.v._1.Op0AD);
+		DSP.v._1.Op0AVS++;
+		DSP.v._1.out_count = 8;
+		DSP.v._1.out_index = 0;
+		Write16s(DSP.v._1.output,     DSP.v._1.Op0AA);
+		Write16s(DSP.v._1.output + 2, DSP.v._1.Op0AB);
+		Write16s(DSP.v._1.output + 4, DSP.v._1.Op0AC);
+		Write16s(DSP.v._1.output + 6, DSP.v._1.Op0AD);
 	}
 
-	DSP1.waiting4command = true;
+	DSP.v._1.waiting4command = true;
 
-	if (DSP1.command != 0x1f)
+	if (DSP.v._1.command != 0x1f)
 		return t;
 
-	if (DSP1.out_index & 1)
-		return (uint8_t)  DSP1ROM[DSP1.out_index >> 1];
+	if (DSP.v._1.out_index & 1)
+		return (uint8_t)  DSP1ROM[DSP.v._1.out_index >> 1];
 	else
-		return (uint8_t) (DSP1ROM[DSP1.out_index >> 1] >> 8);
+		return (uint8_t) (DSP1ROM[DSP.v._1.out_index >> 1] >> 8);
 }

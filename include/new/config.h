@@ -13,17 +13,17 @@ enum
 	V3         = 3,
 
 	/* Chip categories */
-	DSP        = BIT_AT(2),
+	DSPCHIP    = BIT_AT(2),
 	GSU_SETA   = BIT_AT(3),
 	PERIPHERAL = BIT_AT(4),
 	OPTRTC     = BIT_AT(5),
 	OTHERCHIP  = BIT_AT(6),
 
 	/* Actual chips */
-	DSP_1      = DSP | V0,
-	DSP_2      = DSP | V1,
-	DSP_3      = DSP | V2,
-	DSP_4      = DSP | V3,
+	DSP_1      = DSPCHIP | V0,
+	DSP_2      = DSPCHIP | V1,
+	DSP_3      = DSPCHIP | V2,
+	DSP_4      = DSPCHIP | V3,
 
 	GSU        = GSU_SETA | V0,
 	ST_010     = GSU_SETA | V1,

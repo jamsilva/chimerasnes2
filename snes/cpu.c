@@ -38,8 +38,8 @@ void Reset(bool full)
 
 	if ((Settings.Chip & BS) == BS)
 		ResetBSX(full);
-	else if ((Settings.Chip & DSP) == DSP)
-		ResetDSP();
+	else if ((Settings.Chip & DSPCHIP) == DSPCHIP)
+		DSPReset();
 	else if (Settings.Chip == GSU)
 		FXReset();
 	else if (Settings.Chip == SA_1)

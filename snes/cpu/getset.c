@@ -404,7 +404,7 @@ uint8_t CPUGetByte(uint32_t address)
 			byte = Memory->BWRAM[(address & 0x7fff) - 0x6000];
 			break;
 		case MAP_DSP:
-			byte = GetDSP(address & 0xffff);
+			byte = DSPGet(address & 0xffff);
 			break;
 		case MAP_SPC7110_ROM:
 			byte = GetSPC7110Byte(address);
@@ -518,9 +518,9 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 			word = Read16u(Memory->BWRAM + (address & 0x7fff) - 0x6000);
 			break;
 		case MAP_DSP:
-			word  = GetDSP(address & 0xffff);
+			word  = DSPGet(address & 0xffff);
 			AddCyclesX2InMemAccess(address);
-			word |= GetDSP((address + 1) & 0xffff) << 8;
+			word |= DSPGet((address + 1) & 0xffff) << 8;
 			return word;
 		case MAP_SPC7110_ROM:
 			word  = GetSPC7110Byte(address);
@@ -615,7 +615,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			SA1Extra.Executing = !SA1Extra.Waiting;
 			break;
 		case MAP_DSP:
-			SetDSP(byte, address & 0xffff);
+			DSPSet(byte, address & 0xffff);
 			break;
 		case MAP_CX4:
 			Cx4Set(byte, address & 0xffff);
@@ -747,9 +747,9 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w)
 			SA1Extra.Executing = !SA1Extra.Waiting;
 			break;
 		case MAP_DSP:
-			SetDSP((uint8_t) word, address & 0xffff);
+			DSPSet((uint8_t) word, address & 0xffff);
 			AddCyclesX2InMemAccess(address);
-			SetDSP(word >> 8, (address + 1) & 0xffff);
+			DSPSet(word >> 8, (address + 1) & 0xffff);
 			return;
 		case MAP_CX4:
 			Cx4Set((uint8_t) word, address & 0xffff);

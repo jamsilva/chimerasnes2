@@ -622,44 +622,40 @@ void InitROM(void)
 		case DSP_1:
 			if (!Memory->LoROM)
 			{
-				DSP0.boundary = 0x7000;
-				DSP0.maptype = M_DSP1_HIROM;
+				DSP.boundary = 0x7000;
+				DSP.maptype = M_DSP1_HIROM;
 			}
 			else if (Memory->CalculatedSize > 0x100000)
 			{
-				DSP0.boundary = 0x4000;
-				DSP0.maptype = M_DSP1_LOROM_L;
+				DSP.boundary = 0x4000;
+				DSP.maptype = M_DSP1_LOROM_L;
 			}
 			else
 			{
-				DSP0.boundary = 0xc000;
-				DSP0.maptype = M_DSP1_LOROM_S;
+				DSP.boundary = 0xc000;
+				DSP.maptype = M_DSP1_LOROM_S;
 			}
 
-			SetDSP = &DSP1SetByte;
-			GetDSP = &DSP1GetByte;
+			DSP.set = &DSP1SetByte;
+			DSP.get = &DSP1GetByte;
 			break;
 		case DSP_2:
-			DSP0.boundary = 0x10000;
-			DSP0.maptype = M_DSP2_LOROM;
-			SetDSP = &DSP2SetByte;
-			GetDSP = &DSP2GetByte;
+			DSP.boundary = 0x10000;
+			DSP.maptype = M_DSP2_LOROM;
+			DSP.set = &DSP2SetByte;
+			DSP.get = &DSP2GetByte;
 			break;
 		case DSP_3:
-			DSP0.boundary = 0xc000;
-			DSP0.maptype = M_DSP3_LOROM;
-			SetDSP = &DSP3SetByte;
-			GetDSP = &DSP3GetByte;
+			DSP.boundary = 0xc000;
+			DSP.maptype = M_DSP3_LOROM;
+			DSP.set = &DSP3SetByte;
+			DSP.get = &DSP3GetByte;
 			break;
 		case DSP_4:
-			DSP0.boundary = 0xc000;
-			DSP0.maptype = M_DSP4_LOROM;
-			SetDSP = &DSP4SetByte;
-			GetDSP = &DSP4GetByte;
-			break;
-		default:
-			SetDSP = NULL;
-			GetDSP = NULL;
+			DSP.boundary = 0xc000;
+			DSP.maptype = M_DSP4_LOROM;
+			DSP.set = &DSP4SetByte;
+			DSP.get = &DSP4GetByte;
 			break;
 	}
 
@@ -927,7 +923,7 @@ void map_HiROMSRAM(void)
 
 void map_DSP(void)
 {
-	switch (DSP0.maptype)
+	switch (DSP.maptype)
 	{
 		case M_DSP1_LOROM_S:
 		case M_DSP3_LOROM:
@@ -1254,7 +1250,7 @@ void Map_HiROMMap(void)
 	map_hirom(0x80, 0xbf, 0x8000, 0xffff, Memory->CalculatedSize);
 	map_hirom(0xc0, 0xff, 0x0000, 0xffff, Memory->CalculatedSize);
 
-	if ((Settings.Chip & DSP) == DSP)
+	if ((Settings.Chip & DSPCHIP) == DSPCHIP)
 		map_DSP();
 	else if ((Settings.Chip & XBAND) == XBAND)
 		map_XBAND();

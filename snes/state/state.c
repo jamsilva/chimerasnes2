@@ -44,13 +44,13 @@ static inline size_t ChipSaveSize(void)
 		case BSFW:
 			return BSXSaveSize();
 		case DSP_1:
-			return sizeof(DSP1);
+			return sizeof(DSP.v._1);
 		case DSP_2:
-			return sizeof(DSP2);
+			return sizeof(DSP.v._2);
 		case DSP_3:
-			return sizeof(DSP3);
+			return sizeof(DSP.v._3);
 		case DSP_4:
-			return sizeof(DSP4);
+			return sizeof(DSP.v._4);
 		case OBC_1:
 			return OBC1SaveSize();
 		case S_RTC:
@@ -78,16 +78,16 @@ static inline void ChipSave(uint8_t** buffer)
 			BSXSave(buffer);
 			return;
 		case DSP_1:
-			SaveToBuffer(buffer, &DSP1, sizeof(DSP1));
+			SaveToBuffer(buffer, &DSP, sizeof(DSP.v._1));
 			return;
 		case DSP_2:
-			SaveToBuffer(buffer, &DSP2, sizeof(DSP2));
+			SaveToBuffer(buffer, &DSP, sizeof(DSP.v._2));
 			return;
 		case DSP_3:
-			SaveToBuffer(buffer, &DSP3, sizeof(DSP3));
+			SaveToBuffer(buffer, &DSP, sizeof(DSP.v._3));
 			return;
 		case DSP_4:
-			SaveToBuffer(buffer, &DSP4, sizeof(DSP4));
+			SaveToBuffer(buffer, &DSP, sizeof(DSP.v._4));
 			return;
 		case OBC_1:
 			OBC1Save(buffer);
@@ -122,16 +122,16 @@ static inline void ChipLoad(const uint8_t** buffer)
 			BSXLoad(buffer);
 			return;
 		case DSP_1:
-			LoadFromBuffer(buffer, &DSP1, sizeof(DSP1));
+			LoadFromBuffer(buffer, &DSP, sizeof(DSP.v._1));
 			return;
 		case DSP_2:
-			LoadFromBuffer(buffer, &DSP2, sizeof(DSP2));
+			LoadFromBuffer(buffer, &DSP, sizeof(DSP.v._2));
 			return;
 		case DSP_3:
-			LoadFromBuffer(buffer, &DSP3, sizeof(DSP3));
+			LoadFromBuffer(buffer, &DSP, sizeof(DSP.v._3));
 			return;
 		case DSP_4:
-			LoadFromBuffer(buffer, &DSP4, sizeof(DSP4));
+			LoadFromBuffer(buffer, &DSP, sizeof(DSP.v._4));
 			return;
 		case OBC_1:
 			OBC1Load(buffer);

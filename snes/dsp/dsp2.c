@@ -5,10 +5,10 @@
 static void DSP2_Op01(void) /* convert bitmap to bitplane tile */
 {
 	/* Op01 size is always 32 bytes input and output. The hardware does strange things if you vary the size */
-	const uint8_t* p1 = DSP2.parameters;
+	const uint8_t* p1 = DSP.v._2.parameters;
 	int32_t j;
-	uint8_t* p2a = DSP2.output;
-	uint8_t* p2b = DSP2.output + 16; /* halfway */
+	uint8_t* p2a = DSP.v._2.output;
+	uint8_t* p2b = DSP.v._2.output + 16; /* halfway */
 
 	for (j = 0; j < 8; j++) /* Process 8 blocks of 4 bytes each */
 	{
@@ -44,16 +44,16 @@ static void DSP2_Op05(void) /* replace bitmap using transparent color */
 	 * return the last value written to DR if you read DR on Op05 with
 	 * size = 0.  I don't think it's worth implementing this quirk unless it's
 	 * proven necessary. */
-	const uint8_t* p1 = DSP2.parameters;
-	const uint8_t* p2 = DSP2.parameters + DSP2.Op05Len;
-	uint8_t* p3 = DSP2.output;
+	const uint8_t* p1 = DSP.v._2.parameters;
+	const uint8_t* p2 = DSP.v._2.parameters + DSP.v._2.Op05Len;
+	uint8_t* p3 = DSP.v._2.output;
 	int32_t n;
 
-	for (n = 0; n < DSP2.Op05Len; n++)
+	for (n = 0; n < DSP.v._2.Op05Len; n++)
 	{
 		uint8_t c1 = *p1++;
 		uint8_t c2 = *p2++;
-		uint8_t color = DSP2.Op05Transparent & 0x0f;
+		uint8_t color = DSP.v._2.Op05Transparent & 0x0f;
 		*p3++ = (((c2 >> 4) == color) ? c1 & 0xf0 : c2 & 0xf0) | (((c2 & 0x0f) == color) ? c1 & 0x0f : c2 & 0x0f);
 	}
 }
@@ -62,14 +62,14 @@ static void DSP2_Op0D(void) /* scale bitmap */
 {
 	int32_t i;
 
-	for (i = 0; i < DSP2.Op0DOutLen; i++) /* (Modified) Overload's algorithm */
+	for (i = 0; i < DSP.v._2.Op0DOutLen; i++) /* (Modified) Overload's algorithm */
 	{
 		int32_t j = i << 1;
-		int32_t pixel_offset_low = QDIVL(int32_t, j * DSP2.Op0DInLen, DSP2.Op0DOutLen) >> 1;
-		int32_t pixel_offset_high = QDIVL(int32_t, (j + 1) * DSP2.Op0DInLen, DSP2.Op0DOutLen) >> 1;
-		uint8_t pixel_low = DSP2.parameters[pixel_offset_low] >> 4;
-		uint8_t pixel_high = DSP2.parameters[pixel_offset_high] & 0x0f;
-		DSP2.output[i] = (pixel_low << 4) | pixel_high;
+		int32_t pixel_offset_low = QDIVL(int32_t, j * DSP.v._2.Op0DInLen, DSP.v._2.Op0DOutLen) >> 1;
+		int32_t pixel_offset_high = QDIVL(int32_t, (j + 1) * DSP.v._2.Op0DInLen, DSP.v._2.Op0DOutLen) >> 1;
+		uint8_t pixel_low = DSP.v._2.parameters[pixel_offset_low] >> 4;
+		uint8_t pixel_high = DSP.v._2.parameters[pixel_offset_high] & 0x0f;
+		DSP.v._2.output[i] = (pixel_low << 4) | pixel_high;
 	}
 }
 
@@ -78,118 +78,118 @@ void DSP2SetByte(uint8_t byte, uint16_t address)
 	if ((address & 0xf000) != 0x6000 && (address < 0x8000 || address >= 0xc000))
 		return;
 
-	if (DSP2.waiting4command)
+	if (DSP.v._2.waiting4command)
 	{
-		DSP2.command = byte;
-		DSP2.in_index = 0;
-		DSP2.waiting4command = false;
+		DSP.v._2.command = byte;
+		DSP.v._2.in_index = 0;
+		DSP.v._2.waiting4command = false;
 
 		switch (byte)
 		{
 			case 0x03:
 			case 0x05:
 			case 0x06:
-				DSP2.in_count = 1;
+				DSP.v._2.in_count = 1;
 				break;
 			case 0x0D:
-				DSP2.in_count = 2;
+				DSP.v._2.in_count = 2;
 				break;
 			case 0x09:
-				DSP2.in_count = 4;
+				DSP.v._2.in_count = 4;
 				break;
 			case 0x01:
-				DSP2.in_count = 32;
+				DSP.v._2.in_count = 32;
 				break;
 			default:
-				DSP2.in_count = 0;
+				DSP.v._2.in_count = 0;
 				break;
 		}
 	}
 	else
 	{
-		DSP2.parameters[DSP2.in_index] = byte;
-		DSP2.in_index++;
+		DSP.v._2.parameters[DSP.v._2.in_index] = byte;
+		DSP.v._2.in_index++;
 	}
 
-	if (DSP2.in_count != DSP2.in_index)
+	if (DSP.v._2.in_count != DSP.v._2.in_index)
 		return;
 
-	DSP2.waiting4command = true;
-	DSP2.out_index = 0;
+	DSP.v._2.waiting4command = true;
+	DSP.v._2.out_index = 0;
 
-	switch (DSP2.command)
+	switch (DSP.v._2.command)
 	{
 		case 0x01:
-			DSP2.out_count = 32;
+			DSP.v._2.out_count = 32;
 			DSP2_Op01();
 			break;
 		case 0x03:
-			DSP2.Op05Transparent = DSP2.parameters[0]; /* set transparent color */
+			DSP.v._2.Op05Transparent = DSP.v._2.parameters[0]; /* set transparent color */
 			break;
 		case 0x05:
-			if (DSP2.Op05HasLen)
+			if (DSP.v._2.Op05HasLen)
 			{
-				DSP2.Op05HasLen = false;
-				DSP2.out_count = DSP2.Op05Len;
+				DSP.v._2.Op05HasLen = false;
+				DSP.v._2.out_count = DSP.v._2.Op05Len;
 				DSP2_Op05();
 			}
 			else
 			{
-				DSP2.Op05Len = DSP2.parameters[0];
-				DSP2.in_index = 0;
-				DSP2.in_count = 2 * DSP2.Op05Len;
-				DSP2.Op05HasLen = true;
+				DSP.v._2.Op05Len = DSP.v._2.parameters[0];
+				DSP.v._2.in_index = 0;
+				DSP.v._2.in_count = 2 * DSP.v._2.Op05Len;
+				DSP.v._2.Op05HasLen = true;
 
 				if (byte)
-					DSP2.waiting4command = false;
+					DSP.v._2.waiting4command = false;
 			}
 
 			break;
 		case 0x06:
-			if (DSP2.Op06HasLen)
+			if (DSP.v._2.Op06HasLen)
 			{
 				int32_t i, j;
-				DSP2.Op06HasLen = false;
-				DSP2.out_count = DSP2.Op06Len;
+				DSP.v._2.Op06HasLen = false;
+				DSP.v._2.out_count = DSP.v._2.Op06Len;
 
-				for (i = 0, j = DSP2.Op06Len - 1; i < DSP2.Op06Len; i++, j--) /* Reverse bitmap. Input: size, bitmap */
-					DSP2.output[j] = (DSP2.parameters[i] << 4) | (DSP2.parameters[i] >> 4);
+				for (i = 0, j = DSP.v._2.Op06Len - 1; i < DSP.v._2.Op06Len; i++, j--) /* Reverse bitmap. Input: size, bitmap */
+					DSP.v._2.output[j] = (DSP.v._2.parameters[i] << 4) | (DSP.v._2.parameters[i] >> 4);
 			}
 			else
 			{
-				DSP2.Op06Len = DSP2.parameters[0];
-				DSP2.in_index = 0;
-				DSP2.in_count = DSP2.Op06Len;
-				DSP2.Op06HasLen = true;
+				DSP.v._2.Op06Len = DSP.v._2.parameters[0];
+				DSP.v._2.in_index = 0;
+				DSP.v._2.in_count = DSP.v._2.Op06Len;
+				DSP.v._2.Op06HasLen = true;
 
 				if (byte)
-					DSP2.waiting4command = false;
+					DSP.v._2.waiting4command = false;
 			}
 
 			break;
 		case 0x09: /* Multiply */
-			DSP2.Op09Word1 = Read16u(DSP2.parameters);
-			DSP2.Op09Word2 = Read16u(DSP2.parameters + 2);
-			DSP2.out_count = 4;
-			Write32u(DSP2.output, DSP2.Op09Word1 * DSP2.Op09Word2);
+			DSP.v._2.Op09Word1 = Read16u(DSP.v._2.parameters);
+			DSP.v._2.Op09Word2 = Read16u(DSP.v._2.parameters + 2);
+			DSP.v._2.out_count = 4;
+			Write32u(DSP.v._2.output, DSP.v._2.Op09Word1 * DSP.v._2.Op09Word2);
 			break;
 		case 0x0D:
-			if (DSP2.Op0DHasLen)
+			if (DSP.v._2.Op0DHasLen)
 			{
-				DSP2.Op0DHasLen = false;
-				DSP2.out_count = DSP2.Op0DOutLen;
+				DSP.v._2.Op0DHasLen = false;
+				DSP.v._2.out_count = DSP.v._2.Op0DOutLen;
 				DSP2_Op0D();
 			}
 			else
 			{
-				DSP2.Op0DInLen = DSP2.parameters[0];
-				DSP2.Op0DOutLen = DSP2.parameters[1];
-				DSP2.in_index = 0;
-				DSP2.in_count = (DSP2.Op0DInLen + 1) >> 1;
-				DSP2.Op0DHasLen = true;
+				DSP.v._2.Op0DInLen = DSP.v._2.parameters[0];
+				DSP.v._2.Op0DOutLen = DSP.v._2.parameters[1];
+				DSP.v._2.in_index = 0;
+				DSP.v._2.in_count = (DSP.v._2.Op0DInLen + 1) >> 1;
+				DSP.v._2.Op0DHasLen = true;
 
 				if (byte)
-					DSP2.waiting4command = false;
+					DSP.v._2.waiting4command = false;
 			}
 
 			break;
@@ -205,14 +205,14 @@ uint8_t DSP2GetByte(uint16_t address)
 	if ((address & 0xf000) != 0x6000 && (address < 0x8000 || address >= 0xc000))
 		return 0x80;
 
-	if (!DSP2.out_count)
+	if (!DSP.v._2.out_count)
 		return 0xff;
 
-	t = (uint8_t) DSP2.output[DSP2.out_index];
-	DSP2.out_index++;
+	t = (uint8_t) DSP.v._2.output[DSP.v._2.out_index];
+	DSP.v._2.out_index++;
 
-	if (DSP2.out_count == DSP2.out_index)
-		DSP2.out_count = 0;
+	if (DSP.v._2.out_count == DSP.v._2.out_index)
+		DSP.v._2.out_count = 0;
 
 	return t;
 }
