@@ -2010,12 +2010,11 @@ static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (
 	uint32_t Left = 0;
 	uint32_t Right = 256;
 	uint32_t ClipCount;
-	uint8_t* VRAM1;
 	uint32_t Line;
 	uint8_t* Depth;
 	SLineMatrixData* l;
 	uint16_t* ScreenColors = IPPU.ScreenColors;
-	VRAM1 = Memory->VRAM + 1;
+	uint8_t* VRAM1 = Memory->VRAM + 1;
 
 	if (GFX.r2130 & 1)
 	{
@@ -2088,19 +2087,21 @@ static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (
 			}
 
 			xx = startx + Clip10BitSigned(HOffset - CenterX);
-			AA = aa * xx + BB;
-			CC = cc * xx + DD;
+			AA = l->MatrixA * xx;
+			CC = l->MatrixC * xx;
 
 			if (!PPU.Mode7Repeat)
 			{
 				for (x = startx; x != endx; x += dir, AA += aa, CC += cc, p++, d++)
 				{
-					const uint8_t* TileData = VRAM1 + (Memory->VRAM[((CC & 0x3f800) >> 3) + ((AA & 0x3fb00) >> 10)] << 7);
-					uint32_t b = TileData[((CC & 0x700) >> 4) + ((AA & 0x700) >> 7)];
+					int32_t X = ((AA + BB) >> 8) & 0x3ff;
+					int32_t Y = ((CC + DD) >> 8) & 0x3ff;
+					const uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);
+					uint32_t b = TileData[((Y & 7) << 4) + ((X & 7) << 1)];
 					GFX.Z1 = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];
 					b &= GFX.Mode7Mask;
 
-					if (GFX.Z1 <= *d || !(b & GFX.Mode7Mask))
+					if (GFX.Z1 <= *d || !b)
 						continue;
 
 					*p = func(p, ScreenColors[b], d[GFX.DepthDelta]);
@@ -2112,18 +2113,20 @@ static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (
 
 			for (x = startx; x != endx; x += dir, AA += aa, CC += cc, p++, d++)
 			{
+				int32_t X = ((AA + BB) >> 8);
+				int32_t Y = ((CC + DD) >> 8);
 				uint32_t b;
 
-				if (!((AA | CC) & ~0x3ffff))
+				if (((X | Y) & ~0x3ff) == 0)
 				{
-					const uint8_t* TileData = VRAM1 + (Memory->VRAM[((CC & ~0x7ff) >> 3) + ((AA & ~0x4ff) >> 10)] << 7);
-					b = TileData[((CC & 0x700) >> 4) + ((AA & 0x700) >> 7)];
+					const uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);
+					b = TileData[((Y & 7) << 4) + ((X & 7) << 1)];
 				}
 				else if (PPU.Mode7Repeat == 3)
 				{
-					int32_t X = (x + HOffset) & 7;
-					int32_t Y = (yy + CenterY) & 7;
-					b = VRAM1[(Y << 4) + (X << 1)];
+					int32_t wrapX = (x + HOffset) & 7;
+					int32_t wrapY = (yy + CenterY) & 7;
+					b = VRAM1[((wrapY & 7) << 4) + ((wrapX & 7) << 1)];
 				}
 				else
 					continue;
