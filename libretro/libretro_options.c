@@ -335,22 +335,22 @@ static inline uint8_t OptionToArrayIndex(const char* option)
 	return *option - 'A';
 }
 
+static uint8_t prevFrameskipType = FRAMESKIP_DISABLED;
+
 void UpdateCoreOptions(bool firstRun)
 {
 	struct retro_variable var;
-	uint8_t frameskipType;      /* Not implemented yet */
-	uint8_t frameskipThreshold; /* Not implemented yet */
 	uint8_t tmp;
 
 	/* 1. Frameskip */
 	var.key = frameskipOption.key;
 	GetVar(EnvironmentCall, &var, frameskipOption.defaultValue);
-	frameskipType = OptionToArrayIndex(var.value);
+	uint8_t frameskipType = OptionToArrayIndex(var.value);
 
 	/* 2. Frameskip Threshold */
 	var.key = frameskipThresholdOption.key;
 	GetVar(EnvironmentCall, &var, frameskipThresholdOption.defaultValue);
-	frameskipThreshold = frameskipThresholds[OptionToArrayIndex(var.value)];
+	uint8_t frameskipThreshold = frameskipThresholds[OptionToArrayIndex(var.value)];
 
 	/* 3. BSX BIOS */
 	var.key = bsxBIOSOption.key;
@@ -398,7 +398,10 @@ void UpdateCoreOptions(bool firstRun)
 		}
 	}
 
-	/* Reinitialise frameskipping, if required */ /* Not implemented yet */
-	/*if (!firstRun && (frameskipType != prevFrameskipType))
-		retro_set_audio_buff_status_cb(); */
+	SetFrameskipConfig(frameskipType, frameskipThreshold);
+
+	if (!firstRun && frameskipType != prevFrameskipType)
+		SetAudioBuffStatusCallback();
+
+	prevFrameskipType = frameskipType;
 }

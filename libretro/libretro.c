@@ -60,6 +60,14 @@ static char*                      ROMFile         = NULL;
 static char*                      SaveDir         = NULL;
 static char*                      AssetDir        = NULL;
 static char*                      SystemDir       = NULL;
+static uint8_t                    FrameskipType   = FRAMESKIP_DISABLED;
+static uint8_t                    FrameskipThresh = 33;
+static bool                       AudioBuffActive = false;
+static uint8_t                    AudioBuffOcc    = 0;
+static bool                       AudioBuffUnder  = false;
+static unsigned                   AudioLatency    = 0;
+static bool                       UpdateLatency   = false;
+static bool                       MuteAudio       = false;
 static double                     RefreshRate;
 
 void retro_set_environment       (retro_environment_t cb)        { EnvironmentCall = cb; }
@@ -137,10 +145,45 @@ static bool TrimAndSaveROMFile(const char* path)
 	return true;
 }
 
+void SetFrameskipConfig(uint8_t type, uint8_t threshold)
+{
+	FrameskipType   = type;
+	FrameskipThresh = threshold;
+}
+
 static void AudioStatus(bool active, unsigned occupancy, bool underrun_likely)
 {
-	(void) occupancy;
-	IPPU.RenderThisFrame = !(active && underrun_likely);
+	AudioBuffActive = active;
+	AudioBuffOcc    = (uint8_t) occupancy;
+	AudioBuffUnder  = underrun_likely;
+}
+
+void SetAudioBuffStatusCallback(void)
+{
+	if (FrameskipType != FRAMESKIP_DISABLED)
+	{
+		struct retro_audio_buffer_status_callback audioStatus = { AudioStatus };
+
+		if (!EnvironmentCall(RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK, &audioStatus))
+		{
+			AudioBuffActive = false;
+			AudioBuffOcc    = 0;
+			AudioBuffUnder  = false;
+			AudioLatency    = 0;
+		}
+		else
+		{
+			uint32_t frameTimeUsec = Settings.PAL ? 20000 : 16667;
+			AudioLatency = ((6 * frameTimeUsec / 1000) + 0x1F) & ~0x1F;
+		}
+	}
+	else
+	{
+		EnvironmentCall(RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK, NULL);
+		AudioLatency = 0;
+	}
+
+	UpdateLatency = true;
 }
 
 unsigned retro_api_version(void) { return RETRO_API_VERSION; }
@@ -149,13 +192,10 @@ void retro_init(void)
 {
 	bool achievements = true;
 	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
-	struct retro_audio_buffer_status_callback audioStatus;
-	audioStatus.callback = AudioStatus;
 	IPPU.RenderThisFrame = true;
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS,         &achievements);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,                 &rgb565);
 	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,      (void*)  controller_info);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK, &audioStatus);
 	Settings.JoypadSupportsBitmask = !!EnvironmentCall(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL);
 	SetCoreOptions();
 	StateInit();
@@ -168,6 +208,14 @@ void retro_deinit(void)
 	StrReallocCpy(&AssetDir,       NULL);
 	StrReallocCpy(&SystemDir,      NULL);
 	StrReallocCpy(&ROMPathStorage, NULL);
+	FrameskipType   = FRAMESKIP_DISABLED;
+	FrameskipThresh = 33;
+	AudioBuffActive = false;
+	AudioBuffOcc    = 0;
+	AudioBuffUnder  = false;
+	AudioLatency    = 0;
+	UpdateLatency   = false;
+	MuteAudio       = false;
 }
 
 bool retro_load_game(const struct retro_game_info* game)
@@ -196,6 +244,7 @@ bool retro_load_game(const struct retro_game_info* game)
 
 	RefreshRate = Settings.PAL ? 50.006977968 : 60.09881389744051;
 	UpdateCoreOptions(true);
+	SetAudioBuffStatusCallback();
 	msg.frames = ((uint32_t) RefreshRate) << 1;
 	msg.msg = info_buf;
 	fputs(info_buf, stdout);
@@ -215,15 +264,46 @@ void retro_unload_game(void) {}
 
 void retro_run(void)
 {
+	int avEnable = 0;
 	bool updated = false;
 
 	if (EnvironmentCall(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &updated) && updated)
 		UpdateCoreOptions(false);
 
+	if (EnvironmentCall(RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE, &avEnable))
+	{
+		IPPU.RenderThisFrame = !!(avEnable & RETRO_AV_ENABLE_VIDEO);
+		MuteAudio            = !(avEnable & RETRO_AV_ENABLE_AUDIO);
+	}
+	else
+	{
+		IPPU.RenderThisFrame = true;
+		MuteAudio            = false;
+	}
+
+	if (FrameskipType != FRAMESKIP_DISABLED && AudioBuffActive && IPPU.RenderThisFrame)
+	{
+		bool skip = (FrameskipType == FRAMESKIP_AUTO)
+			? AudioBuffUnder
+			: (AudioBuffOcc < FrameskipThresh);
+
+		if (skip)
+			IPPU.RenderThisFrame = false;
+	}
+
+	if (UpdateLatency)
+	{
+		EnvironmentCall(RETRO_ENVIRONMENT_SET_MINIMUM_AUDIO_LATENCY, &AudioLatency);
+		UpdateLatency = false;
+	}
+
 	CheckInput();
 	ProcessInput();
 	CPUMainLoop();
-	SubmitSamples(APUSampleBuffer(), APUSampleCount() >> 1);
+
+	if (!MuteAudio)
+		SubmitSamples(APUSampleBuffer(), APUSampleCount() >> 1);
+
 	APUFlushSampleBuffer();
 	RefreshScreen(IPPU.RenderThisFrame ? GFX.Screen : NULL, IPPU.RenderedScreenWidth, IPPU.RenderedScreenHeight, GFX.Pitch);
 
