@@ -23,70 +23,55 @@ enum
 
 void ComputeClipWindows(void);
 
-extern uint32_t odd_high[4][16];
-extern uint32_t odd_low[4][16];
-extern uint32_t even_high[4][16];
-extern uint32_t even_low[4][16];
-
 static const uint8_t BitShifts[8][4] =
-{
-	{2, 2, 2, 2}, /* 0 */
-	{4, 4, 2, 0}, /* 1 */
-	{4, 4, 0, 0}, /* 2 */
-	{8, 4, 0, 0}, /* 3 */
-	{8, 2, 0, 0}, /* 4 */
-	{4, 2, 0, 0}, /* 5 */
-	{4, 0, 0, 0}, /* 6 */
-	{8, 0, 0, 0} /* 7 */
-};
+{{2, 2, 2, 2},  /* 0 */
+ {4, 4, 2, 0},  /* 1 */
+ {4, 4, 0, 0},  /* 2 */
+ {8, 4, 0, 0},  /* 3 */
+ {8, 2, 0, 0},  /* 4 */
+ {4, 2, 0, 0},  /* 5 */
+ {4, 0, 0, 0},  /* 6 */
+ {8, 0, 0, 0}}; /* 7 */
 
 static const uint8_t TileShifts[8][4] =
-{
-	{4, 4, 4, 4}, /* 0 */
-	{5, 5, 4, 0}, /* 1 */
-	{5, 5, 0, 0}, /* 2 */
-	{6, 5, 0, 0}, /* 3 */
-	{6, 4, 0, 0}, /* 4 */
-	{5, 4, 0, 0}, /* 5 */
-	{5, 0, 0, 0}, /* 6 */
-	{6, 0, 0, 0} /* 7 */
-};
+{{4, 4, 4, 4},  /* 0 */
+ {5, 5, 4, 0},  /* 1 */
+ {5, 5, 0, 0},  /* 2 */
+ {6, 5, 0, 0},  /* 3 */
+ {6, 4, 0, 0},  /* 4 */
+ {5, 4, 0, 0},  /* 5 */
+ {5, 0, 0, 0},  /* 6 */
+ {6, 0, 0, 0}}; /* 7 */
 
 static const uint8_t PaletteShifts[8][4] =
-{
-	{2, 2, 2, 2}, /* 0 */
-	{4, 4, 2, 0}, /* 1 */
-	{4, 4, 0, 0}, /* 2 */
-	{0, 4, 0, 0}, /* 3 */
-	{0, 2, 0, 0}, /* 4 */
-	{4, 2, 0, 0}, /* 5 */
-	{4, 0, 0, 0}, /* 6 */
-	{0, 0, 0, 0} /* 7 */
-};
+{{2, 2, 2, 2},  /* 0 */
+ {4, 4, 2, 0},  /* 1 */
+ {4, 4, 0, 0},  /* 2 */
+ {0, 4, 0, 0},  /* 3 */
+ {0, 2, 0, 0},  /* 4 */
+ {4, 2, 0, 0},  /* 5 */
+ {4, 0, 0, 0},  /* 6 */
+ {0, 0, 0, 0}}; /* 7 */
 
 static const uint8_t PaletteMasks[8][4] =
-{
-	{7, 7, 7, 7}, /* 0 */
-	{7, 7, 7, 0}, /* 1 */
-	{7, 7, 0, 0}, /* 2 */
-	{0, 7, 0, 0}, /* 3 */
-	{0, 7, 0, 0}, /* 4 */
-	{7, 7, 0, 0}, /* 5 */
-	{7, 0, 0, 0}, /* 6 */
-	{0, 0, 0, 0} /* 7 */
-};
+{{7, 7, 7, 7},  /* 0 */
+ {7, 7, 7, 0},  /* 1 */
+ {7, 7, 0, 0},  /* 2 */
+ {0, 7, 0, 0},  /* 3 */
+ {0, 7, 0, 0},  /* 4 */
+ {7, 7, 0, 0},  /* 5 */
+ {7, 0, 0, 0},  /* 6 */
+ {0, 0, 0, 0}}; /* 7 */
 
 static const uint8_t Depths[8][4] =
-{
-	{TILE_2BIT, TILE_2BIT, TILE_2BIT, TILE_2BIT}, /* 0 */
-	{TILE_4BIT, TILE_4BIT, TILE_2BIT, 0},         /* 1 */
-	{TILE_4BIT, TILE_4BIT, 0,         0},         /* 2 */
-	{TILE_8BIT, TILE_4BIT, 0,         0},         /* 3 */
-	{TILE_8BIT, TILE_2BIT, 0,         0},         /* 4 */
-	{TILE_4BIT, TILE_2BIT, 0,         0},         /* 5 */
-	{TILE_4BIT, 0,         0,         0},         /* 6 */
-	{0,         0,         0,         0}          /* 7 */
-};
+{{TILE_2BIT, TILE_2BIT, TILE_2BIT, TILE_2BIT}, /* 0 */
+ {TILE_4BIT, TILE_4BIT, TILE_2BIT, 0},         /* 1 */
+ {TILE_4BIT, TILE_4BIT, 0,         0},         /* 2 */
+ {TILE_8BIT, TILE_4BIT, 0,         0},         /* 3 */
+ {TILE_8BIT, TILE_2BIT, 0,         0},         /* 4 */
+ {TILE_4BIT, TILE_2BIT, 0,         0},         /* 5 */
+ {TILE_4BIT, 0,         0,         0},         /* 6 */
+ {0,         0,         0,         0}};        /* 7 */
 
 NormalTileRenderer DrawTilePtr = NULL;
 ClippedTileRenderer DrawClippedTilePtr = NULL;
@@ -191,84 +176,9 @@ static inline void FreeWithSafety(uint8_t** alloc)
 bool GraphicsInit(void)
 {
 	uint32_t r, g, b;
-	uint32_t pixelOdd = 1;
-	uint32_t pixelEven = 2;
-	uint8_t bitshift;
-
-	for (bitshift = 0; bitshift < 4; bitshift++)
-	{
-		int32_t i;
-
-		for (i = 0; i < 16; i++)
-		{
-			uint32_t h = 0;
-			uint32_t l = 0;
-			uint32_t pixelOddSNES = SNES32u(pixelOdd);
-			uint32_t pixelEvenSNES = SNES32u(pixelEven);
-
-			if (i & 8)
-				h |= pixelOddSNES;
-
-			if (i & 4)
-				h |= pixelOddSNES << 8;
-
-			if (i & 2)
-				h |= pixelOddSNES << 16;
-
-			if (i & 1)
-				h |= pixelOddSNES << 24;
-
-			if (i & 8)
-				l |= pixelOddSNES;
-
-			if (i & 4)
-				l |= pixelOddSNES << 8;
-
-			if (i & 2)
-				l |= pixelOddSNES << 16;
-
-			if (i & 1)
-				l |= pixelOddSNES << 24;
-
-			odd_high[bitshift][i] = h;
-			odd_low[bitshift][i] = l;
-			h = l = 0;
-
-			if (i & 8)
-				h |= pixelEvenSNES;
-
-			if (i & 4)
-				h |= pixelEvenSNES << 8;
-
-			if (i & 2)
-				h |= pixelEvenSNES << 16;
-
-			if (i & 1)
-				h |= pixelEvenSNES << 24;
-
-			if (i & 8)
-				l |= pixelEvenSNES;
-
-			if (i & 4)
-				l |= pixelEvenSNES << 8;
-
-			if (i & 2)
-				l |= pixelEvenSNES << 16;
-
-			if (i & 1)
-				l |= pixelEvenSNES << 24;
-
-			even_high[bitshift][i] = h;
-			even_low[bitshift][i] = l;
-		}
-
-		pixelEven <<= 2;
-		pixelOdd <<= 2;
-	}
-
 	GFX.Zero = calloc(0x10000, sizeof(uint16_t));
-	GFX.Screen = AllocWithSafety( EXT_PITCH * EXT_HEIGHT);
-	GFX.SubScreen = AllocWithSafety( EXT_PITCH * EXT_HEIGHT);
+	GFX.Screen = AllocWithSafety(EXT_PITCH * EXT_HEIGHT);
+	GFX.SubScreen = AllocWithSafety(EXT_PITCH * EXT_HEIGHT);
 	GFX.ZBuffer = AllocWithSafety((EXT_PITCH >> 1) * EXT_HEIGHT);
 	GFX.SubZBuffer = AllocWithSafety((EXT_PITCH >> 1) * EXT_HEIGHT);
 
@@ -959,11 +869,7 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 		BG.StartPalette = 0;
 
 	SC0 = (uint16_t*) (Memory->VRAM + (PPU.BG[bg].SCBase << 1));
-
-	if (PPU.BG[bg].SCSize & 1)
-		SC1 = SC0 + 1024;
-	else
-		SC1 = SC0;
+	SC1 = SC0 + ((PPU.BG[bg].SCSize & 1) << 10);
 
 	if (((uint8_t*) SC1 - Memory->VRAM) >= 0x10000)
 		SC1 -= 0x08000;
@@ -976,25 +882,13 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 	if (((uint8_t*) SC2 - Memory->VRAM) >= 0x10000)
 		SC2 -= 0x08000;
 
-	if (PPU.BG[bg].SCSize & 1)
-		SC3 = SC2 + 1024;
-	else
-		SC3 = SC2;
+	SC3 = SC2 + ((PPU.BG[bg].SCSize & 1) << 10);
 
 	if (((uint8_t*) SC3 - Memory->VRAM) >= 0x10000)
 		SC3 -= 0x08000;
 
-	if (BG.TileSize == 16)
-	{
-		OffsetMask = 0x3ff;
-		OffsetShift = 4;
-	}
-	else
-	{
-		OffsetMask = 0x1ff;
-		OffsetShift = 3;
-	}
-
+	OffsetMask = 0x1ff | ((BG.TileSize >> 4) << 9);
+	OffsetShift = 3 + (BG.TileSize >> 4);
 	m5 = BGMode == 5 || BGMode == 6;
 
 	for (Y = GFX.StartY; Y <= GFX.EndY; Y += Lines)
@@ -1092,8 +986,7 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 				Tile = Read32u(t);
 				GFX.Z1 = GFX.Z2 = depths[(Tile & 0x2000) >> 13];
 
-				/* Draw tile... */
-				if (BG.TileSize == 8)
+				if (BG.TileSize == 8) /* Draw tile... */
 				{
 					DrawLargePixelPtr(Tile + (Quot & 1) * m5, s, HPos & 7, PixWidth, VirtAlign, Lines);
 					continue;
@@ -1101,19 +994,16 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 
 				if (Tile & H_FLIP)
 				{
-					/* Horizontal flip, but what about vertical flip ? */
-					if (Tile & V_FLIP)
+					if (Tile & V_FLIP) /* Horizontal flip, but what about vertical flip ? */
 					{
-						/* Both horzontal & vertical flip */
-						if (Rem16 < 8)
+						if (Rem16 < 8) /* Both horizontal & vertical flip */
 							DrawLargePixelPtr(Tile + 17 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 						else
 							DrawLargePixelPtr(Tile + 1 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 					}
 					else
 					{
-						/* Horizontal flip only */
-						if (Rem16 > 7)
+						if (Rem16 > 7) /* Horizontal flip only */
 							DrawLargePixelPtr(Tile + 17 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 						else
 							DrawLargePixelPtr(Tile + 1 - (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
@@ -1121,19 +1011,16 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 				}
 				else
 				{
-					/* No horizontal flip, but is there a vertical flip ? */
-					if (Tile & V_FLIP)
+					if (Tile & V_FLIP) /* No horizontal flip, but is there a vertical flip ? */
 					{
-						/* Vertical flip only */
-						if (Rem16 < 8)
+						if (Rem16 < 8) /* Vertical flip only */
 							DrawLargePixelPtr(Tile + 16 + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 						else
 							DrawLargePixelPtr(Tile + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 					}
 					else
 					{
-						/* Normal unflipped */
-						if (Rem16 > 7)
+						if (Rem16 > 7) /* Normal unflipped */
 							DrawLargePixelPtr(Tile + 16 + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
 						else
 							DrawLargePixelPtr(Tile + (Quot & 1), s, HPos & 7, PixWidth, VirtAlign, Lines);
@@ -1164,28 +1051,16 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 	int32_t VOffsetOffset = BGMode == 4 ? 0 : 32;
 	BG.StartPalette = 0;
 	BPS0 = (uint16_t*) (Memory->VRAM + (PPU.BG[2].SCBase << 1));
-
-	if (PPU.BG[2].SCSize & 1)
-		BPS1 = BPS0 + 1024;
-	else
-		BPS1 = BPS0;
+	BPS1 = BPS0 + ((PPU.BG[2].SCSize & 1) << 10);
 
 	if (PPU.BG[2].SCSize & 2)
 		BPS2 = BPS1 + 1024;
 	else
 		BPS2 = BPS0;
 
-	if (PPU.BG[2].SCSize & 1)
-		BPS3 = BPS2 + 1024;
-	else
-		BPS3 = BPS2;
-
+	BPS3 = BPS2 + ((PPU.BG[2].SCSize & 1) << 10);
 	SC0 = (uint16_t*) (Memory->VRAM + (PPU.BG[bg].SCBase << 1));
-
-	if (PPU.BG[bg].SCSize & 1)
-		SC1 = SC0 + 1024;
-	else
-		SC1 = SC0;
+	SC1 = SC0 + ((PPU.BG[bg].SCSize & 1) << 10);
 
 	if (((uint8_t*) SC1 - Memory->VRAM) >= 0x10000)
 		SC1 -= 0x08000;
@@ -1198,26 +1073,14 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 	if (((uint8_t*) SC2 - Memory->VRAM) >= 0x10000)
 		SC2 -= 0x08000;
 
-	if (PPU.BG[bg].SCSize & 1)
-		SC3 = SC2 + 1024;
-	else
-		SC3 = SC2;
+	SC3 = SC2 + ((PPU.BG[bg].SCSize & 1) << 10);
 
 	if (((uint8_t*) SC3 - Memory->VRAM) >= 0x10000)
 		SC3 -= 0x08000;
 
 	OffsetEnableMask = BIT_AT(bg + 13);
-
-	if (BG.TileSize == 16)
-	{
-		OffsetMask = 0x3ff;
-		OffsetShift = 4;
-	}
-	else
-	{
-		OffsetMask = 0x1ff;
-		OffsetShift = 3;
-	}
+	OffsetMask = 0x1ff | ((BG.TileSize >> 4) << 9);
+	OffsetShift = 3 + (BG.TileSize >> 4);
 
 	for (Y = GFX.StartY; Y <= GFX.EndY; Y++)
 	{
@@ -1326,7 +1189,7 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 						VOffset = LineData[Y].BG[bg].VOffset;
 						HOffset = LineHOffset;
 
-						if ((HCellOffset & OffsetEnableMask))
+						if (HCellOffset & OffsetEnableMask)
 						{
 							if (HCellOffset & 0x8000)
 								VOffset = HCellOffset + 1;
@@ -1338,12 +1201,12 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 					{
 						VCellOffset = Read32u(s0 + VOffsetOffset);
 
-						if ((VCellOffset & OffsetEnableMask))
+						if (VCellOffset & OffsetEnableMask)
 							VOffset = VCellOffset + 1;
 						else
 							VOffset = LineData[Y].BG[bg].VOffset;
 
-						if ((HCellOffset & OffsetEnableMask))
+						if (HCellOffset & OffsetEnableMask)
 							HOffset = (HCellOffset & ~7) | (LineHOffset & 7);
 						else
 							HOffset = LineHOffset;
@@ -1411,9 +1274,7 @@ static void DrawBackgroundOffset(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 				if (BG.TileSize != 8)
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-					{
 						DrawClippedTilePtr(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, 1);
-					}
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
@@ -1460,11 +1321,7 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 	BG.StartPalette = 0;
 
 	SC0 = (uint16_t*) (Memory->VRAM + (PPU.BG[bg].SCBase << 1));
-
-	if ((PPU.BG[bg].SCSize & 1))
-		SC1 = SC0 + 1024;
-	else
-		SC1 = SC0;
+	SC1 = SC0 + ((PPU.BG[bg].SCSize & 1) << 10);
 
 	if ((SC1 - (uint16_t*) Memory->VRAM) > 0x10000)
 		SC1 = (uint16_t*) (Memory->VRAM + ((((uint8_t*) SC1) - Memory->VRAM) & 0xffff));
@@ -1477,22 +1334,15 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 	if (((uint8_t*) SC2 - Memory->VRAM) >= 0x10000)
 		SC2 -= 0x08000;
 
-	if ((PPU.BG[bg].SCSize & 1))
-		SC3 = SC2 + 1024;
-	else
-		SC3 = SC2;
+	SC3 = SC2 + ((PPU.BG[bg].SCSize & 1) << 10);
 
 	if (((uint8_t*) SC3 - Memory->VRAM) >= 0x10000)
 		SC3 -= 0x08000;
 
-	if (BG.TileSize == 16)
-		VOffsetShift = 4;
-	else
-		VOffsetShift = 3;
+	VOffsetShift = 3 + (BG.TileSize >> 4);
+	endy = (GFX.EndY << IPPU.Interlace) | IPPU.Interlace;
 
-	endy = IPPU.Interlace ? 1 + (GFX.EndY << 1) : GFX.EndY;
-
-	for (Y = IPPU.Interlace ? GFX.StartY << 1 : GFX.StartY; Y <= endy; Y += Lines)
+	for (Y = GFX.StartY << IPPU.Interlace; Y <= endy; Y += Lines)
 	{
 		int32_t ScreenLine;
 		int32_t t1;
@@ -1598,9 +1448,7 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 				if (BG.TileSize != 8)
 				{
 					if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-					{
 						DrawHiResClippedTilePtr(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
-					}
 					else if (Tile & H_FLIP)
 					{
 						if (Tile & V_FLIP) /* H & V flip */
@@ -1684,9 +1532,7 @@ static void DrawBackgroundMode5(uint32_t bg, uint8_t Z1, uint8_t Z2)
 			else
 			{
 				if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-				{
 					DrawHiResClippedTilePtr(Tile + t1 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
-				}
 				else if (Tile & H_FLIP)
 				{
 					if (Tile & V_FLIP) /* H & V flip */
@@ -1772,8 +1618,8 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 	if (((uint8_t*) SC3 - Memory->VRAM) >= 0x10000)
 		SC3 -= 0x08000;
 
-	OffsetMask = 0x1ff + ((BG.TileSize == 16) << 9);
-	OffsetShift = 3 + (BG.TileSize == 16);
+	OffsetMask = 0x1ff | ((BG.TileSize >> 4) << 9);
+	OffsetShift = 3 + (BG.TileSize >> 4);
 
 	for (Y = GFX.StartY; Y <= GFX.EndY; Y += Lines)
 	{
@@ -1886,13 +1732,9 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 				GFX.Z1 = GFX.Z2 = depths[(Tile & 0x2000) >> 13];
 
 				if (BG.TileSize == 8)
-				{
 					DrawClippedTilePtr(Tile, s, Offset, Count, VirtAlign, Lines);
-				}
 				else if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-				{
 					DrawClippedTilePtr(Tile + t1 + (Quot & 1), s, Offset, Count, VirtAlign, Lines);
-				}
 				else if (Tile & H_FLIP)
 				{
 					if (Tile & V_FLIP) /* H & V flip */
@@ -1940,7 +1782,7 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 				{
 					if (Tile & H_FLIP) /* Horizontal flip, but what about vertical flip? */
 					{
-						if (Tile & V_FLIP) /* Both horzontal & vertical flip */
+						if (Tile & V_FLIP) /* Both horizontal & vertical flip */
 							DrawTilePtr(Tile + t2 + 1 - (Quot & 1), s, VirtAlign, Lines);
 						else /* Horizontal flip only */
 							DrawTilePtr(Tile + t1 + 1 - (Quot & 1), s, VirtAlign, Lines);
@@ -1982,9 +1824,7 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 			if (BG.TileSize != 8)
 			{
 				if (!(Tile & (V_FLIP | H_FLIP))) /* Normal, unflipped */
-				{
 					DrawClippedTilePtr(Tile + t1 + (Quot & 1), s, 0, Count, VirtAlign, Lines);
-				}
 				else if (Tile & H_FLIP)
 				{
 					if (Tile & V_FLIP) /* H & V flip */

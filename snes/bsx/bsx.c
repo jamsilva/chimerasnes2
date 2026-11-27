@@ -122,13 +122,13 @@ static void BSX_Map_LoROM(void)
 
 		/* Banks 00->3F, 40->7F, 80->BF and C0->FF */
 		for (i = c; i < c + 8; i++)
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xC00] = BSX.MapROM + ((c << 11) & BSX.FlashMask);
+			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = BSX.MapROM + ((c << 11) & BSX.FlashMask);
 
 		for (i = c + 8; i < c + 16; i++)
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xC00] = BSX.MapROM + ((c << 11) & BSX.FlashMask) - 0x8000;
+			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = BSX.MapROM + ((c << 11) & BSX.FlashMask) - 0x8000;
 
 		for (i = c; i < c + 16; i++)
-			Memory->BlockMapType[i + 0x400] = Memory->BlockMapType[i + 0xC00] = BSX.write_enable ? MAP_TYPE_RAM : MAP_TYPE_ROM;
+			Memory->BlockMapType[i + 0x400] = Memory->BlockMapType[i + 0xc00] = BSX.write_enable ? MAP_TYPE_RAM : MAP_TYPE_ROM;
 	}
 }
 
@@ -147,8 +147,8 @@ static void BSX_Map_HiROM(void)
 
 		for (i = c; i < c + 16; i++) /* Banks 40->7F and C0->FF */
 		{
-			Memory->Map[i + 0x400] = Memory->Map[i + 0xC00] = BSX.MapROM + ((c << 12) & BSX.FlashMask);
-			Memory->BlockMapType[i + 0x400] = Memory->BlockMapType[i + 0xC00] = BSX.write_enable ? MAP_TYPE_RAM : MAP_TYPE_ROM;
+			Memory->Map[i + 0x400] = Memory->Map[i + 0xc00] = BSX.MapROM + ((c << 12) & BSX.FlashMask);
+			Memory->BlockMapType[i + 0x400] = Memory->BlockMapType[i + 0xc00] = BSX.write_enable ? MAP_TYPE_RAM : MAP_TYPE_ROM;
 		}
 	}
 }
@@ -157,7 +157,7 @@ static void BSX_Map_MMC(void)
 {
 	int32_t c;
 
-	for (c = 0x010; c < 0x0F0; c += 16) /* Banks 01->0E:5000-5FFF */
+	for (c = 0x10; c < 0xf0; c += 0x10) /* Banks 01->0E:5000-5FFF */
 	{
 		Memory->Map[c + 5] = (uint8_t*) MAP_BSX;
 		Memory->BlockMapType[c + 5] = MAP_TYPE_I_O;
@@ -168,13 +168,13 @@ static void BSX_Map_FlashIO(void)
 {
 	int32_t c;
 
-	if (!BSX.MMC[0x0C] && !BSX.MMC[0x0D])
+	if (!BSX.MMC[0x0c] && !BSX.MMC[0x0d])
 		return;
 
 	for (c = 0; c < 16; c++) /* Bank C0:0000, 2AAA, 5555, FF00-FF1F */
 	{
-		Memory->Map[c + 0xC00] = (uint8_t*) MAP_BSX;
-		Memory->BlockMapType[c + 0xC00] = MAP_TYPE_RAM;
+		Memory->Map[c + 0xc00] = (uint8_t*) MAP_BSX;
+		Memory->BlockMapType[c + 0xc00] = MAP_TYPE_RAM;
 	}
 }
 
@@ -204,7 +204,7 @@ static void map_psram_mirror_sub(uint32_t bank)
 				Memory->BlockMapType[i + bank] = MAP_TYPE_RAM;
 			}
 		}
-		
+
 		return;
 	}
 
@@ -285,9 +285,9 @@ static void BSX_Map_RAM(void)
 
 	for (c = 0; c < 16; c++) /* Banks 7E->7F */
 	{
-		Memory->Map[c + 0x7E0] = Memory->RAM;
-		Memory->Map[c + 0x7F0] = Memory->RAM + 0x10000;
-		Memory->BlockMapType[c + 0x7E0] = Memory->BlockMapType[c + 0x7F0] = MAP_TYPE_RAM;
+		Memory->Map[c + 0x7e0] = Memory->RAM;
+		Memory->Map[c + 0x7f0] = Memory->RAM + 0x10000;
+		Memory->BlockMapType[c + 0x7e0] = Memory->BlockMapType[c + 0x7f0] = MAP_TYPE_RAM;
 	}
 }
 
@@ -388,13 +388,13 @@ static void BSX_Set_Bypass_FlashIO(uint16_t offset, uint8_t byte)
 
 uint8_t GetBSX(uint32_t address)
 {
-	uint8_t bank = (address >> 16) & 0xFF;
-	uint16_t offset = address & 0xFFFF;
+	uint8_t bank = (address >> 16) & 0xff;
+	uint16_t offset = address & 0xffff;
 
-	if ((bank >= 0x01 && bank <= 0x0E) && offset == 0x5000) /* MMC */
+	if ((bank >= 0x01 && bank <= 0x0e) && offset == 0x5000) /* MMC */
 		return BSX.MMC[bank];
 
-	if (bank != 0xC0) /* Flash IO */
+	if (bank != 0xc0) /* Flash IO */
 		return 0;
 
 	switch (offset) /* note: may be more registers, purposes unknown */
@@ -405,18 +405,18 @@ uint8_t GetBSX(uint32_t address)
 				return 0x80; /* status register? */
 
 			break;
-		case 0xFF00:
-		case 0xFF02:
-		case 0xFF04:
-		case 0xFF06:
-		case 0xFF08:
-		case 0xFF0A:
-		case 0xFF0C:
-		case 0xFF0E:
-		case 0xFF10:
-		case 0xFF12: /* return Flash vendor information */
+		case 0xff00:
+		case 0xff02:
+		case 0xff04:
+		case 0xff06:
+		case 0xff08:
+		case 0xff0a:
+		case 0xff0c:
+		case 0xff0e:
+		case 0xff10:
+		case 0xff12: /* return Flash vendor information */
 			if (BSX.read_enable)
-				return flashcard[offset - 0xFF00];
+				return flashcard[offset - 0xff00];
 
 			break;
 		default:
@@ -428,10 +428,10 @@ uint8_t GetBSX(uint32_t address)
 
 void SetBSX(uint8_t byte, uint32_t address)
 {
-	uint8_t  bank   = (address >> 16) & 0xFF;
-	uint16_t offset = address & 0xFFFF;
+	uint8_t  bank   = (address >> 16) & 0xff;
+	uint16_t offset = address & 0xffff;
 
-	if ((bank >= 0x01 && bank <= 0x0E) && offset == 0x5000) /* MMC */
+	if ((bank >= 0x01 && bank <= 0x0e) && offset == 0x5000) /* MMC */
 	{
 		switch (bank)
 		{
@@ -442,10 +442,10 @@ void SetBSX(uint8_t byte, uint32_t address)
 			case 0x05:
 			case 0x06:
 			case 0x09:
-			case 0x0A:
-			case 0x0B:
-			case 0x0C:
-			case 0x0D:
+			case 0x0a:
+			case 0x0b:
+			case 0x0c:
+			case 0x0d:
 				if (BSX.MMC[bank] == byte)
 					return;
 
@@ -460,7 +460,7 @@ void SetBSX(uint8_t byte, uint32_t address)
 				BSX.MMC[bank] = byte;
 				BSX.dirty2    = true;
 				return;
-			case 0x0E:
+			case 0x0e:
 				BSX.MMC[bank] = byte;
 
 				if (byte && (BSX.dirty | BSX.dirty2))
@@ -470,7 +470,7 @@ void SetBSX(uint8_t byte, uint32_t address)
 		}
 	}
 
-	if (bank != 0xC0) 	/* Flash IO */
+	if (bank != 0xc0) 	/* Flash IO */
 		return;
 
 	BSX.old_write = BSX.new_write;
@@ -488,14 +488,14 @@ void SetBSX(uint8_t byte, uint32_t address)
 			BSX.flash_command <<= 8;
 			BSX.flash_command |= byte;
 
-			if ((BSX.flash_command & 0xFFFF) != 0x38D0)
+			if ((BSX.flash_command & 0xffff) != 0x38d0)
 				return;
 
 			/* retrieve information about the Flash card */
 			BSX.flash_enable = true;
 			BSX.read_enable = true;
 			return;
-		case 0x2AAA:
+		case 0x2aaa:
 			BSX.flash_command <<= 8;
 			BSX.flash_command |= byte;
 			return;
@@ -505,24 +505,24 @@ void SetBSX(uint8_t byte, uint32_t address)
 
 			switch (BSX.flash_command)
 			{
-				case 0xAA55F0: /* turn off Flash IO */
+				case 0xaa55f0: /* turn off Flash IO */
 					BSX.flash_enable = false;
 					BSX.write_enable = false;
 					BSX.read_enable = false;
 					return;
-				case 0xAA55A0: /* enable writing to flash */
+				case 0xaa55a0: /* enable writing to flash */
 					BSX.old_write = 0;
 					BSX.new_write = 0;
 					BSX.flash_enable = true;
 					BSX.write_enable = true;
 					BSX_Map();
 					return;
-				case 0xAA5570: /* turn on write-protection */
+				case 0xaa5570: /* turn on write-protection */
 					BSX.write_enable = false;
 					BSX_Map();
 					return;
-				case 0xAA5580:
-				case 0xAA5510: /* ??? */
+				case 0xaa5580:
+				case 0xaa5510: /* ??? */
 					return;
 			}
 
@@ -539,10 +539,10 @@ uint8_t GetBSXPPU(uint16_t address)
 	{
 		case 0x2188: /* Test register low? (r/w) */
 		case 0x2189: /* Test register high? (r/w) */
-		case 0x218A:
-		case 0x218C:
-		case 0x218E: /* Transmission number low? (r/w) */
-		case 0x218F: /* Transmission number high? (r/w) */
+		case 0x218a:
+		case 0x218c:
+		case 0x218e: /* Transmission number low? (r/w) */
+		case 0x218f: /* Transmission number high? (r/w) */
 		case 0x2190: /* Status register? (r) */
 		case 0x2194: /* Reset? (r/w) */
 		case 0x2196: /* Unknown (r) */
@@ -585,7 +585,7 @@ uint8_t GetBSXPPU(uint16_t address)
 			Write16u(BSX.test2192, ticks);
 			return t;
 		case 0x2193: /* Transmission status? (r/w) */
-			return BSX.PPU[0x2193 - BSXPPUBASE] & ~0x0C; /* Data ready when bits 2/3 clear? */
+			return BSX.PPU[0x2193 - BSXPPUBASE] & ~0x0c; /* Data ready when bits 2/3 clear? */
 		default:
 			return CPU.OpenBus;
 	}
@@ -595,34 +595,34 @@ void SetBSXPPU(uint8_t byte, uint16_t address)
 {
 	switch (address) /* known write registers */
 	{
-	case 0x2188: /* Test register low? (r/w) */
-	case 0x2189: /* Test register high? (r/w) */
-	case 0x218A:
-	case 0x218B:
-	case 0x218C:
-	case 0x218E: /* Transmission number low? (r/w) */
-	case 0x2193: /* Transmission status? (r/w) */
-	case 0x2194: /* Reset? (r/w) */
-	case 0x2197: /* Unknown (r/w) */
-	case 0x2199: /* Modem protocol? (r/w) - Lots of modem strings written here when  connection is lost or no uplink established */
-		BSX.PPU[address - BSXPPUBASE] = byte;
-		break;
-	case 0x218F: /* Transmission number high? (r/w) */
-		BSX.PPU[0x218F - BSXPPUBASE] = byte;
-		/* ? */
-		BSX.PPU[0x218E - BSXPPUBASE] >>= 1;
-		BSX.PPU[0x218E - BSXPPUBASE] = BSX.PPU[0x218F - BSXPPUBASE] - BSX.PPU[0x218E - BSXPPUBASE];
-		BSX.PPU[0x218F - BSXPPUBASE] >>= 1;
-		BSX.PPU[0x2190 - BSXPPUBASE] = 0x80;
-		break;
-	case 0x2191: /* Strobe assert? (w) */
-		BSX.PPU[0x2191 - BSXPPUBASE] = byte;
-		BSX.out_index                = 0;
-		break;
-	case 0x2192: /* Data register? (r/w) */
-		BSX.PPU[0x2192 - BSXPPUBASE] = 0x01; /* ? */
-		BSX.PPU[0x2190 - BSXPPUBASE] = 0x80; /* ? */
-		break;
+		case 0x2188: /* Test register low? (r/w) */
+		case 0x2189: /* Test register high? (r/w) */
+		case 0x218a:
+		case 0x218b:
+		case 0x218c:
+		case 0x218e: /* Transmission number low? (r/w) */
+		case 0x2193: /* Transmission status? (r/w) */
+		case 0x2194: /* Reset? (r/w) */
+		case 0x2197: /* Unknown (r/w) */
+		case 0x2199: /* Modem protocol? (r/w) - Lots of modem strings written here when  connection is lost or no uplink established */
+			BSX.PPU[address - BSXPPUBASE] = byte;
+			break;
+		case 0x218f: /* Transmission number high? (r/w) */
+			BSX.PPU[0x218f - BSXPPUBASE] = byte;
+			/* ? */
+			BSX.PPU[0x218e - BSXPPUBASE] >>= 1;
+			BSX.PPU[0x218e - BSXPPUBASE] = BSX.PPU[0x218f - BSXPPUBASE] - BSX.PPU[0x218e - BSXPPUBASE];
+			BSX.PPU[0x218f - BSXPPUBASE] >>= 1;
+			BSX.PPU[0x2190 - BSXPPUBASE] = 0x80;
+			break;
+		case 0x2191: /* Strobe assert? (w) */
+			BSX.PPU[0x2191 - BSXPPUBASE] = byte;
+			BSX.out_index                = 0;
+			break;
+		case 0x2192: /* Data register? (r/w) */
+			BSX.PPU[0x2192 - BSXPPUBASE] = 0x01; /* ? */
+			BSX.PPU[0x2190 - BSXPPUBASE] = 0x80; /* ? */
+			break;
 	}
 }
 
@@ -655,7 +655,7 @@ static bool BSX_LoadBIOS(void)
 
 static bool is_BSX_BIOS(const uint8_t* data, uint32_t size)
 {
-	return size == BIOS_SIZE && !strncmp((char*) (data + 0x7FC0), "Satellaview BS-X     ", 21);
+	return size == BIOS_SIZE && !strncmp((char*) (data + 0x7fc0), "Satellaview BS-X     ", 21);
 }
 
 bool InitBSX(void)
@@ -681,7 +681,7 @@ bool InitBSX(void)
 		{
 			Settings.Chip = BS;
 			Memory->LoROM = r1;
-			uint8_t* header = r1 ? Memory->ROM + 0x7FC0 : Memory->ROM + 0xffc0;
+			uint8_t* header = r1 ? Memory->ROM + 0x7fc0 : Memory->ROM + 0xffc0;
 			int32_t mps = 0;
 			BSX.flash_mode = (header[0x18] & 0xef) == 0x20 ? false : true;
 			BSX.FlashMask = (header[0x19] & 0x20) ? SRAM_MASK : FLASH_MASK;
@@ -722,8 +722,8 @@ void ResetBSX(bool full)
 	}
 	else
 	{
-		uint8_t* header = Memory->LoROM ? Memory->ROM + 0x7FC0 : Memory->ROM + 0xFFC0;
-		BSX.flash_mode = ((header[0x18] & 0xEF) != 0x20);
+		uint8_t* header = Memory->LoROM ? Memory->ROM + 0x7fc0 : Memory->ROM + 0xffc0;
+		BSX.flash_mode = ((header[0x18] & 0xef) != 0x20);
 		BSX.FlashMask = (header[0x19] & 0x20) ? SRAM_MASK : FLASH_MASK;
 		BSX.bootup = full;
 
@@ -764,8 +764,8 @@ void ResetBSX(bool full)
 			BSX.MMC[0x01] = 0x80;
 			BSX.MMC[0x03] = 0x80;
 			BSX.MMC[0x04] = 0x80;
-			BSX.MMC[0x0C] = 0x80;
-			BSX.MMC[0x0D] = 0x80;
+			BSX.MMC[0x0c] = 0x80;
+			BSX.MMC[0x0d] = 0x80;
 		}
 		else
 		{
@@ -774,7 +774,7 @@ void ResetBSX(bool full)
 			BSX.MMC[0x06] = 0x80;
 		}
 
-		BSX.MMC[0x0E] = 0x80;
+		BSX.MMC[0x0e] = 0x80;
 	}
 	else /* starting from the BIOS */
 		BSX.MMC[0x07] = BSX.MMC[0x08] = 0x80;

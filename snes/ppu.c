@@ -22,15 +22,15 @@ void LatchCounters(bool force)
 	{
 		PPU.VBeamPosLatched = (uint16_t) CPUExtra.VCounter;
 
-		// From byuu:
-		// All dots are 4 cycles long, except dots 322 and 326. dots 322 and 326 are 6 cycles long.
-		// This holds true for all scanlines except scanline 240 on non-interlace odd frames.
-		// The reason for this is because this scanline is only 1360 cycles long,
-		// instead of 1364 like all other scanlines.
-		// This makes the effective range of hscan_pos 0-339 at all times.
+		/* From byuu:
+		 * All dots are 4 cycles long, except dots 322 and 326. dots 322 and 326 are 6 cycles long.
+		 * This holds true for all scanlines except scanline 240 on non-interlace odd frames.
+		 * The reason for this is because this scanline is only 1360 cycles long,
+		 * instead of 1364 like all other scanlines.
+		 * This makes the effective range of hscan_pos 0-339 at all times. */
 		int32_t hc = CPUExtra.Cycles;
 
-		if (Timings.HMax == SNES_CYCLES_PER_SCANLINE) // 1364
+		if (Timings.HMax == SNES_CYCLES_PER_SCANLINE) /* 1364 */
 		{
 			if (hc >= 1308)
 				hc -= ONE_DOT_CYCLE;
@@ -905,7 +905,7 @@ void ApplyDeferredRegs(void)
 
 	while (IPPU.DeferredRegisterDirty)
 	{
-		uint8_t i = FindFirstSetBit(IPPU.DeferredRegisterDirty);
+		uint8_t i = FindLowestSetBit(IPPU.DeferredRegisterDirty);
 		HandleReg(DeferredPPURegAddress(i), IPPU.DeferredRegisterWrite[i]);
 		IPPU.DeferredRegisterDirty &= ~BIT_AT(i);
 	}

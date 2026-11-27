@@ -42,17 +42,9 @@ static inline bool AddCyclesInDMA(uint8_t dmaChannel)
 	 * If HDMA was done in HEventProcessingLoop(), check if it used the same channel as DMA. */
 	CPUAddCycles(SLOW_ONE_CYCLE);
 	HEventProcessingLoop();
-
-	if (CPUExtra.HDMARanInDMA & BIT_AT(dmaChannel)) /* Isn't it sad when stopping on the way? */
-	{
-		CPUExtra.HDMARanInDMA = 0;
-		/* If HDMA triggers in the middle of DMA transfer and it uses the same channel,
-		 * it kills the DMA transfer immediately. $43x2 and $43x5 stop updating. */
-		return false;
-	}
-
+	bool ret = !(CPUExtra.HDMARanInDMA & BIT_AT(dmaChannel));
 	CPUExtra.HDMARanInDMA = 0;
-	return true;
+	return ret;
 }
 
 static uint8_t DMAGetByteFromCPU(const SDMA* d, const uint8_t* base, uint16_t p)
@@ -242,11 +234,11 @@ bool DoDMA(uint8_t channel)
 			d->AAddress++;
 			c--;
 
-			if (!AddCyclesInDMA(channel))
-			{
-				ret = false;
-				break;
-			}
+			if (AddCyclesInDMA(channel))
+				continue;
+
+			ret = false;
+			break;
 		}
 
 		CPUExtra.InDMA = false;

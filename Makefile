@@ -448,8 +448,7 @@ else
 
     WARNINGS_DEFINES = \
         -Wall \
-        -Wextra \
-        -pedantic
+        -Wextra
 
     ifeq ($(SANITIZE), 1)
         LIBS += -lasan -lubsan

@@ -10,19 +10,18 @@ enum
 
 typedef struct
 {
-	uint8_t    byte;
-	uint8_t    saved_byte;
-	BITS32(1,  saved);
-	BITS32(31, address);
+	uint16_t max_cheat;
+
+	struct
+	{
+		uint8_t    byte;
+		uint8_t    saved_byte;
+		BITS32(1,  saved);
+		BITS32(31, address);
+	} c[MAX_CHEATS][3];
 } SCheat;
 
-typedef struct
-{
-	uint16_t max_cheat;
-	SCheat   c[MAX_CHEATS][3];
-} SCheatData;
-
-static SCheatData Cheat;
+static SCheat Cheat;
 
 static inline uint8_t CPUGetByteFree(uint32_t address)
 {
@@ -41,17 +40,6 @@ static inline void CPUSetByteFree(uint8_t byte, uint32_t address)
 	CPUSetByte(byte, address);
 	CPU.WaitAddress = WaitAddress;
 	CPUExtra.Cycles = Cycles;
-}
-
-static inline bool AllHex(const char* code, uint8_t len)
-{
-	uint8_t i;
-
-	for (i = 0; i < len; i++)
-		if (!IsXDigit(code[i]))
-			return false;
-
-	return true;
 }
 
 static bool GameGenieToRaw(const char* code, uint32_t* address, uint8_t* byte)

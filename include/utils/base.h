@@ -32,8 +32,8 @@
 
 enum
 {
-	MULCONST7   = 0x24924925ULL,
-	SHRCONST7   = 32,
+	MULCONST7   = 0x92492493ULL,
+	SHRCONST7   = 34,
 	MULCONST10  = 0xCCCCCCCDULL,
 	SHRCONST10  = 35,
 	MULCONST12  = 0xAAAAAAABULL,
@@ -62,15 +62,15 @@ static inline void divmod_constant(uint32_t num, uint8_t mul, uint64_t mul_const
 	#pragma intrinsic(_BitScanForward64)
 
 	#define SAME_ENDIANNESS_AS_SNES 1
-	#define SWAP16                  _byteswap_ushort
-	#define SWAP32                  _byteswap_ulong
+	#define SWAP16 _byteswap_ushort
+	#define SWAP32 _byteswap_ulong
 
 	#define BINARY_LOG(v)           \
 		unsigned long    index;     \
 		_BitScanReverse(&index, v); \
 		return (uint8_t) index
 
-	static inline uint8_t FindFirstSetBit(uint64_t v)
+	static inline uint8_t FindLowestSetBit(uint64_t v)
 	{
 		unsigned long index;
 		_BitScanForward64(&index, v);
@@ -86,7 +86,7 @@ static inline void divmod_constant(uint32_t num, uint8_t mul, uint64_t mul_const
 	#define BINARY_LOG(v) \
 		return (uint8_t) ((sizeof(unsigned int) << 3) - (uint8_t) __builtin_clz(v) - 1u)
 
-	static inline uint8_t FindFirstSetBit(uint64_t v)
+	static inline uint8_t FindLowestSetBit(uint64_t v)
 	{
 		return (uint8_t) __builtin_ctzll(v);
 	}
@@ -103,19 +103,26 @@ static inline void divmod_constant(uint32_t num, uint8_t mul, uint64_t mul_const
 #endif
 
 #if SAME_ENDIANNESS_AS_SNES
-	#define ENDIAN_DECL4(a, b, c, d) a, b, c, d
-	#define ENDIAN_DECL2(a, b)       a, b
-	#define SNES(bits, v)            v
-	#define SNES_SWAPPED(bits, v)    Swap##bits##u(v)
+	#define ENDIAN_CONST(v)          (v)
+	#define ENDIAN_DECL4(a, b, c, d)  a, b, c, d
+	#define ENDIAN_DECL2(a, b)        a, b
+	#define SNES(bits, v)            (v)
+	#define SNES_SWAPPED(bits, v)     Swap##bits##u(v)
 #else
-	#define ENDIAN_DECL4(a, b, c, d) d, c, b, a
-	#define ENDIAN_DECL2(a, b)       b, a
-	#define SNES(bits, v)            Swap##bits##u(v)
-	#define SNES_SWAPPED(bits, v)    v
+	#define ENDIAN_CONST(v)       \
+	((((v) & 0xFF000000) >> 24) | \
+     (((v) & 0x00FF0000) >> 8)  | \
+     (((v) & 0x0000FF00) << 8)  | \
+     (((v) & 0x000000FF) << 24))
+	#define ENDIAN_DECL4(a, b, c, d)  d, c, b, a
+	#define ENDIAN_DECL2(a, b)        b, a
+	#define SNES(bits, v)             Swap##bits##u(v)
+	#define SNES_SWAPPED(bits, v)    (v)
 #endif
 
 #define CONCAT_(a, b) a##b
 #define CONCAT(a, b)  CONCAT_(a, b)
+#define STR(x)        #x
 
 #define BIT(name)                   bool     name : 1
 #define BITS(n, name)               uint8_t  name : n

@@ -382,7 +382,6 @@ void ComputeClipWindows(void)
 							{
 								uint32_t p = 0;
 								int32_t points[10];
-
 								invert = !invert;
 								points[p++] = 0; /* Build an array of points (window edges) */
 

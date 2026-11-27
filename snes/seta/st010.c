@@ -270,7 +270,7 @@ static inline void ST010Navigation(void)
 	}
 	else
 	{
-		uint32_t temp32 = (uint32_t) radius - utemp16;
+		int32_t temp32 = (int32_t) radius - utemp16;
 		radius = (temp32 <= 0) ? 0 : (uint16_t) temp32;
 	}
 

@@ -283,10 +283,23 @@
 			break;                                                                \
 	}
 
-uint32_t odd_high[4][16];
-uint32_t odd_low[4][16];
-uint32_t even_high[4][16];
-uint32_t even_low[4][16];
+static const uint32_t odd_table[4][16] =
+{{ENDIAN_CONST(0x00000000), ENDIAN_CONST(0x01000000), ENDIAN_CONST(0x00010000), ENDIAN_CONST(0x01010000),
+  ENDIAN_CONST(0x00000100), ENDIAN_CONST(0x01000100), ENDIAN_CONST(0x00010100), ENDIAN_CONST(0x01010100),
+  ENDIAN_CONST(0x00000001), ENDIAN_CONST(0x01000001), ENDIAN_CONST(0x00010001), ENDIAN_CONST(0x01010001),
+  ENDIAN_CONST(0x00000101), ENDIAN_CONST(0x01000101), ENDIAN_CONST(0x00010101), ENDIAN_CONST(0x01010101)},
+ {ENDIAN_CONST(0x00000000), ENDIAN_CONST(0x04000000), ENDIAN_CONST(0x00040000), ENDIAN_CONST(0x04040000),
+  ENDIAN_CONST(0x00000400), ENDIAN_CONST(0x04000400), ENDIAN_CONST(0x00040400), ENDIAN_CONST(0x04040400),
+  ENDIAN_CONST(0x00000004), ENDIAN_CONST(0x04000004), ENDIAN_CONST(0x00040004), ENDIAN_CONST(0x04040004),
+  ENDIAN_CONST(0x00000404), ENDIAN_CONST(0x04000404), ENDIAN_CONST(0x00040404), ENDIAN_CONST(0x04040404)},
+ {ENDIAN_CONST(0x00000000), ENDIAN_CONST(0x10000000), ENDIAN_CONST(0x00100000), ENDIAN_CONST(0x10100000),
+  ENDIAN_CONST(0x00001000), ENDIAN_CONST(0x10001000), ENDIAN_CONST(0x00101000), ENDIAN_CONST(0x10101000),
+  ENDIAN_CONST(0x00000010), ENDIAN_CONST(0x10000010), ENDIAN_CONST(0x00100010), ENDIAN_CONST(0x10100010),
+  ENDIAN_CONST(0x00001010), ENDIAN_CONST(0x10001010), ENDIAN_CONST(0x00101010), ENDIAN_CONST(0x10101010)},
+ {ENDIAN_CONST(0x00000000), ENDIAN_CONST(0x40000000), ENDIAN_CONST(0x00400000), ENDIAN_CONST(0x40400000),
+  ENDIAN_CONST(0x00004000), ENDIAN_CONST(0x40004000), ENDIAN_CONST(0x00404000), ENDIAN_CONST(0x40404000),
+  ENDIAN_CONST(0x00000040), ENDIAN_CONST(0x40000040), ENDIAN_CONST(0x00400040), ENDIAN_CONST(0x40400040),
+  ENDIAN_CONST(0x00004040), ENDIAN_CONST(0x40004040), ENDIAN_CONST(0x00404040), ENDIAN_CONST(0x40404040)}};
 
 uint8_t (*ConvertTile)(uint8_t*, uint32_t);
 
@@ -304,50 +317,50 @@ static uint8_t ConvertTile8bpp(uint8_t* pCache, uint32_t TileAddr)
 
 		if ((pix = tp[0]))
 		{
-			p1 |= odd_high[0][pix >> 4];
-			p2 |= odd_low[0][pix & 0xf];
+			p1 |= odd_table[0][pix >> 4];
+			p2 |= odd_table[0][pix & 0xf];
 		}
 
 		if ((pix = tp[1]))
 		{
-			p1 |= even_high[0][pix >> 4];
-			p2 |= even_low[0][pix & 0xf];
+			p1 |= odd_table[0][pix >> 4]  << 1;
+			p2 |= odd_table[0][pix & 0xf] << 1;
 		}
 
 		if ((pix = tp[16]))
 		{
-			p1 |= odd_high[1][pix >> 4];
-			p2 |= odd_low[1][pix & 0xf];
+			p1 |= odd_table[1][pix >> 4];
+			p2 |= odd_table[1][pix & 0xf];
 		}
 
 		if ((pix = tp[17]))
 		{
-			p1 |= even_high[1][pix >> 4];
-			p2 |= even_low[1][pix & 0xf];
+			p1 |= odd_table[1][pix >> 4]  << 1;
+			p2 |= odd_table[1][pix & 0xf] << 1;
 		}
 
 		if ((pix = tp[32]))
 		{
-			p1 |= odd_high[2][pix >> 4];
-			p2 |= odd_low[2][pix & 0xf];
+			p1 |= odd_table[2][pix >> 4];
+			p2 |= odd_table[2][pix & 0xf];
 		}
 
 		if ((pix = tp[33]))
 		{
-			p1 |= even_high[2][pix >> 4];
-			p2 |= even_low[2][pix & 0xf];
+			p1 |= odd_table[2][pix >> 4]  << 1;
+			p2 |= odd_table[2][pix & 0xf] << 1;
 		}
 
 		if ((pix = tp[48]))
 		{
-			p1 |= odd_high[3][pix >> 4];
-			p2 |= odd_low[3][pix & 0xf];
+			p1 |= odd_table[3][pix >> 4];
+			p2 |= odd_table[3][pix & 0xf];
 		}
 
 		if ((pix = tp[49]))
 		{
-			p1 |= even_high[3][pix >> 4];
-			p2 |= even_low[3][pix & 0xf];
+			p1 |= odd_table[3][pix >> 4]  << 1;
+			p2 |= odd_table[3][pix & 0xf] << 1;
 		}
 
 		*p++ = p1;
@@ -372,26 +385,26 @@ static uint8_t ConvertTile4bpp(uint8_t* pCache, uint32_t TileAddr)
 
 		if ((pix = tp[0]))
 		{
-			p1 |= odd_high[0][pix >> 4];
-			p2 |= odd_low[0][pix & 0xf];
+			p1 |= odd_table[0][pix >> 4];
+			p2 |= odd_table[0][pix & 0xf];
 		}
 
 		if ((pix = tp[1]))
 		{
-			p1 |= even_high[0][pix >> 4];
-			p2 |= even_low[0][pix & 0xf];
+			p1 |= odd_table[0][pix >> 4]  << 1;
+			p2 |= odd_table[0][pix & 0xf] << 1;
 		}
 
 		if ((pix = tp[16]))
 		{
-			p1 |= odd_high[1][pix >> 4];
-			p2 |= odd_low[1][pix & 0xf];
+			p1 |= odd_table[1][pix >> 4];
+			p2 |= odd_table[1][pix & 0xf];
 		}
 
 		if ((pix = tp[17]))
 		{
-			p1 |= even_high[1][pix >> 4];
-			p2 |= even_low[1][pix & 0xf];
+			p1 |= odd_table[1][pix >> 4]  << 1;
+			p2 |= odd_table[1][pix & 0xf] << 1;
 		}
 
 		*p++ = p1;
@@ -416,14 +429,14 @@ static uint8_t ConvertTile2bpp(uint8_t* pCache, uint32_t TileAddr)
 
 		if ((pix = tp[0]))
 		{
-			p1 |= odd_high[0][pix >> 4];
-			p2 |= odd_low[0][pix & 0xf];
+			p1 |= odd_table[0][pix >> 4];
+			p2 |= odd_table[0][pix & 0xf];
 		}
 
 		if ((pix = tp[1]))
 		{
-			p1 |= even_high[0][pix >> 4];
-			p2 |= even_low[0][pix & 0xf];
+			p1 |= odd_table[0][pix >> 4]  << 1;
+			p2 |= odd_table[0][pix & 0xf] << 1;
 		}
 
 		*p++ = p1;

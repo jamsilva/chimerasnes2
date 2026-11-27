@@ -55,6 +55,7 @@ void CPUReset(bool full)
 	CPUSetFlags(MEMORY | INDEX | IRQ | EMULATION);
 	CPUClearFlags(DECIMAL);
 	Timings.HMax = SNES_CYCLES_PER_SCANLINE;
+	Timings.VMax &= ~1;
 	Timings.InterlaceField = false;
 	Timings.NMITriggerPos = 0xffff;
 	CPUSetPCBase(CPU.Registers.PBPC);

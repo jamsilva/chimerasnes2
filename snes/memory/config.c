@@ -11,27 +11,28 @@
 
 #include "ini.h"
 
-#define HASH_OF(str) (((str)[7] << 8) | (str)[8])
+#define HASH_0_OF(str)                      ((str)[7])
+#define HASH_OF(str, len)                   (((len) << 16) | ((str)[7] << 8) | (str)[8])
+#define STATIC_HASH_OF(left, c1, c2, right) (((sizeof(#left) + sizeof(#right)) << 16) | ((c1) << 8) | (c2))
 
 enum
 {
-	HASH_ROM_PATCH                      = ('h' << 8),
-	HASH_APU_ACCURATE_DSP               = ('r' << 8) | 'a',
-	HASH_APU_ALLOW_TIME_OVERFLOW        = ('w' << 8) | 'T',
-	HASH_APU_DO_NOT_CLEAR_CPUIO0        = ('t' << 8) | 'C',
-	HASH_APU_ENABLE_ECHO_RAM_SEPARATION = ('l' << 8) | 'e',
-	HASH_APU_SPEEDUP                    = ('d' << 8) | 'u',
-	HASH_BLOCK_INVALID_VRAM_ACCESS      = ('v' << 8) | 'a',
-	HASH_CLEAR_IRQ_ACTIVE_ON_CLI        = ('Q' << 8) | 'A',
-	HASH_HDMA_TIMING_OFFSET             = ('i' << 8) | 'n',
-	HASH_IRQ_PEND_COUNT                 = ('C' << 8) | 'o',
-	HASH_REDUCED_SPRITE_FLICKER         = ('S' << 8) | 'p',
-	HASH_SA1_WAIT_ADDRESS               = ('A' << 8) | 'd',
-	HASH_SA1_WAIT1_FILL_RAM             = ('1' << 8) | 'F',
-	HASH_SA1_WAIT1_SRAM                 = ('1' << 8) | 'S',
-	HASH_SA1_WAIT2_FILL_RAM             = ('2' << 8) | 'F',
-	HASH_SA1_WAIT2_SRAM                 = ('2' << 8) | 'S',
-	HASH_SRAM_INITIAL_VALUE             = ('t' << 8) | 'i'
+	HASH_APU_ACCURATE_DSP               = STATIC_HASH_OF(APUAccu, 'r', 'a', teDSP),
+	HASH_APU_ALLOW_TIME_OVERFLOW        = STATIC_HASH_OF(APUAllo, 'w', 'T', imeOverflow),
+	HASH_APU_DO_NOT_CLEAR_CPUIO0        = STATIC_HASH_OF(APUDoNo, 't', 'C', learCPUIO0),
+	HASH_APU_ENABLE_ECHO_RAM_SEPARATION = STATIC_HASH_OF(APUEnab, 'l', 'e', EchoRAMSeparation),
+	HASH_APU_SPEEDUP                    = STATIC_HASH_OF(APUSpee, 'd', 'U', p),
+	HASH_BLOCK_INVALID_VRAM_ACCESS      = STATIC_HASH_OF(BlockIn, 'v', 'a', lidVRAMAccess),
+	HASH_CLEAR_IRQ_ACTIVE_ON_CLI        = STATIC_HASH_OF(ClearIR, 'Q', 'A', ctiveOnCLI),
+	HASH_HDMA_TIMING_OFFSET             = STATIC_HASH_OF(HDMATim, 'i', 'n', gOffset),
+	HASH_IRQ_PEND_COUNT                 = STATIC_HASH_OF(IRQPend, 'C', 'o', unt),
+	HASH_REDUCED_SPRITE_FLICKER         = STATIC_HASH_OF(Reduced, 'S', 'p', riteFlicker),
+	HASH_SA1_WAIT_ADDRESS               = STATIC_HASH_OF(SA1Wait, 'A', 'd', dress),
+	HASH_SA1_WAIT1_FILL_RAM             = STATIC_HASH_OF(SA1Wait, '1', 'F', illRAM),
+	HASH_SA1_WAIT1_SRAM                 = STATIC_HASH_OF(SA1Wait, '1', 'S', RAM),
+	HASH_SA1_WAIT2_FILL_RAM             = STATIC_HASH_OF(SA1Wait, '2', 'F', illRAM),
+	HASH_SA1_WAIT2_SRAM                 = STATIC_HASH_OF(SA1Wait, '2', 'S', RAM),
+	HASH_SRAM_INITIAL_VALUE             = STATIC_HASH_OF(SRAMIni, 't', 'i', alValue),
 };
 
 static bool CompatibleFix(const char* section)
@@ -51,11 +52,11 @@ static bool CompatibleFix(const char* section)
 	return false;
 }
 
-static int ApplyRomPatch(const char* name, const char* value)
+static int ApplyRomPatch(const char* name, uint32_t name_len, const char* value)
 {
 	uint32_t utmp, utmp2;
 
-	if ((HASH_OF(name) & 0xff00) != HASH_ROM_PATCH || !Scan32u(name + 8, 16, &utmp) || !Scan32u(value, 16, &utmp2) || utmp >= (1 << 24))
+	if (HASH_0_OF(name) != HASH_0_OF("ROMPatch") || name_len < 9 || !Scan32u(name + 8, 16, &utmp) || !Scan32u(value, 16, &utmp2) || utmp >= (1 << 24))
 		return 1;
 
 	if (utmp2 != 0)
@@ -87,19 +88,19 @@ static int ApplyRomPatch(const char* name, const char* value)
 }
 
 
-static int HandleEarlyFix(const char* section, const char* name, const char* value)
+static int HandleEarlyFix(const char* section, const char* name, uint32_t name_len, const char* value)
 {
 	if (!CompatibleFix(section))
 		return 1;
 
-	return ApplyRomPatch(name, value);
+	return ApplyRomPatch(name, name_len, value);
 }
 
-static int HandleLateFix(const char* section, const char* name, const char* value)
+static int HandleLateFix(const char* section, const char* name, uint32_t name_len, const char* value)
 {
 	int32_t  tmp;
 	uint32_t utmp;
-	uint16_t hash = HASH_OF(name);
+	uint32_t hash = HASH_OF(name, name_len);
 
 	if (!CompatibleFix(section))
 		return 1;
@@ -190,7 +191,7 @@ static int HandleLateFix(const char* section, const char* name, const char* valu
 
 			break;
 		default:
-			ApplyRomPatch(name, value);
+			ApplyRomPatch(name, name_len, value);
 			break;
 	}
 

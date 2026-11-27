@@ -134,7 +134,7 @@ uint8_t ReadJOYSERn(uint8_t n)
 	    (n == 0 && ControlConfig != MOUSE_PORT1 && ControlConfig != MULTI8 && ControlConfig != MICE))
 	{
 		read = IncreaseReadIdx(n, 0);
-		return (read >= 16) || (ControlState.joypadButtons[0] & (0x8000 >> read));
+		return bits | ((read >= 16) || (ControlState.joypadButtons[0] & (0x8000 >> read)));
 	}
 
 	switch (ControlConfig)
@@ -187,7 +187,7 @@ uint8_t ReadJOYSERn(uint8_t n)
 			return bits | (uint8_t) !!ControlState.miscButtons[0];
 		case JOYPAD:
 		default:
-			return 0;
+			return bits;
 	}
 }
 

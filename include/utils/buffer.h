@@ -58,7 +58,12 @@ static inline size_t PrintStr(char* out, const char* str)
 
 static inline size_t PrintStrN(char* out, const char* str, size_t buf_size)
 {
-	return PrintStrExactPlusNul(out, str, buf_size - (strlen(str) >= buf_size));
+	size_t len = strlen(str);
+
+	if (len >= buf_size)
+		len = buf_size - 1;
+
+	return PrintStrExactPlusNul(out, str, len);
 }
 
 static inline size_t LPadded(char* out, char pad, size_t len, size_t print)

@@ -58,7 +58,7 @@ void sdsp_fast_run(int16_t clock_count)
 	const uint8_t* ram = sdsp_state.ram;
 	const uint8_t* dir = ram + sdsp_state.regs[SDSP_R_DIR] * 0x100;
 	const int32_t  slow_gaussian = (sdsp_state.regs[SDSP_R_PMON] >> 1) | sdsp_state.regs[SDSP_R_NON];
-	const int32_t  noise_rate = sdsp_state.regs[SDSP_R_FLG] & 0x1F;
+	const int32_t  noise_rate = sdsp_state.regs[SDSP_R_FLG] & 0x1f;
 	uint8_t* echo_ram = sdsp_state.echo_ram;
 
 	/* Global volume */
@@ -106,7 +106,7 @@ void sdsp_fast_run(int16_t clock_count)
 		{
 			int32_t brr_header = ram[v->brr_addr];
 			int32_t kon_delay = v->kon_delay;
-			int32_t pitch = Read16u(v_regs + SDSP_V_PITCHL) & 0x3FFF;
+			int32_t pitch = Read16u(v_regs + SDSP_V_PITCHL) & 0x3fff;
 
 			if (sdsp_state.regs[SDSP_R_PMON] & vbit) /* Pitch */
 				pitch += ((pmon_input >> 5) * pitch) >> 10;
@@ -137,7 +137,7 @@ void sdsp_fast_run(int16_t clock_count)
 			if (env)
 			{
 				// Make pointers into gaussian based on fractional position between samples
-				uint32_t offset = (uint32_t) (v->interp_pos >> 3) & 0x1FE;
+				uint32_t offset = (uint32_t) (v->interp_pos >> 3) & 0x1fe;
 				const int16_t* fwd = sdsp_interleaved_gauss       + offset;
 				const int16_t* rev = sdsp_interleaved_gauss + 510 - offset; /* mirror left half of gaussian */
 				const int16_t* in = v->fast_buf_pos + (((uint32_t) v->interp_pos) >> 12);
@@ -227,7 +227,7 @@ void sdsp_fast_run(int16_t clock_count)
 						{
 							env--;
 							env -= env >> 8;
-							rate = env_data & 0x1F;
+							rate = env_data & 0x1f;
 
 							/* optimized handling */
 							v->hidden_env = env;
@@ -242,11 +242,11 @@ void sdsp_fast_run(int16_t clock_count)
 						{
 							env--;
 							env -= env >> 8;
-							rate = (adsr0 >> 3 & 0x0E) + 0x10;
+							rate = (adsr0 >> 3 & 0x0e) + 0x10;
 						}
 						else /* env_attack */
 						{
-							rate = (adsr0 & 0x0F) * 2 + 1;
+							rate = (adsr0 & 0x0f) * 2 + 1;
 							env += rate < 31 ? 0x20 : 0x400;
 						}
 					}
@@ -263,7 +263,7 @@ void sdsp_fast_run(int16_t clock_count)
 						}
 						else
 						{
-							rate = env_data & 0x1F;
+							rate = env_data & 0x1f;
 
 							if (mode == 4) /* 4: linear decrease */
 							{
@@ -289,9 +289,9 @@ void sdsp_fast_run(int16_t clock_count)
 
 					v->hidden_env = env;
 
-					if ((uint32_t) env > 0x7FF) /* unsigned cast because linear decrease going negative also triggers this */
+					if ((uint32_t) env > 0x7ff) /* unsigned cast because linear decrease going negative also triggers this */
 					{
-						env = (env < 0 ? 0 : 0x7FF);
+						env = (env < 0 ? 0 : 0x7ff);
 
 						if (v->env_mode == SDSP_ENV_ATTACK)
 							v->env_mode = SDSP_ENV_DECAY;
@@ -305,18 +305,18 @@ void sdsp_fast_run(int16_t clock_count)
 		exit_env:
 			/* Apply pitch */
 			old_pos = v->interp_pos;
-			interp_pos = (old_pos & 0x3FFF) + pitch;
+			interp_pos = (old_pos & 0x3fff) + pitch;
 
-			if (interp_pos > 0x7FFF)
-				interp_pos = 0x7FFF;
+			if (interp_pos > 0x7fff)
+				interp_pos = 0x7fff;
 
 			v->interp_pos = interp_pos;
 
 			if (old_pos >= 0x4000) /* BRR decode if necessary */
 			{
 				/* Arrange the four input nybbles in 0xABCD order for easy decoding */
-				int32_t nybbles = ram[(v->brr_addr + v->brr_offset)     & 0xFFFF] * 0x100 +
-				                  ram[(v->brr_addr + v->brr_offset + 1) & 0xFFFF];
+				int32_t nybbles = ram[(v->brr_addr + v->brr_offset)     & 0xffff] * 0x100 +
+				                  ram[(v->brr_addr + v->brr_offset + 1) & 0xffff];
 
 				/* Advance read position */
 				const int32_t brr_block_size = 9;
@@ -324,7 +324,7 @@ void sdsp_fast_run(int16_t clock_count)
 
 				if (brr_offset >= brr_block_size) /* Next BRR block */
 				{
-					int32_t brr_addr = (v->brr_addr + brr_block_size) & 0xFFFF;
+					int32_t brr_addr = (v->brr_addr + brr_block_size) & 0xffff;
 
 					if (brr_header & 1)
 					{
@@ -343,10 +343,9 @@ void sdsp_fast_run(int16_t clock_count)
 				/* Decode */
 
 				/* 0: >>1  1: <<0  2: <<1 ... 12: <<11  13-15: >>4 <<11 */
-				static const uint8_t shifts[16 * 2] = {
-					13,12,12,12,12,12,12,12,12,12,12, 12, 12, 16, 16, 16,
-					0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 11, 11
-				};
+				static const uint8_t shifts[16 * 2] =
+				{13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 16, 16, 16,
+				  0,  0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 11, 11, 11};
 
 				const int32_t scale = brr_header >> 4;
 				const int32_t right_shift = shifts[scale];
@@ -362,7 +361,7 @@ void sdsp_fast_run(int16_t clock_count)
 					int32_t s = ShiftLeft16s(ShiftRight16s(nybbles, right_shift), left_shift);
 
 					/* Apply IIR filter (8 is the most commonly used) */
-					const int32_t filter = brr_header & 0x0C;
+					const int32_t filter = brr_header & 0x0c;
 					const int32_t p1 = pos[SDSP_BRR_BUF_SIZE - 1];
 					const int32_t p2 = pos[SDSP_BRR_BUF_SIZE - 2] >> 1;
 
@@ -409,10 +408,10 @@ void sdsp_fast_run(int16_t clock_count)
 
 		/* Echo position */
 		int32_t echo_offset = sdsp_state.echo_offset;
-		uint8_t* echo_ptr = &echo_ram[(sdsp_state.regs[SDSP_R_ESA] * 0x100 + echo_offset) & 0xFFFF];
+		uint8_t* echo_ptr = &echo_ram[(sdsp_state.regs[SDSP_R_ESA] * 0x100 + echo_offset) & 0xffff];
 
 		if (!echo_offset)
-			sdsp_state.echo_length = (sdsp_state.regs[SDSP_R_EDL] & 0x0F) * 0x800;
+			sdsp_state.echo_length = (sdsp_state.regs[SDSP_R_EDL] & 0x0f) * 0x800;
 
 		echo_offset += 4;
 
@@ -503,7 +502,7 @@ static void sdsp_fast_mute_voices(uint32_t mask)
 
 	for (i = 0; i < SDSP_VOICE_COUNT; i++)
 	{
-		sdsp_state.voices[i].fast.enabled = (mask >> i & 1) - 1;
+		sdsp_state.voices[i].fast.enabled = ((mask >> i) & 1) - 1;
 		sdsp_fast_update_voice_vol(i * 0x10);
 	}
 }
@@ -511,7 +510,7 @@ static void sdsp_fast_mute_voices(uint32_t mask)
 void sdsp_fast_write(uint16_t addr, uint8_t data) /* Writes DSP registers. For accuracy, you must first call sdsp_fast_run() to catch the DSP up to present. */
 {
 	sdsp_state.regs[addr] = data;
-	uint8_t low = addr & 0x0F;
+	uint8_t low = addr & 0x0f;
 
 	if (low < 0x2) /* voice volumes */
 	{
@@ -519,7 +518,7 @@ void sdsp_fast_write(uint16_t addr, uint8_t data) /* Writes DSP registers. For a
 		return;
 	}
 
-	if (low != 0xC)
+	if (low != 0xc)
 		return;
 
 	if (addr == SDSP_R_KON)

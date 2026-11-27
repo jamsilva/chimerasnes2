@@ -93,14 +93,8 @@ void PPUReset(bool full)
 	PPU.RecomputeClipWindows = true;
 	PPU.ClipWindow1Enable = 0;
 	PPU.ClipWindow2Enable = 0;
-
-	for (c = 0; c < 6; c++)
-	{
-		PPU.ClipWindowOverlapLogic[c] = CLIP_OR;
-		PPU.ClipWindow1Inside |= BIT_AT(c);
-		PPU.ClipWindow2Inside |= BIT_AT(c);
-	}
-
+	memset(PPU.ClipWindowOverlapLogic, CLIP_OR, sizeof(PPU.ClipWindowOverlapLogic));
+	PPU.ClipWindow1Inside = PPU.ClipWindow2Inside = 0x3f;
 	PPU.ForcedBlanking = true;
 	PPU.FixedColorRed = 0;
 	PPU.FixedColorGreen = 0;
@@ -124,7 +118,7 @@ void PPUReset(bool full)
 	memset(Memory->FillRAM + 0x1000, 0, 0x1000);
 	Memory->FillRAM[0x4201] = Memory->FillRAM[0x4213] = 0xff;
 	Memory->FillRAM[0x2126] = Memory->FillRAM[0x2128] = 1;
-	zbuf_size = QDIV(uint32_t, GFX.Pitch, SNES_HEIGHT_EXTENDED << 2);
+	zbuf_size = GFX.ZPitch * EXT_HEIGHT;
 	memset(GFX.ZBuffer,    0, zbuf_size);
 	memset(GFX.SubZBuffer, 0, zbuf_size);
 

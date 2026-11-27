@@ -14,8 +14,8 @@ static char* ini_rstrip(char* s)
 
 	while (p > s && IsSpace(*--p));
 
-	p[1] = '\0';
-	return s;
+	*++p = '\0';
+	return p;
 }
 
 static char* ini_lskip(const char* s)
@@ -37,18 +37,20 @@ static char* ini_find_char_or_comment(const char* s, char c)
 
 int ini_parse_file(FILE* file, ini_handler handler)
 {
-	char  line[MAX_LINE];
-	char  section[MAX_SECTION] = {0};
-	char  prev_name[MAX_NAME] = {0};
-	char* start;
-	char* end;
-	char* name;
-	char* value;
+	char     line[MAX_LINE];
+	char     section[MAX_SECTION] = {0};
+	char     prev_name[MAX_NAME] = {0};
+	char*    start;
+	char*    end;
+	char*    name;
+	char*    value;
+	uint32_t name_len;
 
 	/* Scan through file line by line */
 	while (fgets(line, (int) sizeof(line), file) != NULL)
 	{
-		start = ini_lskip(ini_rstrip(line));
+		ini_rstrip(line);
+		start = ini_lskip(line);
 
 		if (*start == ';' || *start == '\n') /* Start-of-line comment or empty line */
 			continue;
@@ -72,7 +74,8 @@ int ini_parse_file(FILE* file, ini_handler handler)
 				return 0;
 
 			*end = '\0';
-			name = ini_rstrip(start);
+			name = start;
+			name_len = ini_rstrip(name) - name;
 			value = end + 1;
 			end = ini_find_char_or_comment(value, '\0');
 			*end = '\0';
@@ -80,7 +83,7 @@ int ini_parse_file(FILE* file, ini_handler handler)
 			ini_rstrip(value);
 			PrintStrN(prev_name, name, sizeof(prev_name));
 
-			if (!handler(section, name, value)) /* Valid name=value pair found, call handler */
+			if (!handler(section, name, name_len, value)) /* Valid name=value pair found, call handler */
 				return 0;
 		}
 	}

@@ -84,17 +84,17 @@ typedef struct
 typedef struct
 {
 	BIT(     DirectColorMode);
-	uint32_t BitShift;
+	BITS(3,  PaletteMask);  /* At most 7 */
+	BITS(3,  PaletteShift); /* At most 4 */
+	BITS(3,  TileShift);    /* At most 6 */
+	BITS(5,  TileSize);     /* At most 16 */
+	BITS(4,  BitShift);     /* At most 8 */
+	uint8_t  StartPalette;
+	uint16_t NameSelect;
+	uint16_t SCBase;
+	uint16_t TileAddress;
 	uint8_t* Buffer;
 	uint8_t* Buffered;
-	uint32_t NameSelect;
-	uint32_t PaletteMask;
-	uint32_t PaletteShift;
-	uint32_t SCBase;
-	uint32_t StartPalette;
-	uint32_t TileAddress;
-	uint32_t TileSize;
-	uint32_t TileShift;
 } SBG;
 
 typedef struct
@@ -111,7 +111,7 @@ extern SBG      BG;
 extern uint16_t DirectColorMaps[8][256];
 extern uint8_t  mul_brightness[16][32];
 
-typedef void (*NormalTileRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount);
+typedef void (*NormalTileRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartLine,  uint32_t LineCount);
 typedef void (*ClippedTileRenderer)(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount);
 typedef void (*LargePixelRenderer) (uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Pixels, uint32_t StartLine, uint32_t LineCount);
 
@@ -129,14 +129,14 @@ void GraphicsDeinit      (void);
 
 static inline uint16_t COLOR_ADD(uint16_t C1, uint16_t C2)
 {
-	const int32_t RED_MASK    = 0x1F << RED_SHIFT_BITS;
-	const int32_t GREEN_MASK  = 0x1F << GREEN_SHIFT_BITS;
-	const int32_t BLUE_MASK   = 0x1F;
-	int32_t  rb               = (C1 & (RED_MASK | BLUE_MASK)) + (C2 & (RED_MASK | BLUE_MASK));
-	int32_t  rbcarry          = rb & ((0x20 << RED_SHIFT_BITS) | (0x20 << 0));
-	int32_t  g                = (C1 & (GREEN_MASK)) + (C2 & (GREEN_MASK));
-	int32_t  rgbsaturate      = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;
-	uint16_t retval           = (rb & (RED_MASK | BLUE_MASK)) | (g & GREEN_MASK) | rgbsaturate;
+	const int32_t RED_MASK = 0x1F << RED_SHIFT_BITS;
+	const int32_t GREEN_MASK = 0x1F << GREEN_SHIFT_BITS;
+	const int32_t BLUE_MASK = 0x1F;
+	int32_t rb = (C1 & (RED_MASK | BLUE_MASK)) + (C2 & (RED_MASK | BLUE_MASK));
+	int32_t rbcarry = rb & ((0x20 << RED_SHIFT_BITS) | (0x20 << 0));
+	int32_t g = (C1 & (GREEN_MASK)) + (C2 & (GREEN_MASK));
+	int32_t rgbsaturate = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;
+	uint16_t retval = (rb & (RED_MASK | BLUE_MASK)) | (g & GREEN_MASK) | rgbsaturate;
 	return retval | (retval & 0x0400) >> 5;
 }
 
@@ -157,11 +157,11 @@ static inline uint16_t COLOR_SUB(uint16_t C1, uint16_t C2)
 	if (C2 == 0)
 		return C1;
 
-	diff     =  C1 - C2  + 0x10820;
+	diff =  C1 - C2  + 0x10820;
 	low_bits = (C1 ^ C2) & 0x10820;
-	borrows  = (diff - low_bits) & 0x10820;
-	modulo   = diff - borrows;
-	clamp    = borrows - (borrows >> 5);
+	borrows = (diff - low_bits) & 0x10820;
+	modulo = diff - borrows;
+	clamp = borrows - (borrows >> 5);
 	return modulo & clamp;
 }
 

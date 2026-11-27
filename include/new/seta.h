@@ -13,13 +13,12 @@ typedef struct
 
 typedef struct
 {
-	int8_t     DMAIndex;
-	uint8_t    DMACount;
-	uint8_t    King1;
-	uint8_t    King2;
+	BITS(2,    RunState);
+	BITS(3,    InputLength);
 	uint8_t    DR;
 	uint8_t    SR;
-	uint8_t    InputLength;
+	uint16_t   DMAIndex;
+	uint16_t   DMACount;
 	uint8_t*   Board;
 	void     (*RunST011)(void);
 } SST011;

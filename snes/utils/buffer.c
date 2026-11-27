@@ -7,14 +7,14 @@ size_t Uint32ToDec(uint32_t v, char* out)
 
 	if (v == 0)
 	{
-	    memcpy(out, "0", 2);
-	    return 1;
+		memcpy(out, "0", 2);
+		return 1;
 	}
 
 	for (i = 0, n = v; n > 0; i++) /* Write digits, lowest to highest */
 	{
-	    divmod(n, 10, &n, (uint8_t*) (out + i));
-	    out[i] += '0';
+		divmod(n, 10, &n, (uint8_t*) (out + i));
+		out[i] += '0';
 	}
 
 	out[i] = '\0';
@@ -23,9 +23,9 @@ size_t Uint32ToDec(uint32_t v, char* out)
 
 	while (left < right) /* Reverse the digits we wrote */
 	{
-	    char tmp = *left;
-	    *left++ = *right;
-	    *right-- = tmp;
+		char tmp = *left;
+		*left++ = *right;
+		*right-- = tmp;
 	}
 
 	return i;
@@ -37,23 +37,25 @@ size_t Uint32ToHex(uint32_t v, char* out)
 	uint32_t swapped = Swap32u(v);
 	char* p = out;
 	uint8_t i;
+	bool started = false;
 
 	if (v == 0)
 	{
-	    memcpy(p, "00", 3);
-	    return 2;
+		memcpy(p, "00", 3);
+		return 2;
 	}
 
 	for (i = 0; i < 4; i++)
 	{
-	    uint8_t byte = swapped & 0xff;
-	    swapped >>= 8;
+		uint8_t byte = swapped & 0xff;
+		swapped >>= 8;
 
-	    if (byte == 0)
-	        continue;
+		if (byte == 0 && !started)
+			continue;
 
-	    *p++ = hexLUT[byte >> 4];
-	    *p++ = hexLUT[byte & 0xf];
+		started = true;
+		*p++ = hexLUT[byte >> 4];
+		*p++ = hexLUT[byte & 0xf];
 	}
 
 	*p = '\0';

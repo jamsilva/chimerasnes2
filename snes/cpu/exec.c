@@ -136,7 +136,10 @@ static inline void CPUFixCyclesFX(void)
 static inline void CPUFixCyclesFast(void)
 {
 	if (CPUCheckEmulation())
+	{
 		CPUMainLoopPtr = &CPUMainLoopE1Fast;
+		return;
+	}
 
 	if (CPUCheckMemory())
 	{

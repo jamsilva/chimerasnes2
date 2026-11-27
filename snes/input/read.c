@@ -202,7 +202,7 @@ void SetDevice(uint8_t port, uint32_t type)
 	ControlState.turboMask[port] = 0;
 	ControlState.turboLast[port] = 0;
 
-	if (port > 2)
+	if (port > 1)
 		return;
 
 	PendingControlConfig = DetectControlConfig();
