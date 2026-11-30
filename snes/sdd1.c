@@ -214,7 +214,7 @@ void SDD1_decompress(uint8_t* out, uint8_t* in, int32_t len)
 	{
 		do
 		{
-			for (byte1 = 0, bit = 1; bit; bit <<= 1, plane++)
+			for (plane = 0, byte1 = 0, bit = 1; bit; bit <<= 1, plane++)
 				if (GetBit(plane))
 					byte1 |= bit;
 

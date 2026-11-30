@@ -24,9 +24,6 @@ static inline int32_t sdsp_accurate_interpolate(const sdsp_voice_t* v)
 	const int16_t* rev;
 	const int16_t* in;
 
-	if (!v->env)
-		return 0;
-
 	/* Make pointers into gaussian based on fractional position between samples */
 	in = &v->buf[(v->interp_pos >> 12) + v->accurate.buf_pos];
 	slow_gaussian = (sdsp_state.regs[SDSP_R_PMON] >> 1) | sdsp_state.regs[SDSP_R_NON];
@@ -76,12 +73,12 @@ static inline void sdsp_accurate_run_envelope(sdsp_voice_t* v)
 
 	if (v->env_mode == SDSP_ENV_RELEASE) /* 60% */
 	{
-		env -= 0x8;
+		if (env > 0)
+		{
+			env -= 0x8;
+			v->env = (env < 0) ? 0 : env;
+		}
 
-		if (env < 0)
-			env = 0;
-
-		v->env = env;
 		return;
 	}
 
@@ -160,6 +157,9 @@ static inline void sdsp_accurate_run_envelope(sdsp_voice_t* v)
 static inline void sdsp_accurate_decode_brr(sdsp_voice_t* v)
 {
 	const int32_t header = sdsp_state.accurate.t_brr_header;
+	const int32_t shift = header >> 4;
+	const int32_t filter = header & 0x0c;
+	const bool invalid_shift = (shift >= 0xd);
 	const int16_t* end;
 	int32_t nybbles = (sdsp_state.accurate.t_brr_byte << 8) + sdsp_state.ram[(v->brr_addr + v->brr_offset + 1) & 0xffff]; /* Arrange the four input nybbles in 0xABCD order for easy decoding */
 	int16_t* pos = &v->buf[v->accurate.buf_pos];
@@ -170,14 +170,12 @@ static inline void sdsp_accurate_decode_brr(sdsp_voice_t* v)
 
 	for (end = pos + 4; pos < end; pos++, nybbles = ShiftLeft32s(nybbles, 4)) /* Decode four samples */
 	{
-		const int32_t shift = header >> 4;
-		const int32_t filter = header & 0x0c;
 		const int16_t p1 = pos[SDSP_BRR_BUF_SIZE - 1];
 		const int16_t p2 = pos[SDSP_BRR_BUF_SIZE - 2] >> 1;
 		int32_t s = ShiftRight32s(SignExtend16s(nybbles), 12); /* Extract nybble and sign-extend */
 		s = ShiftRight32s(ShiftLeft32s(s, shift), 1); /* Shift sample based on header */
 
-		if (shift >= 0xd) /* handle invalid range */
+		if (unlikely(invalid_shift)) /* handle invalid range */
 			s = ShiftLeft32s(ShiftRight32s(s, 25), 11); /* same as: s = (s < 0 ? -0x800 : 0) */
 
 		if (filter >= 8) /* Apply IIR filter (8 is the most commonly used) */
@@ -220,17 +218,19 @@ static inline void sdsp_accurate_misc_28(void)
 	sdsp_state.accurate.t_dir = sdsp_state.regs[SDSP_R_DIR];
 }
 
-static inline void sdsp_accurate_misc_29(void)
+static inline void sdsp_accurate_misc_29(bool* every_other_sample)
 {
-	sdsp_state.every_other_sample = !sdsp_state.every_other_sample;
+	bool next = !(*every_other_sample);
 
-	if (sdsp_state.every_other_sample)
+	if (next)
 		sdsp_state.new_kon &= ~sdsp_state.kon; /* clears KON 63 clocks after it was last read */
+
+	*every_other_sample = next;
 }
 
-static inline void sdsp_accurate_misc_30(void)
+static inline void sdsp_accurate_misc_30(bool every_other_sample)
 {
-	if (sdsp_state.every_other_sample)
+	if (every_other_sample)
 	{
 		sdsp_state.kon = sdsp_state.new_kon;
 		sdsp_state.t_koff = sdsp_state.regs[SDSP_R_KOFF];
@@ -276,10 +276,8 @@ static inline void sdsp_accurate_voice_v3b(const sdsp_voice_t* v) /* Read BRR he
 	sdsp_state.accurate.t_brr_header = sdsp_state.ram[v->brr_addr]; /* brr_addr doesn't need masking */
 }
 
-static void sdsp_accurate_voice_v3c(sdsp_voice_t* v)
+static void sdsp_accurate_voice_v3c(sdsp_voice_t* v, bool every_other_sample)
 {
-	int16_t output;
-
 	if (sdsp_state.accurate.t_pmon & v->accurate.vbit) /* Pitch modulation using previous voice's output */
 		sdsp_state.accurate.t_pitch += ((sdsp_state.accurate.t_output >> 5) * sdsp_state.accurate.t_pitch) >> 10;
 
@@ -303,12 +301,11 @@ static void sdsp_accurate_voice_v3c(sdsp_voice_t* v)
 		sdsp_state.accurate.t_pitch = 0; /* Pitch is never added during KON */
 	}
 
-	if (sdsp_state.accurate.t_non & v->accurate.vbit) /* Noise */
-		output = (int16_t) (sdsp_state.noise << 1);
-	else
-		output = sdsp_accurate_interpolate(v); /* Gaussian interpolation */
+	int32_t sample = (sdsp_state.accurate.t_non & v->accurate.vbit)
+		? (int16_t) (sdsp_state.noise << 1)
+		: sdsp_accurate_interpolate(v);
+	sdsp_state.accurate.t_output = (sample * v->env) >> 11;
 
-	sdsp_state.accurate.t_output = (output * v->env) >> 11; /* Apply envelope */
 	v->accurate.t_envx_out = (uint8_t) (v->env >> 4);
 
 	if (sdsp_state.regs[SDSP_R_FLG] & 0x80 || (sdsp_state.accurate.t_brr_header & 3) == 1) /* Immediate silence due to end of sample or soft sdsp_reset */
@@ -317,16 +314,15 @@ static void sdsp_accurate_voice_v3c(sdsp_voice_t* v)
 		v->env = 0;
 	}
 
-	if (sdsp_state.every_other_sample)
-	{
-		if (sdsp_state.t_koff & v->accurate.vbit) /* KOFF */
-			v->env_mode = SDSP_ENV_RELEASE;
+	uint8_t kon_mask = (uint8_t) (-(int8_t) every_other_sample);
 
-		if (sdsp_state.kon & v->accurate.vbit) /* KON */
-		{
-			v->kon_delay = 5;
-			v->env_mode = SDSP_ENV_ATTACK;
-		}
+	if (unlikely((sdsp_state.t_koff & kon_mask) & v->accurate.vbit)) /* KOFF */
+		v->env_mode = SDSP_ENV_RELEASE;
+
+	if (unlikely((sdsp_state.kon & kon_mask) & v->accurate.vbit)) /* KON */
+	{
+		v->kon_delay = 5;
+		v->env_mode = SDSP_ENV_ATTACK;
 	}
 
 	if (!v->kon_delay) /* Run envelope for next sample */
@@ -406,11 +402,11 @@ static inline void sdsp_accurate_voice_v9(const sdsp_voice_t* v)
 	v->accurate_regs[SDSP_V_ENVX] = sdsp_state.accurate.envx_buf; /* Update ENVX */
 }
 
-static inline void sdsp_accurate_voice_v3(sdsp_voice_t* v) /* Most voices do all these in one clock, so make a handy composite */
+static inline void sdsp_accurate_voice_v3(sdsp_voice_t* v, bool every_other_sample) /* Most voices do all these in one clock, so make a handy composite */
 {
 	sdsp_accurate_voice_v3a(v);
 	sdsp_accurate_voice_v3b(v);
-	sdsp_accurate_voice_v3c(v);
+	sdsp_accurate_voice_v3c(v, every_other_sample);
 }
 
 /* Common combinations of voice steps on different voices. This greatly reduces
@@ -429,11 +425,11 @@ static void sdsp_accurate_voice_v8_v5_v2(const sdsp_voice_t* v)
 	sdsp_accurate_voice_v2(v + 2);
 }
 
-static void sdsp_accurate_voice_v9_v6_v3(sdsp_voice_t* v)
+static void sdsp_accurate_voice_v9_v6_v3(sdsp_voice_t* v, bool every_other_sample)
 {
 	sdsp_accurate_voice_v9(v);
 	sdsp_accurate_voice_v6();
-	sdsp_accurate_voice_v3(v + 2);
+	sdsp_accurate_voice_v3(v + 2, every_other_sample);
 }
 
 /* Echo */
@@ -577,6 +573,7 @@ static inline void sdsp_accurate_echo_30(void)
 void sdsp_accurate_run(int16_t clock_count)
 {
 	uint8_t phase = sdsp_state.phase;
+	bool every_other_sample = sdsp_state.every_other_sample;
 	sdsp_state.phase = (phase + clock_count) & 31;
 
 	while (clock_count > 0)
@@ -593,7 +590,7 @@ void sdsp_accurate_run(int16_t clock_count)
 				fallthrough();
 			case 1:
 				sdsp_accurate_voice_v6();
-				sdsp_accurate_voice_v3(sdsp_state.voices + 1);
+				sdsp_accurate_voice_v3(sdsp_state.voices + 1, every_other_sample);
 
 				if (!--clock_count)
 					break;
@@ -614,7 +611,7 @@ void sdsp_accurate_run(int16_t clock_count)
 
 				fallthrough();
 			case 4:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices);
+				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices, every_other_sample);
 
 				if (!--clock_count)
 					break;
@@ -635,7 +632,7 @@ void sdsp_accurate_run(int16_t clock_count)
 
 				fallthrough();
 			case 7:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 1);
+				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 1, every_other_sample);
 
 				if (!--clock_count)
 					break;
@@ -656,7 +653,7 @@ void sdsp_accurate_run(int16_t clock_count)
 
 				fallthrough();
 			case 10:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 2);
+				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 2, every_other_sample);
 
 				if (!--clock_count)
 					break;
@@ -677,7 +674,7 @@ void sdsp_accurate_run(int16_t clock_count)
 
 				fallthrough();
 			case 13:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 3);
+				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 3, every_other_sample);
 
 				if (!--clock_count)
 					break;
@@ -698,7 +695,7 @@ void sdsp_accurate_run(int16_t clock_count)
 
 				fallthrough();
 			case 16:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 4);
+				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 4, every_other_sample);
 
 				if (!--clock_count)
 					break;
@@ -721,7 +718,7 @@ void sdsp_accurate_run(int16_t clock_count)
 
 				fallthrough();
 			case 19:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 5);
+				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 5, every_other_sample);
 
 				if (!--clock_count)
 					break;
@@ -804,7 +801,7 @@ void sdsp_accurate_run(int16_t clock_count)
 
 				fallthrough();
 			case 29:
-				sdsp_accurate_misc_29();
+				sdsp_accurate_misc_29(&every_other_sample);
 				sdsp_accurate_echo_29();
 
 				if (!--clock_count)
@@ -812,8 +809,8 @@ void sdsp_accurate_run(int16_t clock_count)
 
 				fallthrough();
 			case 30:
-				sdsp_accurate_misc_30();
-				sdsp_accurate_voice_v3c(sdsp_state.voices);
+				sdsp_accurate_misc_30(every_other_sample);
+				sdsp_accurate_voice_v3c(sdsp_state.voices, every_other_sample);
 				sdsp_accurate_echo_30();
 
 				if (!--clock_count)
@@ -826,6 +823,8 @@ void sdsp_accurate_run(int16_t clock_count)
 				--clock_count; /* Checked by the while condition */
 		}
 	}
+
+	sdsp_state.every_other_sample = every_other_sample;
 }
 
 void sdsp_accurate_write(uint16_t addr, uint8_t data) /* Writes DSP registers. For accuracy, you must first call sdsp_accurate_run() to catch the DSP up to present. */

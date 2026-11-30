@@ -168,7 +168,7 @@ static inline uint8_t DeferredPPURegIndex(uint16_t address)
 static inline uint16_t DeferredPPURegAddress(uint8_t index)
 {
 	return 0x2100 | index;
-} 
+}
 
 static inline void HandleReg(uint16_t reg, uint8_t byte)
 {
@@ -225,6 +225,22 @@ static inline void HandleReg(uint16_t reg, uint8_t byte)
 			PPU.Mode7VFlip = !!(byte & 2);
 			PPU.Mode7HFlip = !!(byte & 1);
 			break;
+		case 0x2122: /* CGDATA */
+			for (uint8_t c = 0; c < IPPU.DeferredCGCount; c++)
+			{
+				uint8_t cgadd = IPPU.DeferredCGADD[c];
+				uint16_t color = IPPU.DeferredCGDATA[c];
+				PPU.CGDATA[cgadd] = color;
+				IPPU.ScreenColors[cgadd] = (uint16_t) BUILD_PIXEL(
+					IPPU.XB[ color        & 0x1f],
+					IPPU.XB[(color >> 5)  & 0x1f],
+					IPPU.XB[(color >> 10) & 0x1f]
+				);
+			}
+
+			IPPU.ColorsChanged = true;
+			IPPU.DeferredCGCount = 0;
+			return;
 		case 0x2123: /* Window 1 and 2 enable for backgrounds 1 and 2 */
 			ASSIGN_BIT(PPU.ClipWindow1Enable, !!(byte & 0x02), BIT_AT(0));
 			ASSIGN_BIT(PPU.ClipWindow1Enable, !!(byte & 0x20), BIT_AT(1));
@@ -295,6 +311,12 @@ static inline void HandleReg(uint16_t reg, uint8_t byte)
 			break;
 		case 0x2131: /* Color addition or subtraction select */
 			break;
+		case 0x2132: /* COLDATA */
+			PPU.FixedColorRed = IPPU.DeferredFixedColor & 0x1f;
+			PPU.FixedColorGreen = (IPPU.DeferredFixedColor >> 5) & 0x1f;
+			PPU.FixedColorBlue = (IPPU.DeferredFixedColor >> 10) & 0x1f;
+			IPPU.DeferredFixedColor = 0;
+			return;
 		case 0x2133: /* Screen settings */
 			if ((Memory->FillRAM[reg] ^ byte) & 8)
 				GFX.Pseudo = byte & 8;
@@ -604,21 +626,31 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			Register2122(Byte);
 			break;
 		case 0x2132: /* COLDATA */
-			if (Byte == Memory->FillRAM[Address])
-				break;
-
-			FlushRedraw();
+		{
+			uint16_t pending = (IPPU.DeferredRegisterDirty & BIT_AT(0x32))
+				? IPPU.DeferredFixedColor
+				: (PPU.FixedColorRed | (PPU.FixedColorGreen << 5) | (PPU.FixedColorBlue << 10));
+			uint8_t val = Byte & 0x1f;
 
 			if (Byte & 0x80)
-				PPU.FixedColorBlue = Byte & 0x1f;
+				pending = (pending & ~(0x1f << 10)) | (val << 10);
 
 			if (Byte & 0x40)
-				PPU.FixedColorGreen = Byte & 0x1f;
+				pending = (pending & ~(0x1f << 5)) | (val << 5);
 
 			if (Byte & 0x20)
-				PPU.FixedColorRed = Byte & 0x1f;
+				pending = (pending & ~0x1f) | val;
+
+			if (pending != (PPU.FixedColorRed | (PPU.FixedColorGreen << 5) | (PPU.FixedColorBlue << 10)))
+			{
+				IPPU.DeferredFixedColor = pending;
+				IPPU.DeferredRegisterDirty |= BIT_AT(0x32);
+			}
+			else
+				IPPU.DeferredRegisterDirty &= ~BIT_AT(0x32);
 
 			break;
+		}
 		case 0x2134: /* MPYL */
 		case 0x2135: /* MPYM */
 		case 0x2136: /* Matrix 16bit x 8bit multiply result (read-only) */
@@ -843,6 +875,9 @@ uint8_t GetPPU(uint16_t Address)
 			PPU.OpenBus1 = byte;
 			return PPU.OpenBus1;
 		case 0x213b: /* Read palette data */
+			if (IPPU.DeferredRegisterDirty & BIT_AT(0x22))
+				ApplyDeferredRegs();
+
 			if (PPU.CGFLIPRead)
 				byte = (PPU.OpenBus2 & 0x80) | ((PPU.CGDATA[PPU.CGADD++] >> 8) & 0x7f);
 			else

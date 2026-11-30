@@ -246,14 +246,14 @@ static uint16_t ST011ProjectMoves(uint8_t color, bool valid)
 					pos_x +=  move_list[lcv_move].x;
 					pos_y += (move_list[lcv_move].y * dir);
 
+					if ((uint8_t) pos_x > 8 || (uint8_t) pos_y > 8)
+						break;
+
+					dst_idx = pos_y * 10 + pos_x + 21;
+					target  = ST011.Board[dst_idx];
+
 					if (valid)
 					{
-						if (pos_x < 0 || pos_x > 8 || pos_y < 0 || pos_y > 8)
-							break;
-
-						dst_idx = pos_y * 10 + pos_x + 21;
-						target  = ST011.Board[dst_idx];
-
 						if ((target & ~0x1f) == color)
 							break;
 
@@ -281,7 +281,7 @@ static uint16_t ST011ProjectMoves(uint8_t color, bool valid)
 					{
 						Memory->SRAM[index - pos_y * 10 - pos_x] = 0x80;
 
-						if (ST011.Board[pos_y * 10 + pos_x + 21])
+						if (target)
 							break;
 					}
 				}

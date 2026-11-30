@@ -67,15 +67,16 @@ void sdsp_fast_run(int16_t clock_count)
 	int32_t evoll = (int8_t) sdsp_state.regs[SDSP_R_EVOLL];
 	int32_t evolr = (int8_t) sdsp_state.regs[SDSP_R_EVOLR];
 	uint16_t old_pos, interp_pos;
+	bool every_other_sample = sdsp_state.every_other_sample;
 
 	if (mvoll * mvolr < SDSP_SURROUND_THRESHOLD)
 		mvoll = -mvoll; /* eliminate surround */
 
 	do
 	{
-		sdsp_state.every_other_sample = !sdsp_state.every_other_sample;
+		every_other_sample = !every_other_sample;
 
-		if (sdsp_state.every_other_sample) /* KON/KOFF reading */
+		if (every_other_sample) /* KON/KOFF reading */
 		{
 			sdsp_state.new_kon &= ~sdsp_state.kon;
 			sdsp_state.kon = sdsp_state.new_kon;
@@ -189,7 +190,7 @@ void sdsp_fast_run(int16_t clock_count)
 				env = 0;
 			}
 
-			if (sdsp_state.every_other_sample)
+			if (every_other_sample)
 			{
 				if (sdsp_state.t_koff & vbit) /* KOFF */
 					v->env_mode = SDSP_ENV_RELEASE;
@@ -476,6 +477,8 @@ void sdsp_fast_run(int16_t clock_count)
 
 		sdsp_write_samples(l, r);
 	} while (--count);
+
+	sdsp_state.every_other_sample = every_other_sample;
 }
 
 static void sdsp_fast_update_voice_vol(uint16_t addr)

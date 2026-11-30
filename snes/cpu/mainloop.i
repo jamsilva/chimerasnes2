@@ -3,8 +3,6 @@
 
 static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 {
-	LOCAL_CONCAT(OPCODE_TAB_, TAB);
-
 	do
 	{
 		do
@@ -40,8 +38,6 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 							CPU.Registers.PCw++;
 						}
 
-						UpdateHVTimerPosition();
-
 						if (!CPU.IRQActive)
 							CPU.Flags &= ~IRQ_FLAG;
 						else if (!CPUCheckIRQ())
@@ -69,11 +65,7 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 					CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
 
 					if (oldPCBase != CPU.PCBase || (CPU.Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
-					{
-						CPU.Registers.PCw++;
-						CPUOpcodesSlow[CPUOp]();
-						goto sa1;
-					}
+						goto dispatch_slow;
 				}
 			}
 			else
@@ -84,13 +76,14 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 				if ((CPU.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[CPUOp] >= MEMMAP_BLOCK_SIZE)
 					CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
 
+			dispatch_slow:
 				CPU.Registers.PCw++;
-				CPUOpcodesSlow[CPUOp]();
+				DISPATCH_OPCODE_SLOW(CPUOp);
 				goto sa1;
 			}
 
 			CPU.Registers.PCw++;
-			CPUOpcodes[CPUOp]();
+			LOCAL_CONCAT(DISPATCH_OPCODE_, TAB)(CPUOp);
 			/* UpdateHVTimerPosition(); */
 
 		sa1:
@@ -99,27 +92,22 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 			if (CPUExtra.Cycles >= CPUExtra.NextEvent)
 				HEVENT_PROCESSING
 
-			switch (CPUOp)
+			if (unlikely(CPU.ModeChanged))
 			{
-				case 0x28:
-				case 0x40:
-				case 0xC2:
-				case 0xE2:
-				case 0xFB:
-					CONCAT(CPUFixCycles, SUFFIX)();
+				CPU.ModeChanged = false;
 
-					if (!IPPU.FinishedFrame)
-						return true;
+				if (!IPPU.FinishedFrame)
+					return true;
 
-					IPPU.FinishedFrame = false;
-					return false;
-				default:
-					if (!IPPU.FinishedFrame)
-						continue;
-
-					IPPU.FinishedFrame = false;
-					return false;
+				IPPU.FinishedFrame = false;
+				return false;
 			}
+
+			if (!IPPU.FinishedFrame)
+				continue;
+
+			IPPU.FinishedFrame = false;
+			return false;
 		} while (true);
 
 		CPUPackStatus();

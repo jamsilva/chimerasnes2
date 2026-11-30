@@ -45,11 +45,15 @@ typedef struct
 	BIT(          OBJChanged);
 	BIT(          FinishedFrame);
 	BIT(          RenderThisFrame);
+	BITS(3,       DeferredCGCount); // At most 4
 	uint8_t       DeferredRegisterWrite[0x33];
+	uint8_t       DeferredCGADD[4];
 	uint16_t      RenderedScreenWidth;
 	uint16_t      RenderedScreenHeight;
 	uint16_t      CurrentLine;
 	uint16_t      PreviousLine;
+	uint16_t      DeferredFixedColor;
+	uint16_t      DeferredCGDATA[4];
 	uint16_t      ScreenColors[256];
 	BIT_ARRAY(64, DeferredRegisterDirty);
 	uint8_t*      XB;
@@ -179,6 +183,8 @@ void    TryGunLatch               (bool force);
 static inline void InitDeferredRegs(void)
 {
 	IPPU.DeferredRegisterDirty = 0;
+	IPPU.DeferredCGCount = 0;
+	IPPU.DeferredFixedColor = 0;
 }
 
 static inline bool BlankCheck(void)
@@ -402,17 +408,33 @@ static inline void Register2122(uint8_t Byte)
 		return;
 	}
 
-	if ((Byte & 0x7f) != (PPU.CGDATA[PPU.CGADD] >> 8) || PPU.CGSavedByte != (uint8_t) (PPU.CGDATA[PPU.CGADD] & 0xff))
+	uint16_t newColor = ((Byte & 0x7f) << 8) | PPU.CGSavedByte;
+
+	if (BlankCheck())
 	{
-		FlushRedraw();
-		PPU.CGDATA[PPU.CGADD] = (Byte & 0x7f) << 8 | PPU.CGSavedByte;
+		PPU.CGDATA[PPU.CGADD] = newColor;
 		IPPU.ColorsChanged = true;
 		IPPU.ScreenColors[PPU.CGADD] = (uint16_t) BUILD_PIXEL(
-			IPPU.XB[PPU.CGSavedByte & 0x1f],
-			IPPU.XB[(PPU.CGDATA[PPU.CGADD] >> 5) & 0x1f],
-			IPPU.XB[(Byte >> 2) & 0x1f]
+			IPPU.XB[ newColor        & 0x1f],
+			IPPU.XB[(newColor >> 5)  & 0x1f],
+			IPPU.XB[(newColor >> 10) & 0x1f]
 		);
+		PPU.CGADD++;
+		return;
 	}
+
+	if (newColor != PPU.CGDATA[PPU.CGADD])
+	{
+		if (IPPU.DeferredCGCount == 4)
+			ApplyDeferredRegs();
+
+		uint8_t idx = IPPU.DeferredCGCount++;
+		IPPU.DeferredCGADD[idx]  = PPU.CGADD;
+		IPPU.DeferredCGDATA[idx] = newColor;
+		IPPU.DeferredRegisterDirty |= BIT_AT(0x22);
+	}
+	else if (IPPU.DeferredRegisterDirty & BIT_AT(0x22))
+		ApplyDeferredRegs();
 
 	PPU.CGADD++;
 }

@@ -175,14 +175,12 @@ static inline void FreeWithSafety(uint8_t** alloc)
 
 bool GraphicsInit(void)
 {
-	uint32_t r, g, b;
-	GFX.Zero = calloc(0x10000, sizeof(uint16_t));
 	GFX.Screen = AllocWithSafety(EXT_PITCH * EXT_HEIGHT);
 	GFX.SubScreen = AllocWithSafety(EXT_PITCH * EXT_HEIGHT);
 	GFX.ZBuffer = AllocWithSafety((EXT_PITCH >> 1) * EXT_HEIGHT);
 	GFX.SubZBuffer = AllocWithSafety((EXT_PITCH >> 1) * EXT_HEIGHT);
 
-	if (!GFX.Zero || !GFX.Screen || !GFX.SubScreen || !GFX.ZBuffer || !GFX.SubZBuffer)
+	if (!GFX.Screen || !GFX.SubScreen || !GFX.ZBuffer || !GFX.SubZBuffer)
 	{
 		GraphicsDeinit();
 		return false;
@@ -205,53 +203,15 @@ bool GraphicsInit(void)
 	GFX.PPL = GFX.Pitch >> 1;
 	GFX.PPLx2 = GFX.Pitch;
 	FixColorBrightness();
-
-	/* Build a lookup table that if the top bit of the color value is zero
-	 * then the value is zero, otherwise it's just the value. */
-	for (r = 0; r <= MAX_RED; r++)
-	{
-		uint32_t r2 = r;
-
-		if (r2 & 0x10)
-			r2 &= ~0x10;
-		else
-			r2 = 0;
-
-		for (g = 0; g <= MAX_GREEN; g++)
-		{
-			uint32_t g2 = g;
-
-			if (g2 & GREEN_HI_BIT)
-				g2 &= ~GREEN_HI_BIT;
-			else
-				g2 = 0;
-
-			for (b = 0; b <= MAX_BLUE; b++)
-			{
-				uint32_t b2 = b;
-
-				if (b2 & 0x10)
-					b2 &= ~0x10;
-				else
-					b2 = 0;
-
-				GFX.Zero[BUILD_PIXEL2(r, g, b)] = BUILD_PIXEL2(r2, g2, b2);
-				GFX.Zero[BUILD_PIXEL2(r, g, b) & ~ALPHA_BITS_MASK] = BUILD_PIXEL2(r2, g2, b2);
-			}
-		}
-	}
-
 	return true;
 }
 
 void GraphicsDeinit(void) /* Free any memory allocated in GraphicsInit */
 {
-	free(GFX.Zero);
 	FreeWithSafety(&GFX.Screen);
 	FreeWithSafety(&GFX.SubScreen);
 	FreeWithSafety(&GFX.ZBuffer);
 	FreeWithSafety(&GFX.SubZBuffer);
-	GFX.Zero = NULL;
 }
 
 void BuildDirectColorMaps(void)
@@ -653,14 +613,17 @@ void SetupOBJ(void)
 	IPPU.OBJChanged = false;
 }
 
+static struct
+{
+	BIT(     Value);
+	uint16_t Pos;
+} OBJWindows[7];
+
+static bool OBJWindowsDirty = true;
+
 static void DrawOBJS(bool OnMain, uint8_t D)
 {
-	struct
-	{
-		BIT( Value);
-		uint16_t Pos;
-	} Windows[7];
-
+	static const ClipData* LastOBJClip = NULL;
 	int32_t clipcount;
 	uint32_t Y, Offset;
 	BG.BitShift = 4;
@@ -675,57 +638,63 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 	BG.NameSelect = PPU.OBJNameSelect;
 	BG.DirectColorMode = false;
 	GFX.PixSize = 1;
-	clipcount = GFX.CurrentClip->Count[4];
 
-	if (!clipcount)
+	if (OBJWindowsDirty || LastOBJClip != GFX.CurrentClip)
 	{
-		Windows[0].Pos = 0;
-		Windows[0].Value = true;
-		Windows[1].Pos = 256;
-		Windows[1].Value = false;
-		Windows[2].Pos = 1000;
-		Windows[2].Value = false;
-	}
-	else
-	{
-		int32_t clip, i;
-		Windows[0].Pos = 1000;
-		Windows[0].Value = false;
+		clipcount = GFX.CurrentClip->Count[4];
+		OBJWindowsDirty = false;
+		LastOBJClip = GFX.CurrentClip;
 
-		for (clip = 0, i = 1; clip < clipcount; clip++)
+		if (!clipcount)
 		{
-			int32_t j;
+			OBJWindows[0].Pos = 0;
+			OBJWindows[0].Value = true;
+			OBJWindows[1].Pos = 256;
+			OBJWindows[1].Value = false;
+			OBJWindows[2].Pos = 1000;
+			OBJWindows[2].Value = false;
+		}
+		else
+		{
+			int32_t clip, i;
+			OBJWindows[0].Pos = 1000;
+			OBJWindows[0].Value = false;
 
-			if (GFX.CurrentClip->Right[clip][4] <= GFX.CurrentClip->Left[clip][4])
-				continue;
-
-			for (j = 0; j < i && Windows[j].Pos < GFX.CurrentClip->Left[clip][4]; j++);
-
-			if (j < i && Windows[j].Pos == GFX.CurrentClip->Left[clip][4])
+			for (clip = 0, i = 1; clip < clipcount; clip++)
 			{
-				Windows[j].Value = true;
-			}
-			else
-			{
+				int32_t j;
+
+				if (GFX.CurrentClip->Right[clip][4] <= GFX.CurrentClip->Left[clip][4])
+					continue;
+
+				for (j = 0; j < i && OBJWindows[j].Pos < GFX.CurrentClip->Left[clip][4]; j++);
+
+				if (j < i && OBJWindows[j].Pos == GFX.CurrentClip->Left[clip][4])
+				{
+					OBJWindows[j].Value = true;
+				}
+				else
+				{
+					if (j < i) /* memmove required: Overlapping addresses [Neb] */
+						memmove(OBJWindows + j + 1, OBJWindows + j, sizeof(OBJWindows[0]) * (i - j));
+
+					OBJWindows[j].Pos = GFX.CurrentClip->Left[clip][4];
+					OBJWindows[j].Value = true;
+					i++;
+				}
+
+				for (j = 0; j < i && OBJWindows[j].Pos < GFX.CurrentClip->Right[clip][4]; j++);
+
+				if (j < i && OBJWindows[j].Pos == GFX.CurrentClip->Right[clip][4])
+					continue;
+
 				if (j < i) /* memmove required: Overlapping addresses [Neb] */
-					memmove(Windows + j + 1, Windows + j, sizeof(Windows[0]) * (i - j));
+					memmove(OBJWindows + j + 1, OBJWindows + j, sizeof(OBJWindows[0]) * (i - j));
 
-				Windows[j].Pos = GFX.CurrentClip->Left[clip][4];
-				Windows[j].Value = true;
+				OBJWindows[j].Pos = GFX.CurrentClip->Right[clip][4];
+				OBJWindows[j].Value = false;
 				i++;
 			}
-
-			for (j = 0; j < i && Windows[j].Pos < GFX.CurrentClip->Right[clip][4]; j++);
-
-			if (j < i && Windows[j].Pos == GFX.CurrentClip->Right[clip][4])
-				continue;
-
-			if (j < i) /* memmove required: Overlapping addresses [Neb] */
-				memmove(Windows + j + 1, Windows + j, sizeof(Windows[0]) * (i - j));
-
-			Windows[j].Pos = GFX.CurrentClip->Right[clip][4];
-			Windows[j].Value = false;
-			i++;
 		}
 	}
 
@@ -808,14 +777,14 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 
 				if (X >= NextPos)
 				{
-					for (; WinIdx < 7 && Windows[WinIdx].Pos <= X; WinIdx++);
+					for (; WinIdx < 7 && OBJWindows[WinIdx].Pos <= X; WinIdx++);
 
 					if (WinIdx == 0)
 						WinStat = false;
 					else
-						WinStat = Windows[WinIdx - 1].Value;
+						WinStat = OBJWindows[WinIdx - 1].Value;
 
-					NextPos = (WinIdx < 7) ? Windows[WinIdx].Pos : 1000;
+					NextPos = (WinIdx < 7) ? OBJWindows[WinIdx].Pos : 1000;
 				}
 
 				if (X + 8 >= NextPos)
@@ -829,14 +798,14 @@ static void DrawOBJS(bool OnMain, uint8_t D)
 
 						x = NextPos;
 
-						for (; WinIdx < 7 && Windows[WinIdx].Pos <= x; WinIdx++);
+						for (; WinIdx < 7 && OBJWindows[WinIdx].Pos <= x; WinIdx++);
 
 						if (WinIdx == 0)
 							WinStat = false;
 						else
-							WinStat = Windows[WinIdx - 1].Value;
+							WinStat = OBJWindows[WinIdx - 1].Value;
 
-						NextPos = (WinIdx < 7) ? Windows[WinIdx].Pos : 1000;
+						NextPos = (WinIdx < 7) ? OBJWindows[WinIdx].Pos : 1000;
 
 						if (NextPos > X + 8)
 							NextPos = X + 8;
@@ -1841,7 +1810,38 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 	}
 }
 
-static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (*func)(const uint16_t*, uint16_t, uint8_t))
+enum
+{
+	M7_BLEND_NONE    = 0,
+	M7_BLEND_ADD     = 1,
+	M7_BLEND_ADD1_2  = 2,
+	M7_BLEND_SUB     = 3,
+	M7_BLEND_SUB1_2  = 4
+};
+
+static always_inline uint16_t BlendMode7Pixel(uint8_t blendMode, const uint16_t* p, uint16_t color, uint8_t depth, ptrdiff_t delta, uint16_t fixedColor)
+{
+	switch (blendMode)
+	{
+		case M7_BLEND_ADD:
+			return depth == 0 ? color : (depth == 1 ? COLOR_ADD(color, fixedColor)    : COLOR_ADD(color, p[delta]));
+		case M7_BLEND_ADD1_2:
+			return depth == 0 ? color : (depth == 1 ? COLOR_ADD(color, fixedColor)    : COLOR_ADD1_2(color, p[delta]));
+		case M7_BLEND_SUB:
+			return depth == 0 ? color : (depth == 1 ? COLOR_SUB(color, fixedColor)    : COLOR_SUB(color, p[delta]));
+		case M7_BLEND_SUB1_2:
+			return depth == 0 ? color : (depth == 1 ? COLOR_SUB(color, fixedColor)    : COLOR_SUB1_2(color, p[delta]));
+		case M7_BLEND_NONE:
+		default:
+			(void) p;
+			(void) depth;
+			(void) delta;
+			(void) fixedColor;
+			return color;
+	}
+}
+
+static always_inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint8_t blendMode)
 {
 	uint32_t clip;
 	int32_t aa, cc;
@@ -1855,6 +1855,11 @@ static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (
 	SLineMatrixData* l;
 	uint16_t* ScreenColors = IPPU.ScreenColors;
 	uint8_t* VRAM1 = Memory->VRAM + 1;
+	const ptrdiff_t depthDelta = GFX.DepthDelta;
+	const ptrdiff_t delta = GFX.Delta;
+	const uint16_t fixedColor = (uint16_t) GFX.FixedColor;
+	const uint32_t m7Mask = GFX.Mode7Mask;
+	const uint32_t m7PrioMask = GFX.Mode7PriorityMask;
 
 	if (GFX.r2130 & 1)
 	{
@@ -1938,14 +1943,14 @@ static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (
 					int32_t Y = ((CC + DD) >> 8) & 0x3ff;
 					const uint8_t* TileData = VRAM1 + (Memory->VRAM[((Y & ~7) << 5) + ((X >> 2) & ~1)] << 7);
 					uint32_t b = TileData[((Y & 7) << 4) + ((X & 7) << 1)];
-					GFX.Z1 = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];
-					b &= GFX.Mode7Mask;
+					uint8_t z1 = Mode7Depths[(b & m7PrioMask) >> 7];
+					b &= m7Mask;
 
-					if (GFX.Z1 <= *d || !b)
+					if (z1 <= *d || !b)
 						continue;
 
-					*p = func(p, ScreenColors[b], d[GFX.DepthDelta]);
-					*d = GFX.Z1;
+					*p = BlendMode7Pixel(blendMode, p, ScreenColors[b], d[depthDelta], delta, fixedColor);
+					*d = z1;
 				}
 
 				continue;
@@ -1971,90 +1976,24 @@ static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (
 				else
 					continue;
 
-				GFX.Z1 = Mode7Depths[(b & GFX.Mode7PriorityMask) >> 7];
-				b &= GFX.Mode7Mask;
+				uint8_t z1 = Mode7Depths[(b & m7PrioMask) >> 7];
+				b &= m7Mask;
 
-				if (GFX.Z1 <= *d || !b)
+				if (z1 <= *d || !b)
 					continue;
 
-				*p = func(p, ScreenColors[b], d[GFX.DepthDelta]);
-				*d = GFX.Z1;
+				*p = BlendMode7Pixel(blendMode, p, ScreenColors[b], d[depthDelta], delta, fixedColor);
+				*d = z1;
 			}
 		}
 	}
 }
 
-static inline uint16_t DrawBGMode7Background16CB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	(void) p;
-	(void) depth;
-	return color;
-}
-
-static void DrawBGMode7Background16(uint8_t* screen, int32_t bg)
-{
-	RenderMode7Background(screen, bg, DrawBGMode7Background16CB);
-}
-
-static inline uint16_t DrawBGMode7Background16AddCB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	if (depth == 0)
-		return color;
-	else if (depth == 1)
-		return COLOR_ADD(color, GFX.FixedColor);
-	else
-		return COLOR_ADD(color, p[GFX.Delta]);
-}
-
-static void DrawBGMode7Background16Add(uint8_t* screen, int32_t bg)
-{
-	RenderMode7Background(screen, bg, DrawBGMode7Background16AddCB);
-}
-
-static inline uint16_t DrawBGMode7Background16Add1_2CB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	if (depth == 0)
-		return color;
-	else if (depth == 1)
-		return COLOR_ADD(color, GFX.FixedColor);
-	else
-		return COLOR_ADD1_2(color, p[GFX.Delta]);
-}
-
-static void DrawBGMode7Background16Add1_2(uint8_t* screen, int32_t bg)
-{
-	RenderMode7Background(screen, bg, DrawBGMode7Background16Add1_2CB);
-}
-
-static inline uint16_t DrawBGMode7Background16SubCB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	if (depth == 0)
-		return color;
-	else if (depth == 1)
-		return COLOR_SUB(color, GFX.FixedColor);
-	else
-		return COLOR_SUB(color, p[GFX.Delta]);
-}
-
-static void DrawBGMode7Background16Sub(uint8_t* screen, int32_t bg)
-{
-	RenderMode7Background(screen, bg, DrawBGMode7Background16SubCB);
-}
-
-static inline uint16_t DrawBGMode7Background16Sub1_2CB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	if (depth == 0)
-		return color;
-	else if (depth == 1)
-		return COLOR_SUB(color, GFX.FixedColor);
-	else
-		return COLOR_SUB1_2(color, p[GFX.Delta]);
-}
-
-static void DrawBGMode7Background16Sub1_2(uint8_t* screen, int32_t bg)
-{
-	RenderMode7Background(screen, bg, DrawBGMode7Background16Sub1_2CB);
-}
+static void DrawBGMode7Background16      (uint8_t* screen, int32_t bg) { RenderMode7Background(screen, bg, M7_BLEND_NONE);   }
+static void DrawBGMode7Background16Add   (uint8_t* screen, int32_t bg) { RenderMode7Background(screen, bg, M7_BLEND_ADD);    }
+static void DrawBGMode7Background16Add1_2(uint8_t* screen, int32_t bg) { RenderMode7Background(screen, bg, M7_BLEND_ADD1_2); }
+static void DrawBGMode7Background16Sub   (uint8_t* screen, int32_t bg) { RenderMode7Background(screen, bg, M7_BLEND_SUB);    }
+static void DrawBGMode7Background16Sub1_2(uint8_t* screen, int32_t bg) { RenderMode7Background(screen, bg, M7_BLEND_SUB1_2); }
 
 static void RenderScreen(uint8_t* screen, bool sub, bool force_no_add, uint8_t D)
 {
@@ -2217,6 +2156,7 @@ void UpdateScreen(void)
 	if (PPU.RecomputeClipWindows)
 	{
 		ComputeClipWindows();
+		OBJWindowsDirty = true;
 		PPU.RecomputeClipWindows = false;
 	}
 
@@ -2404,6 +2344,12 @@ void UpdateScreen(void)
 			uint32_t back = IPPU.ScreenColors[0];
 			uint32_t Left = 0;
 			uint32_t Right = 256;
+			const uint16_t fixedColor = (uint16_t) GFX.FixedColor;
+			const ptrdiff_t delta = GFX.Delta;
+			const uint8_t blendOp = GFX.r2131 & 0xC0;
+			const uint16_t back_fixed = (blendOp & 0x80)
+				? COLOR_SUB((uint16_t) back, fixedColor)
+				: COLOR_ADD((uint16_t) back, fixedColor);
 			pClip = GFX.Clip;
 
 			for (y = starty; y <= endy; y++)
@@ -2428,67 +2374,11 @@ void UpdateScreen(void)
 							continue;
 					}
 
-					if (GFX.r2131 & 0x80)
-					{
-						if (GFX.r2131 & 0x40) /* Subtract, halving the result. */
-						{
-							uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
-							uint8_t* d = GFX.ZBuffer + y * GFX.ZPitch;
-							uint8_t* s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
-							uint16_t back_fixed = COLOR_SUB(back, GFX.FixedColor);
-							const uint8_t* e = d + Right;
-							d += Left;
-
-							while (d < e)
-							{
-								if (!*d)
-								{
-									if (!*s)
-										*p = (uint16_t) back;
-									else if (*s != 1)
-										*p = COLOR_SUB1_2(back, GFX.Delta[p]);
-									else
-										*p = back_fixed;
-								}
-
-								d++;
-								p++;
-								s++;
-							}
-						}
-						else /* Subtract */
-						{
-							uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
-							uint8_t* s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
-							uint8_t* d = GFX.ZBuffer + y * GFX.ZPitch;
-							uint16_t back_fixed = COLOR_SUB(back, GFX.FixedColor);
-							const uint8_t* e = d + Right;
-							d += Left;
-
-							while (d < e)
-							{
-								if (!*d)
-								{
-									if (!*s)
-										*p = (uint16_t) back;
-									else if (*s != 1)
-										*p = COLOR_SUB(back, GFX.Delta[p]);
-									else
-										*p = back_fixed;
-								}
-
-								d++;
-								p++;
-								s++;
-							}
-						}
-					}
-					else if (GFX.r2131 & 0x40)
+					if (blendOp || back != 0)
 					{
 						uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
 						uint8_t* d = GFX.ZBuffer + y * GFX.ZPitch;
 						uint8_t* s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
-						uint16_t back_fixed = COLOR_ADD(back, GFX.FixedColor);
 						const uint8_t* e = d + Right;
 						d += Left;
 
@@ -2498,36 +2388,20 @@ void UpdateScreen(void)
 							{
 								if (!*s)
 									*p = (uint16_t) back;
-								else if (*s != 1)
-									*p = COLOR_ADD1_2(back, GFX.Delta[p]);
-								else
+								else if (*s == 1)
 									*p = back_fixed;
-							}
-
-							d++;
-							p++;
-							s++;
-						}
-					}
-					else if (back != 0)
-					{
-						uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
-						uint8_t* d = GFX.ZBuffer + y * GFX.ZPitch;
-						uint8_t* s = GFX.SubZBuffer + y * GFX.ZPitch + Left;
-						uint16_t back_fixed = COLOR_ADD(back, GFX.FixedColor);
-						const uint8_t* e = d + Right;
-						d += Left;
-
-						while (d < e)
-						{
-							if (!*d)
-							{
-								if (!*s)
-									*p = (uint16_t) back;
-								else if (*s != 1)
-									*p = COLOR_ADD(back, GFX.Delta[p]);
 								else
-									*p = back_fixed;
+								{
+									uint16_t subCol = p[delta];
+
+									switch (blendOp)
+									{
+										case 0x00: *p = COLOR_ADD   ((uint16_t) back, subCol); break;
+										case 0x40: *p = COLOR_ADD1_2((uint16_t) back, subCol); break;
+										case 0x80: *p = COLOR_SUB   ((uint16_t) back, subCol); break;
+										default:   *p = COLOR_SUB1_2((uint16_t) back, subCol); break;
+									}
+								}
 							}
 
 							d++;

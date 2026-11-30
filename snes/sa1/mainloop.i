@@ -3,7 +3,6 @@
 
 static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 {
-	LOCAL_CONCAT(OPCODE_TAB_, TAB);
 	uint8_t SA1Op;
 
 	if (i == 0 && SA1.Flags)
@@ -43,21 +42,22 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 		}
 	}
 
-	for (; i < 3 && SA1Extra.Executing; i++)
+	if (unlikely(!SA1Extra.Executing))
+		return;
+
+	for (; i < 3; i++)
 	{
 		SA1.PBPCAtOpcodeStart = SA1.Registers.PBPC;
 
-		if (SA1.PCBase)
+		if (likely(SA1.PCBase != NULL))
 		{
 			SA1Op = SA1.PCBase[SA1.Registers.PCw];
 			SA1.OpenBus = SA1Op;
 
-			if ((SA1.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[SA1Op] >= MEMMAP_BLOCK_SIZE)
+			if (unlikely((SA1.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[SA1Op] >= MEMMAP_BLOCK_SIZE))
 			{
 				SA1SetPCBase(SA1.Registers.PBPC);
-				SA1.Registers.PCw++;
-				SA1OpcodesSlow[SA1Op]();
-				goto fix_cycles;
+				goto dispatch_slow;
 			}
 		}
 		else
@@ -67,30 +67,27 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 			if ((SA1.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[SA1Op] >= MEMMAP_BLOCK_SIZE)
 				SA1SetPCBase(SA1.Registers.PBPC);
 
+		dispatch_slow:
 			SA1.Registers.PCw++;
-			SA1OpcodesSlow[SA1Op]();
-			goto fix_cycles;
+			DISPATCH_OPCODE_SLOW(SA1Op);
+			goto post_op;
 		}
 
 		SA1.Registers.PCw++;
-		SA1Opcodes[SA1Op]();
+		LOCAL_CONCAT(DISPATCH_OPCODE_, TAB)(SA1Op);
 
-	fix_cycles:
-		switch (SA1Op)
+	post_op:
+		if (unlikely(SA1.ModeChanged))
 		{
-			case 0x28:
-			case 0x40:
-			case 0xC2:
-			case 0xE2:
-			case 0xFB:
-				SA1FixCycles();
+			SA1.ModeChanged = false;
 
-				if (i < 2 && SA1Extra.Executing)
-					SA1MainLoop(i + 1);
+			if (i < 2 && SA1Extra.Executing)
+				SA1MainLoop(i + 1);
 
-				return;
-			default:
-				break;
+			return;
 		}
+
+		if (unlikely(!SA1Extra.Executing))
+			return;
 	}
 }

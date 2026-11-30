@@ -8,38 +8,38 @@
 
 static inline void Reschedule(void)
 {
-	uint8_t next = 0;
-	int32_t hpos = 0;
+	uint8_t next;
+	int32_t hpos;
 
-	switch (CPUExtra.WhichEvent | IRQ_BIT)
+	switch (CPUExtra.WhichEvent >> IRQ_BIT)
 	{
-		case HC_IRQ_1_3_EVENT:
+		case HC_IRQ_1_3_EVENT >> IRQ_BIT:
 			next = HC_HDMA_START_EVENT;
 			hpos = Timings.HDMAStart;
 			break;
-		case HC_IRQ_3_5_EVENT:
+		case HC_IRQ_3_5_EVENT >> IRQ_BIT:
 			next = HC_HCOUNTER_MAX_EVENT;
 			hpos = Timings.HMax;
 			break;
-		case HC_IRQ_5_7_EVENT:
+		case HC_IRQ_5_7_EVENT >> IRQ_BIT:
 			next = HC_HDMA_INIT_EVENT;
 			hpos = SNES_HDMA_INIT_HC;
 			break;
-		case HC_IRQ_7_9_EVENT:
+		case HC_IRQ_7_9_EVENT >> IRQ_BIT:
 			next = HC_RENDER_EVENT;
 			hpos = SNES_RENDER_START_HC;
 			break;
-		case HC_IRQ_9_A_EVENT:
+		case HC_IRQ_9_A_EVENT >> IRQ_BIT:
 			next = HC_WRAM_REFRESH_EVENT;
 			hpos = Timings.WRAMRefreshPos;
 			break;
-		case HC_IRQ_A_1_EVENT:
+		default:
 			next = HC_HBLANK_START_EVENT;
 			hpos = Timings.HBlankStart;
 			break;
 	}
 
-	if (PPU.HTimerEnabled && ((int32_t) PPU.HTimerPosition > CPUExtra.NextEvent) && ((int32_t) PPU.HTimerPosition < hpos) && (!PPU.VTimerEnabled || (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.IRQVBeamPos)))
+	if (unlikely(PPU.HTimerEnabled) && ((int32_t) PPU.HTimerPosition > CPUExtra.NextEvent) && ((int32_t) PPU.HTimerPosition < hpos) && (!PPU.VTimerEnabled || CPUExtra.VCounter == PPU.IRQVBeamPos))
 	{
 		hpos = (int32_t) PPU.HTimerPosition;
 		next = (next == HC_HBLANK_START_EVENT) ? HC_IRQ_A_1_EVENT : (next - 1);

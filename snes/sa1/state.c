@@ -13,6 +13,7 @@ void SA1Init(void)
 	SA1.Flags = 0;
 	SA1Extra.Executing = false;
 	SA1.WaitCounter = 0;
+	SA1.ModeChanged = false;
 	memset(Memory->FillRAM + 0x2200, 0, 0x200);
 	Memory->FillRAM[0x2200] = 0x20;
 	Memory->FillRAM[0x2220] = 0x00;

@@ -12,6 +12,9 @@
 
 #undef unreachable
 #undef fallthrough
+#undef always_inline
+#undef likely
+#undef unlikely
 
 #if   defined(VITA) || defined(__3DS__) || \
     ((defined(__arm__) || defined(__thumb__)) && !defined(__ARM_ARCH_EXT_IDIV__)) || \
@@ -30,6 +33,50 @@
 		((type) ((left) / (right)))
 #endif
 
+#if defined(_MSC_VER) && !defined(__clang__)
+	#define unreachable() __assume(false)
+	#define always_inline __forceinline
+	#define likely(x)     (!!(x))
+	#define unlikely(x)   (!!(x))
+
+	#include <intrin.h>
+	#pragma intrinsic(_BitScanReverse)
+	#pragma intrinsic(_BitScanForward64)
+
+	#define SAME_ENDIANNESS_AS_SNES 1
+	#define SWAP16 _byteswap_ushort
+	#define SWAP32 _byteswap_ulong
+
+	#define BINARY_LOG(v)           \
+		unsigned long    index;     \
+		_BitScanReverse(&index, v); \
+		return (uint8_t) index
+
+	static always_inline uint8_t FindLowestSetBit(uint64_t v)
+	{
+		unsigned long index;
+		_BitScanForward64(&index, v);
+		return (uint8_t) index;
+	}
+#else
+	#define unreachable() __builtin_unreachable()
+	#define always_inline __attribute__((always_inline)) inline
+	#define likely(x)     __builtin_expect(!!(x), 1)
+	#define unlikely(x)   __builtin_expect(!!(x), 0)
+
+	#define SAME_ENDIANNESS_AS_SNES (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+	#define SWAP16                   __builtin_bswap16
+	#define SWAP32                   __builtin_bswap32
+
+	#define BINARY_LOG(v) \
+		return (uint8_t) ((sizeof(unsigned int) << 3) - (uint8_t) __builtin_clz(v) - 1u)
+
+	static always_inline uint8_t FindLowestSetBit(uint64_t v)
+	{
+		return (uint8_t) __builtin_ctzll(v);
+	}
+#endif
+
 enum
 {
 	MULCONST7   = 0x92492493ULL,
@@ -46,7 +93,7 @@ enum
 	SHRCONST100 = 37,
 };
 
-static inline void divmod_constant(uint32_t num, uint8_t mul, uint64_t mul_const, uint8_t shr_const, uint32_t* quot, uint8_t* rem)
+static always_inline void divmod_constant(uint32_t num, uint8_t mul, uint64_t mul_const, uint8_t shr_const, uint32_t* quot, uint8_t* rem)
 {
 	uint32_t q = (uint32_t) ((num * mul_const) >> shr_const);
 	*rem = (uint8_t) (num - q * mul);
@@ -55,44 +102,6 @@ static inline void divmod_constant(uint32_t num, uint8_t mul, uint64_t mul_const
 
 #define divmod(num, den, quot, rem) \
 	divmod_constant(num, den, MULCONST##den, SHRCONST##den, quot, rem)
-
-#if defined(_MSC_VER) && !defined(__clang__)
-	#include <intrin.h>
-	#pragma intrinsic(_BitScanReverse)
-	#pragma intrinsic(_BitScanForward64)
-
-	#define SAME_ENDIANNESS_AS_SNES 1
-	#define SWAP16 _byteswap_ushort
-	#define SWAP32 _byteswap_ulong
-
-	#define BINARY_LOG(v)           \
-		unsigned long    index;     \
-		_BitScanReverse(&index, v); \
-		return (uint8_t) index
-
-	static inline uint8_t FindLowestSetBit(uint64_t v)
-	{
-		unsigned long index;
-		_BitScanForward64(&index, v);
-		return (uint8_t) index;
-	}
-
-	#define unreachable() __assume(false)
-#else
-	#define SAME_ENDIANNESS_AS_SNES (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
-	#define SWAP16                   __builtin_bswap16
-	#define SWAP32                   __builtin_bswap32
-
-	#define BINARY_LOG(v) \
-		return (uint8_t) ((sizeof(unsigned int) << 3) - (uint8_t) __builtin_clz(v) - 1u)
-
-	static inline uint8_t FindLowestSetBit(uint64_t v)
-	{
-		return (uint8_t) __builtin_ctzll(v);
-	}
-
-	#define unreachable() __builtin_unreachable()
-#endif
 
 #if __STDC_VERSION__ >= 202000L
 	#define fallthrough() [[fallthrough]]
@@ -132,98 +141,98 @@ static inline void divmod_constant(uint32_t num, uint8_t mul, uint64_t mul_const
 #define ASSIGN_BIT(var, cond, bits) ((var) = ((var) & ~(bits)) | (-(!!(cond)) & (bits)))
 
 #define ABS_DECL(bits)                                         \
-	static inline uint##bits##_t Abs##bits##s(int##bits##_t v) \
+	static always_inline uint##bits##_t Abs##bits##s(int##bits##_t v) \
 	{                                                          \
 		return (uint##bits##_t) (v < 0 ? -v : v);              \
 	}
 
 #define SIGN_DECL(bits)                                        \
-	static inline int##bits##_t Sign##bits##s(int##bits##_t v) \
+	static always_inline int##bits##_t Sign##bits##s(int##bits##_t v) \
 	{                                                          \
 		return (int##bits##_t) (v < 0 ? -1 : 1);               \
 	}
 
 #define MAX_DECL(bits, suffix, prefix)                                                                      \
-	static inline prefix##int##bits##_t Max##bits##suffix(prefix##int##bits##_t a, prefix##int##bits##_t b) \
+	static always_inline prefix##int##bits##_t Max##bits##suffix(prefix##int##bits##_t a, prefix##int##bits##_t b) \
 	{                                                                                                       \
 		return a > b ? a : b;                                                                               \
 	}
 
 #define MIN_DECL(bits, suffix, prefix)                                                                      \
-	static inline prefix##int##bits##_t Min##bits##suffix(prefix##int##bits##_t a, prefix##int##bits##_t b) \
+	static always_inline prefix##int##bits##_t Min##bits##suffix(prefix##int##bits##_t a, prefix##int##bits##_t b) \
 	{                                                                                                       \
 		return a < b ? a : b;                                                                               \
 	}
 
 #define SHIFT_LEFT_DECL(bits, castBits)                                            \
-	static inline int##bits##_t ShiftLeft##bits##s(int##bits##_t v, uint8_t shift) \
+	static always_inline int##bits##_t ShiftLeft##bits##s(int##bits##_t v, uint8_t shift) \
 	{                                                                              \
 		return (int##bits##_t) (((uint##castBits##_t) v) << shift);                \
 	}
 
 #define SHIFT_RIGHT_DECL(bits)                                                      \
-	static inline int##bits##_t ShiftRight##bits##s(int##bits##_t v, uint8_t shift) \
+	static always_inline int##bits##_t ShiftRight##bits##s(int##bits##_t v, uint8_t shift) \
 	{                                                                               \
 		return v >> shift;                                                          \
 	}
 
 #define SWAP_DECL(bits, tbits)                                     \
-	static inline uint##tbits##_t Swap##bits##u(uint##tbits##_t v) \
+	static always_inline uint##tbits##_t Swap##bits##u(uint##tbits##_t v) \
 	{                                                              \
 		return SWAP##tbits(v << (tbits - bits));                   \
 	}
 
 #define BINARY_LOG_DECL(bits)                                  \
-	static inline uint8_t BinaryLog##bits##u(uint##bits##_t v) \
+	static always_inline uint8_t BinaryLog##bits##u(uint##bits##_t v) \
 	{                                                          \
 		BINARY_LOG(v);                                         \
 	}
 
 #define SNES_DECL(bits, tbits)                                     \
-	static inline uint##tbits##_t SNES##bits##u(uint##tbits##_t v) \
+	static always_inline uint##tbits##_t SNES##bits##u(uint##tbits##_t v) \
 	{                                                              \
 		return SNES(bits, v);                                      \
 	}
 
 #define SNES_SWAPPED_DECL(bits, tbits)                                    \
-	static inline uint##tbits##_t SNESSwapped##bits##u(uint##tbits##_t v) \
+	static always_inline uint##tbits##_t SNESSwapped##bits##u(uint##tbits##_t v) \
 	{                                                                     \
 		return SNES_SWAPPED(bits, v);                                     \
 	}
 
 #define CLAMP_DECL(bits, tbits, bottom, top)                    \
-	static inline int##tbits##_t Clamp##bits##s(int32_t v)      \
+	static always_inline int##tbits##_t Clamp##bits##s(int32_t v)      \
 	{                                                           \
 		return (int##tbits##_t) Min32s(top, Max32s(bottom, v)); \
 	}
 
 #define READ_DECL(bits, tbits, suffix)                                   \
-	static inline uint##tbits##_t Read##suffix##bits##u(const void* mem) \
+	static always_inline uint##tbits##_t Read##suffix##bits##u(const void* mem) \
 	{                                                                    \
 		uint##tbits##_t v;                                               \
 		memcpy(&v, mem, bits >> 3);                                      \
 		return SNES##suffix##bits##u(v);                                 \
 	}                                                                    \
 	                                                                     \
-	static inline int##tbits##_t Read##suffix##bits##s(const void* mem)  \
+	static always_inline int##tbits##_t Read##suffix##bits##s(const void* mem)  \
 	{                                                                    \
 		return (int##tbits##_t) Read##suffix##bits##u(mem);              \
 	}
 
 #define WRITE_DECL(bits, tbits, suffix)                                     \
-	static inline void Write##suffix##bits##u(void* mem, uint##tbits##_t v) \
+	static always_inline void Write##suffix##bits##u(void* mem, uint##tbits##_t v) \
 	{                                                                       \
 		v = SNES##suffix##bits##u(v);                                       \
 		memcpy(mem, &v, bits >> 3);                                         \
 	}                                                                       \
 	                                                                        \
-	static inline void Write##suffix##bits##s(void* mem, int##tbits##_t v)  \
+	static always_inline void Write##suffix##bits##s(void* mem, int##tbits##_t v)  \
 	{                                                                       \
 		Write##suffix##bits##u(mem, (uint##tbits##_t) v);                   \
 	}
 
 #define SIGN_EXTEND_DECL(bits, suffix, prefix)                \
-	static inline int32_t SignExtend##bits##suffix(int32_t v) \
+	static always_inline int32_t SignExtend##bits##suffix(int32_t v) \
 	{                                                         \
 		return (int32_t) ((prefix##int##bits##_t) v);         \
 	}
@@ -284,12 +293,12 @@ SIGN_EXTEND_DECL(  8, s,)
 SIGN_EXTEND_DECL( 16, u, u)
 SIGN_EXTEND_DECL( 16, s,)
 
-static inline int32_t SignExtend24u(int32_t v)
+static always_inline int32_t SignExtend24u(int32_t v)
 {
 	return (int32_t) (((uint32_t) v) & 0xffffff);
 }
 
-static inline int32_t SignExtend24s(int32_t v)
+static always_inline int32_t SignExtend24s(int32_t v)
 {
 	return (v << 8) >> 8;
 }

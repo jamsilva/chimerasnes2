@@ -101,6 +101,7 @@ typedef struct
 	BIT(       Overflow);
 	BIT(       Zero);
 	BIT(       WaitingForInterrupt);
+	BIT(       ModeChanged);
 	BITS(4,    Flags);               /* See enum Flag */
 	BITS(5,    IRQActive);           /* See enum IRQSource */
 	uint8_t    Negative;

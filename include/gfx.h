@@ -66,7 +66,6 @@ typedef struct
 	uint8_t*  SubScreen;
 	uint8_t*  SubZBuffer;
 	uint8_t*  ZBuffer;
-	uint16_t* Zero;
 	ClipData* CurrentClip;
 } SGFX;
 
@@ -127,45 +126,37 @@ void GraphicsDeinit      (void);
 
 #include "ppu.h"
 
-static inline uint16_t COLOR_ADD(uint16_t C1, uint16_t C2)
+static always_inline uint16_t COLOR_ADD(uint16_t C1, uint16_t C2)
 {
-	const int32_t RED_MASK = 0x1F << RED_SHIFT_BITS;
-	const int32_t GREEN_MASK = 0x1F << GREEN_SHIFT_BITS;
-	const int32_t BLUE_MASK = 0x1F;
-	int32_t rb = (C1 & (RED_MASK | BLUE_MASK)) + (C2 & (RED_MASK | BLUE_MASK));
-	int32_t rbcarry = rb & ((0x20 << RED_SHIFT_BITS) | (0x20 << 0));
-	int32_t g = (C1 & (GREEN_MASK)) + (C2 & (GREEN_MASK));
-	int32_t rgbsaturate = (((g & (0x20 << GREEN_SHIFT_BITS)) | rbcarry) >> 5) * 0x1f;
-	uint16_t retval = (rb & (RED_MASK | BLUE_MASK)) | (g & GREEN_MASK) | rgbsaturate;
-	return retval | (retval & 0x0400) >> 5;
+	static const uint32_t RB_MASK = 0xF81F;
+	static const uint32_t G_MASK  = 0x07C0;
+	const uint32_t rb = (C1 & RB_MASK) + (C2 & RB_MASK);
+	const uint32_t g  = (C1 & G_MASK)  + (C2 & G_MASK);
+	const uint32_t carries = (rb & 0x10020) | (g & 0x00800);
+	const uint32_t saturate = carries - (carries >> 5);
+	const uint16_t retval = (uint16_t) ((rb & RB_MASK) | (g & G_MASK) | saturate);
+	return retval | ((retval & 0x0400) >> 5);
 }
 
-static inline uint16_t COLOR_ADD1_2(uint16_t C1, uint16_t C2)
+static always_inline uint16_t COLOR_ADD1_2(uint16_t C1, uint16_t C2)
 {
-	return ((((C1 & RGB_REMOVE_LOW_BITS_MASK) +
-	          (C2 & RGB_REMOVE_LOW_BITS_MASK)) >> 1) +
-	         ((C1 & C2 & RGB_LOW_BITS_MASK) | ALPHA_BITS_MASK));
+	return (uint16_t) ((((C1 & RGB_REMOVE_LOW_BITS_MASK) +
+	                     (C2 & RGB_REMOVE_LOW_BITS_MASK)) >> 1) +
+	                    (C1 & C2 & RGB_LOW_BITS_MASK));
 }
 
-static inline uint16_t COLOR_SUB(uint16_t C1, uint16_t C2)
+static always_inline uint16_t COLOR_SUB(uint16_t C1, uint16_t C2)
 {
-	int32_t diff, low_bits, borrows, modulo, clamp;
-
-	if (C1 == 0)
-		return 0;
-
-	if (C2 == 0)
-		return C1;
-
-	diff =  C1 - C2  + 0x10820;
-	low_bits = (C1 ^ C2) & 0x10820;
-	borrows = (diff - low_bits) & 0x10820;
-	modulo = diff - borrows;
-	clamp = borrows - (borrows >> 5);
-	return modulo & clamp;
+	const int32_t diff     = (int32_t) C1 - (int32_t) C2 + 0x10820;
+	const int32_t low_bits = (C1 ^ C2) & 0x10820;
+	const int32_t borrows  = (diff - low_bits) & 0x10820;
+	const int32_t modulo   = diff - borrows;
+	const int32_t clamp    = borrows - (borrows >> 5);
+	return (uint16_t) (modulo & clamp);
 }
 
-static inline uint16_t COLOR_SUB1_2(uint16_t C1, uint16_t C2)
+static always_inline uint16_t COLOR_SUB1_2(uint16_t C1, uint16_t C2)
 {
-	return GFX.Zero[((C1 | RGB_HI_BITS_MASKx2) - (C2 & RGB_REMOVE_LOW_BITS_MASK)) >> 1];
+	return (COLOR_SUB(C1, C2) & 0xF79E) >> 1;
 }
+

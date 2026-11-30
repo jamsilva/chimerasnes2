@@ -11,7 +11,6 @@
 #include "getset.h"
 
 #include "opcodes.i"
-OPCODE_TAB_SLOW;
 
 static inline void CPUFixCyclesSA1(void);
 static inline void CPUFixCyclesFX(void);

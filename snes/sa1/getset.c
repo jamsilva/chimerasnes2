@@ -155,35 +155,30 @@ static void SA1ReadVariableLengthData(bool inc, bool no_shift)
 
 uint8_t SA1Get(uint16_t address)
 {
-	uint8_t byte;
+	if (address == 0x2300)
+		return (uint8_t) ((Memory->FillRAM[0x2209] & 0x5f) |
+		                  (CPUCheckIRQSource(OTHER_CPU_IRQ_SOURCE) ? 0x80 : 0) |
+		                  (CPUCheckIRQSource(SA1_DMA_IRQ_SOURCE)   ? 0x20 : 0));
+
+	if (address == 0x2301)
+		return (Memory->FillRAM[0x2200] & 0xf) | (Memory->FillRAM[address] & 0xf0);
+
+	if ((uint32_t) (address - 0x2306) <= 4)
+		return (uint8_t) (SA1Extra.CumulativeSum >> ((address - 0x2306) << 3));
 
 	switch (address)
 	{
-		case 0x2300:
-			return (uint8_t) ((Memory->FillRAM[0x2209] & 0x5f) |
-			                  (CPUCheckIRQSource(OTHER_CPU_IRQ_SOURCE) ? 0x80 : 0) |
-			                  (CPUCheckIRQSource(SA1_DMA_IRQ_SOURCE)   ? 0x20 : 0));
-		case 0x2301:
-			return (Memory->FillRAM[0x2200] & 0xf) | (Memory->FillRAM[address] & 0xf0);
-		case 0x2306:
-			return (uint8_t)  SA1Extra.CumulativeSum;
-		case 0x2307:
-			return (uint8_t) (SA1Extra.CumulativeSum >> 8);
-		case 0x2308:
-			return (uint8_t) (SA1Extra.CumulativeSum >> 16);
-		case 0x2309:
-			return (uint8_t) (SA1Extra.CumulativeSum >> 24);
-		case 0x230a:
-			return (uint8_t) (SA1Extra.CumulativeSum >> 32);
 		case 0x230b:
 			return SA1Extra.CumulativeOverflow ? 0x80 : 0;
 		case 0x230d:
-			byte = Memory->FillRAM[address];
+		{
+			uint8_t byte = Memory->FillRAM[address];
 
 			if (Memory->FillRAM[0x2258] & 0x80)
 				SA1ReadVariableLengthData(true, false);
 
 			return byte;
+		}
 		case 0x230e: /* version code register */
 			return SA1_VER;
 		default:
@@ -464,6 +459,9 @@ uint8_t SA1GetByte(uint32_t address)
 {
 	uint8_t* getAddress = SA1Extra.Map[(address & 0xffffff) >> MEMMAP_SHIFT];
 
+	if (getAddress >= (uint8_t*) MAP_LAST)
+		return getAddress[address & 0xffff];
+
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_PPU:
@@ -489,32 +487,61 @@ uint8_t SA1GetByte(uint32_t address)
 			else
 				return (SA1Extra.BWRAM[(address >> 1) & 0x3ffff] >> ((address & 1) << 2)) & 15;
 		default:
-			if (getAddress < (uint8_t*) MAP_LAST)
-				return SA1.OpenBus;
-
-			return getAddress[address & 0xffff];
+			return SA1.OpenBus;
 	}
 }
 
 uint16_t SA1GetWord(uint32_t address, wrap_t w)
 {
-	PC_t a;
-	SA1.OpenBus = SA1GetByte(address);
+	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
 
-	switch (w)
+	if ((address & mask) == mask)
 	{
-		case WRAP_PAGE:
-			a.xPBPC = address;
-			a.B.xPCl++;
-			return SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8);
-		case WRAP_BANK:
-			a.xPBPC = address;
-			a.W.xPC++;
-			return SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8);
-		case WRAP_NONE:
-			return SA1.OpenBus | (SA1GetByte(address + 1) << 8);
+		PC_t a;
+		SA1.OpenBus = SA1GetByte(address);
+
+		switch (w)
+		{
+			case WRAP_PAGE:
+				a.xPBPC = address;
+				a.B.xPCl++;
+				return SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8);
+			case WRAP_BANK:
+				a.xPBPC = address;
+				a.W.xPC++;
+				return SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8);
+			case WRAP_NONE:
+				return SA1.OpenBus | (SA1GetByte(address + 1) << 8);
+			default:
+				unreachable();
+		}
+	}
+
+	uint8_t* getAddress = SA1Extra.Map[(address & 0xffffff) >> MEMMAP_SHIFT];
+	uint16_t word;
+
+	if (getAddress >= (uint8_t*) MAP_LAST)
+	{
+		word = Read16u(getAddress + (address & 0xffff));
+		SA1.OpenBus = (uint8_t) (word >> 8);
+		return word;
+	}
+
+	switch ((intptr_t) getAddress)
+	{
+		case MAP_LOROM_SRAM:
+		case MAP_HIROM_SRAM:
+		case MAP_SA1RAM:
+			word = Read16u(Memory->SRAM + (address & 0x3ffff));
+			SA1.OpenBus = (uint8_t) (word >> 8);
+			return word;
+		case MAP_BWRAM:
+			word = Read16u(SA1Extra.BWRAM + (address & 0x1fff));
+			SA1.OpenBus = (uint8_t) (word >> 8);
+			return word;
 		default:
-			unreachable();
+			SA1.OpenBus = SA1GetByte(address);
+			return SA1.OpenBus | (SA1GetByte(address + 1) << 8);
 	}
 }
 
@@ -584,27 +611,50 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 
 void SA1SetWord(uint16_t word, uint32_t address, wrap_t w)
 {
-	PC_t a;
-	SA1SetByte((uint8_t) word, address);
+	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
 
-	switch (w)
+	if ((address & mask) == mask)
 	{
-		case WRAP_PAGE:
-			a.xPBPC = address;
-			a.B.xPCl++;
-			SA1SetByte(word >> 8, a.xPBPC);
-			return;
-		case WRAP_BANK:
-			a.xPBPC = address;
-			a.W.xPC++;
-			SA1SetByte(word >> 8, a.xPBPC);
-			return;
-		case WRAP_NONE:
-			SA1SetByte(word >> 8, address + 1);
-			return;
-		default:
-			unreachable();
+		PC_t a;
+		SA1SetByte((uint8_t) word, address);
+
+		switch (w)
+		{
+			case WRAP_PAGE:
+				a.xPBPC = address;
+				a.B.xPCl++;
+				SA1SetByte(word >> 8, a.xPBPC);
+				return;
+			case WRAP_BANK:
+				a.xPBPC = address;
+				a.W.xPC++;
+				SA1SetByte(word >> 8, a.xPBPC);
+				return;
+			case WRAP_NONE:
+				SA1SetByte(word >> 8, address + 1);
+				return;
+			default:
+				unreachable();
+		}
 	}
+
+	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	uint8_t* setAddress = SA1Extra.Map[block];
+
+	if (setAddress >= (uint8_t*) MAP_LAST)
+	{
+		if (Memory->BlockMapType[block] != MAP_TYPE_ROM)
+		{
+			CPU.WaitAddress = 0;
+			CPU.WaitCounter = 1;
+			Write16u(setAddress + (address & 0xffff), word);
+		}
+
+		return;
+	}
+
+	SA1SetByte((uint8_t) word, address);
+	SA1SetByte(word >> 8, address + 1);
 }
 
 void SA1SetPCBase(uint32_t address)

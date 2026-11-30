@@ -164,6 +164,8 @@ typedef struct
 	BITS(2,        Mode);                  /* Color depth/mode */
 	BITS(2,        PrevMode);              /* Previous depth */
 	BITS(2,        RAMBankReg);            /* Ram bank index register */
+	BITS(4,        DReg);                  /* Current destination register index (0-15) */
+	BITS(4,        SReg);                  /* Current source register index (0-15) */
 	uint8_t        ROMBuffer;              /* Current byte read by R14 */
 	uint8_t        Pipe;                   /* Instruction set pipe */
 	uint8_t        ColorReg;               /* Internal color register */
@@ -187,21 +189,16 @@ typedef struct
 	uint8_t*       ROMBank;                /* Pointer to current ROM-bank */
 	uint8_t*       ProgramBank;            /* Pointer to current program ROM-bank */
 	uint8_t*       RAMBanks[FX_RAM_BANKS]; /* Ram bank table (max 256kb) */
-	uint8_t*       ScreenColumns[32];           /* Pointer to each of the 32 screen columns */
+	uint8_t*       ScreenColumns[32];      /* Pointer to each of the 32 screen columns */
 	uint8_t*       ROMBanks[256];          /* ROM bank table */
-	uint16_t*      D;                      /* Pointer to current destination register */
-	uint16_t*      S;                      /* Pointer to current source register */
-	const SOpcode* Opcodes;
 } SFX;
 
 extern SFX FX;
 
-void FXSetOpcodes(uint8_t alt);
-void FXRun       (uint32_t nInstructions);
+void FXRun(uint32_t nInstructions);
 
 static inline void FXClearFlags(void)
 {
-	FXSetOpcodes(0);
 	FX.StatusReg &= ~(FLG_ALT1 | FLG_ALT2 | FLG_B);
-	FX.D = FX.S = FX.R;
+	FX.DReg = FX.SReg = 0;
 }

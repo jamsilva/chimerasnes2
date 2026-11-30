@@ -458,20 +458,48 @@ bool DoDMA(uint8_t channel)
 			}
 			else if (base && d->BAddress == 0x18 && (d->TransferMode == 1 || d->TransferMode == 5))
 			{
-				do
+				if (!PPU.VMA.FullGraphicCount)
 				{
-					CPU.OpenBus = base[p];
-					registerCalls[b](CPU.OpenBus);
-
-					if (!UpdateCounters(channel, inc))
+					do
 					{
-						result = false;
-						break;
-					}
+						CPU.OpenBus = base[p];
 
-					p += inc;
-					b ^= 1;
-				} while (--count > 0);
+						if (!b)
+							Register2118Linear(CPU.OpenBus);
+						else
+							Register2119Linear(CPU.OpenBus);
+
+						if (!UpdateCounters(channel, inc))
+						{
+							result = false;
+							break;
+						}
+
+						p += inc;
+						b ^= 1;
+					} while (--count > 0);
+				}
+				else
+				{
+					do
+					{
+						CPU.OpenBus = base[p];
+
+						if (!b)
+							Register2118Tile(CPU.OpenBus);
+						else
+							Register2119Tile(CPU.OpenBus);
+
+						if (!UpdateCounters(channel, inc))
+						{
+							result = false;
+							break;
+						}
+
+						p += inc;
+						b ^= 1;
+					} while (--count > 0);
+				}
 			}
 			else
 				result = DMAFromCPUToPPU(next, getByte, channel, inc, count, &b, &p, base);

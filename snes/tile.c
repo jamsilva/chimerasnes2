@@ -182,19 +182,22 @@
 		case 0: /* no-flip case - above was a horizontal flip */                  \
 			if ((pixel = pCache[StartLine + StartPixel]))                         \
 			{                                                                     \
+				const uint8_t z1 = GFX.Z1;                                        \
+				const uint8_t z2 = GFX.Z2;                                        \
+				const uint32_t ppl = GFX.PPL;                                     \
 				pixel = PIXEL;                                                    \
 				                                                                  \
-				for (l = LineCount; l != 0; l--, sp += GFX.PPL, Depth += GFX.PPL) \
+				for (l = LineCount; l != 0; l--, sp += ppl, Depth += ppl)         \
 				{                                                                 \
 					int32_t z;                                                    \
 					                                                              \
 					for (z = Pixels - 1; z >= 0; z--)                             \
 					{                                                             \
-						if (GFX.Z1 <= Depth[z])                                   \
+						if (z1 <= Depth[z])                                       \
 							continue;                                             \
 						                                                          \
 						sp[z]    = FUNCTION(sp + z, pixel);                       \
-						Depth[z] = GFX.Z2;                                        \
+						Depth[z] = z2;                                            \
 					}                                                             \
 				}                                                                 \
 			}                                                                     \
@@ -206,19 +209,22 @@
 		case V_FLIP: /* V_FLIP-only case - above was a horizontal flip */         \
 			if ((pixel = pCache[56 - StartLine + StartPixel]))                    \
 			{                                                                     \
+				const uint8_t z1 = GFX.Z1;                                        \
+				const uint8_t z2 = GFX.Z2;                                        \
+				const uint32_t ppl = GFX.PPL;                                     \
 				pixel = PIXEL;                                                    \
 				                                                                  \
-				for (l = LineCount; l != 0; l--, sp += GFX.PPL, Depth += GFX.PPL) \
+				for (l = LineCount; l != 0; l--, sp += ppl, Depth += ppl)         \
 				{                                                                 \
 					int32_t z;                                                    \
 					                                                              \
 					for (z = Pixels - 1; z >= 0; z--)                             \
 					{                                                             \
-						if (GFX.Z1 <= Depth[z])                                   \
+						if (z1 <= Depth[z])                                       \
 							continue;                                             \
 						                                                          \
 						sp[z]    = FUNCTION(sp + z, pixel);                       \
-						Depth[z] = GFX.Z2;                                        \
+						Depth[z] = z2;                                            \
 					}                                                             \
 				}                                                                 \
 			}                                                                     \
@@ -237,19 +243,22 @@
 		case 0: /* no-flip case - above was a horizontal flip */                  \
 			if ((pixel = pCache[StartLine + StartPixel]))                         \
 			{                                                                     \
+				const uint8_t z1 = GFX.Z1;                                        \
+				const uint8_t z2 = GFX.Z2;                                        \
+				const uint32_t ppl = GFX.PPL;                                     \
 				pixel = PIXEL;                                                    \
 				                                                                  \
-				for (l = LineCount; l != 0; l--, sp += GFX.PPL, Depth += GFX.PPL) \
+				for (l = LineCount; l != 0; l--, sp += ppl, Depth += ppl)         \
 				{                                                                 \
 					int32_t z;                                                    \
 					                                                              \
 					for (z = Pixels - 2; z >= 0; z -= 2)                          \
 					{                                                             \
-						if (GFX.Z1 <= Depth[z])                                   \
+						if (z1 <= Depth[z])                                       \
 							continue;                                             \
 						                                                          \
 						sp[z >> 1]    = FUNCTION(sp + z, pixel);                  \
-						Depth[z >> 1] = GFX.Z2;                                   \
+						Depth[z >> 1] = z2;                                       \
 					}                                                             \
 				}                                                                 \
 			}                                                                     \
@@ -261,19 +270,22 @@
 		case V_FLIP: /* V_FLIP-only case - above was a horizontal flip */         \
 			if ((pixel = pCache[56 - StartLine + StartPixel]))                    \
 			{                                                                     \
+				const uint8_t z1 = GFX.Z1;                                        \
+				const uint8_t z2 = GFX.Z2;                                        \
+				const uint32_t ppl = GFX.PPL;                                     \
 				pixel = PIXEL;                                                    \
 				                                                                  \
-				for (l = LineCount; l != 0; l--, sp += GFX.PPL, Depth += GFX.PPL) \
+				for (l = LineCount; l != 0; l--, sp += ppl, Depth += ppl)         \
 				{                                                                 \
 					int32_t z;                                                    \
 					                                                              \
 					for (z = Pixels - 2; z >= 0; z -= 2)                          \
 					{                                                             \
-						if (GFX.Z1 <= Depth[z])                                   \
+						if (z1 <= Depth[z])                                       \
 							continue;                                             \
 						                                                          \
 						sp[z >> 1]    = FUNCTION(sp + z, pixel);                  \
-						Depth[z >> 1] = GFX.Z2;                                   \
+						Depth[z >> 1] = z2;                                       \
 					}                                                             \
 				}                                                                 \
 			}                                                                     \
@@ -467,154 +479,210 @@ void SelectConvertTile(void)
 
 static inline void WRITE_4PIXELS16(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint8_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t*  Depth  = GFX.DB + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
 
 	for (N = 0; N < 4; N++)
 	{
 		uint8_t Pixel = Pixels[N];
 
-		if (GFX.Z1 <= Depth[N] || !Pixel)
+		if (z1 <= Depth[N] || !Pixel)
 			continue;
 
 		Screen[N] = ScreenColors[Pixel];
-		Depth[N]  = GFX.Z2;
+		Depth[N] = z2;
 	}
 }
 
 static inline void WRITE_4PIXELS16_FLIPPED(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint8_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t*  Depth  = GFX.DB + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
 
 	for (N = 0; N < 4; N++)
 	{
 		uint8_t Pixel = Pixels[3 - N];
 
-		if (GFX.Z1 <= Depth[N] || !Pixel)
+		if (z1 <= Depth[N] || !Pixel)
 			continue;
 
 		Screen[N] = ScreenColors[Pixel];
-		Depth[N]  = GFX.Z2;
+		Depth[N] = z2;
 	}
 }
 
 static void WRITE_4PIXELS16_HALFWIDTH(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint8_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t*  Depth  = GFX.DB + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
 
 	for (N = 0; N < 4; N += 2)
 	{
 		uint8_t Pixel = Pixels[N];
 
-		if (GFX.Z1 <= Depth[N] || !Pixel)
+		if (z1 <= Depth[N] || !Pixel)
 			continue;
 
 		Screen[N >> 1] = ScreenColors[Pixel];
-		Depth[N >> 1]  = GFX.Z2;
+		Depth[N >> 1] = z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPED_HALFWIDTH(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint8_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t*  Depth  = GFX.DB + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
 
 	for (N = 0; N < 4; N += 2)
 	{
 		uint8_t Pixel = Pixels[2 - N];
 
-		if (GFX.Z1 <= Depth[N] || !Pixel)
+		if (z1 <= Depth[N] || !Pixel)
 			continue;
 
 		Screen[N >> 1] = ScreenColors[Pixel];
-		Depth[N >> 1]  = GFX.Z2;
+		Depth[N >> 1] = z2;
 	}
 }
 
 static void WRITE_4PIXELS16x2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint8_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t*  Depth  = GFX.DB + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
 
 	for (N = 0; N < 4; N++)
 	{
 		uint8_t Pixel = Pixels[N];
 
-		if (GFX.Z1 <= Depth[N * 2] || !Pixel)
+		if (z1 <= Depth[N * 2] || !Pixel)
 			continue;
 
 		Screen[N * 2] = Screen[N * 2 + 1] = ScreenColors[Pixel];
-		Depth[N * 2] = Depth[N * 2 + 1] = GFX.Z2;
+		Depth[N * 2] = Depth[N * 2 + 1] = z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPEDx2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint8_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t*  Depth  = GFX.DB + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
 
 	for (N = 0; N < 4; N++)
 	{
 		uint8_t Pixel = Pixels[3 - N];
 
-		if (GFX.Z1 <= Depth[N * 2] || !Pixel)
+		if (z1 <= Depth[N * 2] || !Pixel)
 			continue;
 
 		Screen[N * 2] = Screen[N * 2 + 1] = ScreenColors[Pixel];
-		Depth[N * 2] = Depth[N * 2 + 1] = GFX.Z2;
+		Depth[N * 2] = Depth[N * 2 + 1] = z2;
 	}
 }
 
 static void WRITE_4PIXELS16x2x2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint8_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t*  Depth  = GFX.DB + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
 
 	for (N = 0; N < 4; N++)
 	{
 		uint8_t Pixel = Pixels[N];
 
-		if (GFX.Z1 <= Depth[N * 2] || !Pixel)
+		if (z1 <= Depth[N * 2] || !Pixel)
 			continue;
 
 		Screen[N * 2] = Screen[N * 2 + 1] = Screen[(GFX.RealPPL >> 1) + N * 2] = Screen[(GFX.RealPPL >> 1) + N * 2 + 1] = ScreenColors[Pixel];
-		Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = GFX.Z2;
+		Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = z2;
 	}
 }
 
 static void WRITE_4PIXELS16_FLIPPEDx2x2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint8_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t*  Depth  = GFX.DB + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
 
 	for (N = 0; N < 4; N++)
 	{
 		uint8_t Pixel = Pixels[3 - N];
 
-		if (GFX.Z1 <= Depth[N * 2] || !Pixel)
+		if (z1 <= Depth[N * 2] || !Pixel)
 			continue;
 
 		Screen[N * 2] = Screen[N * 2 + 1] = Screen[(GFX.RealPPL >> 1) + N * 2] = Screen[(GFX.RealPPL >> 1) + N * 2 + 1] = ScreenColors[Pixel];
-		Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = GFX.Z2;
+		Depth[N * 2] = Depth[N * 2 + 1] = Depth[(GFX.RealPPL >> 1) + N * 2] = Depth[(GFX.RealPPL >> 1) + N * 2 + 1] = z2;
 	}
 }
 
 void DrawTile16(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
 {
-	uint8_t* bp;
+	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
+	const uint8_t* bp;
+	const uint8_t z1  = GFX.Z1;
+	const uint8_t z2  = GFX.Z2;
+	const uint32_t ppl = GFX.PPL;
+	const bool hFlip = !!(Tile & H_FLIP);
+	const int32_t step = (Tile & V_FLIP) ? -8 : 8;
 	TILE_PREAMBLE_VARS();
 	TILE_PREAMBLE_CODE();
-	RENDER_TILE(WRITE_4PIXELS16, WRITE_4PIXELS16_FLIPPED, 4);
+	bp = (Tile & V_FLIP) ? (pCache + 56 - StartLine) : (pCache + StartLine);
+
+	for (l = LineCount; l != 0; l--, bp += step, Screen += ppl, Depth += ppl)
+	{
+		if (!*(const uint64_t*) bp)
+			continue;
+
+		if (!hFlip)
+		{
+			for (uint8_t N = 0; N < 8; N++)
+			{
+				uint8_t Pixel = bp[N];
+
+				if (z1 <= Depth[N] || !Pixel)
+					continue;
+
+				Screen[N] = ScreenColors[Pixel];
+				Depth[N] = z2;
+			}
+		}
+		else
+		{
+			for (uint8_t N = 0; N < 8; N++)
+			{
+				uint8_t Pixel = bp[7 - N];
+
+				if (z1 <= Depth[N] || !Pixel)
+					continue;
+
+				Screen[N] = ScreenColors[Pixel];
+				Depth[N] = z2;
+			}
+		}
+	}
 }
 
 void DrawClippedTile16(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
@@ -709,18 +777,31 @@ void DrawLargePixel16HalfWidth(uint32_t Tile, int32_t Offset, uint32_t StartPixe
 	RENDER_TILE_LARGE_HALFWIDTH(ScreenColors[pixel], PLOT_PIXEL);
 }
 
-static void WRITE_4PIXELS16_ADD(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
+enum
+{
+	TILE_BLEND_ADD    = 0,
+	TILE_BLEND_ADD1_2 = 1,
+	TILE_BLEND_SUB    = 2,
+	TILE_BLEND_SUB1_2 = 3
+};
+
+static always_inline void Write4Pixels16Blend(
+	int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors,
+	uint8_t blendMode, bool flipped)
 {
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
+	const uint16_t fixedColor = (uint16_t) GFX.FixedColor;
+	const ptrdiff_t delta = GFX.Delta;
 
-	for (N = 0; N < 4; N++)
+	for (uint8_t N = 0; N < 4; N++)
 	{
-		uint8_t Pixel = Pixels[N];
+		uint8_t Pixel = Pixels[flipped ? (3 - N) : N];
 
-		if (GFX.Z1 <= Depth[N] || !Pixel)
+		if (z1 <= Depth[N] || !Pixel)
 			continue;
 
 		switch (SubDepth[N])
@@ -729,29 +810,150 @@ static void WRITE_4PIXELS16_ADD(int32_t Offset, const uint8_t* Pixels, const uin
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
+				Screen[N] = (blendMode <= TILE_BLEND_ADD1_2)
+					? COLOR_ADD(ScreenColors[Pixel], fixedColor)
+					: COLOR_SUB(ScreenColors[Pixel], fixedColor);
 				break;
 			default:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+				switch (blendMode)
+				{
+					case TILE_BLEND_ADD:    Screen[N] = COLOR_ADD   (ScreenColors[Pixel], Screen[delta + N]); break;
+					case TILE_BLEND_ADD1_2: Screen[N] = COLOR_ADD1_2(ScreenColors[Pixel], Screen[delta + N]); break;
+					case TILE_BLEND_SUB:    Screen[N] = COLOR_SUB   (ScreenColors[Pixel], Screen[delta + N]); break;
+					default:                Screen[N] = COLOR_SUB1_2(ScreenColors[Pixel], Screen[delta + N]); break;
+				}
 				break;
 		}
 
-		Depth[N] = GFX.Z2;
+		Depth[N] = z2;
 	}
 }
 
-static void WRITE_4PIXELS16_FLIPPED_ADD(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
+static void WRITE_4PIXELS16_ADD           (int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors) { Write4Pixels16Blend(Offset, Pixels, ScreenColors, TILE_BLEND_ADD,    false); }
+static void WRITE_4PIXELS16_FLIPPED_ADD   (int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors) { Write4Pixels16Blend(Offset, Pixels, ScreenColors, TILE_BLEND_ADD,    true);  }
+static void WRITE_4PIXELS16_ADD1_2        (int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors) { Write4Pixels16Blend(Offset, Pixels, ScreenColors, TILE_BLEND_ADD1_2, false); }
+static void WRITE_4PIXELS16_FLIPPED_ADD1_2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors) { Write4Pixels16Blend(Offset, Pixels, ScreenColors, TILE_BLEND_ADD1_2, true);  }
+static void WRITE_4PIXELS16_SUB           (int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors) { Write4Pixels16Blend(Offset, Pixels, ScreenColors, TILE_BLEND_SUB,    false); }
+static void WRITE_4PIXELS16_FLIPPED_SUB   (int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors) { Write4Pixels16Blend(Offset, Pixels, ScreenColors, TILE_BLEND_SUB,    true);  }
+static void WRITE_4PIXELS16_SUB1_2        (int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors) { Write4Pixels16Blend(Offset, Pixels, ScreenColors, TILE_BLEND_SUB1_2, false); }
+static void WRITE_4PIXELS16_FLIPPED_SUB1_2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors) { Write4Pixels16Blend(Offset, Pixels, ScreenColors, TILE_BLEND_SUB1_2, true);  }
+
+static always_inline void DrawTile16AddRow(
+	const uint8_t* bp, uint16_t* Screen, uint8_t* Depth, const uint8_t* SubDepth,
+	const uint16_t* ScreenColors, uint8_t z1, uint8_t z2,
+	uint16_t fixedColor, ptrdiff_t delta, bool hFlip)
 {
-	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
-	uint8_t* Depth = GFX.ZBuffer + Offset;
-	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	if (!*(const uint64_t*) bp)
+		return;
 
-	for (N = 0; N < 4; N++)
+	uint64_t depth64;
+	memcpy(&depth64, Depth, sizeof(depth64));
+
+	/* If all 8 bytes of Depth already >= z1 (and z1 > 0), no píxel of tile can win */
+	if (z1 > 0 && depth64 == (0x0101010101010101ULL * z1))
+		return;
+
+	uint8_t N, Pixel;
+	uint64_t sub64;
+	memcpy(&sub64, SubDepth, sizeof(sub64));
+
+	if (sub64 == 0)
 	{
-		uint8_t Pixel = Pixels[3 - N];
+		for (N = 0; N < 8; N++)
+		{
+			Pixel = bp[hFlip ? (7 - N) : N];
 
-		if (GFX.Z1 <= Depth[N] || !Pixel)
+			if (z1 <= Depth[N] || !Pixel)
+				continue;
+
+			Screen[N] = ScreenColors[Pixel];
+			Depth[N] = z2;
+		}
+
+		return;
+	}
+
+	if (sub64 == 0x0101010101010101ULL)
+	{
+		for (N = 0; N < 8; N++)
+		{
+			Pixel = bp[hFlip ? (7 - N) : N];
+
+			if (z1 <= Depth[N] || !Pixel)
+				continue;
+
+			Screen[N] = COLOR_ADD(ScreenColors[Pixel], fixedColor);
+			Depth[N] = z2;
+		}
+
+		return;
+	}
+
+	for (N = 0; N < 8; N++)
+	{
+		Pixel = bp[hFlip ? (7 - N) : N];
+
+		if (z1 <= Depth[N] || !Pixel)
+			continue;
+
+		Screen[N] = (SubDepth[N] == 0) ? ScreenColors[Pixel]
+			: (SubDepth[N] == 1 ? COLOR_ADD(ScreenColors[Pixel], fixedColor)
+			                    : COLOR_ADD(ScreenColors[Pixel], Screen[delta + N]));
+		Depth[N] = z2;
+	}
+}
+
+static always_inline void DrawTile16BlendRow(
+	const uint8_t* bp, uint16_t* Screen, uint8_t* Depth, const uint8_t* SubDepth,
+	const uint16_t* ScreenColors, uint8_t z1, uint8_t z2,
+	uint16_t fixedColor, ptrdiff_t delta, uint8_t blendMode, bool hFlip)
+{
+	if (!*(const uint64_t*) bp)
+		return;
+
+	uint8_t N, Pixel;
+	uint64_t sub64;
+	memcpy(&sub64, SubDepth, sizeof(sub64));
+
+	if (sub64 == 0)
+	{
+		for (N = 0; N < 8; N++)
+		{
+			Pixel = bp[hFlip ? (7 - N) : N];
+
+			if (z1 <= Depth[N] || !Pixel)
+				continue;
+
+			Screen[N] = ScreenColors[Pixel];
+			Depth[N]  = z2;
+		}
+
+		return;
+	}
+
+	if (sub64 == 0x0101010101010101ULL)
+	{
+		for (N = 0; N < 8; N++)
+		{
+			Pixel = bp[hFlip ? (7 - N) : N];
+
+			if (z1 <= Depth[N] || !Pixel)
+				continue;
+
+			Screen[N] = (blendMode <= TILE_BLEND_ADD1_2)
+				? COLOR_ADD(ScreenColors[Pixel], fixedColor)
+				: COLOR_SUB(ScreenColors[Pixel], fixedColor);
+			Depth[N]  = z2;
+		}
+
+		return;
+	}
+
+	for (N = 0; N < 8; N++)
+	{
+		Pixel = bp[hFlip ? (7 - N) : N];
+
+		if (z1 <= Depth[N] || !Pixel)
 			continue;
 
 		switch (SubDepth[N])
@@ -760,210 +962,36 @@ static void WRITE_4PIXELS16_FLIPPED_ADD(int32_t Offset, const uint8_t* Pixels, c
 				Screen[N] = ScreenColors[Pixel];
 				break;
 			case 1:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
+				Screen[N] = (blendMode <= TILE_BLEND_ADD1_2)
+					? COLOR_ADD(ScreenColors[Pixel], fixedColor)
+					: COLOR_SUB(ScreenColors[Pixel], fixedColor);
 				break;
 			default:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
+				switch (blendMode)
+				{
+					case TILE_BLEND_ADD:    Screen[N] = COLOR_ADD   (ScreenColors[Pixel], Screen[delta + N]); break;
+					case TILE_BLEND_ADD1_2: Screen[N] = COLOR_ADD1_2(ScreenColors[Pixel], Screen[delta + N]); break;
+					case TILE_BLEND_SUB:    Screen[N] = COLOR_SUB   (ScreenColors[Pixel], Screen[delta + N]); break;
+					default:                Screen[N] = COLOR_SUB1_2(ScreenColors[Pixel], Screen[delta + N]); break;
+				}
 				break;
 		}
 
-		Depth[N] = GFX.Z2;
+		Depth[N] = z2;
 	}
 }
 
-static void WRITE_4PIXELS16_ADD1_2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
-{
-	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
-	uint8_t* Depth = GFX.ZBuffer + Offset;
-	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
-
-	for (N = 0; N < 4; N++)
-	{
-		uint8_t Pixel = Pixels[N];
-
-		if (GFX.Z1 <= Depth[N] || !Pixel)
-			continue;
-
-		switch (SubDepth[N])
-		{
-			case 0:
-				Screen[N] = ScreenColors[Pixel];
-				break;
-			case 1:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
-				break;
-			default:
-				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
-				break;
-		}
-
-		Depth[N] = GFX.Z2;
-	}
-}
-
-static void WRITE_4PIXELS16_FLIPPED_ADD1_2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
-{
-	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
-	uint8_t* Depth = GFX.ZBuffer + Offset;
-	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
-
-	for (N = 0; N < 4; N++)
-	{
-		uint8_t Pixel = Pixels[3 - N];
-
-		if (GFX.Z1 <= Depth[N] || !Pixel)
-			continue;
-
-		switch (SubDepth[N])
-		{
-			case 0:
-				Screen[N] = ScreenColors[Pixel];
-				break;
-			case 1:
-				Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
-				break;
-			default:
-				Screen[N] = (uint16_t) (COLOR_ADD1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]));
-				break;
-		}
-
-		Depth[N] = GFX.Z2;
-	}
-}
-
-static void WRITE_4PIXELS16_SUB(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
-{
-	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
-	uint8_t* Depth = GFX.ZBuffer + Offset;
-	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
-
-	for (N = 0; N < 4; N++)
-	{
-		uint8_t Pixel = Pixels[N];
-
-		if (GFX.Z1 <= Depth[N] || !Pixel)
-			continue;
-
-		switch (SubDepth[N])
-		{
-			case 0:
-				Screen[N] = ScreenColors[Pixel];
-				break;
-			case 1:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColor);
-				break;
-			default:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-				break;
-		}
-
-		Depth[N] = GFX.Z2;
-	}
-}
-
-static void WRITE_4PIXELS16_FLIPPED_SUB(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
-{
-	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
-	uint8_t* Depth = GFX.ZBuffer + Offset;
-	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
-
-	for (N = 0; N < 4; N++)
-	{
-		uint8_t Pixel = Pixels[3 - N];
-
-		if (GFX.Z1 <= Depth[N] || !Pixel)
-			continue;
-
-		switch (SubDepth[N])
-		{
-			case 0:
-				Screen[N] = ScreenColors[Pixel];
-				break;
-			case 1:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColor);
-				break;
-			default:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-				break;
-		}
-
-		Depth[N] = GFX.Z2;
-	}
-}
-
-static void WRITE_4PIXELS16_SUB1_2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
-{
-	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
-	uint8_t* Depth = GFX.ZBuffer + Offset;
-	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
-
-	for (N = 0; N < 4; N++)
-	{
-		uint8_t Pixel = Pixels[N];
-
-		if (GFX.Z1 <= Depth[N] || !Pixel)
-			continue;
-
-		switch (SubDepth[N])
-		{
-			case 0:
-				Screen[N] = ScreenColors[Pixel];
-				break;
-			case 1:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColor);
-				break;
-			default:
-				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-				break;
-		}
-
-		Depth[N] = GFX.Z2;
-	}
-}
-
-static void WRITE_4PIXELS16_FLIPPED_SUB1_2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
-{
-	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
-	uint8_t* Depth = GFX.ZBuffer + Offset;
-	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
-
-	for (N = 0; N < 4; N++)
-	{
-		uint8_t Pixel = Pixels[3 - N];
-
-		if (GFX.Z1 <= Depth[N] || !Pixel)
-			continue;
-
-		switch (SubDepth[N])
-		{
-			case 0:
-				Screen[N] = ScreenColors[Pixel];
-				break;
-			case 1:
-				Screen[N] = (uint16_t) COLOR_SUB(ScreenColors[Pixel], GFX.FixedColor);
-				break;
-			default:
-				Screen[N] = (uint16_t) COLOR_SUB1_2(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-				break;
-		}
-
-		Depth[N] = GFX.Z2;
-	}
-}
-
-void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
+static always_inline void DrawTile16Blend(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount, uint8_t blendMode)
 {
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t* bp;
-	uint8_t N, Pixel;
+	const uint8_t z1 = GFX.Z1;
+	const uint8_t z2 = GFX.Z2;
+	const uint16_t fixedColor = (uint16_t) GFX.FixedColor;
+	const ptrdiff_t delta = GFX.Delta;
+	const uint32_t ppl = GFX.PPL;
 	TILE_PREAMBLE_VARS();
 	TILE_PREAMBLE_CODE();
 
@@ -972,127 +1000,40 @@ void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t L
 		case 0:
 			bp = pCache + StartLine;
 
-			for (l = LineCount; l != 0; l--, bp += 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
-			{
-				for (N = 0; N < 8; N++)
-				{
-					Pixel = bp[N];
-
-					if (GFX.Z1 <= Depth[N] || !Pixel)
-						continue;
-
-					switch (SubDepth[N])
-					{
-						case 0:
-							Screen[N] = ScreenColors[Pixel];
-							break;
-						case 1:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
-							break;
-						default:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-							break;
-					}
-
-					Depth[N] = GFX.Z2;
-				}
-			}
+			for (l = LineCount; l != 0; l--, bp += 8, Screen += ppl, Depth += ppl, SubDepth += ppl)
+				DrawTile16BlendRow(bp, Screen, Depth, SubDepth, ScreenColors, z1, z2, fixedColor, delta, blendMode, false);
 
 			break;
 		case H_FLIP:
 			bp = pCache + StartLine;
 
-			for (l = LineCount; l != 0; l--, bp += 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
-			{
-				for (N = 0; N < 8; N++)
-				{
-					Pixel = bp[7 - N];
-
-					if (GFX.Z1 <= Depth[N] || !Pixel)
-						continue;
-
-					switch (SubDepth[N])
-					{
-						case 0:
-							Screen[N] = ScreenColors[Pixel];
-							break;
-						case 1:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
-							break;
-						default:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-							break;
-					}
-
-					Depth[N] = GFX.Z2;
-				}
-			}
+			for (l = LineCount; l != 0; l--, bp += 8, Screen += ppl, Depth += ppl, SubDepth += ppl)
+				DrawTile16BlendRow(bp, Screen, Depth, SubDepth, ScreenColors, z1, z2, fixedColor, delta, blendMode, true);
 
 			break;
 		case H_FLIP | V_FLIP:
 			bp = pCache + 56 - StartLine;
 
-			for (l = LineCount; l != 0; l--, bp -= 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
-			{
-				for (N = 0; N < 8; N++)
-				{
-					Pixel = bp[7 - N];
-
-					if (GFX.Z1 <= Depth[N] || !Pixel)
-						continue;
-
-					switch (SubDepth[N])
-					{
-						case 0:
-							Screen[N] = ScreenColors[Pixel];
-							break;
-						case 1:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
-							break;
-						default:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-							break;
-					}
-
-					Depth[N] = GFX.Z2;
-				}
-			}
+			for (l = LineCount; l != 0; l--, bp -= 8, Screen += ppl, Depth += ppl, SubDepth += ppl)
+				DrawTile16BlendRow(bp, Screen, Depth, SubDepth, ScreenColors, z1, z2, fixedColor, delta, blendMode, true);
 
 			break;
 		case V_FLIP:
 			bp = pCache + 56 - StartLine;
 
-			for (l = LineCount; l != 0; l--, bp -= 8, Screen += GFX.PPL, Depth += GFX.PPL, SubDepth += GFX.PPL)
-			{
-				for (N = 0; N < 8; N++)
-				{
-					Pixel = bp[N];
-
-					if (GFX.Z1 <= Depth[N] || !Pixel)
-						continue;
-
-					switch (SubDepth[N])
-					{
-						case 0:
-							Screen[N] = ScreenColors[Pixel];
-							break;
-						case 1:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], GFX.FixedColor);
-							break;
-						default:
-							Screen[N] = COLOR_ADD(ScreenColors[Pixel], Screen[GFX.Delta + N]);
-							break;
-					}
-
-					Depth[N] = GFX.Z2;
-				}
-			}
+			for (l = LineCount; l != 0; l--, bp -= 8, Screen += ppl, Depth += ppl, SubDepth += ppl)
+				DrawTile16BlendRow(bp, Screen, Depth, SubDepth, ScreenColors, z1, z2, fixedColor, delta, blendMode, false);
 
 			break;
 		default:
 			break;
 	}
 }
+
+void DrawTile16Add   (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount) { DrawTile16Blend(Tile, Offset, StartLine, LineCount, TILE_BLEND_ADD);    }
+void DrawTile16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount) { DrawTile16Blend(Tile, Offset, StartLine, LineCount, TILE_BLEND_ADD1_2); }
+void DrawTile16Sub   (uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount) { DrawTile16Blend(Tile, Offset, StartLine, LineCount, TILE_BLEND_SUB);    }
+void DrawTile16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount) { DrawTile16Blend(Tile, Offset, StartLine, LineCount, TILE_BLEND_SUB1_2); }
 
 void DrawClippedTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
 {
@@ -1103,14 +1044,6 @@ void DrawClippedTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartPixel, ui
 	TILE_PREAMBLE_CODE();
 	TILE_CLIP_PREAMBLE_CODE();
 	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_ADD, WRITE_4PIXELS16_FLIPPED_ADD, 4);
-}
-
-void DrawTile16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
-{
-	uint8_t* bp;
-	TILE_PREAMBLE_VARS();
-	TILE_PREAMBLE_CODE();
-	RENDER_TILE(WRITE_4PIXELS16_ADD1_2, WRITE_4PIXELS16_FLIPPED_ADD1_2, 4);
 }
 
 void DrawClippedTile16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
@@ -1124,14 +1057,6 @@ void DrawClippedTile16Add1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel,
 	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_ADD1_2, WRITE_4PIXELS16_FLIPPED_ADD1_2, 4);
 }
 
-void DrawTile16Sub(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
-{
-	uint8_t* bp;
-	TILE_PREAMBLE_VARS();
-	TILE_PREAMBLE_CODE();
-	RENDER_TILE(WRITE_4PIXELS16_SUB, WRITE_4PIXELS16_FLIPPED_SUB, 4);
-}
-
 void DrawClippedTile16Sub(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)
 {
 	uint8_t* bp;
@@ -1141,14 +1066,6 @@ void DrawClippedTile16Sub(uint32_t Tile, int32_t Offset, uint32_t StartPixel, ui
 	TILE_PREAMBLE_CODE();
 	TILE_CLIP_PREAMBLE_CODE();
 	RENDER_CLIPPED_TILE_CODE(WRITE_4PIXELS16_SUB, WRITE_4PIXELS16_FLIPPED_SUB, 4);
-}
-
-void DrawTile16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t LineCount)
-{
-	uint8_t* bp;
-	TILE_PREAMBLE_VARS();
-	TILE_PREAMBLE_CODE();
-	RENDER_TILE(WRITE_4PIXELS16_SUB1_2, WRITE_4PIXELS16_FLIPPED_SUB1_2, 4);
 }
 
 void DrawClippedTile16Sub1_2(uint32_t Tile, int32_t Offset, uint32_t StartPixel, uint32_t Width, uint32_t StartLine, uint32_t LineCount)

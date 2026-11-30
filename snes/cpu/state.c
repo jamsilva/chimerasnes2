@@ -14,6 +14,7 @@ void CPUReset(bool full)
 	CPU.Flags = 0;
 	CPU.PCBase = NULL;
 	CPU.IRQActive = 0;
+	CPU.ModeChanged = false;
 	CPUExtra.IRQPending = 0;
 	CPUExtra.FastROMSpeed = SLOW_ONE_CYCLE;
 	CPUExtra.InDMA = false;

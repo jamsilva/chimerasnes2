@@ -2066,6 +2066,8 @@ static void NAMED(Op28E1)(void)
 	NAME.OpenBus = NAME.Registers.PL;
 	NAMED(SetFlags)(MEMORY | INDEX);
 	NAMED(UnpackStatus)();
+	NAME.ModeChanged = true;
+	NAMED(FixCycles)();
 }
 
 static void NAMED(Op28E0)(void)
@@ -2080,6 +2082,9 @@ static void NAMED(Op28E0)(void)
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
+
+	NAME.ModeChanged = true;
+	NAMED(FixCycles)();
 }
 
 static void NAMED(Op28Slow)(void)
@@ -2105,6 +2110,9 @@ static void NAMED(Op28Slow)(void)
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
+
+	NAME.ModeChanged = true;
+	NAMED(FixCycles)();
 }
 
 /* PLX */
@@ -2482,6 +2490,9 @@ static void NAMED(OpFB)(void) /* XCE */
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
+
+	NAME.ModeChanged = true;
+	NAMED(FixCycles)();
 }
 
 static void NAMED(Op00)(void) /* BRK */
@@ -2956,6 +2967,9 @@ static void NAMED(OpC2)(void)
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
+
+	NAME.ModeChanged = true;
+	NAMED(FixCycles)();
 }
 
 static void NAMED(OpC2Slow)(void)
@@ -2976,6 +2990,9 @@ static void NAMED(OpC2Slow)(void)
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
+
+	NAME.ModeChanged = true;
+	NAMED(FixCycles)();
 }
 
 static void NAMED(OpE2)(void)
@@ -2999,6 +3016,9 @@ static void NAMED(OpE2)(void)
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
+
+	NAME.ModeChanged = true;
+	NAMED(FixCycles)();
 }
 
 static void NAMED(OpE2Slow)(void)
@@ -3022,6 +3042,9 @@ static void NAMED(OpE2Slow)(void)
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
+
+	NAME.ModeChanged = true;
+	NAMED(FixCycles)();
 }
 
 static void NAMED(OpEB)(void) /* XBA */
@@ -3062,6 +3085,9 @@ static void NAMED(Op40Slow)(void) /* RTI */
 		NAME.Registers.XH = 0;
 		NAME.Registers.YH = 0;
 	}
+
+	NAME.ModeChanged = true;
+	NAMED(FixCycles)();
 }
 
 static void NAMED(OpCB)(void) /* WAI */
@@ -3086,212 +3112,292 @@ SCPU                    NAME;
 CONCAT(S, NAMED(Extra)) NAMED(Extra);
 
 /* Opcode Table Definitions */
-#define OPCODE_TAB_E1                                                                                                              \
-static const SOpcode NAMED(Opcodes)[] =                                                                                            \
-{NAMED(Op00),     NAMED(Op01E1),   NAMED(Op02),   NAMED(Op03M1), NAMED(Op04M1),   NAMED(Op05M1),   NAMED(Op06M1),   NAMED(Op07M1), \
- NAMED(Op08E1),   NAMED(Op09M1),   NAMED(Op0AM1), NAMED(Op0BE1), NAMED(Op0CM1),   NAMED(Op0DM1),   NAMED(Op0EM1),   NAMED(Op0FM1), \
- NAMED(Op10E1),   NAMED(Op11E1),   NAMED(Op12E1), NAMED(Op13M1), NAMED(Op14M1),   NAMED(Op15E1),   NAMED(Op16E1),   NAMED(Op17M1), \
- NAMED(Op18),     NAMED(Op19M1X1), NAMED(Op1AM1), NAMED(Op1B),   NAMED(Op1CM1),   NAMED(Op1DM1X1), NAMED(Op1EM1X1), NAMED(Op1FM1), \
- NAMED(Op20E1),   NAMED(Op21E1),   NAMED(Op22E1), NAMED(Op23M1), NAMED(Op24M1),   NAMED(Op25M1),   NAMED(Op26M1),   NAMED(Op27M1), \
- NAMED(Op28E1),   NAMED(Op29M1),   NAMED(Op2AM1), NAMED(Op2BE1), NAMED(Op2CM1),   NAMED(Op2DM1),   NAMED(Op2EM1),   NAMED(Op2FM1), \
- NAMED(Op30E1),   NAMED(Op31E1),   NAMED(Op32E1), NAMED(Op33M1), NAMED(Op34E1),   NAMED(Op35E1),   NAMED(Op36E1),   NAMED(Op37M1), \
- NAMED(Op38),     NAMED(Op39M1X1), NAMED(Op3AM1), NAMED(Op3B),   NAMED(Op3CM1X1), NAMED(Op3DM1X1), NAMED(Op3EM1X1), NAMED(Op3FM1), \
- NAMED(Op40Slow), NAMED(Op41E1),   NAMED(Op42),   NAMED(Op43M1), NAMED(Op44X1),   NAMED(Op45M1),   NAMED(Op46M1),   NAMED(Op47M1), \
- NAMED(Op48E1),   NAMED(Op49M1),   NAMED(Op4AM1), NAMED(Op4BE1), NAMED(Op4C),     NAMED(Op4DM1),   NAMED(Op4EM1),   NAMED(Op4FM1), \
- NAMED(Op50E1),   NAMED(Op51E1),   NAMED(Op52E1), NAMED(Op53M1), NAMED(Op54X1),   NAMED(Op55E1),   NAMED(Op56E1),   NAMED(Op57M1), \
- NAMED(Op58),     NAMED(Op59M1X1), NAMED(Op5AE1), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM1X1), NAMED(Op5EM1X1), NAMED(Op5FM1), \
- NAMED(Op60E1),   NAMED(Op61E1),   NAMED(Op62E1), NAMED(Op63M1), NAMED(Op64M1),   NAMED(Op65M1),   NAMED(Op66M1),   NAMED(Op67M1), \
- NAMED(Op68E1),   NAMED(Op69M1),   NAMED(Op6AM1), NAMED(Op6BE1), NAMED(Op6C),     NAMED(Op6DM1),   NAMED(Op6EM1),   NAMED(Op6FM1), \
- NAMED(Op70E1),   NAMED(Op71E1),   NAMED(Op72E1), NAMED(Op73M1), NAMED(Op74E1),   NAMED(Op75E1),   NAMED(Op76E1),   NAMED(Op77M1), \
- NAMED(Op78),     NAMED(Op79M1X1), NAMED(Op7AE1), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM1X1), NAMED(Op7EM1X1), NAMED(Op7FM1), \
- NAMED(Op80E1),   NAMED(Op81E1),   NAMED(Op82),   NAMED(Op83M1), NAMED(Op84X1),   NAMED(Op85M1),   NAMED(Op86X1),   NAMED(Op87M1), \
- NAMED(Op88X1),   NAMED(Op89M1),   NAMED(Op8AM1), NAMED(Op8BE1), NAMED(Op8CX1),   NAMED(Op8DM1),   NAMED(Op8EX1),   NAMED(Op8FM1), \
- NAMED(Op90E1),   NAMED(Op91E1),   NAMED(Op92E1), NAMED(Op93M1), NAMED(Op94E1),   NAMED(Op95E1),   NAMED(Op96E1),   NAMED(Op97M1), \
- NAMED(Op98M1),   NAMED(Op99M1X1), NAMED(Op9A),   NAMED(Op9BX1), NAMED(Op9CM1),   NAMED(Op9DM1X1), NAMED(Op9EM1X1), NAMED(Op9FM1), \
- NAMED(OpA0X1),   NAMED(OpA1E1),   NAMED(OpA2X1), NAMED(OpA3M1), NAMED(OpA4X1),   NAMED(OpA5M1),   NAMED(OpA6X1),   NAMED(OpA7M1), \
- NAMED(OpA8X1),   NAMED(OpA9M1),   NAMED(OpAAX1), NAMED(OpABE1), NAMED(OpACX1),   NAMED(OpADM1),   NAMED(OpAEX1),   NAMED(OpAFM1), \
- NAMED(OpB0E1),   NAMED(OpB1E1),   NAMED(OpB2E1), NAMED(OpB3M1), NAMED(OpB4E1),   NAMED(OpB5E1),   NAMED(OpB6E1),   NAMED(OpB7M1), \
- NAMED(OpB8),     NAMED(OpB9M1X1), NAMED(OpBAX1), NAMED(OpBBX1), NAMED(OpBCX1),   NAMED(OpBDM1X1), NAMED(OpBEX1),   NAMED(OpBFM1), \
- NAMED(OpC0X1),   NAMED(OpC1E1),   NAMED(OpC2),   NAMED(OpC3M1), NAMED(OpC4X1),   NAMED(OpC5M1),   NAMED(OpC6M1),   NAMED(OpC7M1), \
- NAMED(OpC8X1),   NAMED(OpC9M1),   NAMED(OpCAX1), NAMED(OpCB),   NAMED(OpCCX1),   NAMED(OpCDM1),   NAMED(OpCEM1),   NAMED(OpCFM1), \
- NAMED(OpD0E1),   NAMED(OpD1E1),   NAMED(OpD2E1), NAMED(OpD3M1), NAMED(OpD4E1),   NAMED(OpD5E1),   NAMED(OpD6E1),   NAMED(OpD7M1), \
- NAMED(OpD8),     NAMED(OpD9M1X1), NAMED(OpDAE1), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM1X1), NAMED(OpDEM1X1), NAMED(OpDFM1), \
- NAMED(OpE0X1),   NAMED(OpE1E1),   NAMED(OpE2),   NAMED(OpE3M1), NAMED(OpE4X1),   NAMED(OpE5M1),   NAMED(OpE6M1),   NAMED(OpE7M1), \
- NAMED(OpE8X1),   NAMED(OpE9M1),   NAMED(OpEA),   NAMED(OpEB),   NAMED(OpECX1),   NAMED(OpEDM1),   NAMED(OpEEM1),   NAMED(OpEFM1), \
- NAMED(OpF0E1),   NAMED(OpF1E1),   NAMED(OpF2E1), NAMED(OpF3M1), NAMED(OpF4E1),   NAMED(OpF5E1),   NAMED(OpF6E1),   NAMED(OpF7M1), \
- NAMED(OpF8),     NAMED(OpF9M1X1), NAMED(OpFAE1), NAMED(OpFB),   NAMED(OpFCE1),   NAMED(OpFDM1X1), NAMED(OpFEM1X1), NAMED(OpFFM1)}
+#define DISPATCH_OPCODE_GEN(OP,                                                                                                         \
+                            O00, O01, O02, O03, O04, O05, O06, O07, O08, O09, O0A, O0B, O0C, O0D, O0E, O0F,                             \
+                            O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O1A, O1B, O1C, O1D, O1E, O1F,                             \
+                            O20, O21, O22, O23, O24, O25, O26, O27, O28, O29, O2A, O2B, O2C, O2D, O2E, O2F,                             \
+                            O30, O31, O32, O33, O34, O35, O36, O37, O38, O39, O3A, O3B, O3C, O3D, O3E, O3F,                             \
+                            O40, O41, O42, O43, O44, O45, O46, O47, O48, O49, O4A, O4B, O4C, O4D, O4E, O4F,                             \
+                            O50, O51, O52, O53, O54, O55, O56, O57, O58, O59, O5A, O5B, O5C, O5D, O5E, O5F,                             \
+                            O60, O61, O62, O63, O64, O65, O66, O67, O68, O69, O6A, O6B, O6C, O6D, O6E, O6F,                             \
+                            O70, O71, O72, O73, O74, O75, O76, O77, O78, O79, O7A, O7B, O7C, O7D, O7E, O7F,                             \
+                            O80, O81, O82, O83, O84, O85, O86, O87, O88, O89, O8A, O8B, O8C, O8D, O8E, O8F,                             \
+                            O90, O91, O92, O93, O94, O95, O96, O97, O98, O99, O9A, O9B, O9C, O9D, O9E, O9F,                             \
+                            OA0, OA1, OA2, OA3, OA4, OA5, OA6, OA7, OA8, OA9, OAA, OAB, OAC, OAD, OAE, OAF,                             \
+                            OB0, OB1, OB2, OB3, OB4, OB5, OB6, OB7, OB8, OB9, OBA, OBB, OBC, OBD, OBE, OBF,                             \
+                            OC0, OC1, OC2, OC3, OC4, OC5, OC6, OC7, OC8, OC9, OCA, OCB, OCC, OCD, OCE, OCF,                             \
+                            OD0, OD1, OD2, OD3, OD4, OD5, OD6, OD7, OD8, OD9, ODA, ODB, ODC, ODD, ODE, ODF,                             \
+                            OE0, OE1, OE2, OE3, OE4, OE5, OE6, OE7, OE8, OE9, OEA, OEB, OEC, OED, OEE, OEF,                             \
+                            OF0, OF1, OF2, OF3, OF4, OF5, OF6, OF7, OF8, OF9, OFA, OFB, OFC, OFD, OFE, OFF)                             \
+	switch (OP)                                                                                                                         \
+	{                                                                                                                                   \
+		case 0x00: NAMED(O00)(); break; case 0x01: NAMED(O01)(); break; case 0x02: NAMED(O02)(); break; case 0x03: NAMED(O03)(); break; \
+		case 0x04: NAMED(O04)(); break; case 0x05: NAMED(O05)(); break; case 0x06: NAMED(O06)(); break; case 0x07: NAMED(O07)(); break; \
+		case 0x08: NAMED(O08)(); break; case 0x09: NAMED(O09)(); break; case 0x0a: NAMED(O0A)(); break; case 0x0b: NAMED(O0B)(); break; \
+		case 0x0c: NAMED(O0C)(); break; case 0x0d: NAMED(O0D)(); break; case 0x0e: NAMED(O0E)(); break; case 0x0f: NAMED(O0F)(); break; \
+		case 0x10: NAMED(O10)(); break; case 0x11: NAMED(O11)(); break; case 0x12: NAMED(O12)(); break; case 0x13: NAMED(O13)(); break; \
+		case 0x14: NAMED(O14)(); break; case 0x15: NAMED(O15)(); break; case 0x16: NAMED(O16)(); break; case 0x17: NAMED(O17)(); break; \
+		case 0x18: NAMED(O18)(); break; case 0x19: NAMED(O19)(); break; case 0x1a: NAMED(O1A)(); break; case 0x1b: NAMED(O1B)(); break; \
+		case 0x1c: NAMED(O1C)(); break; case 0x1d: NAMED(O1D)(); break; case 0x1e: NAMED(O1E)(); break; case 0x1f: NAMED(O1F)(); break; \
+		case 0x20: NAMED(O20)(); break; case 0x21: NAMED(O21)(); break; case 0x22: NAMED(O22)(); break; case 0x23: NAMED(O23)(); break; \
+		case 0x24: NAMED(O24)(); break; case 0x25: NAMED(O25)(); break; case 0x26: NAMED(O26)(); break; case 0x27: NAMED(O27)(); break; \
+		case 0x28: NAMED(O28)(); break; case 0x29: NAMED(O29)(); break; case 0x2a: NAMED(O2A)(); break; case 0x2b: NAMED(O2B)(); break; \
+		case 0x2c: NAMED(O2C)(); break; case 0x2d: NAMED(O2D)(); break; case 0x2e: NAMED(O2E)(); break; case 0x2f: NAMED(O2F)(); break; \
+		case 0x30: NAMED(O30)(); break; case 0x31: NAMED(O31)(); break; case 0x32: NAMED(O32)(); break; case 0x33: NAMED(O33)(); break; \
+		case 0x34: NAMED(O34)(); break; case 0x35: NAMED(O35)(); break; case 0x36: NAMED(O36)(); break; case 0x37: NAMED(O37)(); break; \
+		case 0x38: NAMED(O38)(); break; case 0x39: NAMED(O39)(); break; case 0x3a: NAMED(O3A)(); break; case 0x3b: NAMED(O3B)(); break; \
+		case 0x3c: NAMED(O3C)(); break; case 0x3d: NAMED(O3D)(); break; case 0x3e: NAMED(O3E)(); break; case 0x3f: NAMED(O3F)(); break; \
+		case 0x40: NAMED(O40)(); break; case 0x41: NAMED(O41)(); break; case 0x42: NAMED(O42)(); break; case 0x43: NAMED(O43)(); break; \
+		case 0x44: NAMED(O44)(); break; case 0x45: NAMED(O45)(); break; case 0x46: NAMED(O46)(); break; case 0x47: NAMED(O47)(); break; \
+		case 0x48: NAMED(O48)(); break; case 0x49: NAMED(O49)(); break; case 0x4a: NAMED(O4A)(); break; case 0x4b: NAMED(O4B)(); break; \
+		case 0x4c: NAMED(O4C)(); break; case 0x4d: NAMED(O4D)(); break; case 0x4e: NAMED(O4E)(); break; case 0x4f: NAMED(O4F)(); break; \
+		case 0x50: NAMED(O50)(); break; case 0x51: NAMED(O51)(); break; case 0x52: NAMED(O52)(); break; case 0x53: NAMED(O53)(); break; \
+		case 0x54: NAMED(O54)(); break; case 0x55: NAMED(O55)(); break; case 0x56: NAMED(O56)(); break; case 0x57: NAMED(O57)(); break; \
+		case 0x58: NAMED(O58)(); break; case 0x59: NAMED(O59)(); break; case 0x5a: NAMED(O5A)(); break; case 0x5b: NAMED(O5B)(); break; \
+		case 0x5c: NAMED(O5C)(); break; case 0x5d: NAMED(O5D)(); break; case 0x5e: NAMED(O5E)(); break; case 0x5f: NAMED(O5F)(); break; \
+		case 0x60: NAMED(O60)(); break; case 0x61: NAMED(O61)(); break; case 0x62: NAMED(O62)(); break; case 0x63: NAMED(O63)(); break; \
+		case 0x64: NAMED(O64)(); break; case 0x65: NAMED(O65)(); break; case 0x66: NAMED(O66)(); break; case 0x67: NAMED(O67)(); break; \
+		case 0x68: NAMED(O68)(); break; case 0x69: NAMED(O69)(); break; case 0x6a: NAMED(O6A)(); break; case 0x6b: NAMED(O6B)(); break; \
+		case 0x6c: NAMED(O6C)(); break; case 0x6d: NAMED(O6D)(); break; case 0x6e: NAMED(O6E)(); break; case 0x6f: NAMED(O6F)(); break; \
+		case 0x70: NAMED(O70)(); break; case 0x71: NAMED(O71)(); break; case 0x72: NAMED(O72)(); break; case 0x73: NAMED(O73)(); break; \
+		case 0x74: NAMED(O74)(); break; case 0x75: NAMED(O75)(); break; case 0x76: NAMED(O76)(); break; case 0x77: NAMED(O77)(); break; \
+		case 0x78: NAMED(O78)(); break; case 0x79: NAMED(O79)(); break; case 0x7a: NAMED(O7A)(); break; case 0x7b: NAMED(O7B)(); break; \
+		case 0x7c: NAMED(O7C)(); break; case 0x7d: NAMED(O7D)(); break; case 0x7e: NAMED(O7E)(); break; case 0x7f: NAMED(O7F)(); break; \
+		case 0x80: NAMED(O80)(); break; case 0x81: NAMED(O81)(); break; case 0x82: NAMED(O82)(); break; case 0x83: NAMED(O83)(); break; \
+		case 0x84: NAMED(O84)(); break; case 0x85: NAMED(O85)(); break; case 0x86: NAMED(O86)(); break; case 0x87: NAMED(O87)(); break; \
+		case 0x88: NAMED(O88)(); break; case 0x89: NAMED(O89)(); break; case 0x8a: NAMED(O8A)(); break; case 0x8b: NAMED(O8B)(); break; \
+		case 0x8c: NAMED(O8C)(); break; case 0x8d: NAMED(O8D)(); break; case 0x8e: NAMED(O8E)(); break; case 0x8f: NAMED(O8F)(); break; \
+		case 0x90: NAMED(O90)(); break; case 0x91: NAMED(O91)(); break; case 0x92: NAMED(O92)(); break; case 0x93: NAMED(O93)(); break; \
+		case 0x94: NAMED(O94)(); break; case 0x95: NAMED(O95)(); break; case 0x96: NAMED(O96)(); break; case 0x97: NAMED(O97)(); break; \
+		case 0x98: NAMED(O98)(); break; case 0x99: NAMED(O99)(); break; case 0x9a: NAMED(O9A)(); break; case 0x9b: NAMED(O9B)(); break; \
+		case 0x9c: NAMED(O9C)(); break; case 0x9d: NAMED(O9D)(); break; case 0x9e: NAMED(O9E)(); break; case 0x9f: NAMED(O9F)(); break; \
+		case 0xa0: NAMED(OA0)(); break; case 0xa1: NAMED(OA1)(); break; case 0xa2: NAMED(OA2)(); break; case 0xa3: NAMED(OA3)(); break; \
+		case 0xa4: NAMED(OA4)(); break; case 0xa5: NAMED(OA5)(); break; case 0xa6: NAMED(OA6)(); break; case 0xa7: NAMED(OA7)(); break; \
+		case 0xa8: NAMED(OA8)(); break; case 0xa9: NAMED(OA9)(); break; case 0xaa: NAMED(OAA)(); break; case 0xab: NAMED(OAB)(); break; \
+		case 0xac: NAMED(OAC)(); break; case 0xad: NAMED(OAD)(); break; case 0xae: NAMED(OAE)(); break; case 0xaf: NAMED(OAF)(); break; \
+		case 0xb0: NAMED(OB0)(); break; case 0xb1: NAMED(OB1)(); break; case 0xb2: NAMED(OB2)(); break; case 0xb3: NAMED(OB3)(); break; \
+		case 0xb4: NAMED(OB4)(); break; case 0xb5: NAMED(OB5)(); break; case 0xb6: NAMED(OB6)(); break; case 0xb7: NAMED(OB7)(); break; \
+		case 0xb8: NAMED(OB8)(); break; case 0xb9: NAMED(OB9)(); break; case 0xba: NAMED(OBA)(); break; case 0xbb: NAMED(OBB)(); break; \
+		case 0xbc: NAMED(OBC)(); break; case 0xbd: NAMED(OBD)(); break; case 0xbe: NAMED(OBE)(); break; case 0xbf: NAMED(OBF)(); break; \
+		case 0xc0: NAMED(OC0)(); break; case 0xc1: NAMED(OC1)(); break; case 0xc2: NAMED(OC2)(); break; case 0xc3: NAMED(OC3)(); break; \
+		case 0xc4: NAMED(OC4)(); break; case 0xc5: NAMED(OC5)(); break; case 0xc6: NAMED(OC6)(); break; case 0xc7: NAMED(OC7)(); break; \
+		case 0xc8: NAMED(OC8)(); break; case 0xc9: NAMED(OC9)(); break; case 0xca: NAMED(OCA)(); break; case 0xcb: NAMED(OCB)(); break; \
+		case 0xcc: NAMED(OCC)(); break; case 0xcd: NAMED(OCD)(); break; case 0xce: NAMED(OCE)(); break; case 0xcf: NAMED(OCF)(); break; \
+		case 0xd0: NAMED(OD0)(); break; case 0xd1: NAMED(OD1)(); break; case 0xd2: NAMED(OD2)(); break; case 0xd3: NAMED(OD3)(); break; \
+		case 0xd4: NAMED(OD4)(); break; case 0xd5: NAMED(OD5)(); break; case 0xd6: NAMED(OD6)(); break; case 0xd7: NAMED(OD7)(); break; \
+		case 0xd8: NAMED(OD8)(); break; case 0xd9: NAMED(OD9)(); break; case 0xda: NAMED(ODA)(); break; case 0xdb: NAMED(ODB)(); break; \
+		case 0xdc: NAMED(ODC)(); break; case 0xdd: NAMED(ODD)(); break; case 0xde: NAMED(ODE)(); break; case 0xdf: NAMED(ODF)(); break; \
+		case 0xe0: NAMED(OE0)(); break; case 0xe1: NAMED(OE1)(); break; case 0xe2: NAMED(OE2)(); break; case 0xe3: NAMED(OE3)(); break; \
+		case 0xe4: NAMED(OE4)(); break; case 0xe5: NAMED(OE5)(); break; case 0xe6: NAMED(OE6)(); break; case 0xe7: NAMED(OE7)(); break; \
+		case 0xe8: NAMED(OE8)(); break; case 0xe9: NAMED(OE9)(); break; case 0xea: NAMED(OEA)(); break; case 0xeb: NAMED(OEB)(); break; \
+		case 0xec: NAMED(OEC)(); break; case 0xed: NAMED(OED)(); break; case 0xee: NAMED(OEE)(); break; case 0xef: NAMED(OEF)(); break; \
+		case 0xf0: NAMED(OF0)(); break; case 0xf1: NAMED(OF1)(); break; case 0xf2: NAMED(OF2)(); break; case 0xf3: NAMED(OF3)(); break; \
+		case 0xf4: NAMED(OF4)(); break; case 0xf5: NAMED(OF5)(); break; case 0xf6: NAMED(OF6)(); break; case 0xf7: NAMED(OF7)(); break; \
+		case 0xf8: NAMED(OF8)(); break; case 0xf9: NAMED(OF9)(); break; case 0xfa: NAMED(OFA)(); break; case 0xfb: NAMED(OFB)(); break; \
+		case 0xfc: NAMED(OFC)(); break; case 0xfd: NAMED(OFD)(); break; case 0xfe: NAMED(OFE)(); break; case 0xff: NAMED(OFF)(); break; \
+		default: break;                                                                                                                 \
+	}
 
-#define OPCODE_TAB_M1X1                                                                                                                \
-static const SOpcode NAMED(Opcodes)[] =                                                                                                \
-{NAMED(Op00),     NAMED(Op01E0M1),   NAMED(Op02),     NAMED(Op03M1), NAMED(Op04M1),   NAMED(Op05M1),   NAMED(Op06M1),   NAMED(Op07M1), \
- NAMED(Op08E0),   NAMED(Op09M1),     NAMED(Op0AM1),   NAMED(Op0BE0), NAMED(Op0CM1),   NAMED(Op0DM1),   NAMED(Op0EM1),   NAMED(Op0FM1), \
- NAMED(Op10E0),   NAMED(Op11E0M1X1), NAMED(Op12E0M1), NAMED(Op13M1), NAMED(Op14M1),   NAMED(Op15E0M1), NAMED(Op16E0M1), NAMED(Op17M1), \
- NAMED(Op18),     NAMED(Op19M1X1),   NAMED(Op1AM1),   NAMED(Op1B),   NAMED(Op1CM1),   NAMED(Op1DM1X1), NAMED(Op1EM1X1), NAMED(Op1FM1), \
- NAMED(Op20E0),   NAMED(Op21E0M1),   NAMED(Op22E0),   NAMED(Op23M1), NAMED(Op24M1),   NAMED(Op25M1),   NAMED(Op26M1),   NAMED(Op27M1), \
- NAMED(Op28E0),   NAMED(Op29M1),     NAMED(Op2AM1),   NAMED(Op2BE0), NAMED(Op2CM1),   NAMED(Op2DM1),   NAMED(Op2EM1),   NAMED(Op2FM1), \
- NAMED(Op30E0),   NAMED(Op31E0M1X1), NAMED(Op32E0M1), NAMED(Op33M1), NAMED(Op34E0M1), NAMED(Op35E0M1), NAMED(Op36E0M1), NAMED(Op37M1), \
- NAMED(Op38),     NAMED(Op39M1X1),   NAMED(Op3AM1),   NAMED(Op3B),   NAMED(Op3CM1X1), NAMED(Op3DM1X1), NAMED(Op3EM1X1), NAMED(Op3FM1), \
- NAMED(Op40Slow), NAMED(Op41E0M1),   NAMED(Op42),     NAMED(Op43M1), NAMED(Op44X1),   NAMED(Op45M1),   NAMED(Op46M1),   NAMED(Op47M1), \
- NAMED(Op48E0M1), NAMED(Op49M1),     NAMED(Op4AM1),   NAMED(Op4BE0), NAMED(Op4C),     NAMED(Op4DM1),   NAMED(Op4EM1),   NAMED(Op4FM1), \
- NAMED(Op50E0),   NAMED(Op51E0M1X1), NAMED(Op52E0M1), NAMED(Op53M1), NAMED(Op54X1),   NAMED(Op55E0M1), NAMED(Op56E0M1), NAMED(Op57M1), \
- NAMED(Op58),     NAMED(Op59M1X1),   NAMED(Op5AE0X1), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM1X1), NAMED(Op5EM1X1), NAMED(Op5FM1), \
- NAMED(Op60E0),   NAMED(Op61E0M1),   NAMED(Op62E0),   NAMED(Op63M1), NAMED(Op64M1),   NAMED(Op65M1),   NAMED(Op66M1),   NAMED(Op67M1), \
- NAMED(Op68E0M1), NAMED(Op69M1),     NAMED(Op6AM1),   NAMED(Op6BE0), NAMED(Op6C),     NAMED(Op6DM1),   NAMED(Op6EM1),   NAMED(Op6FM1), \
- NAMED(Op70E0),   NAMED(Op71E0M1X1), NAMED(Op72E0M1), NAMED(Op73M1), NAMED(Op74E0M1), NAMED(Op75E0M1), NAMED(Op76E0M1), NAMED(Op77M1), \
- NAMED(Op78),     NAMED(Op79M1X1),   NAMED(Op7AE0X1), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM1X1), NAMED(Op7EM1X1), NAMED(Op7FM1), \
- NAMED(Op80E0),   NAMED(Op81E0M1),   NAMED(Op82),     NAMED(Op83M1), NAMED(Op84X1),   NAMED(Op85M1),   NAMED(Op86X1),   NAMED(Op87M1), \
- NAMED(Op88X1),   NAMED(Op89M1),     NAMED(Op8AM1),   NAMED(Op8BE0), NAMED(Op8CX1),   NAMED(Op8DM1),   NAMED(Op8EX1),   NAMED(Op8FM1), \
- NAMED(Op90E0),   NAMED(Op91E0M1X1), NAMED(Op92E0M1), NAMED(Op93M1), NAMED(Op94E0X1), NAMED(Op95E0M1), NAMED(Op96E0X1), NAMED(Op97M1), \
- NAMED(Op98M1),   NAMED(Op99M1X1),   NAMED(Op9A),     NAMED(Op9BX1), NAMED(Op9CM1),   NAMED(Op9DM1X1), NAMED(Op9EM1X1), NAMED(Op9FM1), \
- NAMED(OpA0X1),   NAMED(OpA1E0M1),   NAMED(OpA2X1),   NAMED(OpA3M1), NAMED(OpA4X1),   NAMED(OpA5M1),   NAMED(OpA6X1),   NAMED(OpA7M1), \
- NAMED(OpA8X1),   NAMED(OpA9M1),     NAMED(OpAAX1),   NAMED(OpABE0), NAMED(OpACX1),   NAMED(OpADM1),   NAMED(OpAEX1),   NAMED(OpAFM1), \
- NAMED(OpB0E0),   NAMED(OpB1E0M1X1), NAMED(OpB2E0M1), NAMED(OpB3M1), NAMED(OpB4E0X1), NAMED(OpB5E0M1), NAMED(OpB6E0X1), NAMED(OpB7M1), \
- NAMED(OpB8),     NAMED(OpB9M1X1),   NAMED(OpBAX1),   NAMED(OpBBX1), NAMED(OpBCX1),   NAMED(OpBDM1X1), NAMED(OpBEX1),   NAMED(OpBFM1), \
- NAMED(OpC0X1),   NAMED(OpC1E0M1),   NAMED(OpC2),     NAMED(OpC3M1), NAMED(OpC4X1),   NAMED(OpC5M1),   NAMED(OpC6M1),   NAMED(OpC7M1), \
- NAMED(OpC8X1),   NAMED(OpC9M1),     NAMED(OpCAX1),   NAMED(OpCB),   NAMED(OpCCX1),   NAMED(OpCDM1),   NAMED(OpCEM1),   NAMED(OpCFM1), \
- NAMED(OpD0E0),   NAMED(OpD1E0M1X1), NAMED(OpD2E0M1), NAMED(OpD3M1), NAMED(OpD4E0),   NAMED(OpD5E0M1), NAMED(OpD6E0M1), NAMED(OpD7M1), \
- NAMED(OpD8),     NAMED(OpD9M1X1),   NAMED(OpDAE0X1), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM1X1), NAMED(OpDEM1X1), NAMED(OpDFM1), \
- NAMED(OpE0X1),   NAMED(OpE1E0M1),   NAMED(OpE2),     NAMED(OpE3M1), NAMED(OpE4X1),   NAMED(OpE5M1),   NAMED(OpE6M1),   NAMED(OpE7M1), \
- NAMED(OpE8X1),   NAMED(OpE9M1),     NAMED(OpEA),     NAMED(OpEB),   NAMED(OpECX1),   NAMED(OpEDM1),   NAMED(OpEEM1),   NAMED(OpEFM1), \
- NAMED(OpF0E0),   NAMED(OpF1E0M1X1), NAMED(OpF2E0M1), NAMED(OpF3M1), NAMED(OpF4E0),   NAMED(OpF5E0M1), NAMED(OpF6E0M1), NAMED(OpF7M1), \
- NAMED(OpF8),     NAMED(OpF9M1X1),   NAMED(OpFAE0X1), NAMED(OpFB),   NAMED(OpFCE0),   NAMED(OpFDM1X1), NAMED(OpFEM1X1), NAMED(OpFFM1)}
+#define DISPATCH_OPCODE_E1(OP) DISPATCH_OPCODE_GEN(OP,                            \
+	Op00,     Op01E1,   Op02,     Op03M1,   Op04M1,   Op05M1,   Op06M1,   Op07M1, \
+	Op08E1,   Op09M1,   Op0AM1,   Op0BE1,   Op0CM1,   Op0DM1,   Op0EM1,   Op0FM1, \
+	Op10E1,   Op11E1,   Op12E1,   Op13M1,   Op14M1,   Op15E1,   Op16E1,   Op17M1, \
+	Op18,     Op19M1X1, Op1AM1,   Op1B,     Op1CM1,   Op1DM1X1, Op1EM1X1, Op1FM1, \
+	Op20E1,   Op21E1,   Op22E1,   Op23M1,   Op24M1,   Op25M1,   Op26M1,   Op27M1, \
+	Op28E1,   Op29M1,   Op2AM1,   Op2BE1,   Op2CM1,   Op2DM1,   Op2EM1,   Op2FM1, \
+	Op30E1,   Op31E1,   Op32E1,   Op33M1,   Op34E1,   Op35E1,   Op36E1,   Op37M1, \
+	Op38,     Op39M1X1, Op3AM1,   Op3B,     Op3CM1X1, Op3DM1X1, Op3EM1X1, Op3FM1, \
+	Op40Slow, Op41E1,   Op42,     Op43M1,   Op44X1,   Op45M1,   Op46M1,   Op47M1, \
+	Op48E1,   Op49M1,   Op4AM1,   Op4BE1,   Op4C,     Op4DM1,   Op4EM1,   Op4FM1, \
+	Op50E1,   Op51E1,   Op52E1,   Op53M1,   Op54X1,   Op55E1,   Op56E1,   Op57M1, \
+	Op58,     Op59M1X1, Op5AE1,   Op5B,     Op5C,     Op5DM1X1, Op5EM1X1, Op5FM1, \
+	Op60E1,   Op61E1,   Op62E1,   Op63M1,   Op64M1,   Op65M1,   Op66M1,   Op67M1, \
+	Op68E1,   Op69M1,   Op6AM1,   Op6BE1,   Op6C,     Op6DM1,   Op6EM1,   Op6FM1, \
+	Op70E1,   Op71E1,   Op72E1,   Op73M1,   Op74E1,   Op75E1,   Op76E1,   Op77M1, \
+	Op78,     Op79M1X1, Op7AE1,   Op7B,     Op7C,     Op7DM1X1, Op7EM1X1, Op7FM1, \
+	Op80E1,   Op81E1,   Op82,     Op83M1,   Op84X1,   Op85M1,   Op86X1,   Op87M1, \
+	Op88X1,   Op89M1,   Op8AM1,   Op8BE1,   Op8CX1,   Op8DM1,   Op8EX1,   Op8FM1, \
+	Op90E1,   Op91E1,   Op92E1,   Op93M1,   Op94E1,   Op95E1,   Op96E1,   Op97M1, \
+	Op98M1,   Op99M1X1, Op9A,     Op9BX1,   Op9CM1,   Op9DM1X1, Op9EM1X1, Op9FM1, \
+	OpA0X1,   OpA1E1,   OpA2X1,   OpA3M1,   OpA4X1,   OpA5M1,   OpA6X1,   OpA7M1, \
+	OpA8X1,   OpA9M1,   OpAAX1,   OpABE1,   OpACX1,   OpADM1,   OpAEX1,   OpAFM1, \
+	OpB0E1,   OpB1E1,   OpB2E1,   OpB3M1,   OpB4E1,   OpB5E1,   OpB6E1,   OpB7M1, \
+	OpB8,     OpB9M1X1, OpBAX1,   OpBBX1,   OpBCX1,   OpBDM1X1, OpBEX1,   OpBFM1, \
+	OpC0X1,   OpC1E1,   OpC2,     OpC3M1,   OpC4X1,   OpC5M1,   OpC6M1,   OpC7M1, \
+	OpC8X1,   OpC9M1,   OpCAX1,   OpCB,     OpCCX1,   OpCDM1,   OpCEM1,   OpCFM1, \
+	OpD0E1,   OpD1E1,   OpD2E1,   OpD3M1,   OpD4E1,   OpD5E1,   OpD6E1,   OpD7M1, \
+	OpD8,     OpD9M1X1, OpDAE1,   OpDB,     OpDC,     OpDDM1X1, OpDEM1X1, OpDFM1, \
+	OpE0X1,   OpE1E1,   OpE2,     OpE3M1,   OpE4X1,   OpE5M1,   OpE6M1,   OpE7M1, \
+	OpE8X1,   OpE9M1,   OpEA,     OpEB,     OpECX1,   OpEDM1,   OpEEM1,   OpEFM1, \
+	OpF0E1,   OpF1E1,   OpF2E1,   OpF3M1,   OpF4E1,   OpF5E1,   OpF6E1,   OpF7M1, \
+	OpF8,     OpF9M1X1, OpFAE1,   OpFB,     OpFCE1,   OpFDM1X1, OpFEM1X1, OpFFM1)
 
-#define OPCODE_TAB_M1X0                                                                                                                \
-static const SOpcode NAMED(Opcodes)[] =                                                                                                \
-{NAMED(Op00),     NAMED(Op01E0M1),   NAMED(Op02),     NAMED(Op03M1), NAMED(Op04M1),   NAMED(Op05M1),   NAMED(Op06M1),   NAMED(Op07M1), \
- NAMED(Op08E0),   NAMED(Op09M1),     NAMED(Op0AM1),   NAMED(Op0BE0), NAMED(Op0CM1),   NAMED(Op0DM1),   NAMED(Op0EM1),   NAMED(Op0FM1), \
- NAMED(Op10E0),   NAMED(Op11E0M1X0), NAMED(Op12E0M1), NAMED(Op13M1), NAMED(Op14M1),   NAMED(Op15E0M1), NAMED(Op16E0M1), NAMED(Op17M1), \
- NAMED(Op18),     NAMED(Op19M1X0),   NAMED(Op1AM1),   NAMED(Op1B),   NAMED(Op1CM1),   NAMED(Op1DM1X0), NAMED(Op1EM1X0), NAMED(Op1FM1), \
- NAMED(Op20E0),   NAMED(Op21E0M1),   NAMED(Op22E0),   NAMED(Op23M1), NAMED(Op24M1),   NAMED(Op25M1),   NAMED(Op26M1),   NAMED(Op27M1), \
- NAMED(Op28E0),   NAMED(Op29M1),     NAMED(Op2AM1),   NAMED(Op2BE0), NAMED(Op2CM1),   NAMED(Op2DM1),   NAMED(Op2EM1),   NAMED(Op2FM1), \
- NAMED(Op30E0),   NAMED(Op31E0M1X0), NAMED(Op32E0M1), NAMED(Op33M1), NAMED(Op34E0M1), NAMED(Op35E0M1), NAMED(Op36E0M1), NAMED(Op37M1), \
- NAMED(Op38),     NAMED(Op39M1X0),   NAMED(Op3AM1),   NAMED(Op3B),   NAMED(Op3CM1X0), NAMED(Op3DM1X0), NAMED(Op3EM1X0), NAMED(Op3FM1), \
- NAMED(Op40Slow), NAMED(Op41E0M1),   NAMED(Op42),     NAMED(Op43M1), NAMED(Op44X0),   NAMED(Op45M1),   NAMED(Op46M1),   NAMED(Op47M1), \
- NAMED(Op48E0M1), NAMED(Op49M1),     NAMED(Op4AM1),   NAMED(Op4BE0), NAMED(Op4C),     NAMED(Op4DM1),   NAMED(Op4EM1),   NAMED(Op4FM1), \
- NAMED(Op50E0),   NAMED(Op51E0M1X0), NAMED(Op52E0M1), NAMED(Op53M1), NAMED(Op54X0),   NAMED(Op55E0M1), NAMED(Op56E0M1), NAMED(Op57M1), \
- NAMED(Op58),     NAMED(Op59M1X0),   NAMED(Op5AE0X0), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM1X0), NAMED(Op5EM1X0), NAMED(Op5FM1), \
- NAMED(Op60E0),   NAMED(Op61E0M1),   NAMED(Op62E0),   NAMED(Op63M1), NAMED(Op64M1),   NAMED(Op65M1),   NAMED(Op66M1),   NAMED(Op67M1), \
- NAMED(Op68E0M1), NAMED(Op69M1),     NAMED(Op6AM1),   NAMED(Op6BE0), NAMED(Op6C),     NAMED(Op6DM1),   NAMED(Op6EM1),   NAMED(Op6FM1), \
- NAMED(Op70E0),   NAMED(Op71E0M1X0), NAMED(Op72E0M1), NAMED(Op73M1), NAMED(Op74E0M1), NAMED(Op75E0M1), NAMED(Op76E0M1), NAMED(Op77M1), \
- NAMED(Op78),     NAMED(Op79M1X0),   NAMED(Op7AE0X0), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM1X0), NAMED(Op7EM1X0), NAMED(Op7FM1), \
- NAMED(Op80E0),   NAMED(Op81E0M1),   NAMED(Op82),     NAMED(Op83M1), NAMED(Op84X0),   NAMED(Op85M1),   NAMED(Op86X0),   NAMED(Op87M1), \
- NAMED(Op88X0),   NAMED(Op89M1),     NAMED(Op8AM1),   NAMED(Op8BE0), NAMED(Op8CX0),   NAMED(Op8DM1),   NAMED(Op8EX0),   NAMED(Op8FM1), \
- NAMED(Op90E0),   NAMED(Op91E0M1X0), NAMED(Op92E0M1), NAMED(Op93M1), NAMED(Op94E0X0), NAMED(Op95E0M1), NAMED(Op96E0X0), NAMED(Op97M1), \
- NAMED(Op98M1),   NAMED(Op99M1X0),   NAMED(Op9A),     NAMED(Op9BX0), NAMED(Op9CM1),   NAMED(Op9DM1X0), NAMED(Op9EM1X0), NAMED(Op9FM1), \
- NAMED(OpA0X0),   NAMED(OpA1E0M1),   NAMED(OpA2X0),   NAMED(OpA3M1), NAMED(OpA4X0),   NAMED(OpA5M1),   NAMED(OpA6X0),   NAMED(OpA7M1), \
- NAMED(OpA8X0),   NAMED(OpA9M1),     NAMED(OpAAX0),   NAMED(OpABE0), NAMED(OpACX0),   NAMED(OpADM1),   NAMED(OpAEX0),   NAMED(OpAFM1), \
- NAMED(OpB0E0),   NAMED(OpB1E0M1X0), NAMED(OpB2E0M1), NAMED(OpB3M1), NAMED(OpB4E0X0), NAMED(OpB5E0M1), NAMED(OpB6E0X0), NAMED(OpB7M1), \
- NAMED(OpB8),     NAMED(OpB9M1X0),   NAMED(OpBAX0),   NAMED(OpBBX0), NAMED(OpBCX0),   NAMED(OpBDM1X0), NAMED(OpBEX0),   NAMED(OpBFM1), \
- NAMED(OpC0X0),   NAMED(OpC1E0M1),   NAMED(OpC2),     NAMED(OpC3M1), NAMED(OpC4X0),   NAMED(OpC5M1),   NAMED(OpC6M1),   NAMED(OpC7M1), \
- NAMED(OpC8X0),   NAMED(OpC9M1),     NAMED(OpCAX0),   NAMED(OpCB),   NAMED(OpCCX0),   NAMED(OpCDM1),   NAMED(OpCEM1),   NAMED(OpCFM1), \
- NAMED(OpD0E0),   NAMED(OpD1E0M1X0), NAMED(OpD2E0M1), NAMED(OpD3M1), NAMED(OpD4E0),   NAMED(OpD5E0M1), NAMED(OpD6E0M1), NAMED(OpD7M1), \
- NAMED(OpD8),     NAMED(OpD9M1X0),   NAMED(OpDAE0X0), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM1X0), NAMED(OpDEM1X0), NAMED(OpDFM1), \
- NAMED(OpE0X0),   NAMED(OpE1E0M1),   NAMED(OpE2),     NAMED(OpE3M1), NAMED(OpE4X0),   NAMED(OpE5M1),   NAMED(OpE6M1),   NAMED(OpE7M1), \
- NAMED(OpE8X0),   NAMED(OpE9M1),     NAMED(OpEA),     NAMED(OpEB),   NAMED(OpECX0),   NAMED(OpEDM1),   NAMED(OpEEM1),   NAMED(OpEFM1), \
- NAMED(OpF0E0),   NAMED(OpF1E0M1X0), NAMED(OpF2E0M1), NAMED(OpF3M1), NAMED(OpF4E0),   NAMED(OpF5E0M1), NAMED(OpF6E0M1), NAMED(OpF7M1), \
- NAMED(OpF8),     NAMED(OpF9M1X0),   NAMED(OpFAE0X0), NAMED(OpFB),   NAMED(OpFCE0),   NAMED(OpFDM1X0), NAMED(OpFEM1X0), NAMED(OpFFM1)}
+#define DISPATCH_OPCODE_M1X1(OP) DISPATCH_OPCODE_GEN(OP,                            \
+	Op00,     Op01E0M1,   Op02,     Op03M1,   Op04M1,   Op05M1,   Op06M1,   Op07M1, \
+	Op08E0,   Op09M1,     Op0AM1,   Op0BE0,   Op0CM1,   Op0DM1,   Op0EM1,   Op0FM1, \
+	Op10E0,   Op11E0M1X1, Op12E0M1, Op13M1,   Op14M1,   Op15E0M1, Op16E0M1, Op17M1, \
+	Op18,     Op19M1X1,   Op1AM1,   Op1B,     Op1CM1,   Op1DM1X1, Op1EM1X1, Op1FM1, \
+	Op20E0,   Op21E0M1,   Op22E0,   Op23M1,   Op24M1,   Op25M1,   Op26M1,   Op27M1, \
+	Op28E0,   Op29M1,     Op2AM1,   Op2BE0,   Op2CM1,   Op2DM1,   Op2EM1,   Op2FM1, \
+	Op30E0,   Op31E0M1X1, Op32E0M1, Op33M1,   Op34E0M1, Op35E0M1, Op36E0M1, Op37M1, \
+	Op38,     Op39M1X1,   Op3AM1,   Op3B,     Op3CM1X1, Op3DM1X1, Op3EM1X1, Op3FM1, \
+	Op40Slow, Op41E0M1,   Op42,     Op43M1,   Op44X1,   Op45M1,   Op46M1,   Op47M1, \
+	Op48E0M1, Op49M1,     Op4AM1,   Op4BE0,   Op4C,     Op4DM1,   Op4EM1,   Op4FM1, \
+	Op50E0,   Op51E0M1X1, Op52E0M1, Op53M1,   Op54X1,   Op55E0M1, Op56E0M1, Op57M1, \
+	Op58,     Op59M1X1,   Op5AE0X1, Op5B,     Op5C,     Op5DM1X1, Op5EM1X1, Op5FM1, \
+	Op60E0,   Op61E0M1,   Op62E0,   Op63M1,   Op64M1,   Op65M1,   Op66M1,   Op67M1, \
+	Op68E0M1, Op69M1,     Op6AM1,   Op6BE0,   Op6C,     Op6DM1,   Op6EM1,   Op6FM1, \
+	Op70E0,   Op71E0M1X1, Op72E0M1, Op73M1,   Op74E0M1, Op75E0M1, Op76E0M1, Op77M1, \
+	Op78,     Op79M1X1,   Op7AE0X1, Op7B,     Op7C,     Op7DM1X1, Op7EM1X1, Op7FM1, \
+	Op80E0,   Op81E0M1,   Op82,     Op83M1,   Op84X1,   Op85M1,   Op86X1,   Op87M1, \
+	Op88X1,   Op89M1,     Op8AM1,   Op8BE0,   Op8CX1,   Op8DM1,   Op8EX1,   Op8FM1, \
+	Op90E0,   Op91E0M1X1, Op92E0M1, Op93M1,   Op94E0X1, Op95E0M1, Op96E0X1, Op97M1, \
+	Op98M1,   Op99M1X1,   Op9A,     Op9BX1,   Op9CM1,   Op9DM1X1, Op9EM1X1, Op9FM1, \
+	OpA0X1,   OpA1E0M1,   OpA2X1,   OpA3M1,   OpA4X1,   OpA5M1,   OpA6X1,   OpA7M1, \
+	OpA8X1,   OpA9M1,     OpAAX1,   OpABE0,   OpACX1,   OpADM1,   OpAEX1,   OpAFM1, \
+	OpB0E0,   OpB1E0M1X1, OpB2E0M1, OpB3M1,   OpB4E0X1, OpB5E0M1, OpB6E0X1, OpB7M1, \
+	OpB8,     OpB9M1X1,   OpBAX1,   OpBBX1,   OpBCX1,   OpBDM1X1, OpBEX1,   OpBFM1, \
+	OpC0X1,   OpC1E0M1,   OpC2,     OpC3M1,   OpC4X1,   OpC5M1,   OpC6M1,   OpC7M1, \
+	OpC8X1,   OpC9M1,     OpCAX1,   OpCB,     OpCCX1,   OpCDM1,   OpCEM1,   OpCFM1, \
+	OpD0E0,   OpD1E0M1X1, OpD2E0M1, OpD3M1,   OpD4E0,   OpD5E0M1, OpD6E0M1, OpD7M1, \
+	OpD8,     OpD9M1X1,   OpDAE0X1, OpDB,     OpDC,     OpDDM1X1, OpDEM1X1, OpDFM1, \
+	OpE0X1,   OpE1E0M1,   OpE2,     OpE3M1,   OpE4X1,   OpE5M1,   OpE6M1,   OpE7M1, \
+	OpE8X1,   OpE9M1,     OpEA,     OpEB,     OpECX1,   OpEDM1,   OpEEM1,   OpEFM1, \
+	OpF0E0,   OpF1E0M1X1, OpF2E0M1, OpF3M1,   OpF4E0,   OpF5E0M1, OpF6E0M1, OpF7M1, \
+	OpF8,     OpF9M1X1,   OpFAE0X1, OpFB,     OpFCE0,   OpFDM1X1, OpFEM1X1, OpFFM1)
 
-#define OPCODE_TAB_M0X0                                                                                                                \
-static const SOpcode NAMED(Opcodes)[] =                                                                                                \
-{NAMED(Op00),     NAMED(Op01E0M0),   NAMED(Op02),     NAMED(Op03M0), NAMED(Op04M0),   NAMED(Op05M0),   NAMED(Op06M0),   NAMED(Op07M0), \
- NAMED(Op08E0),   NAMED(Op09M0),     NAMED(Op0AM0),   NAMED(Op0BE0), NAMED(Op0CM0),   NAMED(Op0DM0),   NAMED(Op0EM0),   NAMED(Op0FM0), \
- NAMED(Op10E0),   NAMED(Op11E0M0X0), NAMED(Op12E0M0), NAMED(Op13M0), NAMED(Op14M0),   NAMED(Op15E0M0), NAMED(Op16E0M0), NAMED(Op17M0), \
- NAMED(Op18),     NAMED(Op19M0X0),   NAMED(Op1AM0),   NAMED(Op1B),   NAMED(Op1CM0),   NAMED(Op1DM0X0), NAMED(Op1EM0X0), NAMED(Op1FM0), \
- NAMED(Op20E0),   NAMED(Op21E0M0),   NAMED(Op22E0),   NAMED(Op23M0), NAMED(Op24M0),   NAMED(Op25M0),   NAMED(Op26M0),   NAMED(Op27M0), \
- NAMED(Op28E0),   NAMED(Op29M0),     NAMED(Op2AM0),   NAMED(Op2BE0), NAMED(Op2CM0),   NAMED(Op2DM0),   NAMED(Op2EM0),   NAMED(Op2FM0), \
- NAMED(Op30E0),   NAMED(Op31E0M0X0), NAMED(Op32E0M0), NAMED(Op33M0), NAMED(Op34E0M0), NAMED(Op35E0M0), NAMED(Op36E0M0), NAMED(Op37M0), \
- NAMED(Op38),     NAMED(Op39M0X0),   NAMED(Op3AM0),   NAMED(Op3B),   NAMED(Op3CM0X0), NAMED(Op3DM0X0), NAMED(Op3EM0X0), NAMED(Op3FM0), \
- NAMED(Op40Slow), NAMED(Op41E0M0),   NAMED(Op42),     NAMED(Op43M0), NAMED(Op44X0),   NAMED(Op45M0),   NAMED(Op46M0),   NAMED(Op47M0), \
- NAMED(Op48E0M0), NAMED(Op49M0),     NAMED(Op4AM0),   NAMED(Op4BE0), NAMED(Op4C),     NAMED(Op4DM0),   NAMED(Op4EM0),   NAMED(Op4FM0), \
- NAMED(Op50E0),   NAMED(Op51E0M0X0), NAMED(Op52E0M0), NAMED(Op53M0), NAMED(Op54X0),   NAMED(Op55E0M0), NAMED(Op56E0M0), NAMED(Op57M0), \
- NAMED(Op58),     NAMED(Op59M0X0),   NAMED(Op5AE0X0), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM0X0), NAMED(Op5EM0X0), NAMED(Op5FM0), \
- NAMED(Op60E0),   NAMED(Op61E0M0),   NAMED(Op62E0),   NAMED(Op63M0), NAMED(Op64M0),   NAMED(Op65M0),   NAMED(Op66M0),   NAMED(Op67M0), \
- NAMED(Op68E0M0), NAMED(Op69M0),     NAMED(Op6AM0),   NAMED(Op6BE0), NAMED(Op6C),     NAMED(Op6DM0),   NAMED(Op6EM0),   NAMED(Op6FM0), \
- NAMED(Op70E0),   NAMED(Op71E0M0X0), NAMED(Op72E0M0), NAMED(Op73M0), NAMED(Op74E0M0), NAMED(Op75E0M0), NAMED(Op76E0M0), NAMED(Op77M0), \
- NAMED(Op78),     NAMED(Op79M0X0),   NAMED(Op7AE0X0), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM0X0), NAMED(Op7EM0X0), NAMED(Op7FM0), \
- NAMED(Op80E0),   NAMED(Op81E0M0),   NAMED(Op82),     NAMED(Op83M0), NAMED(Op84X0),   NAMED(Op85M0),   NAMED(Op86X0),   NAMED(Op87M0), \
- NAMED(Op88X0),   NAMED(Op89M0),     NAMED(Op8AM0),   NAMED(Op8BE0), NAMED(Op8CX0),   NAMED(Op8DM0),   NAMED(Op8EX0),   NAMED(Op8FM0), \
- NAMED(Op90E0),   NAMED(Op91E0M0X0), NAMED(Op92E0M0), NAMED(Op93M0), NAMED(Op94E0X0), NAMED(Op95E0M0), NAMED(Op96E0X0), NAMED(Op97M0), \
- NAMED(Op98M0),   NAMED(Op99M0X0),   NAMED(Op9A),     NAMED(Op9BX0), NAMED(Op9CM0),   NAMED(Op9DM0X0), NAMED(Op9EM0X0), NAMED(Op9FM0), \
- NAMED(OpA0X0),   NAMED(OpA1E0M0),   NAMED(OpA2X0),   NAMED(OpA3M0), NAMED(OpA4X0),   NAMED(OpA5M0),   NAMED(OpA6X0),   NAMED(OpA7M0), \
- NAMED(OpA8X0),   NAMED(OpA9M0),     NAMED(OpAAX0),   NAMED(OpABE0), NAMED(OpACX0),   NAMED(OpADM0),   NAMED(OpAEX0),   NAMED(OpAFM0), \
- NAMED(OpB0E0),   NAMED(OpB1E0M0X0), NAMED(OpB2E0M0), NAMED(OpB3M0), NAMED(OpB4E0X0), NAMED(OpB5E0M0), NAMED(OpB6E0X0), NAMED(OpB7M0), \
- NAMED(OpB8),     NAMED(OpB9M0X0),   NAMED(OpBAX0),   NAMED(OpBBX0), NAMED(OpBCX0),   NAMED(OpBDM0X0), NAMED(OpBEX0),   NAMED(OpBFM0), \
- NAMED(OpC0X0),   NAMED(OpC1E0M0),   NAMED(OpC2),     NAMED(OpC3M0), NAMED(OpC4X0),   NAMED(OpC5M0),   NAMED(OpC6M0),   NAMED(OpC7M0), \
- NAMED(OpC8X0),   NAMED(OpC9M0),     NAMED(OpCAX0),   NAMED(OpCB),   NAMED(OpCCX0),   NAMED(OpCDM0),   NAMED(OpCEM0),   NAMED(OpCFM0), \
- NAMED(OpD0E0),   NAMED(OpD1E0M0X0), NAMED(OpD2E0M0), NAMED(OpD3M0), NAMED(OpD4E0),   NAMED(OpD5E0M0), NAMED(OpD6E0M0), NAMED(OpD7M0), \
- NAMED(OpD8),     NAMED(OpD9M0X0),   NAMED(OpDAE0X0), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM0X0), NAMED(OpDEM0X0), NAMED(OpDFM0), \
- NAMED(OpE0X0),   NAMED(OpE1E0M0),   NAMED(OpE2),     NAMED(OpE3M0), NAMED(OpE4X0),   NAMED(OpE5M0),   NAMED(OpE6M0),   NAMED(OpE7M0), \
- NAMED(OpE8X0),   NAMED(OpE9M0),     NAMED(OpEA),     NAMED(OpEB),   NAMED(OpECX0),   NAMED(OpEDM0),   NAMED(OpEEM0),   NAMED(OpEFM0), \
- NAMED(OpF0E0),   NAMED(OpF1E0M0X0), NAMED(OpF2E0M0), NAMED(OpF3M0), NAMED(OpF4E0),   NAMED(OpF5E0M0), NAMED(OpF6E0M0), NAMED(OpF7M0), \
- NAMED(OpF8),     NAMED(OpF9M0X0),   NAMED(OpFAE0X0), NAMED(OpFB),   NAMED(OpFCE0),   NAMED(OpFDM0X0), NAMED(OpFEM0X0), NAMED(OpFFM0)}
+#define DISPATCH_OPCODE_M1X0(OP) DISPATCH_OPCODE_GEN(OP,                          \
+	Op00,     Op01E0M1,   Op02,     Op03M1,   Op04M1,   Op05M1,   Op06M1,   Op07M1, \
+	Op08E0,   Op09M1,     Op0AM1,   Op0BE0,   Op0CM1,   Op0DM1,   Op0EM1,   Op0FM1, \
+	Op10E0,   Op11E0M1X0, Op12E0M1, Op13M1,   Op14M1,   Op15E0M1, Op16E0M1, Op17M1, \
+	Op18,     Op19M1X0,   Op1AM1,   Op1B,     Op1CM1,   Op1DM1X0, Op1EM1X0, Op1FM1, \
+	Op20E0,   Op21E0M1,   Op22E0,   Op23M1,   Op24M1,   Op25M1,   Op26M1,   Op27M1, \
+	Op28E0,   Op29M1,     Op2AM1,   Op2BE0,   Op2CM1,   Op2DM1,   Op2EM1,   Op2FM1, \
+	Op30E0,   Op31E0M1X0, Op32E0M1, Op33M1,   Op34E0M1, Op35E0M1, Op36E0M1, Op37M1, \
+	Op38,     Op39M1X0,   Op3AM1,   Op3B,     Op3CM1X0, Op3DM1X0, Op3EM1X0, Op3FM1, \
+	Op40Slow, Op41E0M1,   Op42,     Op43M1,   Op44X0,   Op45M1,   Op46M1,   Op47M1, \
+	Op48E0M1, Op49M1,     Op4AM1,   Op4BE0,   Op4C,     Op4DM1,   Op4EM1,   Op4FM1, \
+	Op50E0,   Op51E0M1X0, Op52E0M1, Op53M1,   Op54X0,   Op55E0M1, Op56E0M1, Op57M1, \
+	Op58,     Op59M1X0,   Op5AE0X0, Op5B,     Op5C,     Op5DM1X0, Op5EM1X0, Op5FM1, \
+	Op60E0,   Op61E0M1,   Op62E0,   Op63M1,   Op64M1,   Op65M1,   Op66M1,   Op67M1, \
+	Op68E0M1, Op69M1,     Op6AM1,   Op6BE0,   Op6C,     Op6DM1,   Op6EM1,   Op6FM1, \
+	Op70E0,   Op71E0M1X0, Op72E0M1, Op73M1,   Op74E0M1, Op75E0M1, Op76E0M1, Op77M1, \
+	Op78,     Op79M1X0,   Op7AE0X0, Op7B,     Op7C,     Op7DM1X0, Op7EM1X0, Op7FM1, \
+	Op80E0,   Op81E0M1,   Op82,     Op83M1,   Op84X0,   Op85M1,   Op86X0,   Op87M1, \
+	Op88X0,   Op89M1,     Op8AM1,   Op8BE0,   Op8CX0,   Op8DM1,   Op8EX0,   Op8FM1, \
+	Op90E0,   Op91E0M1X0, Op92E0M1, Op93M1,   Op94E0X0, Op95E0M1, Op96E0X0, Op97M1, \
+	Op98M1,   Op99M1X0,   Op9A,     Op9BX0,   Op9CM1,   Op9DM1X0, Op9EM1X0, Op9FM1, \
+	OpA0X0,   OpA1E0M1,   OpA2X0,   OpA3M1,   OpA4X0,   OpA5M1,   OpA6X0,   OpA7M1, \
+	OpA8X0,   OpA9M1,     OpAAX0,   OpABE0,   OpACX0,   OpADM1,   OpAEX0,   OpAFM1, \
+	OpB0E0,   OpB1E0M1X0, OpB2E0M1, OpB3M1,   OpB4E0X0, OpB5E0M1, OpB6E0X0, OpB7M1, \
+	OpB8,     OpB9M1X0,   OpBAX0,   OpBBX0,   OpBCX0,   OpBDM1X0, OpBEX0,   OpBFM1, \
+	OpC0X0,   OpC1E0M1,   OpC2,     OpC3M1,   OpC4X0,   OpC5M1,   OpC6M1,   OpC7M1, \
+	OpC8X0,   OpC9M1,     OpCAX0,   OpCB,     OpCCX0,   OpCDM1,   OpCEM1,   OpCFM1, \
+	OpD0E0,   OpD1E0M1X0, OpD2E0M1, OpD3M1,   OpD4E0,   OpD5E0M1, OpD6E0M1, OpD7M1, \
+	OpD8,     OpD9M1X0,   OpDAE0X0, OpDB,     OpDC,     OpDDM1X0, OpDEM1X0, OpDFM1, \
+	OpE0X0,   OpE1E0M1,   OpE2,     OpE3M1,   OpE4X0,   OpE5M1,   OpE6M1,   OpE7M1, \
+	OpE8X0,   OpE9M1,     OpEA,     OpEB,     OpECX0,   OpEDM1,   OpEEM1,   OpEFM1, \
+	OpF0E0,   OpF1E0M1X0, OpF2E0M1, OpF3M1,   OpF4E0,   OpF5E0M1, OpF6E0M1, OpF7M1, \
+	OpF8,     OpF9M1X0,   OpFAE0X0, OpFB,     OpFCE0,   OpFDM1X0, OpFEM1X0, OpFFM1)
 
-#define OPCODE_TAB_M0X1                                                                                                                \
-static const SOpcode NAMED(Opcodes)[] =                                                                                                \
-{NAMED(Op00),     NAMED(Op01E0M0),   NAMED(Op02),     NAMED(Op03M0), NAMED(Op04M0),   NAMED(Op05M0),   NAMED(Op06M0),   NAMED(Op07M0), \
- NAMED(Op08E0),   NAMED(Op09M0),     NAMED(Op0AM0),   NAMED(Op0BE0), NAMED(Op0CM0),   NAMED(Op0DM0),   NAMED(Op0EM0),   NAMED(Op0FM0), \
- NAMED(Op10E0),   NAMED(Op11E0M0X1), NAMED(Op12E0M0), NAMED(Op13M0), NAMED(Op14M0),   NAMED(Op15E0M0), NAMED(Op16E0M0), NAMED(Op17M0), \
- NAMED(Op18),     NAMED(Op19M0X1),   NAMED(Op1AM0),   NAMED(Op1B),   NAMED(Op1CM0),   NAMED(Op1DM0X1), NAMED(Op1EM0X1), NAMED(Op1FM0), \
- NAMED(Op20E0),   NAMED(Op21E0M0),   NAMED(Op22E0),   NAMED(Op23M0), NAMED(Op24M0),   NAMED(Op25M0),   NAMED(Op26M0),   NAMED(Op27M0), \
- NAMED(Op28E0),   NAMED(Op29M0),     NAMED(Op2AM0),   NAMED(Op2BE0), NAMED(Op2CM0),   NAMED(Op2DM0),   NAMED(Op2EM0),   NAMED(Op2FM0), \
- NAMED(Op30E0),   NAMED(Op31E0M0X1), NAMED(Op32E0M0), NAMED(Op33M0), NAMED(Op34E0M0), NAMED(Op35E0M0), NAMED(Op36E0M0), NAMED(Op37M0), \
- NAMED(Op38),     NAMED(Op39M0X1),   NAMED(Op3AM0),   NAMED(Op3B),   NAMED(Op3CM0X1), NAMED(Op3DM0X1), NAMED(Op3EM0X1), NAMED(Op3FM0), \
- NAMED(Op40Slow), NAMED(Op41E0M0),   NAMED(Op42),     NAMED(Op43M0), NAMED(Op44X1),   NAMED(Op45M0),   NAMED(Op46M0),   NAMED(Op47M0), \
- NAMED(Op48E0M0), NAMED(Op49M0),     NAMED(Op4AM0),   NAMED(Op4BE0), NAMED(Op4C),     NAMED(Op4DM0),   NAMED(Op4EM0),   NAMED(Op4FM0), \
- NAMED(Op50E0),   NAMED(Op51E0M0X1), NAMED(Op52E0M0), NAMED(Op53M0), NAMED(Op54X1),   NAMED(Op55E0M0), NAMED(Op56E0M0), NAMED(Op57M0), \
- NAMED(Op58),     NAMED(Op59M0X1),   NAMED(Op5AE0X1), NAMED(Op5B),   NAMED(Op5C),     NAMED(Op5DM0X1), NAMED(Op5EM0X1), NAMED(Op5FM0), \
- NAMED(Op60E0),   NAMED(Op61E0M0),   NAMED(Op62E0),   NAMED(Op63M0), NAMED(Op64M0),   NAMED(Op65M0),   NAMED(Op66M0),   NAMED(Op67M0), \
- NAMED(Op68E0M0), NAMED(Op69M0),     NAMED(Op6AM0),   NAMED(Op6BE0), NAMED(Op6C),     NAMED(Op6DM0),   NAMED(Op6EM0),   NAMED(Op6FM0), \
- NAMED(Op70E0),   NAMED(Op71E0M0X1), NAMED(Op72E0M0), NAMED(Op73M0), NAMED(Op74E0M0), NAMED(Op75E0M0), NAMED(Op76E0M0), NAMED(Op77M0), \
- NAMED(Op78),     NAMED(Op79M0X1),   NAMED(Op7AE0X1), NAMED(Op7B),   NAMED(Op7C),     NAMED(Op7DM0X1), NAMED(Op7EM0X1), NAMED(Op7FM0), \
- NAMED(Op80E0),   NAMED(Op81E0M0),   NAMED(Op82),     NAMED(Op83M0), NAMED(Op84X1),   NAMED(Op85M0),   NAMED(Op86X1),   NAMED(Op87M0), \
- NAMED(Op88X1),   NAMED(Op89M0),     NAMED(Op8AM0),   NAMED(Op8BE0), NAMED(Op8CX1),   NAMED(Op8DM0),   NAMED(Op8EX1),   NAMED(Op8FM0), \
- NAMED(Op90E0),   NAMED(Op91E0M0X1), NAMED(Op92E0M0), NAMED(Op93M0), NAMED(Op94E0X1), NAMED(Op95E0M0), NAMED(Op96E0X1), NAMED(Op97M0), \
- NAMED(Op98M0),   NAMED(Op99M0X1),   NAMED(Op9A),     NAMED(Op9BX1), NAMED(Op9CM0),   NAMED(Op9DM0X1), NAMED(Op9EM0X1), NAMED(Op9FM0), \
- NAMED(OpA0X1),   NAMED(OpA1E0M0),   NAMED(OpA2X1),   NAMED(OpA3M0), NAMED(OpA4X1),   NAMED(OpA5M0),   NAMED(OpA6X1),   NAMED(OpA7M0), \
- NAMED(OpA8X1),   NAMED(OpA9M0),     NAMED(OpAAX1),   NAMED(OpABE0), NAMED(OpACX1),   NAMED(OpADM0),   NAMED(OpAEX1),   NAMED(OpAFM0), \
- NAMED(OpB0E0),   NAMED(OpB1E0M0X1), NAMED(OpB2E0M0), NAMED(OpB3M0), NAMED(OpB4E0X1), NAMED(OpB5E0M0), NAMED(OpB6E0X1), NAMED(OpB7M0), \
- NAMED(OpB8),     NAMED(OpB9M0X1),   NAMED(OpBAX1),   NAMED(OpBBX1), NAMED(OpBCX1),   NAMED(OpBDM0X1), NAMED(OpBEX1),   NAMED(OpBFM0), \
- NAMED(OpC0X1),   NAMED(OpC1E0M0),   NAMED(OpC2),     NAMED(OpC3M0), NAMED(OpC4X1),   NAMED(OpC5M0),   NAMED(OpC6M0),   NAMED(OpC7M0), \
- NAMED(OpC8X1),   NAMED(OpC9M0),     NAMED(OpCAX1),   NAMED(OpCB),   NAMED(OpCCX1),   NAMED(OpCDM0),   NAMED(OpCEM0),   NAMED(OpCFM0), \
- NAMED(OpD0E0),   NAMED(OpD1E0M0X1), NAMED(OpD2E0M0), NAMED(OpD3M0), NAMED(OpD4E0),   NAMED(OpD5E0M0), NAMED(OpD6E0M0), NAMED(OpD7M0), \
- NAMED(OpD8),     NAMED(OpD9M0X1),   NAMED(OpDAE0X1), NAMED(OpDB),   NAMED(OpDC),     NAMED(OpDDM0X1), NAMED(OpDEM0X1), NAMED(OpDFM0), \
- NAMED(OpE0X1),   NAMED(OpE1E0M0),   NAMED(OpE2),     NAMED(OpE3M0), NAMED(OpE4X1),   NAMED(OpE5M0),   NAMED(OpE6M0),   NAMED(OpE7M0), \
- NAMED(OpE8X1),   NAMED(OpE9M0),     NAMED(OpEA),     NAMED(OpEB),   NAMED(OpECX1),   NAMED(OpEDM0),   NAMED(OpEEM0),   NAMED(OpEFM0), \
- NAMED(OpF0E0),   NAMED(OpF1E0M0X1), NAMED(OpF2E0M0), NAMED(OpF3M0), NAMED(OpF4E0),   NAMED(OpF5E0M0), NAMED(OpF6E0M0), NAMED(OpF7M0), \
- NAMED(OpF8),     NAMED(OpF9M0X1),   NAMED(OpFAE0X1), NAMED(OpFB),   NAMED(OpFCE0),   NAMED(OpFDM0X1), NAMED(OpFEM0X1), NAMED(OpFFM0)}
+#define DISPATCH_OPCODE_M0X0(OP) DISPATCH_OPCODE_GEN(OP,                          \
+	Op00,     Op01E0M0,   Op02,     Op03M0,   Op04M0,   Op05M0,   Op06M0,   Op07M0, \
+	Op08E0,   Op09M0,     Op0AM0,   Op0BE0,   Op0CM0,   Op0DM0,   Op0EM0,   Op0FM0, \
+	Op10E0,   Op11E0M0X0, Op12E0M0, Op13M0,   Op14M0,   Op15E0M0, Op16E0M0, Op17M0, \
+	Op18,     Op19M0X0,   Op1AM0,   Op1B,     Op1CM0,   Op1DM0X0, Op1EM0X0, Op1FM0, \
+	Op20E0,   Op21E0M0,   Op22E0,   Op23M0,   Op24M0,   Op25M0,   Op26M0,   Op27M0, \
+	Op28E0,   Op29M0,     Op2AM0,   Op2BE0,   Op2CM0,   Op2DM0,   Op2EM0,   Op2FM0, \
+	Op30E0,   Op31E0M0X0, Op32E0M0, Op33M0,   Op34E0M0, Op35E0M0, Op36E0M0, Op37M0, \
+	Op38,     Op39M0X0,   Op3AM0,   Op3B,     Op3CM0X0, Op3DM0X0, Op3EM0X0, Op3FM0, \
+	Op40Slow, Op41E0M0,   Op42,     Op43M0,   Op44X0,   Op45M0,   Op46M0,   Op47M0, \
+	Op48E0M0, Op49M0,     Op4AM0,   Op4BE0,   Op4C,     Op4DM0,   Op4EM0,   Op4FM0, \
+	Op50E0,   Op51E0M0X0, Op52E0M0, Op53M0,   Op54X0,   Op55E0M0, Op56E0M0, Op57M0, \
+	Op58,     Op59M0X0,   Op5AE0X0, Op5B,     Op5C,     Op5DM0X0, Op5EM0X0, Op5FM0, \
+	Op60E0,   Op61E0M0,   Op62E0,   Op63M0,   Op64M0,   Op65M0,   Op66M0,   Op67M0, \
+	Op68E0M0, Op69M0,     Op6AM0,   Op6BE0,   Op6C,     Op6DM0,   Op6EM0,   Op6FM0, \
+	Op70E0,   Op71E0M0X0, Op72E0M0, Op73M0,   Op74E0M0, Op75E0M0, Op76E0M0, Op77M0, \
+	Op78,     Op79M0X0,   Op7AE0X0, Op7B,     Op7C,     Op7DM0X0, Op7EM0X0, Op7FM0, \
+	Op80E0,   Op81E0M0,   Op82,     Op83M0,   Op84X0,   Op85M0,   Op86X0,   Op87M0, \
+	Op88X0,   Op89M0,     Op8AM0,   Op8BE0,   Op8CX0,   Op8DM0,   Op8EX0,   Op8FM0, \
+	Op90E0,   Op91E0M0X0, Op92E0M0, Op93M0,   Op94E0X0, Op95E0M0, Op96E0X0, Op97M0, \
+	Op98M0,   Op99M0X0,   Op9A,     Op9BX0,   Op9CM0,   Op9DM0X0, Op9EM0X0, Op9FM0, \
+	OpA0X0,   OpA1E0M0,   OpA2X0,   OpA3M0,   OpA4X0,   OpA5M0,   OpA6X0,   OpA7M0, \
+	OpA8X0,   OpA9M0,     OpAAX0,   OpABE0,   OpACX0,   OpADM0,   OpAEX0,   OpAFM0, \
+	OpB0E0,   OpB1E0M0X0, OpB2E0M0, OpB3M0,   OpB4E0X0, OpB5E0M0, OpB6E0X0, OpB7M0, \
+	OpB8,     OpB9M0X0,   OpBAX0,   OpBBX0,   OpBCX0,   OpBDM0X0, OpBEX0,   OpBFM0, \
+	OpC0X0,   OpC1E0M0,   OpC2,     OpC3M0,   OpC4X0,   OpC5M0,   OpC6M0,   OpC7M0, \
+	OpC8X0,   OpC9M0,     OpCAX0,   OpCB,     OpCCX0,   OpCDM0,   OpCEM0,   OpCFM0, \
+	OpD0E0,   OpD1E0M0X0, OpD2E0M0, OpD3M0,   OpD4E0,   OpD5E0M0, OpD6E0M0, OpD7M0, \
+	OpD8,     OpD9M0X0,   OpDAE0X0, OpDB,     OpDC,     OpDDM0X0, OpDEM0X0, OpDFM0, \
+	OpE0X0,   OpE1E0M0,   OpE2,     OpE3M0,   OpE4X0,   OpE5M0,   OpE6M0,   OpE7M0, \
+	OpE8X0,   OpE9M0,     OpEA,     OpEB,     OpECX0,   OpEDM0,   OpEEM0,   OpEFM0, \
+	OpF0E0,   OpF1E0M0X0, OpF2E0M0, OpF3M0,   OpF4E0,   OpF5E0M0, OpF6E0M0, OpF7M0, \
+	OpF8,     OpF9M0X0,   OpFAE0X0, OpFB,     OpFCE0,   OpFDM0X0, OpFEM0X0, OpFFM0)
 
-#define OPCODE_TAB_SLOW                                                                                                                  \
-static const SOpcode NAMED(OpcodesSlow)[] =                                                                                              \
-{NAMED(Op00),     NAMED(Op01Slow), NAMED(Op02),     NAMED(Op03Slow), NAMED(Op04Slow), NAMED(Op05Slow), NAMED(Op06Slow), NAMED(Op07Slow), \
- NAMED(Op08Slow), NAMED(Op09Slow), NAMED(Op0ASlow), NAMED(Op0BSlow), NAMED(Op0CSlow), NAMED(Op0DSlow), NAMED(Op0ESlow), NAMED(Op0FSlow), \
- NAMED(Op10Slow), NAMED(Op11Slow), NAMED(Op12Slow), NAMED(Op13Slow), NAMED(Op14Slow), NAMED(Op15Slow), NAMED(Op16Slow), NAMED(Op17Slow), \
- NAMED(Op18),     NAMED(Op19Slow), NAMED(Op1ASlow), NAMED(Op1B),     NAMED(Op1CSlow), NAMED(Op1DSlow), NAMED(Op1ESlow), NAMED(Op1FSlow), \
- NAMED(Op20Slow), NAMED(Op21Slow), NAMED(Op22Slow), NAMED(Op23Slow), NAMED(Op24Slow), NAMED(Op25Slow), NAMED(Op26Slow), NAMED(Op27Slow), \
- NAMED(Op28Slow), NAMED(Op29Slow), NAMED(Op2ASlow), NAMED(Op2BSlow), NAMED(Op2CSlow), NAMED(Op2DSlow), NAMED(Op2ESlow), NAMED(Op2FSlow), \
- NAMED(Op30Slow), NAMED(Op31Slow), NAMED(Op32Slow), NAMED(Op33Slow), NAMED(Op34Slow), NAMED(Op35Slow), NAMED(Op36Slow), NAMED(Op37Slow), \
- NAMED(Op38),     NAMED(Op39Slow), NAMED(Op3ASlow), NAMED(Op3B),     NAMED(Op3CSlow), NAMED(Op3DSlow), NAMED(Op3ESlow), NAMED(Op3FSlow), \
- NAMED(Op40Slow), NAMED(Op41Slow), NAMED(Op42),     NAMED(Op43Slow), NAMED(Op44Slow), NAMED(Op45Slow), NAMED(Op46Slow), NAMED(Op47Slow), \
- NAMED(Op48Slow), NAMED(Op49Slow), NAMED(Op4ASlow), NAMED(Op4BSlow), NAMED(Op4CSlow), NAMED(Op4DSlow), NAMED(Op4ESlow), NAMED(Op4FSlow), \
- NAMED(Op50Slow), NAMED(Op51Slow), NAMED(Op52Slow), NAMED(Op53Slow), NAMED(Op54Slow), NAMED(Op55Slow), NAMED(Op56Slow), NAMED(Op57Slow), \
- NAMED(Op58),     NAMED(Op59Slow), NAMED(Op5ASlow), NAMED(Op5B),     NAMED(Op5CSlow), NAMED(Op5DSlow), NAMED(Op5ESlow), NAMED(Op5FSlow), \
- NAMED(Op60Slow), NAMED(Op61Slow), NAMED(Op62Slow), NAMED(Op63Slow), NAMED(Op64Slow), NAMED(Op65Slow), NAMED(Op66Slow), NAMED(Op67Slow), \
- NAMED(Op68Slow), NAMED(Op69Slow), NAMED(Op6ASlow), NAMED(Op6BSlow), NAMED(Op6CSlow), NAMED(Op6DSlow), NAMED(Op6ESlow), NAMED(Op6FSlow), \
- NAMED(Op70Slow), NAMED(Op71Slow), NAMED(Op72Slow), NAMED(Op73Slow), NAMED(Op74Slow), NAMED(Op75Slow), NAMED(Op76Slow), NAMED(Op77Slow), \
- NAMED(Op78),     NAMED(Op79Slow), NAMED(Op7ASlow), NAMED(Op7B),     NAMED(Op7CSlow), NAMED(Op7DSlow), NAMED(Op7ESlow), NAMED(Op7FSlow), \
- NAMED(Op80Slow), NAMED(Op81Slow), NAMED(Op82Slow), NAMED(Op83Slow), NAMED(Op84Slow), NAMED(Op85Slow), NAMED(Op86Slow), NAMED(Op87Slow), \
- NAMED(Op88Slow), NAMED(Op89Slow), NAMED(Op8ASlow), NAMED(Op8BSlow), NAMED(Op8CSlow), NAMED(Op8DSlow), NAMED(Op8ESlow), NAMED(Op8FSlow), \
- NAMED(Op90Slow), NAMED(Op91Slow), NAMED(Op92Slow), NAMED(Op93Slow), NAMED(Op94Slow), NAMED(Op95Slow), NAMED(Op96Slow), NAMED(Op97Slow), \
- NAMED(Op98Slow), NAMED(Op99Slow), NAMED(Op9A),     NAMED(Op9BSlow), NAMED(Op9CSlow), NAMED(Op9DSlow), NAMED(Op9ESlow), NAMED(Op9FSlow), \
- NAMED(OpA0Slow), NAMED(OpA1Slow), NAMED(OpA2Slow), NAMED(OpA3Slow), NAMED(OpA4Slow), NAMED(OpA5Slow), NAMED(OpA6Slow), NAMED(OpA7Slow), \
- NAMED(OpA8Slow), NAMED(OpA9Slow), NAMED(OpAASlow), NAMED(OpABSlow), NAMED(OpACSlow), NAMED(OpADSlow), NAMED(OpAESlow), NAMED(OpAFSlow), \
- NAMED(OpB0Slow), NAMED(OpB1Slow), NAMED(OpB2Slow), NAMED(OpB3Slow), NAMED(OpB4Slow), NAMED(OpB5Slow), NAMED(OpB6Slow), NAMED(OpB7Slow), \
- NAMED(OpB8),     NAMED(OpB9Slow), NAMED(OpBASlow), NAMED(OpBBSlow), NAMED(OpBCSlow), NAMED(OpBDSlow), NAMED(OpBESlow), NAMED(OpBFSlow), \
- NAMED(OpC0Slow), NAMED(OpC1Slow), NAMED(OpC2Slow), NAMED(OpC3Slow), NAMED(OpC4Slow), NAMED(OpC5Slow), NAMED(OpC6Slow), NAMED(OpC7Slow), \
- NAMED(OpC8Slow), NAMED(OpC9Slow), NAMED(OpCASlow), NAMED(OpCB),     NAMED(OpCCSlow), NAMED(OpCDSlow), NAMED(OpCESlow), NAMED(OpCFSlow), \
- NAMED(OpD0Slow), NAMED(OpD1Slow), NAMED(OpD2Slow), NAMED(OpD3Slow), NAMED(OpD4Slow), NAMED(OpD5Slow), NAMED(OpD6Slow), NAMED(OpD7Slow), \
- NAMED(OpD8),     NAMED(OpD9Slow), NAMED(OpDASlow), NAMED(OpDB),     NAMED(OpDCSlow), NAMED(OpDDSlow), NAMED(OpDESlow), NAMED(OpDFSlow), \
- NAMED(OpE0Slow), NAMED(OpE1Slow), NAMED(OpE2Slow), NAMED(OpE3Slow), NAMED(OpE4Slow), NAMED(OpE5Slow), NAMED(OpE6Slow), NAMED(OpE7Slow), \
- NAMED(OpE8Slow), NAMED(OpE9Slow), NAMED(OpEA),     NAMED(OpEB),     NAMED(OpECSlow), NAMED(OpEDSlow), NAMED(OpEESlow), NAMED(OpEFSlow), \
- NAMED(OpF0Slow), NAMED(OpF1Slow), NAMED(OpF2Slow), NAMED(OpF3Slow), NAMED(OpF4Slow), NAMED(OpF5Slow), NAMED(OpF6Slow), NAMED(OpF7Slow), \
- NAMED(OpF8),     NAMED(OpF9Slow), NAMED(OpFASlow), NAMED(OpFB),     NAMED(OpFCSlow), NAMED(OpFDSlow), NAMED(OpFESlow), NAMED(OpFFSlow)}
+#define DISPATCH_OPCODE_M0X1(OP) DISPATCH_OPCODE_GEN(OP,                          \
+	Op00,     Op01E0M0,   Op02,     Op03M0,   Op04M0,   Op05M0,   Op06M0,   Op07M0, \
+	Op08E0,   Op09M0,     Op0AM0,   Op0BE0,   Op0CM0,   Op0DM0,   Op0EM0,   Op0FM0, \
+	Op10E0,   Op11E0M0X1, Op12E0M0, Op13M0,   Op14M0,   Op15E0M0, Op16E0M0, Op17M0, \
+	Op18,     Op19M0X1,   Op1AM0,   Op1B,     Op1CM0,   Op1DM0X1, Op1EM0X1, Op1FM0, \
+	Op20E0,   Op21E0M0,   Op22E0,   Op23M0,   Op24M0,   Op25M0,   Op26M0,   Op27M0, \
+	Op28E0,   Op29M0,     Op2AM0,   Op2BE0,   Op2CM0,   Op2DM0,   Op2EM0,   Op2FM0, \
+	Op30E0,   Op31E0M0X1, Op32E0M0, Op33M0,   Op34E0M0, Op35E0M0, Op36E0M0, Op37M0, \
+	Op38,     Op39M0X1,   Op3AM0,   Op3B,     Op3CM0X1, Op3DM0X1, Op3EM0X1, Op3FM0, \
+	Op40Slow, Op41E0M0,   Op42,     Op43M0,   Op44X1,   Op45M0,   Op46M0,   Op47M0, \
+	Op48E0M0, Op49M0,     Op4AM0,   Op4BE0,   Op4C,     Op4DM0,   Op4EM0,   Op4FM0, \
+	Op50E0,   Op51E0M0X1, Op52E0M0, Op53M0,   Op54X1,   Op55E0M0, Op56E0M0, Op57M0, \
+	Op58,     Op59M0X1,   Op5AE0X1, Op5B,     Op5C,     Op5DM0X1, Op5EM0X1, Op5FM0, \
+	Op60E0,   Op61E0M0,   Op62E0,   Op63M0,   Op64M0,   Op65M0,   Op66M0,   Op67M0, \
+	Op68E0M0, Op69M0,     Op6AM0,   Op6BE0,   Op6C,     Op6DM0,   Op6EM0,   Op6FM0, \
+	Op70E0,   Op71E0M0X1, Op72E0M0, Op73M0,   Op74E0M0, Op75E0M0, Op76E0M0, Op77M0, \
+	Op78,     Op79M0X1,   Op7AE0X1, Op7B,     Op7C,     Op7DM0X1, Op7EM0X1, Op7FM0, \
+	Op80E0,   Op81E0M0,   Op82,     Op83M0,   Op84X1,   Op85M0,   Op86X1,   Op87M0, \
+	Op88X1,   Op89M0,     Op8AM0,   Op8BE0,   Op8CX1,   Op8DM0,   Op8EX1,   Op8FM0, \
+	Op90E0,   Op91E0M0X1, Op92E0M0, Op93M0,   Op94E0X1, Op95E0M0, Op96E0X1, Op97M0, \
+	Op98M0,   Op99M0X1,   Op9A,     Op9BX1,   Op9CM0,   Op9DM0X1, Op9EM0X1, Op9FM0, \
+	OpA0X1,   OpA1E0M0,   OpA2X1,   OpA3M0,   OpA4X1,   OpA5M0,   OpA6X1,   OpA7M0, \
+	OpA8X1,   OpA9M0,     OpAAX1,   OpABE0,   OpACX1,   OpADM0,   OpAEX1,   OpAFM0, \
+	OpB0E0,   OpB1E0M0X1, OpB2E0M0, OpB3M0,   OpB4E0X1, OpB5E0M0, OpB6E0X1, OpB7M0, \
+	OpB8,     OpB9M0X1,   OpBAX1,   OpBBX1,   OpBCX1,   OpBDM0X1, OpBEX1,   OpBFM0, \
+	OpC0X1,   OpC1E0M0,   OpC2,     OpC3M0,   OpC4X1,   OpC5M0,   OpC6M0,   OpC7M0, \
+	OpC8X1,   OpC9M0,     OpCAX1,   OpCB,     OpCCX1,   OpCDM0,   OpCEM0,   OpCFM0, \
+	OpD0E0,   OpD1E0M0X1, OpD2E0M0, OpD3M0,   OpD4E0,   OpD5E0M0, OpD6E0M0, OpD7M0, \
+	OpD8,     OpD9M0X1,   OpDAE0X1, OpDB,     OpDC,     OpDDM0X1, OpDEM0X1, OpDFM0, \
+	OpE0X1,   OpE1E0M0,   OpE2,     OpE3M0,   OpE4X1,   OpE5M0,   OpE6M0,   OpE7M0, \
+	OpE8X1,   OpE9M0,     OpEA,     OpEB,     OpECX1,   OpEDM0,   OpEEM0,   OpEFM0, \
+	OpF0E0,   OpF1E0M0X1, OpF2E0M0, OpF3M0,   OpF4E0,   OpF5E0M0, OpF6E0M0, OpF7M0, \
+	OpF8,     OpF9M0X1,   OpFAE0X1, OpFB,     OpFCE0,   OpFDM0X1, OpFEM0X1, OpFFM0)
+
+#define DISPATCH_OPCODE_SLOW(OP) DISPATCH_OPCODE_GEN(OP,                              \
+	Op00,       Op01Slow, Op02,     Op03Slow, Op04Slow, Op05Slow, Op06Slow, Op07Slow, \
+	Op08Slow,   Op09Slow, Op0ASlow, Op0BSlow, Op0CSlow, Op0DSlow, Op0ESlow, Op0FSlow, \
+	Op10Slow,   Op11Slow, Op12Slow, Op13Slow, Op14Slow, Op15Slow, Op16Slow, Op17Slow, \
+	Op18,       Op19Slow, Op1ASlow, Op1B,     Op1CSlow, Op1DSlow, Op1ESlow, Op1FSlow, \
+	Op20Slow,   Op21Slow, Op22Slow, Op23Slow, Op24Slow, Op25Slow, Op26Slow, Op27Slow, \
+	Op28Slow,   Op29Slow, Op2ASlow, Op2BSlow, Op2CSlow, Op2DSlow, Op2ESlow, Op2FSlow, \
+	Op30Slow,   Op31Slow, Op32Slow, Op33Slow, Op34Slow, Op35Slow, Op36Slow, Op37Slow, \
+	Op38,       Op39Slow, Op3ASlow, Op3B,     Op3CSlow, Op3DSlow, Op3ESlow, Op3FSlow, \
+	Op40Slow,   Op41Slow, Op42,     Op43Slow, Op44Slow, Op45Slow, Op46Slow, Op47Slow, \
+	Op48Slow,   Op49Slow, Op4ASlow, Op4BSlow, Op4CSlow, Op4DSlow, Op4ESlow, Op4FSlow, \
+	Op50Slow,   Op51Slow, Op52Slow, Op53Slow, Op54Slow, Op55Slow, Op56Slow, Op57Slow, \
+	Op58,       Op59Slow, Op5ASlow, Op5B,     Op5CSlow, Op5DSlow, Op5ESlow, Op5FSlow, \
+	Op60Slow,   Op61Slow, Op62Slow, Op63Slow, Op64Slow, Op65Slow, Op66Slow, Op67Slow, \
+	Op68Slow,   Op69Slow, Op6ASlow, Op6BSlow, Op6CSlow, Op6DSlow, Op6ESlow, Op6FSlow, \
+	Op70Slow,   Op71Slow, Op72Slow, Op73Slow, Op74Slow, Op75Slow, Op76Slow, Op77Slow, \
+	Op78,       Op79Slow, Op7ASlow, Op7B,     Op7CSlow, Op7DSlow, Op7ESlow, Op7FSlow, \
+	Op80Slow,   Op81Slow, Op82Slow, Op83Slow, Op84Slow, Op85Slow, Op86Slow, Op87Slow, \
+	Op88Slow,   Op89Slow, Op8ASlow, Op8BSlow, Op8CSlow, Op8DSlow, Op8ESlow, Op8FSlow, \
+	Op90Slow,   Op91Slow, Op92Slow, Op93Slow, Op94Slow, Op95Slow, Op96Slow, Op97Slow, \
+	Op98Slow,   Op99Slow, Op9A,     Op9BSlow, Op9CSlow, Op9DSlow, Op9ESlow, Op9FSlow, \
+	OpA0Slow,   OpA1Slow, OpA2Slow, OpA3Slow, OpA4Slow, OpA5Slow, OpA6Slow, OpA7Slow, \
+	OpA8Slow,   OpA9Slow, OpAASlow, OpABSlow, OpACSlow, OpADSlow, OpAESlow, OpAFSlow, \
+	OpB0Slow,   OpB1Slow, OpB2Slow, OpB3Slow, OpB4Slow, OpB5Slow, OpB6Slow, OpB7Slow, \
+	OpB8,       OpB9Slow, OpBASlow, OpBBSlow, OpBCSlow, OpBDSlow, OpBESlow, OpBFSlow, \
+	OpC0Slow,   OpC1Slow, OpC2Slow, OpC3Slow, OpC4Slow, OpC5Slow, OpC6Slow, OpC7Slow, \
+	OpC8Slow,   OpC9Slow, OpCASlow, OpCB,     OpCCSlow, OpCDSlow, OpCESlow, OpCFSlow, \
+	OpD0Slow,   OpD1Slow, OpD2Slow, OpD3Slow, OpD4Slow, OpD5Slow, OpD6Slow, OpD7Slow, \
+	OpD8,       OpD9Slow, OpDASlow, OpDB,     OpDCSlow, OpDDSlow, OpDESlow, OpDFSlow, \
+	OpE0Slow,   OpE1Slow, OpE2Slow, OpE3Slow, OpE4Slow, OpE5Slow, OpE6Slow, OpE7Slow, \
+	OpE8Slow,   OpE9Slow, OpEA,     OpEB,     OpECSlow, OpEDSlow, OpEESlow, OpEFSlow, \
+	OpF0Slow,   OpF1Slow, OpF2Slow, OpF3Slow, OpF4Slow, OpF5Slow, OpF6Slow, OpF7Slow, \
+	OpF8,       OpF9Slow, OpFASlow, OpFB,     OpFCSlow, OpFDSlow, OpFESlow, OpFFSlow)

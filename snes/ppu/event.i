@@ -25,7 +25,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 
 			CPUExtra.VCounter++;
 
-			if (CPUExtra.VCounter <= PPU.ScreenHeight)
+			if (CPUExtra.VCounter <= PPU.ScreenHeight + FIRST_VISIBLE_LINE)
 				ApplyDeferredRegs();
 
 			if (CPUExtra.VCounter == FIRST_VISIBLE_LINE)
@@ -114,7 +114,19 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 
 			CheckMissingHTimerPosition(0);
 
-			if (PPU.VTimerEnabled && !PPU.HTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition)
+			if (PPU.HTimerEnabled)
+			{
+				PPU.HTimerPosition = PPU.IRQHBeamPos * ONE_DOT_CYCLE;
+
+				if (Timings.HMax == SNES_CYCLES_PER_SCANLINE) /* 1364 */
+				{
+					if (PPU.IRQHBeamPos > 326)
+						PPU.HTimerPosition += ONE_DOT_CYCLE;
+					else if (PPU.IRQHBeamPos > 322)
+						PPU.HTimerPosition += ONE_DOT_CYCLE >> 1;
+				}
+			}
+			else if (PPU.VTimerEnabled && CPUExtra.VCounter == PPU.VTimerPosition)
 				CPUSetIRQSource(PPU_IRQ_SOURCE);
 
 			CPUExtra.NextEvent = -1;

@@ -1,7 +1,6 @@
 #include "new/sa1.h"
 
 #include "opcodes.i"
-OPCODE_TAB_SLOW;
 
 #define TAB E1
 #include "mainloop.i"
