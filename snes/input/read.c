@@ -14,52 +14,6 @@ static uint32_t DeviceTypes[8] =
 {DEV_JOYPAD, DEV_NONE, DEV_NONE, DEV_NONE,
  DEV_NONE,   DEV_NONE, DEV_NONE, DEV_NONE};
 
-static const uint16_t JoypadLUT[] =
-{BIT_AT(15), /* B */
- BIT_AT(14), /* Y */
- BIT_AT(13), /* Select */
- BIT_AT(12), /* Start */
- BIT_AT(11), /* Up */
- BIT_AT(10), /* Down */
- BIT_AT( 9), /* Left */
- BIT_AT( 8), /* Right */
- BIT_AT( 7), /* A */
- BIT_AT( 6), /* X */
- BIT_AT( 5), /* L */
- BIT_AT( 4)  /* R */};
-
-static const uint8_t MouseLUT[] =
-{BIT_AT(6), /* Left mouse button */
- BIT_AT(7)  /* Right mouse button */};
-
-static int GunButtons[] =
-{RETRO_DEVICE_ID_JOYPAD_B,      /* Fire/Trigger */
- RETRO_DEVICE_ID_JOYPAD_Y,      /* Cursor */
- RETRO_DEVICE_ID_JOYPAD_SELECT, /* Turbo toggle */
- RETRO_DEVICE_ID_JOYPAD_START,  /* Pause */
- RETRO_DEVICE_ID_JOYPAD_X       /* Offscreen */};
-
-static const uint8_t SuperScopeLUT[] =
-{BIT_AT(7),
- BIT_AT(6),
- BIT_AT(5),
- BIT_AT(4),
- BIT_AT(1)};
-
-static const uint8_t JustifierLUT[] =
-{BIT_AT(7),
- 0,
- 0,
- BIT_AT(5),
- 0};
-
-static const uint8_t MACSRifleLUT[] =
-{BIT_AT(0),
- 0,
- 0,
- 0,
- 0};
-
 static uint8_t DetectControlConfig(void)
 {
 	switch (DeviceTypes[0])
@@ -116,6 +70,20 @@ static uint8_t FindNthPortOfType(uint8_t port, uint32_t type1, uint32_t type2)
 
 static void ReadJoypad(uint8_t port)
 {
+	static const uint16_t JoypadLUT[] =
+	{BIT_AT(15),  /* B */
+	 BIT_AT(14),  /* Y */
+	 BIT_AT(13),  /* Select */
+	 BIT_AT(12),  /* Start */
+	 BIT_AT(11),  /* Up */
+	 BIT_AT(10),  /* Down */
+	 BIT_AT( 9),  /* Left */
+	 BIT_AT( 8),  /* Right */
+	 BIT_AT( 7),  /* A */
+	 BIT_AT( 6),  /* X */
+	 BIT_AT( 5),  /* L */
+	 BIT_AT( 4)}; /* R */
+
 	uint32_t retroBits = 0;
 	uint8_t i, nth = FindNthPortOfType(port, DEV_JOYPAD, DEV_MULTITAP);
 
@@ -149,6 +117,10 @@ static void ReadJoypad(uint8_t port)
 
 static void ReadMouse(uint8_t port)
 {
+	static const uint8_t MouseLUT[] =
+	{BIT_AT(6),  /* Left mouse button */
+	 BIT_AT(7)}; /* Right mouse button */
+
 	uint8_t i, nth = FindNthPortOfType(port, DEV_MOUSE, DEV_MOUSE);
 	int8_t x = Clamp8s(ReadInput(nth, DEV_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_X));
 	int8_t y = Clamp8s(ReadInput(nth, DEV_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_Y));
@@ -164,6 +136,13 @@ static void ReadMouse(uint8_t port)
 
 static void ReadGun(uint8_t port, uint32_t deviceType, const uint8_t* lut)
 {
+	static const int GunButtons[] =
+	{RETRO_DEVICE_ID_JOYPAD_B,      /* Fire/Trigger */
+	 RETRO_DEVICE_ID_JOYPAD_Y,      /* Cursor */
+	 RETRO_DEVICE_ID_JOYPAD_SELECT, /* Turbo toggle */
+	 RETRO_DEVICE_ID_JOYPAD_START,  /* Pause */
+	 RETRO_DEVICE_ID_JOYPAD_X};     /* Offscreen */
+
 	uint8_t i, nth = FindNthPortOfType(port, deviceType, deviceType);
 	int32_t x_raw = ReadInput(nth, deviceType, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X) + INPUT_OFFSET;
 	int32_t y_raw = ReadInput(nth, deviceType, 0, RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y) + INPUT_OFFSET;
@@ -210,6 +189,27 @@ void SetDevice(uint8_t port, uint32_t type)
 
 void ProcessInput(void)
 {
+	static const uint8_t SuperScopeLUT[] =
+	{BIT_AT(7),
+	 BIT_AT(6),
+	 BIT_AT(5),
+	 BIT_AT(4),
+	 BIT_AT(1)};
+
+	static const uint8_t JustifierLUT[] =
+	{BIT_AT(7),
+	 0,
+	 0,
+	 BIT_AT(5),
+	 0};
+
+	static const uint8_t MACSRifleLUT[] =
+	{BIT_AT(0),
+	 0,
+	 0,
+	 0,
+	 0};
+
 	uint8_t i, j = 2;
 	bool turboWasPressed, turboIsPressed;
 

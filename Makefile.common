@@ -22,8 +22,10 @@ SOURCES_C := \
 	$(CORE_DIR)/dsp/dsp2.c \
 	$(CORE_DIR)/dsp/dsp3.c \
 	$(CORE_DIR)/dsp/dsp4.c \
+	$(CORE_DIR)/dsp/state.c \
 	$(CORE_DIR)/fx/fxemu.c \
 	$(CORE_DIR)/fx/fxinst.c \
+	$(CORE_DIR)/fx/state.c \
 	$(CORE_DIR)/cpu/exec.c \
 	$(CORE_DIR)/cpu/getset.c \
 	$(CORE_DIR)/cpu/state.c \

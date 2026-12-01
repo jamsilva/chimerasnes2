@@ -394,16 +394,21 @@ typedef struct
 
 extern SDSP DSP;
 
-void    DSPReset   (void);
-uint8_t DSP1GetByte(uint16_t);
-void    DSP1SetByte(uint8_t, uint16_t);
-uint8_t DSP2GetByte(uint16_t);
-void    DSP2SetByte(uint8_t, uint16_t);
-uint8_t DSP3GetByte(uint16_t);
-void    DSP3SetByte(uint8_t, uint16_t);
-void    DSP3Reset  (void);
-uint8_t DSP4GetByte(uint16_t);
-void    DSP4SetByte(uint8_t, uint16_t);
+void    DSPReset       (void);
+size_t  DSPSaveSize    (void);
+void    DSPSave        (uint8_t** buffer);
+void    DSPLoad        (const uint8_t** buffer);
+uint8_t DSP1GetByte    (uint16_t);
+void    DSP1SetByte    (uint8_t, uint16_t);
+uint8_t DSP2GetByte    (uint16_t);
+void    DSP2SetByte    (uint8_t, uint16_t);
+uint8_t DSP3GetByte    (uint16_t);
+void    DSP3SetByte    (uint8_t, uint16_t);
+void    DSP3Reset      (void);
+uint8_t DSP3GetRunState(void);
+void    DSP3SetRunState(uint8_t);
+uint8_t DSP4GetByte    (uint16_t);
+void    DSP4SetByte    (uint8_t, uint16_t);
 
 static inline uint8_t DSPGet(uint16_t address)
 {

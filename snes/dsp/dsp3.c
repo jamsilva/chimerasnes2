@@ -1013,3 +1013,56 @@ uint8_t DSP3GetByte(uint16_t address)
 
 	return byte;
 }
+
+static void (*const DSP3StateTable[])(void) =
+{
+	&DSP3_Command,
+	&DSP3Reset,
+	&DSP3_DumpDataROM,
+	&DSP3_OP06,
+	&DSP3_OP03,
+	&DSP3_OP07_B,
+	&DSP3_OP07_A,
+	&DSP3_OP07,
+	&DSP3_Coordinate,
+	&DSP3_Convert_A,
+	&DSP3_Convert,
+	&DSP3_Decode_Data,
+	&DSP3_Decode_Tree,
+	&DSP3_Decode_Symbols,
+	&DSP3_Decode_A,
+	&DSP3_Decode,
+	&DSP3_OP3E,
+	&DSP3_OP1E,
+	&DSP3_OP1E_A1,
+	&DSP3_OP1E_A2,
+	&DSP3_OP1E_A3,
+	&DSP3_OP1E_B,
+	&DSP3_OP1E_C,
+	&DSP3_OP1E_C1,
+	&DSP3_OP1E_C2,
+	&DSP3_OP10,
+	&DSP3_OP0C,
+	&DSP3_OP1C_C,
+	&DSP3_OP1C_B,
+	&DSP3_OP1C_A,
+	&DSP3_OP1C,
+	&DSP3_MemoryDump
+};
+
+uint8_t DSP3GetRunState(void)
+{
+	for (uint8_t i = 0; i < (uint8_t) (sizeof(DSP3StateTable) / sizeof(*DSP3StateTable)); i++)
+		if (DSP3StateTable[i] == SetDSP3)
+			return i;
+
+	return 0;
+}
+
+void DSP3SetRunState(uint8_t state)
+{
+	if (state < (uint8_t) (sizeof(DSP3StateTable) / sizeof(*DSP3StateTable)))
+		SetDSP3 = DSP3StateTable[state];
+	else
+		SetDSP3 = &DSP3_Command;
+}

@@ -13,9 +13,11 @@
 #include "cpuexec.h"
 #include "dma.h"
 #include "dsp.h"
-#include "ppu.h"
+#include "fxemu.h"
 #include "gfx.h"
 #include "memmap.h"
+#include "ppu.h"
+#include "sdd1.h"
 #include "spc7110.h"
 #include "srtc.h"
 
@@ -44,19 +46,18 @@ static inline size_t ChipSaveSize(void)
 		case BSFW:
 			return BSXSaveSize();
 		case DSP_1:
-			return offsetof(SDSP, v._1) + sizeof(DSP.v._1);
 		case DSP_2:
-			return offsetof(SDSP, v._2) + sizeof(DSP.v._2);
 		case DSP_3:
-			return offsetof(SDSP, v._3) + sizeof(DSP.v._3);
 		case DSP_4:
-			return offsetof(SDSP, v._4) + sizeof(DSP.v._4);
+			return DSPSaveSize();
 		case OBC_1:
 			return OBC1SaveSize();
 		case S_RTC:
 			return SRTCSaveSize();
 		case SA_1:
 			return SA1SaveSize();
+		case GSU:
+			return FXSaveSize();
 		case SPC7110:
 		case SPC7110RTC:
 			return SPC7110SaveSize();
@@ -78,16 +79,10 @@ static inline void ChipSave(uint8_t** buffer)
 			BSXSave(buffer);
 			return;
 		case DSP_1:
-			SaveToBuffer(buffer, &DSP.v._1, sizeof(DSP.v._1));
-			return;
 		case DSP_2:
-			SaveToBuffer(buffer, &DSP.v._2, sizeof(DSP.v._2));
-			return;
 		case DSP_3:
-			SaveToBuffer(buffer, &DSP.v._3, sizeof(DSP.v._3));
-			return;
 		case DSP_4:
-			SaveToBuffer(buffer, &DSP.v._4, sizeof(DSP.v._4));
+			DSPSave(buffer);
 			return;
 		case OBC_1:
 			OBC1Save(buffer);
@@ -97,6 +92,9 @@ static inline void ChipSave(uint8_t** buffer)
 			return;
 		case SA_1:
 			SA1Save(buffer);
+			return;
+		case GSU:
+			FXSave(buffer);
 			return;
 		case SPC7110:
 		case SPC7110RTC:
@@ -122,16 +120,10 @@ static inline void ChipLoad(const uint8_t** buffer)
 			BSXLoad(buffer);
 			return;
 		case DSP_1:
-			LoadFromBuffer(buffer, &DSP.v._1, sizeof(DSP.v._1));
-			return;
 		case DSP_2:
-			LoadFromBuffer(buffer, &DSP.v._2, sizeof(DSP.v._2));
-			return;
 		case DSP_3:
-			LoadFromBuffer(buffer, &DSP.v._3, sizeof(DSP.v._3));
-			return;
 		case DSP_4:
-			LoadFromBuffer(buffer, &DSP.v._4, sizeof(DSP.v._4));
+			DSPLoad(buffer);
 			return;
 		case OBC_1:
 			OBC1Load(buffer);
@@ -142,6 +134,9 @@ static inline void ChipLoad(const uint8_t** buffer)
 		case SA_1:
 			SA1Load(buffer);
 			return;
+		case GSU:
+			FXLoad(buffer);
+			return;
 		case SPC7110:
 		case SPC7110RTC:
 			SPC7110Load(buffer);
@@ -151,6 +146,11 @@ static inline void ChipLoad(const uint8_t** buffer)
 			return;
 		case ST_011:
 			ST011Load(buffer);
+			return;
+		case S_DD1:
+			for (uint8_t i = 0; i < 4; i++)
+				SetSDD1MemoryMap(i, Memory->FillRAM[0x4804 + i]);
+
 			return;
 		default:
 			return;
