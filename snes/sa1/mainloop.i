@@ -59,6 +59,9 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 				SA1SetPCBase(SA1.Registers.PBPC);
 				goto dispatch_slow;
 			}
+
+			SA1.Registers.PCw++;
+			LOCAL_CONCAT(DISPATCH_OPCODE_, TAB)(SA1Op);
 		}
 		else
 		{
@@ -70,13 +73,8 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 		dispatch_slow:
 			SA1.Registers.PCw++;
 			DISPATCH_OPCODE_SLOW(SA1Op);
-			goto post_op;
 		}
 
-		SA1.Registers.PCw++;
-		LOCAL_CONCAT(DISPATCH_OPCODE_, TAB)(SA1Op);
-
-	post_op:
 		if (unlikely(SA1.ModeChanged))
 		{
 			SA1.ModeChanged = false;

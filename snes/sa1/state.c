@@ -7,6 +7,7 @@ void (*SA1MainLoop)(uint8_t i);
 
 void SA1Init(void)
 {
+	uint32_t v = ENDIAN_CONST(0x03020100);
 	SA1.IRQActive = 0;
 	SA1.WaitingForInterrupt = false;
 	SA1Extra.Waiting = false;
@@ -15,11 +16,8 @@ void SA1Init(void)
 	SA1.WaitCounter = 0;
 	SA1.ModeChanged = false;
 	memset(Memory->FillRAM + 0x2200, 0, 0x200);
+	memcpy(Memory->FillRAM + 0x2220, &v, sizeof(v));
 	Memory->FillRAM[0x2200] = 0x20;
-	Memory->FillRAM[0x2220] = 0x00;
-	Memory->FillRAM[0x2221] = 0x01;
-	Memory->FillRAM[0x2222] = 0x02;
-	Memory->FillRAM[0x2223] = 0x03;
 	Memory->FillRAM[0x2228] = 0x0f;
 	SA1Extra.Op1 = SA1Extra.Op2 = 0;
 	SA1Extra.ArithmeticOp = 0;

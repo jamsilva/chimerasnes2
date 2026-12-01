@@ -67,6 +67,9 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 					if (oldPCBase != CPU.PCBase || (CPU.Registers.PCw & ~MEMMAP_MASK) == (0xffff & ~MEMMAP_MASK))
 						goto dispatch_slow;
 				}
+
+				CPU.Registers.PCw++;
+				LOCAL_CONCAT(DISPATCH_OPCODE_, TAB)(CPUOp);
 			}
 			else
 			{
@@ -79,14 +82,8 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 			dispatch_slow:
 				CPU.Registers.PCw++;
 				DISPATCH_OPCODE_SLOW(CPUOp);
-				goto sa1;
 			}
 
-			CPU.Registers.PCw++;
-			LOCAL_CONCAT(DISPATCH_OPCODE_, TAB)(CPUOp);
-			/* UpdateHVTimerPosition(); */
-
-		sa1:
 			RUN_SA1
 
 			if (CPUExtra.Cycles >= CPUExtra.NextEvent)
