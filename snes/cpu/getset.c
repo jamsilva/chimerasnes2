@@ -448,37 +448,11 @@ uint8_t CPUGetByte(uint32_t address)
 	return byte;
 }
 
-uint16_t CPUGetWord(uint32_t address, wrap_t w)
+static uint16_t CPUGetWordAligned(uint32_t address)
 {
 	uint16_t word;
-	int32_t  block;
-	uint8_t* getAddress;
-	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
-
-	if ((address & mask) == mask)
-	{
-		PC_t a;
-		CPU.OpenBus = CPUGetByte(address);
-
-		switch (w)
-		{
-			case WRAP_PAGE:
-				a.xPBPC = address;
-				a.B.xPCl++;
-				return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
-			case WRAP_BANK:
-				a.xPBPC = address;
-				a.W.xPC++;
-				return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
-			case WRAP_NONE:
-				return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
-			default:
-				unreachable();
-		}
-	}
-
-	block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	getAddress = Memory->Map[block];
+	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	uint8_t* getAddress = Memory->Map[block];
 
 	switch ((intptr_t) getAddress)
 	{
@@ -502,18 +476,18 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 		case MAP_SA1RAM:
 			if (Memory->SRAMMask >= MEMMAP_MASK)
 				word = Read16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask));
-			else
-				word = Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] | (Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] << 8);
+		else
+			word = Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] | (Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] << 8);
 
-			break;
+		break;
 		case MAP_HIROM_SRAM:
 		case MAP_RONLY_SRAM:
 			if (Memory->SRAMMask >= MEMMAP_MASK)
 				word = Read16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask));
-			else
-				word = Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] | (Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] << 8);
+		else
+			word = Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] | (Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] << 8);
 
-			break;
+		break;
 		case MAP_BWRAM:
 			word = Read16u(Memory->BWRAM + (address & 0x7fff) - 0x6000);
 			break;
@@ -572,11 +546,50 @@ uint16_t CPUGetWord(uint32_t address, wrap_t w)
 			if (Memory->BlockMapType[block] == MAP_TYPE_RAM)
 				CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
 
-			word = Read16u(getAddress + (address & 0xffff));
+		word = Read16u(getAddress + (address & 0xffff));
 	}
 
 	AddCyclesX2InMemAccess(address);
 	return word;
+}
+
+uint16_t CPUGetWordNone(uint32_t address)
+{
+	if (unlikely((address & MEMMAP_MASK) == MEMMAP_MASK))
+	{
+		CPU.OpenBus = CPUGetByte(address);
+		return CPU.OpenBus | (CPUGetByte(address + 1) << 8);
+	}
+
+	return CPUGetWordAligned(address);
+}
+
+uint16_t CPUGetWordBank(uint32_t address)
+{
+	if (unlikely((address & MEMMAP_MASK) == MEMMAP_MASK))
+	{
+		PC_t a;
+		CPU.OpenBus = CPUGetByte(address);
+		a.xPBPC = address;
+		a.W.xPC++;
+		return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
+	}
+
+	return CPUGetWordAligned(address);
+}
+
+uint16_t CPUGetWordPage(uint32_t address)
+{
+	if (unlikely((address & 0xff) == 0xff))
+	{
+		PC_t a;
+		CPU.OpenBus = CPUGetByte(address);
+		a.xPBPC = address;
+		a.B.xPCl++;
+		return CPU.OpenBus | (CPUGetByte(a.xPBPC) << 8);
+	}
+
+	return CPUGetWordAligned(address);
 }
 
 void CPUSetByte(uint8_t byte, uint32_t address)
@@ -655,40 +668,11 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 	return;
 }
 
-void CPUSetWord(uint16_t word, uint32_t address, wrap_t w)
+static void CPUSetWordAligned(uint16_t word, uint32_t address)
 {
-	int32_t  block;
-	uint8_t* setAddress;
-	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
-
-	if ((address & mask) == mask)
-	{
-		PC_t a;
-		CPUSetByte((uint8_t) word, address);
-
-		switch (w)
-		{
-			case WRAP_PAGE:
-				a.xPBPC = address;
-				a.B.xPCl++;
-				CPUSetByte(word >> 8, a.xPBPC);
-				return;
-			case WRAP_BANK:
-				a.xPBPC = address;
-				a.W.xPC++;
-				CPUSetByte(word >> 8, a.xPBPC);
-				return;
-			case WRAP_NONE:
-				CPUSetByte(word >> 8, address + 1);
-				return;
-			default:
-				unreachable();
-		}
-	}
-
+	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	uint8_t* setAddress = Memory->Map[block];
 	CPU.WaitAddress = 0;
-	block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	setAddress = Memory->Map[block];
 
 	switch ((intptr_t) setAddress)
 	{
@@ -717,28 +701,28 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w)
 			if (!Memory->SRAMMask)
 				break;
 
-			if (Memory->SRAMMask < MEMMAP_MASK)
-			{
-				Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = (uint8_t) word;
-				Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] = word >> 8;
-			}
-			else
-				Write16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask), word);
+		if (Memory->SRAMMask < MEMMAP_MASK)
+		{
+			Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = (uint8_t) word;
+			Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] = word >> 8;
+		}
+		else
+			Write16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask), word);
 
-			break;
+		break;
 		case MAP_HIROM_SRAM:
 			if (!Memory->SRAMMask)
 				break;
 
-			if (Memory->SRAMMask < MEMMAP_MASK)
-			{
-				Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] = (uint8_t) word;
-				Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] = word >> 8;
-			}
-			else
-				Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask), word);
+		if (Memory->SRAMMask < MEMMAP_MASK)
+		{
+			Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] = (uint8_t) word;
+			Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] = word >> 8;
+		}
+		else
+			Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask), word);
 
-			break;
+		break;
 		case MAP_BWRAM:
 			Write16u(Memory->BWRAM + (address & 0x7fff) - 0x6000, word);
 			break;
@@ -785,18 +769,59 @@ void CPUSetWord(uint16_t word, uint32_t address, wrap_t w)
 			if (setAddress < (uint8_t*) MAP_LAST || Memory->BlockMapType[block] == MAP_TYPE_ROM)
 				break;
 
-			setAddress += address & 0xffff;
+		setAddress += address & 0xffff;
 
-			if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
-			{
-				SA1Extra.Executing = !!SA1MainLoop;
-				SA1.WaitCounter = 0;
-			}
+		if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
+		{
+			SA1Extra.Executing = !!SA1MainLoop;
+			SA1.WaitCounter = 0;
+		}
 
-			Write16u(setAddress, word);
-			break;
+		Write16u(setAddress, word);
+		break;
 	}
 
 	AddCyclesX2InMemAccess(address);
-	return;
+}
+
+void CPUSetWordNone(uint16_t word, uint32_t address)
+{
+	if (unlikely((address & MEMMAP_MASK) == MEMMAP_MASK))
+	{
+		CPUSetByte((uint8_t) word, address);
+		CPUSetByte(word >> 8, address + 1);
+		return;
+	}
+
+	CPUSetWordAligned(word, address);
+}
+
+void CPUSetWordBank(uint16_t word, uint32_t address)
+{
+	if (unlikely((address & MEMMAP_MASK) == MEMMAP_MASK))
+	{
+		PC_t a;
+		CPUSetByte((uint8_t) word, address);
+		a.xPBPC = address;
+		a.W.xPC++;
+		CPUSetByte(word >> 8, a.xPBPC);
+		return;
+	}
+
+	CPUSetWordAligned(word, address);
+}
+
+void CPUSetWordPage(uint16_t word, uint32_t address)
+{
+	if (unlikely((address & 0xff) == 0xff))
+	{
+		PC_t a;
+		CPUSetByte((uint8_t) word, address);
+		a.xPBPC = address;
+		a.B.xPCl++;
+		CPUSetByte(word >> 8, a.xPBPC);
+		return;
+	}
+
+	CPUSetWordAligned(word, address);
 }

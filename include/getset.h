@@ -4,10 +4,6 @@
 
 #include "memmap.h"
 
-uint8_t  CPUGetByte(uint32_t Address);
-uint16_t CPUGetWord(uint32_t Address, wrap_t w);
-void     CPUSetByte(uint8_t Byte, uint32_t Address);
-void     CPUSetWord(uint16_t Word, uint32_t Address, wrap_t w);
 uint8_t* GetBasePointerInternal(uint32_t address, bool includeBSX);
 uint8_t* GetMemPointer(uint32_t Address);
 

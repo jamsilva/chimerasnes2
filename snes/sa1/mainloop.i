@@ -67,7 +67,7 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 		{
 			SA1Op = SA1GetByte(SA1.Registers.PBPC);
 
-			if ((SA1.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[SA1Op] >= MEMMAP_BLOCK_SIZE)
+			if (unlikely((SA1.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[SA1Op] >= MEMMAP_BLOCK_SIZE))
 				SA1SetPCBase(SA1.Registers.PBPC);
 
 		dispatch_slow:

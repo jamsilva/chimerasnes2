@@ -208,7 +208,7 @@ static inline void ssmp_cpu_write_smp_reg_helper(int32_t data, ssmp_rel_time_t t
 
 static inline void ssmp_cpu_write_smp_reg(int32_t data, ssmp_rel_time_t time, uint16_t addr)
 {
-	if (addr == SSMP_R_DSPDATA) /* 99% */
+	if (likely(addr == SSMP_R_DSPDATA)) /* 99% */
 		ssmp_sdsp_write(data, time);
 	else
 		ssmp_cpu_write_smp_reg_helper(data, time, addr);
@@ -230,7 +230,7 @@ void ssmp_cpu_write(int32_t data, uint16_t addr, ssmp_rel_time_t time)
 	if (reg < 0) /* 36% */
 		return;
 
-	if (reg < SSMP_REGISTER_COUNT) /* $F0-$FF; 87% */
+	if (likely(reg < SSMP_REGISTER_COUNT)) /* $F0-$FF; 87% */
 	{
 		ssmp_state.regs[REGS_OUT][reg] = (uint8_t) data;
 
@@ -241,14 +241,14 @@ void ssmp_cpu_write(int32_t data, uint16_t addr, ssmp_rel_time_t time)
 	{
 		reg = addr - SSMP_ROM_ADDR;
 
-		if (reg >= 0) /* 1% in IPL ROM area or address wrapped around */
+		if (unlikely(reg >= 0)) /* 1% in IPL ROM area or address wrapped around */
 			ssmp_cpu_write_high(data, reg);
 	}
 }
 
 static inline int32_t ssmp_cpu_read_smp_reg(int32_t reg, ssmp_rel_time_t time)
 {
-	if ((uint32_t) (reg - SSMP_R_DSPADDR) > 1) /* 96% not SSMP_R_DSPADDR or SSMP_R_DSPDATA */
+	if (likely((uint32_t) (reg - SSMP_R_DSPADDR) > 1)) /* 96% not SSMP_R_DSPADDR or SSMP_R_DSPDATA */
 		return ssmp_state.regs[REGS_IN][reg];
 
 	if ((uint32_t) reg == SSMP_R_DSPDATA)
@@ -261,12 +261,12 @@ int32_t ssmp_cpu_read(uint16_t addr, ssmp_rel_time_t time)
 {
 	int32_t reg;
 
-	if (addr < 0xF0 || (uint32_t) (addr - 0x100) < 0xFF00) /* RAM; 87% */
+	if (likely(addr < 0xF0 || (uint32_t) (addr - 0x100) < 0xFF00)) /* RAM; 87% */
 		return ssmp_state.ram[addr];
 
 	reg = addr - (SSMP_R_T0OUT + 0xF0);
 
-	if ((uint32_t) reg < SSMP_TIMER_COUNT) /* Timers; 90% */
+	if (likely((uint32_t) reg < SSMP_TIMER_COUNT)) /* Timers; 90% */
 	{
 		int32_t result;
 		ssmp_timer_t* t = ssmp_run_timer(ssmp_state.timers + reg, time);
@@ -287,7 +287,7 @@ static inline uint32_t ssmp_cpu_read_timer(const uint8_t* ram, ssmp_rel_time_t t
 {
 	int32_t i, ti = addr - (SSMP_R_T0OUT + 0xF0);
 
-	if ((uint32_t) ti < SSMP_TIMER_COUNT)
+	if (likely((uint32_t) ti < SSMP_TIMER_COUNT))
 	{
 		ssmp_timer_t* t = ssmp_run_timer(ssmp_state.timers + ti, time);
 		uint32_t out = t->counter;
@@ -494,7 +494,7 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 
 		rel_time += ssmp_cycle_table[opcode];
 
-		if (rel_time > 0 && !ssmp_state.allow_time_overflow)
+		if (unlikely(rel_time > 0 && !ssmp_state.allow_time_overflow))
 		{
 			rel_time -= ssmp_cycle_table[opcode]; /* undo partial execution of opcode */
 			break;
@@ -506,7 +506,7 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 		{
 			/* Common instructions */
 			case 0xF0: /* BEQ; 89% taken */
-				ssmp_branch(&pc, data, &rel_time, !(uint8_t) nz);
+				ssmp_branch(&pc, data, &rel_time, likely(!(uint8_t) nz));
 				continue;
 			case 0xD0: /* BNE */
 				ssmp_branch(&pc, data, &rel_time,  (uint8_t) nz);
@@ -534,11 +534,11 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 				ram[i] = (uint8_t) data;
 				i -= 0xF0;
 
-				if ((uint32_t) i < 0x10) /* 76% */
+				if (likely((uint32_t) i < 0x10)) /* 76% */
 				{
 					ssmp_state.regs[REGS_OUT][i] = (uint8_t) data;
 
-					if (i != SSMP_R_DSPADDR && (i < SSMP_R_CPUIO0 || i > SSMP_R_CPUIO3)) /* 12%; Registers other than $F2 and $F4-$F7 */
+					if (unlikely(i != SSMP_R_DSPADDR && (i < SSMP_R_CPUIO0 || i > SSMP_R_CPUIO3))) /* 12%; Registers other than $F2 and $F4-$F7 */
 						ssmp_cpu_write_smp_reg(data, rel_time, i);
 				}
 
@@ -549,7 +549,7 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 				ram[i] = (uint8_t) a;
 				i -= 0xF0;
 
-				if ((uint32_t) i < 0x10) /* 39% */
+				if (unlikely((uint32_t) i < 0x10)) /* 39% */
 				{
 					ssmp_state.regs[REGS_OUT][i] = (uint8_t) a;
 					ssmp_cpu_write_smp_reg(a, rel_time, i);

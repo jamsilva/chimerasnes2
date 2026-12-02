@@ -143,7 +143,7 @@ void sdsp_fast_run(int16_t clock_count)
 				const int16_t* rev = sdsp_interleaved_gauss + 510 - offset; /* mirror left half of gaussian */
 				const int16_t* in = v->fast_buf_pos + (((uint32_t) v->interp_pos) >> 12);
 
-				if (!(slow_gaussian & vbit)) /* 99% - Faster approximation when exact sample value isn't necessary for pitch mod */
+				if (likely(!(slow_gaussian & vbit))) /* 99% - Faster approximation when exact sample value isn't necessary for pitch mod */
 				{
 					output = (fwd[0] * in[0] +
 					          fwd[1] * in[1] +
@@ -205,7 +205,7 @@ void sdsp_fast_run(int16_t clock_count)
 
 			if (!v->kon_delay) /* Envelope */
 			{
-				if (v->env_mode == SDSP_ENV_RELEASE) /* 97% */
+				if (likely(v->env_mode == SDSP_ENV_RELEASE)) /* 97% */
 				{
 					env -= 0x8;
 					v->env = env;
@@ -222,9 +222,9 @@ void sdsp_fast_run(int16_t clock_count)
 					const int32_t adsr0 = v_regs[SDSP_V_ADSR0];
 					int32_t env_data = v_regs[SDSP_V_ADSR1];
 
-					if (adsr0 >= 0x80) /* 97% ADSR */
+					if (likely(adsr0 >= 0x80)) /* 97% ADSR */
 					{
-						if (v->env_mode > SDSP_ENV_DECAY) /* 89% */
+						if (likely(v->env_mode > SDSP_ENV_DECAY)) /* 89% */
 						{
 							env--;
 							env -= env >> 8;

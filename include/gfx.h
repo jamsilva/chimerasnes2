@@ -145,6 +145,23 @@ static always_inline uint16_t COLOR_ADD1_2(uint16_t C1, uint16_t C2)
 	                    (C1 & C2 & RGB_LOW_BITS_MASK));
 }
 
+static always_inline uint32_t COLOR_ADD_PAIR(uint32_t C1, uint32_t C2)
+{
+	const uint32_t mask_hi = RGB_HI_BITS_MASK | (RGB_HI_BITS_MASK << 16);
+	const uint32_t mask_lo = ~mask_hi;
+	uint32_t x = (C1 & mask_lo) + (C2 & mask_lo);
+	uint32_t y = (C1 & mask_hi) + (C2 & mask_hi);
+	uint32_t carry = ((C1 & C2) | ((C1 ^ C2) & x)) & mask_hi;
+	uint32_t sat = ((carry >> 4) * 0x1f) | (carry & (GREEN_HI_BIT_MASK | (GREEN_HI_BIT_MASK << 16)));
+	return ((x ^ y) & mask_hi) | (x & mask_lo) | sat;
+}
+
+static always_inline uint32_t COLOR_ADD1_2_PAIR(uint32_t C1, uint32_t C2)
+{
+	const uint32_t mask_hi = RGB_HI_BITS_MASK | (RGB_HI_BITS_MASK << 16);
+	return (((C1 ^ C2) >> 1) & ~mask_hi) + (C1 & C2);
+}
+
 static always_inline uint16_t COLOR_SUB(uint16_t C1, uint16_t C2)
 {
 	const int32_t diff     = (int32_t) C1 - (int32_t) C2 + 0x10820;
@@ -160,3 +177,19 @@ static always_inline uint16_t COLOR_SUB1_2(uint16_t C1, uint16_t C2)
 	return (COLOR_SUB(C1, C2) & 0xF79E) >> 1;
 }
 
+static always_inline uint32_t COLOR_SUB_PAIR(uint32_t C1, uint32_t C2)
+{
+	const uint32_t mask_hi = RGB_HI_BITS_MASK | (RGB_HI_BITS_MASK << 16);
+	const uint32_t mask_lo = ~mask_hi;
+	uint32_t diff_lo = (C1 | mask_hi) - (C2 & mask_lo);
+	uint32_t borrow = ((~C1 & C2) | ((~(C1 ^ C2)) & ~diff_lo)) & mask_hi;
+	uint32_t val = diff_lo ^ ((C1 ^ C2 ^ mask_hi) & mask_hi);
+	uint32_t sat = ((borrow >> 4) * 0x1f) | ((borrow >> 5) & (GREEN_LOW_BIT_MASK | (GREEN_LOW_BIT_MASK << 16)));
+	return val & ~sat;
+}
+
+static always_inline uint32_t COLOR_SUB1_2_PAIR(uint32_t C1, uint32_t C2)
+{
+	const uint32_t mask_hi = RGB_HI_BITS_MASK | (RGB_HI_BITS_MASK << 16);
+	return (COLOR_SUB_PAIR(C1, C2) >> 1) & ~mask_hi;
+}

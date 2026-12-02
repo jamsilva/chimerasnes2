@@ -1,22 +1,3 @@
-static const uint16_t sdsp_accurate_counter_rates[] =
-{SDSP_COUNTER_RANGE + 1, 2048, 1536, 1280, 1024, 768, 640, 512,
-                    384,  320,  256,  192,  160, 128,  96,  80,
-                     64,   48,   40,   32,   24,  20,  16,  12,
-                     10,    8,    6,    5,    4,   3,   2,   1};
-
-static const uint16_t sdsp_accurate_counter_offsets[] =
-{1,   0, 1040,
- 536, 0, 1040,
- 536, 0, 1040,
- 536, 0, 1040,
- 536, 0, 1040,
- 536, 0, 1040,
- 536, 0, 1040,
- 536, 0, 1040,
- 536, 0, 1040,
- 536, 0, 1040,
- 0,   0};
-
 static inline int32_t sdsp_accurate_interpolate(const sdsp_voice_t* v)
 {
 	int32_t offset, slow_gaussian, out;
@@ -31,7 +12,7 @@ static inline int32_t sdsp_accurate_interpolate(const sdsp_voice_t* v)
 	fwd = sdsp_interleaved_gauss + offset;
 	rev = sdsp_interleaved_gauss + 510 - offset; /* mirror left half of gaussian */
 
-	if (!(slow_gaussian & v->accurate.vbit)) /* 99%; Faster approximation when exact sample value isn't necessary for pitch mod */
+	if (likely(!(slow_gaussian & v->accurate.vbit))) /* 99%; Faster approximation when exact sample value isn't necessary for pitch mod */
 	{
 		return (fwd[0] * in[0] +
 		        fwd[1] * in[1] +
@@ -57,9 +38,38 @@ static inline void sdsp_accurate_run_counters(void)
 
 static inline uint16_t sdsp_accurate_read_counter(uint8_t rate)
 {
+	static const uint16_t sdsp_accurate_counter_rates[] =
+	{SDSP_COUNTER_RANGE + 1, 2048, 1536, 1280, 1024, 768, 640, 512,
+	                    384,  320,  256,  192,  160, 128,  96,  80,
+	                     64,   48,   40,   32,   24,  20,  16,  12,
+	                     10,    8,    6,    5,    4,   3,   2,   1};
+
+
+	static const uint16_t sdsp_accurate_counter_offsets[] =
+	{1,   0, 1040,
+	 536, 0, 1040,
+	 536, 0, 1040,
+	 536, 0, 1040,
+	 536, 0, 1040,
+	 536, 0, 1040,
+	 536, 0, 1040,
+	 536, 0, 1040,
+	 536, 0, 1040,
+	 536, 0, 1040,
+	 0,   0};
+
+	static const uint32_t sdsp_accurate_counter_muls[] =
+	{0x0002221eu, 0x00200001u, 0x002aaaabu, 0x00333334u, 0x00400001u, 0x00555556u, 0x00666667u, 0x00800001u,
+	 0x00AAAAAbu, 0x00cccccdu, 0x01000001u, 0x01555556u, 0x0199999au, 0x02000001u, 0x02aaaaabu, 0x03333334u,
+	 0x04000001u, 0x05555556u, 0x06666667u, 0x08000001u, 0x0aaaaaabu, 0x0ccccccdu, 0x10000001u, 0x15555556u,
+	 0x1999999au, 0x20000001u, 0x2aaaaaabu, 0x33333334u, 0x40000001u, 0x55555556u, 0x80000001u, 0x00000000u};
+
+	if (rate == 31)
+		return 0;
+
 	uint32_t value = sdsp_state.accurate.counter + sdsp_accurate_counter_offsets[rate];
 	uint32_t divisor = sdsp_accurate_counter_rates[rate];
-	uint32_t quotient = QDIV(uint32_t, value, divisor);
+	uint32_t quotient = (uint32_t) (((uint64_t) value * sdsp_accurate_counter_muls[rate]) >> 32);
 	return (uint16_t) (value - quotient * divisor);
 }
 
@@ -84,15 +94,15 @@ static inline void sdsp_accurate_run_envelope(sdsp_voice_t* v)
 
 	env_data = v->accurate_regs[SDSP_V_ADSR1];
 
-	if (sdsp_state.accurate.t_adsr0 & 0x80) /* 99% ADSR */
+	if (likely(sdsp_state.accurate.t_adsr0 & 0x80)) /* 99% ADSR */
 	{
-		if (v->env_mode >= SDSP_ENV_DECAY) /* 99% */
+		if (likely(v->env_mode >= SDSP_ENV_DECAY)) /* 99% */
 		{
 			env--;
 			env -= env >> 8;
 			rate = env_data & 0x1f;
 
-			if (v->env_mode == SDSP_ENV_DECAY) /* 1% */
+			if (unlikely(v->env_mode == SDSP_ENV_DECAY)) /* 1% */
 				rate = ((sdsp_state.accurate.t_adsr0 >> 3) & 0x0e) + 0x10;
 		}
 		else /* SDSP_ENV_ATTACK */
@@ -276,7 +286,7 @@ static inline void sdsp_accurate_voice_v3b(const sdsp_voice_t* v) /* Read BRR he
 	sdsp_state.accurate.t_brr_header = sdsp_state.ram[v->brr_addr]; /* brr_addr doesn't need masking */
 }
 
-static void sdsp_accurate_voice_v3c(sdsp_voice_t* v, bool every_other_sample)
+static noinline void sdsp_accurate_voice_v3c(sdsp_voice_t* v, bool every_other_sample)
 {
 	if (sdsp_state.accurate.t_pmon & v->accurate.vbit) /* Pitch modulation using previous voice's output */
 		sdsp_state.accurate.t_pitch += ((sdsp_state.accurate.t_output >> 5) * sdsp_state.accurate.t_pitch) >> 10;
@@ -338,7 +348,7 @@ static inline void sdsp_accurate_voice_output(const sdsp_voice_t* const v, uint8
 		sdsp_state.accurate.t_echo_out[ch] = Clamp16s(sdsp_state.accurate.t_echo_out[ch] + amp);
 }
 
-static void sdsp_accurate_voice_v4(sdsp_voice_t* v)
+static noinline void sdsp_accurate_voice_v4(sdsp_voice_t* v)
 {
 	sdsp_state.accurate.t_looped = 0;
 
@@ -411,21 +421,21 @@ static inline void sdsp_accurate_voice_v3(sdsp_voice_t* v, bool every_other_samp
 
 /* Common combinations of voice steps on different voices. This greatly reduces
  * code size and allows everything to be inlined in these functions. */
-static void sdsp_accurate_voice_v7_v4_v1(sdsp_voice_t* v)
+static noinline void sdsp_accurate_voice_v7_v4_v1(sdsp_voice_t* v)
 {
 	sdsp_accurate_voice_v7(v);
 	sdsp_accurate_voice_v1(v + 3);
 	sdsp_accurate_voice_v4(v + 1);
 }
 
-static void sdsp_accurate_voice_v8_v5_v2(const sdsp_voice_t* v)
+static noinline void sdsp_accurate_voice_v8_v5_v2(const sdsp_voice_t* v)
 {
 	sdsp_accurate_voice_v8(v);
 	sdsp_accurate_voice_v5(v + 1);
 	sdsp_accurate_voice_v2(v + 2);
 }
 
-static void sdsp_accurate_voice_v9_v6_v3(sdsp_voice_t* v, bool every_other_sample)
+static noinline void sdsp_accurate_voice_v9_v6_v3(sdsp_voice_t* v, bool every_other_sample)
 {
 	sdsp_accurate_voice_v9(v);
 	sdsp_accurate_voice_v6();

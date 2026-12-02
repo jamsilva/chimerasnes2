@@ -47,21 +47,6 @@ static inline bool AddCyclesInDMA(uint8_t dmaChannel)
 	return ret;
 }
 
-static uint8_t DMAGetByteFromCPU(const SDMA* d, const uint8_t* base, uint16_t p)
-{
-	(void) base;
-	return CPUGetByte((d->ABank << 16) + p);
-}
-
-static uint8_t DMAGetByteFromBase(const SDMA* d, const uint8_t* base, uint16_t p)
-{
-	(void) d;
-	return base[p];
-}
-
-static uint8_t (*const GetByteFunc[2])(const SDMA*, const uint8_t*, uint16_t) =
-{&DMAGetByteFromCPU, &DMAGetByteFromBase};
-
 static uint16_t Next026(uint8_t* bp)
 {
 	(void) bp;
@@ -125,23 +110,39 @@ static inline bool UpdateCounters(uint8_t channel, int32_t inc)
 	return false;
 }
 
-static inline bool DMAFromCPUToPPU(uint16_t (*next)(uint8_t*), uint8_t (*getByte)(const SDMA*, const uint8_t*, uint16_t), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp, uint16_t* pp, const uint8_t* base)
+static inline bool DMAFromCPUToPPU(uint16_t (*next)(uint8_t*), uint8_t channel, int32_t inc, uint32_t count, uint8_t* bp, uint16_t* pp, const uint8_t* base)
 {
 	SDMA* d = DMA + channel;
 	uint16_t p = *pp;
 	uint16_t address = 0x2100 | *bp;
 
-	while (count)
+	if (base)
 	{
-		uint8_t work = getByte(d, base, p);
-		SetPPU(work, address + d->BAddress);
+		while (count)
+		{
+			SetPPU(base[p], address + d->BAddress);
 
-		if (!UpdateCounters(channel, inc))
-			return false;
+			if (!UpdateCounters(channel, inc))
+				return false;
 
-		p += inc;
-		address = 0x2100 | next(bp);
-		count--;
+			p += inc;
+			address = 0x2100 | next(bp);
+			count--;
+		}
+	}
+	else
+	{
+		while (count)
+		{
+			SetPPU(CPUGetByte((d->ABank << 16) + p), address + d->BAddress);
+
+			if (!UpdateCounters(channel, inc))
+				return false;
+
+			p += inc;
+			address = 0x2100 | next(bp);
+			count--;
+		}
 	}
 
 	*pp = p;
@@ -376,7 +377,6 @@ bool DoDMA(uint8_t channel)
 		uint32_t rem = count;
 		bool result = true;
 		void (*const *registerCalls)(uint8_t);
-		uint8_t (*getByte)(const SDMA*, const uint8_t*, uint16_t);
 
 		if (inSA1DMA) /* Settings for custom chip DMA */
 		{
@@ -417,7 +417,6 @@ bool DoDMA(uint8_t channel)
 
 			rem -= count;
 			CPUExtra.InWRAMDMAorHDMA = inWRAM_DMA;
-			getByte = GetByteFunc[!!base];
 
 			if (base && (d->TransferMode == 0 || d->TransferMode == 2 || d->TransferMode == 6))
 			{
@@ -452,7 +451,7 @@ bool DoDMA(uint8_t channel)
 
 						break;
 					default:
-						result = DMAFromCPUToPPU(next, getByte, channel, inc, count, &b, &p, base);
+						result = DMAFromCPUToPPU(next, channel, inc, count, &b, &p, base);
 						break;
 				}
 			}
@@ -502,7 +501,7 @@ bool DoDMA(uint8_t channel)
 				}
 			}
 			else
-				result = DMAFromCPUToPPU(next, getByte, channel, inc, count, &b, &p, base);
+				result = DMAFromCPUToPPU(next, channel, inc, count, &b, &p, base);
 
 			if (!result)
 			{

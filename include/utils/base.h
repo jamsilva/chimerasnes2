@@ -12,6 +12,7 @@
 
 #undef unreachable
 #undef fallthrough
+#undef noinline
 #undef always_inline
 #undef likely
 #undef unlikely
@@ -35,6 +36,7 @@
 
 #if defined(_MSC_VER) && !defined(__clang__)
 	#define unreachable() __assume(false)
+	#define noinline      __declspec(noinline)
 	#define always_inline __forceinline
 	#define likely(x)     (!!(x))
 	#define unlikely(x)   (!!(x))
@@ -60,6 +62,7 @@
 	}
 #else
 	#define unreachable() __builtin_unreachable()
+	#define noinline      __attribute__((noinline))
 	#define always_inline __attribute__((always_inline)) inline
 	#define likely(x)     __builtin_expect(!!(x), 1)
 	#define unlikely(x)   __builtin_expect(!!(x), 0)

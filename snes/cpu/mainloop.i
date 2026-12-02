@@ -59,7 +59,7 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 				CPUOp = CPU.PCBase[CPU.Registers.PCw];
 				CPUAddCycles(CPUExtra.MemSpeed);
 
-				if ((CPU.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[CPUOp] >= MEMMAP_BLOCK_SIZE)
+				if (unlikely((CPU.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[CPUOp] >= MEMMAP_BLOCK_SIZE))
 				{
 					const uint8_t* oldPCBase = CPU.PCBase;
 					CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
@@ -76,7 +76,7 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 				CPUOp = CPUGetByte(CPU.Registers.PBPC);
 				CPU.OpenBus = CPUOp;
 
-				if ((CPU.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[CPUOp] >= MEMMAP_BLOCK_SIZE)
+				if (unlikely((CPU.Registers.PCw & MEMMAP_MASK) + CONCAT(OpLengths, TAB)[CPUOp] >= MEMMAP_BLOCK_SIZE))
 					CPU.PCBase = GetBasePointer(CPU.ShiftedPB + ((uint16_t) (CPU.Registers.PCw + 4)));
 
 			dispatch_slow:

@@ -491,36 +491,12 @@ uint8_t SA1GetByte(uint32_t address)
 	}
 }
 
-uint16_t SA1GetWord(uint32_t address, wrap_t w)
+static uint16_t SA1GetWordAligned(uint32_t address)
 {
-	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
-
-	if ((address & mask) == mask)
-	{
-		PC_t a;
-		SA1.OpenBus = SA1GetByte(address);
-
-		switch (w)
-		{
-			case WRAP_PAGE:
-				a.xPBPC = address;
-				a.B.xPCl++;
-				return SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8);
-			case WRAP_BANK:
-				a.xPBPC = address;
-				a.W.xPC++;
-				return SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8);
-			case WRAP_NONE:
-				return SA1.OpenBus | (SA1GetByte(address + 1) << 8);
-			default:
-				unreachable();
-		}
-	}
-
 	uint8_t* getAddress = SA1Extra.Map[(address & 0xffffff) >> MEMMAP_SHIFT];
 	uint16_t word;
 
-	if (getAddress >= (uint8_t*) MAP_LAST)
+	if (likely(getAddress >= (uint8_t*) MAP_LAST))
 	{
 		word = Read16u(getAddress + (address & 0xffff));
 		SA1.OpenBus = (uint8_t) (word >> 8);
@@ -543,6 +519,45 @@ uint16_t SA1GetWord(uint32_t address, wrap_t w)
 			SA1.OpenBus = SA1GetByte(address);
 			return SA1.OpenBus | (SA1GetByte(address + 1) << 8);
 	}
+}
+
+uint16_t SA1GetWordNone(uint32_t address)
+{
+	if (unlikely((address & MEMMAP_MASK) == MEMMAP_MASK))
+	{
+		SA1.OpenBus = SA1GetByte(address);
+		return SA1.OpenBus | (SA1GetByte(address + 1) << 8);
+	}
+
+	return SA1GetWordAligned(address);
+}
+
+uint16_t SA1GetWordBank(uint32_t address)
+{
+	if (unlikely((address & MEMMAP_MASK) == MEMMAP_MASK))
+	{
+		PC_t a;
+		SA1.OpenBus = SA1GetByte(address);
+		a.xPBPC = address;
+		a.W.xPC++;
+		return SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8);
+	}
+
+	return SA1GetWordAligned(address);
+}
+
+uint16_t SA1GetWordPage(uint32_t address)
+{
+	if (unlikely((address & 0xff) == 0xff))
+	{
+		PC_t a;
+		SA1.OpenBus = SA1GetByte(address);
+		a.xPBPC = address;
+		a.B.xPCl++;
+		return SA1.OpenBus | (SA1GetByte(a.xPBPC) << 8);
+	}
+
+	return SA1GetWordAligned(address);
 }
 
 void SA1SetByte(uint8_t byte, uint32_t address)
@@ -609,39 +624,12 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 	}
 }
 
-void SA1SetWord(uint16_t word, uint32_t address, wrap_t w)
+static void SA1SetWordAligned(uint16_t word, uint32_t address)
 {
-	uint32_t mask = MEMMAP_MASK & (w == WRAP_PAGE ? 0xff : (w == WRAP_BANK ? 0xffff : 0xffffff));
-
-	if ((address & mask) == mask)
-	{
-		PC_t a;
-		SA1SetByte((uint8_t) word, address);
-
-		switch (w)
-		{
-			case WRAP_PAGE:
-				a.xPBPC = address;
-				a.B.xPCl++;
-				SA1SetByte(word >> 8, a.xPBPC);
-				return;
-			case WRAP_BANK:
-				a.xPBPC = address;
-				a.W.xPC++;
-				SA1SetByte(word >> 8, a.xPBPC);
-				return;
-			case WRAP_NONE:
-				SA1SetByte(word >> 8, address + 1);
-				return;
-			default:
-				unreachable();
-		}
-	}
-
 	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8_t* setAddress = SA1Extra.Map[block];
 
-	if (setAddress >= (uint8_t*) MAP_LAST)
+	if (likely(setAddress >= (uint8_t*) MAP_LAST))
 	{
 		if (Memory->BlockMapType[block] != MAP_TYPE_ROM)
 		{
@@ -655,6 +643,48 @@ void SA1SetWord(uint16_t word, uint32_t address, wrap_t w)
 
 	SA1SetByte((uint8_t) word, address);
 	SA1SetByte(word >> 8, address + 1);
+}
+
+void SA1SetWordNone(uint16_t word, uint32_t address)
+{
+	if (unlikely((address & MEMMAP_MASK) == MEMMAP_MASK))
+	{
+		SA1SetByte((uint8_t) word, address);
+		SA1SetByte(word >> 8, address + 1);
+		return;
+	}
+
+	SA1SetWordAligned(word, address);
+}
+
+void SA1SetWordBank(uint16_t word, uint32_t address)
+{
+	if (unlikely((address & MEMMAP_MASK) == MEMMAP_MASK))
+	{
+		PC_t a;
+		SA1SetByte((uint8_t) word, address);
+		a.xPBPC = address;
+		a.W.xPC++;
+		SA1SetByte(word >> 8, a.xPBPC);
+		return;
+	}
+
+	SA1SetWordAligned(word, address);
+}
+
+void SA1SetWordPage(uint16_t word, uint32_t address)
+{
+	if (unlikely((address & 0xff) == 0xff))
+	{
+		PC_t a;
+		SA1SetByte((uint8_t) word, address);
+		a.xPBPC = address;
+		a.B.xPCl++;
+		SA1SetByte(word >> 8, a.xPBPC);
+		return;
+	}
+
+	SA1SetWordAligned(word, address);
 }
 
 void SA1SetPCBase(uint32_t address)

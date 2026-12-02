@@ -290,63 +290,25 @@ static inline void Register2104(uint8_t byte)
 	}
 }
 
-static inline void Register2118(uint8_t Byte)
+static always_inline void WriteVRAMAndInvalidate(uint32_t address, uint8_t Byte)
 {
-	uint32_t address;
-
-	if (PPU.VMA.FullGraphicCount)
-	{
-		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
-		address = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
-	}
-	else
-		address = (PPU.VMA.Address << 1) & 0xffff;
-
 	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
 		Memory->VRAM[address] = Byte;
 
 	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
 	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
 	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
-
-	if (!PPU.VMA.High)
-		PPU.VMA.Address += PPU.VMA.Increment;
 }
 
-static inline void Register2119(uint8_t Byte)
+static always_inline uint32_t VRAMTileAddress(void)
 {
-	uint32_t address;
-
-	if (PPU.VMA.FullGraphicCount)
-	{
-		uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
-		address = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
-	}
-	else
-		address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
-
-	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-		Memory->VRAM[address] = Byte;
-
-	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
-
-	if (PPU.VMA.High)
-		PPU.VMA.Address += PPU.VMA.Increment;
+	uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
+	return ((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1;
 }
 
 static inline void Register2118Tile(uint8_t Byte)
 {
-	uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
-	uint32_t address = (((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) & 0xffff;
-
-	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-		Memory->VRAM[address] = Byte;
-
-	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
+	WriteVRAMAndInvalidate(VRAMTileAddress() & 0xffff, Byte);
 
 	if (!PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -354,15 +316,7 @@ static inline void Register2118Tile(uint8_t Byte)
 
 static inline void Register2119Tile(uint8_t Byte)
 {
-	uint32_t rem = PPU.VMA.Address & PPU.VMA.Mask1;
-	uint32_t address = ((((PPU.VMA.Address & ~PPU.VMA.Mask1) + (rem >> PPU.VMA.Shift) + ((rem & (PPU.VMA.FullGraphicCount - 1)) << 3)) << 1) + 1) & 0xffff;
-
-	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-		Memory->VRAM[address] = Byte;
-
-	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
+	WriteVRAMAndInvalidate((VRAMTileAddress() + 1) & 0xffff, Byte);
 
 	if (PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -370,14 +324,7 @@ static inline void Register2119Tile(uint8_t Byte)
 
 static inline void Register2118Linear(uint8_t Byte)
 {
-	uint32_t address = (PPU.VMA.Address << 1) & 0xffff;
-
-	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-		Memory->VRAM[address] = Byte;
-
-	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
+	WriteVRAMAndInvalidate((PPU.VMA.Address << 1) & 0xffff, Byte);
 
 	if (!PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
@@ -385,17 +332,26 @@ static inline void Register2118Linear(uint8_t Byte)
 
 static inline void Register2119Linear(uint8_t Byte)
 {
-	uint32_t address = ((PPU.VMA.Address << 1) + 1) & 0xffff;
-
-	if (!Settings.BlockInvalidVRAMAccess || BlankCheck())
-		Memory->VRAM[address] = Byte;
-
-	IPPU.TileCached[TILE_2BIT][address >> 4] = false;
-	IPPU.TileCached[TILE_4BIT][address >> 5] = false;
-	IPPU.TileCached[TILE_8BIT][address >> 6] = false;
+	WriteVRAMAndInvalidate(((PPU.VMA.Address << 1) + 1) & 0xffff, Byte);
 
 	if (PPU.VMA.High)
 		PPU.VMA.Address += PPU.VMA.Increment;
+}
+
+static inline void Register2118(uint8_t Byte)
+{
+	if (PPU.VMA.FullGraphicCount)
+		Register2118Tile(Byte);
+	else
+		Register2118Linear(Byte);
+}
+
+static inline void Register2119(uint8_t Byte)
+{
+	if (PPU.VMA.FullGraphicCount)
+		Register2119Tile(Byte);
+	else
+		Register2119Linear(Byte);
 }
 
 static inline void Register2122(uint8_t Byte)
