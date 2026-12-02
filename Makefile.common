@@ -41,6 +41,8 @@ SOURCES_C := \
 	$(CORE_DIR)/memory/memmap.c \
 	$(CORE_DIR)/memory/state.c \
 	$(CORE_DIR)/memory/string.c \
+	$(CORE_DIR)/msu/getset.c \
+	$(CORE_DIR)/msu/state.c \
 	$(CORE_DIR)/obc1/getset.c \
 	$(CORE_DIR)/obc1/state.c \
 	$(CORE_DIR)/ppu/event.c \

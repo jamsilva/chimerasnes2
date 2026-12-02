@@ -7,6 +7,7 @@
 #include "new/apu.h"
 #include "new/input.h"
 #include "new/config.h"
+#include "new/msu1.h"
 
 #include "bsx.h"
 #include "cheats.h"
@@ -300,6 +301,9 @@ void retro_run(void)
 	CheckInput();
 	ProcessInput();
 	CPUMainLoop();
+
+	if (Settings.MSU)
+		MSU1MixSamples(APUSampleBuffer(), APUSampleCount());
 
 	if (!MuteAudio)
 		SubmitSamples(APUSampleBuffer(), APUSampleCount() >> 1);

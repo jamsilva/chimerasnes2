@@ -18,6 +18,7 @@
 #include "new/bootleg.h"
 #include "new/config.h"
 #include "new/cpu.h"
+#include "new/msu1.h"
 #include "new/sa1.h"
 #include "new/seta.h"
 
@@ -284,6 +285,9 @@ static char* MapType(char* buf)
 
 static char* CartType(char* buf)
 {
+	if (Settings.MSU)
+		buf += PrintStrLit(buf, "+MSU-1");
+
 	if (Settings.Chip == NOCHIP)
 		return buf;
 
@@ -626,6 +630,8 @@ void InitROM(void)
 
 	Memory->CompanyId = 0;
 	ParseSNESHeader(RomHeader);
+	MSU1Deinit();
+	Settings.MSU = MSU1Init();
 
 	/* Detect and initialize chips - detection codes are compatible with NSRT */
 

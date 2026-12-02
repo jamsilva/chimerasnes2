@@ -4,6 +4,7 @@
 #include "new/bootleg.h"
 #include "new/config.h"
 #include "new/cpu.h"
+#include "new/msu1.h"
 #include "new/ppu.h"
 #include "new/obc1.h"
 #include "new/sa1.h"
@@ -36,42 +37,48 @@ void StateDeinit(void)
 	GraphicsDeinit();
 	APUDeinit();
 	DeinitSPC7110();
+	MSU1Deinit();
 }
 
 static inline size_t ChipSaveSize(void)
 {
+	size_t size = (Settings.MSU ? MSU1SaveSize() : 0);
+
 	switch (Settings.Chip)
 	{
 		case BS:
 		case BSFW:
-			return BSXSaveSize();
+			return size + BSXSaveSize();
 		case DSP_1:
 		case DSP_2:
 		case DSP_3:
 		case DSP_4:
-			return DSPSaveSize();
+			return size + DSPSaveSize();
 		case OBC_1:
-			return OBC1SaveSize();
+			return size + OBC1SaveSize();
 		case S_RTC:
-			return SRTCSaveSize();
+			return size + SRTCSaveSize();
 		case SA_1:
-			return SA1SaveSize();
+			return size + SA1SaveSize();
 		case GSU:
-			return FXSaveSize();
+			return size + FXSaveSize();
 		case SPC7110:
 		case SPC7110RTC:
-			return SPC7110SaveSize();
+			return size + SPC7110SaveSize();
 		case ST_010:
-			return ST010SaveSize();
+			return size + ST010SaveSize();
 		case ST_011:
-			return ST011SaveSize();
+			return size + ST011SaveSize();
 		default:
-			return 0;
+			return size;
 	}
 }
 
 static inline void ChipSave(uint8_t** buffer)
 {
+	if (Settings.MSU)
+		MSU1Save(buffer);
+
 	switch (Settings.Chip)
 	{
 		case BS:
@@ -113,6 +120,9 @@ static inline void ChipSave(uint8_t** buffer)
 
 static inline void ChipLoad(const uint8_t** buffer)
 {
+	if (Settings.MSU)
+		MSU1Load(buffer);
+
 	switch (Settings.Chip)
 	{
 		case BS:

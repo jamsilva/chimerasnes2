@@ -12,6 +12,7 @@
 #include "new/apu.h"
 #include "new/config.h"
 #include "new/input.h"
+#include "new/msu1.h"
 #include "new/sa1.h"
 
 extern uint8_t* HDMAMemPointers[8];
@@ -366,6 +367,13 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 			Address = 0x2100 | (Address & 0xff);
 	}
 
+	if (Settings.MSU && (Address & 0xfff8) == 0x2000)
+	{
+		MSU1SetByte(Byte, Address);
+		Memory->FillRAM[Address] = Byte;
+		return;
+	}
+
 	if ((Address & 0xffc0) == 0x2140) /* APUIO{0,1,2,3} */
 	{
 		APUWritePort(Address & 3, Byte);
@@ -700,6 +708,9 @@ void SetPPU(uint8_t Byte, uint16_t Address)
 uint8_t GetPPU(uint16_t Address)
 {
 	uint8_t byte;
+
+	if (Settings.MSU && (Address & 0xfff8) == 0x2000)
+		return MSU1GetByte(Address);
 
 	if (Address < 0x2100) /* not a real PPU reg */
 		return PPU.OpenBus1;  /* treat as unmapped memory returning last byte on the bus */

@@ -11,6 +11,7 @@
 
 #include "new/apu.h"
 #include "new/cx4.h"
+#include "new/msu1.h"
 #include "new/obc1.h"
 #include "new/ppu.h"
 #include "new/sa1.h"
@@ -35,6 +36,9 @@ void Reset(bool full)
 	PPUReset(full);
 	ResetDMA();
 	APUReset(full);
+
+	if (Settings.MSU)
+		MSU1Reset();
 
 	if ((Settings.Chip & BS) == BS)
 		ResetBSX(full);
