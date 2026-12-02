@@ -204,14 +204,6 @@ else
         ifeq ($(platform), psl1ght)
             CFLAGS += -D__PSL1GHT__
         endif
-    else ifeq ($(platform), psp1) # PSP1
-        EXT             = a
-        TARGET         := $(TARGET_NAME)_libretro_$(platform).$(EXT)
-        CC              = psp-gcc$(EXE_EXT)
-        AR              = psp-ar$(EXE_EXT)
-        CFLAGS         += -DPSP -D_PSP_FW_VERSION=371 -I$(shell psp-config --pspsdk-path)/include
-        CFLAGS         += -G0 -march=allegrex -mno-abicalls -fno-pic
-        STATIC_LINKING  = 1
     else ifeq ($(platform), vita) # Vita
         EXT             = a
         TARGET         := $(TARGET_NAME)_libretro_$(platform).$(EXT)
@@ -396,6 +388,11 @@ else
         SHARED := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
         CFLAGS += -march=armv5te -mtune=arm926ej-s
         CFLAGS += -fno-unroll-loops -DARM
+    else ifeq ($(platform), r36s) # R36S
+        TARGET := $(TARGET_NAME)_libretro.so
+        fpic := -fPIC
+        SHARED := -shared -Wl,--version-script=libretro/link.T
+        CFLAGS += -mcpu=cortex-a35 -fomit-frame-pointer -ffast-math
     else ifeq ($(platform), msvc)
         OBJOUT = -Fo
     else ifeq ($(platform), switch) # Nintendo Switch (libtransistor)
@@ -455,6 +452,8 @@ else
         CODE_DEFINES = \
             -O0 -g -fsanitize=address,undefined \
             -fno-omit-frame-pointer -rdynamic
+    else ifeq ($(CACHEGRIND), 1)
+        CODE_DEFINES = -O3 -g
     else ifeq ($(DEBUG), 1)
         CODE_DEFINES = -O0 -g
     else ifeq ($(platform), ios)

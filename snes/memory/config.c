@@ -221,10 +221,10 @@ void ReadFixIni(bool earlyFixes)
 		Settings.SRAMInitialValue = 0x60;
 	}
 
-	fixDB = OpenAssetFile("chimerasnes2fixes.ini");
+	fixDB = OpenFileAtROMPath("chimerasnes2fixes.ini");
 
 	if (!fixDB)
-		fixDB = OpenFileAtROMPath("chimerasnes2fixes.ini");
+		fixDB = OpenAssetFile("chimerasnes2fixes.ini");
 
 	if (!fixDB)
 		return;
