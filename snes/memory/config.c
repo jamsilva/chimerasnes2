@@ -3,6 +3,7 @@
 #include "utils/buffer.h"
 
 #include "new/apu.h"
+#include "new/file.h"
 #include "new/sa1.h"
 
 #include "pixform.h"

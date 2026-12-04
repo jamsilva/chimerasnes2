@@ -1,7 +1,5 @@
 #pragma once
 
-#include "chisnes.h"
-
 #include "new/cpu.h"
 #include "new/sdsp.h"
 #include "new/ssmp.h"

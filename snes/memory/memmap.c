@@ -18,6 +18,7 @@
 #include "new/bootleg.h"
 #include "new/config.h"
 #include "new/cpu.h"
+#include "new/file.h"
 #include "new/msu1.h"
 #include "new/sa1.h"
 #include "new/seta.h"

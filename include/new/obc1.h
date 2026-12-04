@@ -2,8 +2,6 @@
 
 #include "utils/base.h"
 
-#include "memmap.h"
-
 typedef struct
 {
 	uint16_t address;

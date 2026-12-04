@@ -3,7 +3,8 @@
 #include "utils/buffer.h"
 #include "utils/state.h"
 
-#include "chisnes.h"
+#include "new/file.h"
+
 #include "cpuexec.h"
 #include "getset.h"
 #include "memmap.h"

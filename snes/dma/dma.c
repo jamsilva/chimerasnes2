@@ -91,6 +91,9 @@ static inline void SelectNext(uint16_t (**next)(uint8_t*), uint8_t transferMode)
 		case 4:
 			*next = &Next4;
 			break;
+		default:
+			unreachable();
+			break;
 	}
 }
 
@@ -341,7 +344,7 @@ bool DoDMA(uint8_t channel)
 			{
 				uint8_t* line = base + (numChars - charCount) * depth;
 
-				for (j = 0; j < charCount && p - buffer < count; j++, line += depth, p += mask & ~1)
+				for (j = 0; j < charCount && (uint32_t) (p - buffer) < count; j++, line += depth, p += mask & ~1)
 				{
 					uint8_t* q = line;
 

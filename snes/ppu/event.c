@@ -1,7 +1,6 @@
 #include "new/apu.h"
 #include "new/ppu.h"
 
-#include "chisnes.h"
 #include "fxemu.h"
 #include "ppu.h"
 #include "dma.h"

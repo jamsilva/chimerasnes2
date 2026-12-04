@@ -2,6 +2,8 @@
 
 #include "utils/base.h"
 
+#include <time.h>
+
 enum
 {
 	DECOMP_BUFFER_SIZE = 0x10000

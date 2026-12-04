@@ -1,10 +1,9 @@
-#include <time.h>
-
-#include "utils/state.h"
-
 #include "spc7110.h"
 #include "spc7110dec.h"
 #include "memmap.h"
+
+#include "utils/state.h"
+
 #include "new/config.h"
 
 enum

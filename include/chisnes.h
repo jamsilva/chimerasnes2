@@ -2,8 +2,6 @@
 
 #include "new/cpu.h"
 
-#include <stdio.h>
-
 enum
 {
 	ROM_NAME_LEN        =  22 + 1,
@@ -69,9 +67,3 @@ enum
 	HC_IRQ_9_A_EVENT = HC_RENDER_EVENT       | IRQ_BIT,
 	HC_IRQ_A_1_EVENT = HC_WRAM_REFRESH_EVENT | IRQ_BIT
 };
-
-FILE* OpenSaveFile      (const char* file, const char* mode);
-FILE* OpenAssetFile     (const char* file);
-FILE* OpenSystemFile    (const char* file);
-FILE* OpenFileAtROMPath (const char* file);
-FILE* OpenROMRelatedFile(const char* suffix);

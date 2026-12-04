@@ -5,8 +5,9 @@
 #include "utils/state.h"
 
 #include "new/apu.h"
-#include "new/input.h"
 #include "new/config.h"
+#include "new/file.h"
+#include "new/input.h"
 #include "new/msu1.h"
 
 #include "bsx.h"
