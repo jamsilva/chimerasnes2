@@ -81,7 +81,7 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 
 			dispatch_slow:
 				CPU.Registers.PCw++;
-				DISPATCH_OPCODE_SLOW(CPUOp);
+				CPUDispatchSlow(CPUOp);
 			}
 
 			RUN_SA1

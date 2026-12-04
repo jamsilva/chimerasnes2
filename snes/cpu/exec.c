@@ -16,6 +16,11 @@ static inline void CPUFixCyclesSA1(void);
 static inline void CPUFixCyclesFX(void);
 static inline void CPUFixCyclesFast(void);
 
+static noinline void CPUDispatchSlow(uint8_t op)
+{
+	DISPATCH_OPCODE_SLOW(op);
+}
+
 /* CPUMainLoopFX */
 #define SUFFIX FX
 #define HEVENT_PROCESSING \

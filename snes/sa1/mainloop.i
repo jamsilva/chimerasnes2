@@ -72,7 +72,7 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 
 		dispatch_slow:
 			SA1.Registers.PCw++;
-			DISPATCH_OPCODE_SLOW(SA1Op);
+			SA1DispatchSlow(SA1Op);
 		}
 
 		if (unlikely(SA1.ModeChanged))

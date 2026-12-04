@@ -7,7 +7,7 @@ static inline void SA1CharConv2(void)
 	int32_t  l, b;
 	uint16_t dest = Read16u(Memory->FillRAM + 0x2235);
 	uint32_t offset = (SA1Extra.InCharDMA & 7) ? 0 : 1;
-	uint8_t* from = Memory->ROM + MAX_ROM_SIZE - 0x10000 + offset * 64;
+	const uint8_t* from = Memory->ROM + MAX_ROM_SIZE - 0x10000 + offset * 64;
 	uint8_t* to;
 
 	switch (Memory->FillRAM[0x2231] & 3)
@@ -17,18 +17,29 @@ static inline void SA1CharConv2(void)
 
 			for (l = 0; l < 8; l++, from += 8, to += 2)
 			{
+				uint8_t p0 = 0, p1 = 0, p2 = 0, p3 = 0, p4 = 0, p5 = 0, p6 = 0, p7 = 0;
+
 				for (b = 0; b < 8; b++)
 				{
 					uint8_t r = from[b];
-					to[0]  = (to[0]  << 1) | ((r >> 0) & 1);
-					to[1]  = (to[1]  << 1) | ((r >> 1) & 1);
-					to[16] = (to[16] << 1) | ((r >> 2) & 1);
-					to[17] = (to[17] << 1) | ((r >> 3) & 1);
-					to[32] = (to[32] << 1) | ((r >> 4) & 1);
-					to[33] = (to[33] << 1) | ((r >> 5) & 1);
-					to[48] = (to[48] << 1) | ((r >> 6) & 1);
-					to[49] = (to[49] << 1) | ((r >> 7) & 1);
+					p0 = (p0 << 1) | ((r >> 0) & 1);
+					p1 = (p1 << 1) | ((r >> 1) & 1);
+					p2 = (p2 << 1) | ((r >> 2) & 1);
+					p3 = (p3 << 1) | ((r >> 3) & 1);
+					p4 = (p4 << 1) | ((r >> 4) & 1);
+					p5 = (p5 << 1) | ((r >> 5) & 1);
+					p6 = (p6 << 1) | ((r >> 6) & 1);
+					p7 = (p7 << 1) | ((r >> 7) & 1);
 				}
+
+				to[0]  = p0;
+				to[1]  = p1;
+				to[16] = p2;
+				to[17] = p3;
+				to[32] = p4;
+				to[33] = p5;
+				to[48] = p6;
+				to[49] = p7;
 			}
 
 			break;
@@ -37,14 +48,21 @@ static inline void SA1CharConv2(void)
 
 			for (l = 0; l < 8; l++, from += 8, to += 2)
 			{
+				uint8_t p0 = 0, p1 = 0, p2 = 0, p3 = 0;
+
 				for (b = 0; b < 8; b++)
 				{
 					uint8_t r = from[b];
-					to[0]  = (to[0]  << 1) | ((r >> 0) & 1);
-					to[1]  = (to[1]  << 1) | ((r >> 1) & 1);
-					to[16] = (to[16] << 1) | ((r >> 2) & 1);
-					to[17] = (to[17] << 1) | ((r >> 3) & 1);
+					p0 = (p0 << 1) | ((r >> 0) & 1);
+					p1 = (p1 << 1) | ((r >> 1) & 1);
+					p2 = (p2 << 1) | ((r >> 2) & 1);
+					p3 = (p3 << 1) | ((r >> 3) & 1);
 				}
+
+				to[0]  = p0;
+				to[1]  = p1;
+				to[16] = p2;
+				to[17] = p3;
 			}
 
 			break;
@@ -53,12 +71,16 @@ static inline void SA1CharConv2(void)
 
 			for (l = 0; l < 8; l++, from += 8, to += 2)
 			{
+				uint8_t p0 = 0, p1 = 0;
+
 				for (b = 0; b < 8; b++)
 				{
 					uint8_t r = from[b];
-					to[0] = (to[0] << 1) | ((r >> 0) & 1);
-					to[1] = (to[1] << 1) | ((r >> 1) & 1);
+					p0 = (p0 << 1) | ((r >> 0) & 1);
+					p1 = (p1 << 1) | ((r >> 1) & 1);
 				}
+
+				to[0] = p0; to[1] = p1;
 			}
 
 			break;

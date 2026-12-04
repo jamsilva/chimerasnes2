@@ -465,7 +465,6 @@ else
         CODE_DEFINES = \
             -Ofast -DNDEBUG -fomit-frame-pointer -fstrict-aliasing \
             -fno-stack-protector -fvisibility=protected -fno-ident \
-            -ffast-math -fno-math-errno -fno-exceptions \
             -fno-unwind-tables -fno-asynchronous-unwind-tables \
             -fdata-sections -ffunction-sections
         LDFLAGS += -Wl,-O1,--sort-common,--gc-sections,--as-needed,-s
@@ -507,6 +506,8 @@ else
 
         $(TARGET): $(OBJECTS)
 		$(LINK_RULE)
+
+        $(CORE_DIR)/apu/ssmp.o $(CORE_DIR)/apu/sdsp.o $(CORE_DIR)/cpu/exec.o $(CORE_DIR)/sa1/exec.o: CFLAGS += -O2 -fno-unroll-loops
 
         %.o: %.c
 		$(CC) -c $(OBJOUT)$@ $< $(CFLAGS) $(INCFLAGS)

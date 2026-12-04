@@ -2,6 +2,11 @@
 
 #include "opcodes.i"
 
+static noinline void SA1DispatchSlow(uint8_t op)
+{
+	DISPATCH_OPCODE_SLOW(op);
+}
+
 #define TAB E1
 #include "mainloop.i"
 #undef TAB

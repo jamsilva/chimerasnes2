@@ -311,12 +311,19 @@ static noinline void sdsp_accurate_voice_v3c(sdsp_voice_t* v, bool every_other_s
 		sdsp_state.accurate.t_pitch = 0; /* Pitch is never added during KON */
 	}
 
-	int32_t sample = (sdsp_state.accurate.t_non & v->accurate.vbit)
-		? (int16_t) (sdsp_state.noise << 1)
-		: sdsp_accurate_interpolate(v);
-	sdsp_state.accurate.t_output = (sample * v->env) >> 11;
-
-	v->accurate.t_envx_out = (uint8_t) (v->env >> 4);
+	if (v->env == 0 && !(sdsp_state.accurate.t_pmon & (v->accurate.vbit << 1)))
+	{
+		sdsp_state.accurate.t_output = 0;
+		v->accurate.t_envx_out = 0;
+	}
+	else
+	{
+		int32_t sample = (sdsp_state.accurate.t_non & v->accurate.vbit)
+			? (int16_t) (sdsp_state.noise << 1)
+			: sdsp_accurate_interpolate(v);
+		sdsp_state.accurate.t_output = (sample * v->env) >> 11;
+		v->accurate.t_envx_out = (uint8_t) (v->env >> 4);
+	}
 
 	if (sdsp_state.regs[SDSP_R_FLG] & 0x80 || (sdsp_state.accurate.t_brr_header & 3) == 1) /* Immediate silence due to end of sample or soft sdsp_reset */
 	{
@@ -586,254 +593,145 @@ void sdsp_accurate_run(int16_t clock_count)
 	bool every_other_sample = sdsp_state.every_other_sample;
 	sdsp_state.phase = (phase + clock_count) & 31;
 
-	while (clock_count > 0)
+	if (unlikely(clock_count <= 0))
+		return;
+
+	if (likely(phase == 0))
 	{
-		switch (phase)
+		while (clock_count >= 32)
 		{
-			case 0:
-				sdsp_accurate_voice_v5(sdsp_state.voices);
-				sdsp_accurate_voice_v2(sdsp_state.voices + 1);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 1:
-				sdsp_accurate_voice_v6();
-				sdsp_accurate_voice_v3(sdsp_state.voices + 1, every_other_sample);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 2:
-				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 3:
-				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 4:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices, every_other_sample);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 5:
-				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 1);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 6:
-				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 1);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 7:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 1, every_other_sample);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 8:
-				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 2);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 9:
-				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 2);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 10:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 2, every_other_sample);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 11:
-				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 3);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 12:
-				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 3);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 13:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 3, every_other_sample);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 14:
-				sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 4);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 15:
-				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 4);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 16:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 4, every_other_sample);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 17:
-				sdsp_accurate_voice_v1(sdsp_state.voices);
-				sdsp_accurate_voice_v7(sdsp_state.voices + 5);
-				sdsp_accurate_voice_v4(sdsp_state.voices + 6);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 18:
-				sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 5);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 19:
-				sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 5, every_other_sample);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 20:
-				sdsp_accurate_voice_v1(sdsp_state.voices + 1);
-				sdsp_accurate_voice_v7(sdsp_state.voices + 6);
-				sdsp_accurate_voice_v4(sdsp_state.voices + 7);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 21:
-				sdsp_accurate_voice_v8(sdsp_state.voices + 6);
-				sdsp_accurate_voice_v5(sdsp_state.voices + 7);
-				sdsp_accurate_voice_v2(sdsp_state.voices);
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 22:
-				sdsp_accurate_voice_v3a(sdsp_state.voices);
-				sdsp_accurate_voice_v9(sdsp_state.voices + 6);
-				sdsp_accurate_voice_v6();
-				sdsp_accurate_echo_22();
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 23:
-				sdsp_accurate_voice_v7(sdsp_state.voices + 7);
-				sdsp_accurate_echo_23();
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 24:
-				sdsp_accurate_voice_v8(sdsp_state.voices + 7);
-				sdsp_accurate_echo_24();
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 25:
-				sdsp_accurate_voice_v3b(sdsp_state.voices);
-				sdsp_accurate_voice_v9(sdsp_state.voices + 7);
-				sdsp_accurate_echo_25();
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 26:
-				sdsp_accurate_echo_26();
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 27:
-				sdsp_accurate_misc_27();
-				sdsp_accurate_echo_27();
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 28:
-				sdsp_accurate_misc_28();
-				sdsp_accurate_echo_28();
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 29:
-				sdsp_accurate_misc_29(&every_other_sample);
-				sdsp_accurate_echo_29();
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 30:
-				sdsp_accurate_misc_30(every_other_sample);
-				sdsp_accurate_voice_v3c(sdsp_state.voices, every_other_sample);
-				sdsp_accurate_echo_30();
-
-				if (!--clock_count)
-					break;
-
-				fallthrough();
-			case 31:
-				sdsp_accurate_voice_v4(sdsp_state.voices);
-				sdsp_accurate_voice_v1(sdsp_state.voices + 2);
-				--clock_count; /* Checked by the while condition */
+		p0:
+			sdsp_accurate_voice_v5(sdsp_state.voices);
+			sdsp_accurate_voice_v2(sdsp_state.voices + 1);
+		p1:
+			sdsp_accurate_voice_v6();
+			sdsp_accurate_voice_v3(sdsp_state.voices + 1, every_other_sample);
+		p2:
+			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices);
+		p3:
+			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices);
+		p4:
+			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices, every_other_sample);
+		p5:
+			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 1);
+		p6:
+			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 1);
+		p7:
+			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 1, every_other_sample);
+		p8:
+			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 2);
+		p9:
+			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 2);
+		p10:
+			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 2, every_other_sample);
+		p11:
+			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 3);
+		p12:
+			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 3);
+		p13:
+			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 3, every_other_sample);
+		p14:
+			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 4);
+		p15:
+			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 4);
+		p16:
+			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 4, every_other_sample);
+		p17:
+			sdsp_accurate_voice_v1(sdsp_state.voices);
+			sdsp_accurate_voice_v7(sdsp_state.voices + 5);
+			sdsp_accurate_voice_v4(sdsp_state.voices + 6);
+		p18:
+			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 5);
+		p19:
+			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 5, every_other_sample);
+		p20:
+			sdsp_accurate_voice_v1(sdsp_state.voices + 1);
+			sdsp_accurate_voice_v7(sdsp_state.voices + 6);
+			sdsp_accurate_voice_v4(sdsp_state.voices + 7);
+		p21:
+			sdsp_accurate_voice_v8(sdsp_state.voices + 6);
+			sdsp_accurate_voice_v5(sdsp_state.voices + 7);
+			sdsp_accurate_voice_v2(sdsp_state.voices);
+		p22:
+			sdsp_accurate_voice_v3a(sdsp_state.voices);
+			sdsp_accurate_voice_v9(sdsp_state.voices + 6);
+			sdsp_accurate_voice_v6();
+			sdsp_accurate_echo_22();
+		p23:
+			sdsp_accurate_voice_v7(sdsp_state.voices + 7);
+			sdsp_accurate_echo_23();
+		p24:
+			sdsp_accurate_voice_v8(sdsp_state.voices + 7);
+			sdsp_accurate_echo_24();
+		p25:
+			sdsp_accurate_voice_v3b(sdsp_state.voices);
+			sdsp_accurate_voice_v9(sdsp_state.voices + 7);
+			sdsp_accurate_echo_25();
+		p26:
+			sdsp_accurate_echo_26();
+		p27:
+			sdsp_accurate_misc_27();
+			sdsp_accurate_echo_27();
+		p28:
+			sdsp_accurate_misc_28();
+			sdsp_accurate_echo_28();
+		p29:
+			sdsp_accurate_misc_29(&every_other_sample);
+			sdsp_accurate_echo_29();
+		p30:
+			sdsp_accurate_misc_30(every_other_sample);
+			sdsp_accurate_voice_v3c(sdsp_state.voices, every_other_sample);
+			sdsp_accurate_echo_30();
+		p31:
+			sdsp_accurate_voice_v4(sdsp_state.voices);
+			sdsp_accurate_voice_v1(sdsp_state.voices + 2);
+			clock_count -= 32;
 		}
+
+		if (likely(clock_count == 0))
+			goto done;
 	}
 
+	clock_count = 32;
+
+	switch (phase)
+	{
+		case 0:  goto p0;
+		case 1:  goto p1;
+		case 2:  goto p2;
+		case 3:  goto p3;
+		case 4:  goto p4;
+		case 5:  goto p5;
+		case 6:  goto p6;
+		case 7:  goto p7;
+		case 8:  goto p8;
+		case 9:  goto p9;
+		case 10: goto p10;
+		case 11: goto p11;
+		case 12: goto p12;
+		case 13: goto p13;
+		case 14: goto p14;
+		case 15: goto p15;
+		case 16: goto p16;
+		case 17: goto p17;
+		case 18: goto p18;
+		case 19: goto p19;
+		case 20: goto p20;
+		case 21: goto p21;
+		case 22: goto p22;
+		case 23: goto p23;
+		case 24: goto p24;
+		case 25: goto p25;
+		case 26: goto p26;
+		case 27: goto p27;
+		case 28: goto p28;
+		case 29: goto p29;
+		case 30: goto p30;
+		case 31: goto p31;
+		default: unreachable();
+	}
+
+done:
 	sdsp_state.every_other_sample = every_other_sample;
 }
 
