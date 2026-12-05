@@ -16,16 +16,43 @@ static inline void SA1ForceShutdown(void)
 
 static inline void SA1Shutdown(void)
 {
-	if (SA1.Registers.PBPC != SA1.WaitAddress)
-		return;
+	bool hadRAMRead = SA1Extra.HasRAMRead;
+	SA1Extra.HasRAMRead = false;
 
-	if (SA1.WaitCounter >= 1)
-		SA1ForceShutdown();
-	else
-		SA1.WaitCounter++;
+	if (hadRAMRead && SA1Extra.LastReadAddr[0] != NULL)
+	{
+		uint32_t dist = SA1.PBPCAtOpcodeStart - SA1.Registers.PBPC;
+
+		if (dist > 0 && dist <= 12)
+		{
+			if (SA1.Registers.PBPC == SA1.WaitAddress)
+			{
+				if (++SA1.WaitCounter >= 4)
+				{
+					memcpy(SA1Extra.WaitByteAddress, SA1Extra.LastReadAddr, sizeof(SA1Extra.WaitByteAddress));
+					SA1.WaitCounter = 0;
+					SA1ForceShutdown();
+				}
+			}
+			else
+			{
+				SA1.WaitAddress = SA1.Registers.PBPC;
+				SA1.WaitCounter = 1;
+			}
+
+			return;
+		}
+	}
+
+	SA1.WaitAddress = 0;
+	SA1.WaitCounter = 0;
 }
 
-static inline void SA1ResetWait(void) {}
+static inline void SA1ResetWait(void)
+{
+	SA1.WaitAddress = 0;
+	SA1.WaitCounter = 0;
+}
 
 static inline void SA1OpcodeIRQExtra(bool emulation)
 {

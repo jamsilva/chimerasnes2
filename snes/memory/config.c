@@ -28,11 +28,6 @@ enum
 	HASH_HDMA_TIMING_OFFSET             = STATIC_HASH_OF(HDMATim, 'i', 'n', gOffset),
 	HASH_IRQ_PEND_COUNT                 = STATIC_HASH_OF(IRQPend, 'C', 'o', unt),
 	HASH_REDUCED_SPRITE_FLICKER         = STATIC_HASH_OF(Reduced, 'S', 'p', riteFlicker),
-	HASH_SA1_WAIT_ADDRESS               = STATIC_HASH_OF(SA1Wait, 'A', 'd', dress),
-	HASH_SA1_WAIT1_FILL_RAM             = STATIC_HASH_OF(SA1Wait, '1', 'F', illRAM),
-	HASH_SA1_WAIT1_SRAM                 = STATIC_HASH_OF(SA1Wait, '1', 'S', RAM),
-	HASH_SA1_WAIT2_FILL_RAM             = STATIC_HASH_OF(SA1Wait, '2', 'F', illRAM),
-	HASH_SA1_WAIT2_SRAM                 = STATIC_HASH_OF(SA1Wait, '2', 'S', RAM),
 	HASH_SRAM_INITIAL_VALUE             = STATIC_HASH_OF(SRAMIni, 't', 'i', alValue),
 };
 
@@ -161,31 +156,6 @@ static int HandleLateFix(const char* section, const char* name, uint32_t name_le
 				GFX.ReducedSpriteFlicker = !!utmp;
 
 			break;
-		case HASH_SA1_WAIT_ADDRESS:
-			if (Settings.Chip == SA_1 && Scan32u(value, 16, &utmp) && utmp < (1 << 24))
-				SA1.WaitAddress = utmp;
-
-			break;
-		case HASH_SA1_WAIT1_FILL_RAM:
-			if (Settings.Chip == SA_1 && Scan32u(value, 16, &utmp) && utmp < (1 << 16))
-				SA1Extra.WaitByteAddress1 = Memory->FillRAM + utmp;
-
-			break;
-		case HASH_SA1_WAIT1_SRAM:
-			if (Settings.Chip == SA_1 && Scan32u(value, 16, &utmp) && utmp < (1 << 16))
-				SA1Extra.WaitByteAddress1 = Memory->SRAM + utmp;
-
-			break;
-		case HASH_SA1_WAIT2_FILL_RAM:
-			if (Settings.Chip == SA_1 && Scan32u(value, 16, &utmp) && utmp < (1 << 16))
-				SA1Extra.WaitByteAddress2 = Memory->FillRAM + utmp;
-
-			break;
-		case HASH_SA1_WAIT2_SRAM:
-			if (Settings.Chip == SA_1 && Scan32u(value, 16, &utmp) && utmp < (1 << 16))
-				SA1Extra.WaitByteAddress2 = Memory->SRAM + utmp;
-
-			break;
 		case HASH_SRAM_INITIAL_VALUE:
 			if (Scan32u(value, 16, &utmp) && utmp < (1 << 8))
 				Settings.SRAMInitialValue = (uint8_t) utmp;
@@ -216,13 +186,13 @@ void ReadFixIni(bool earlyFixes)
 		Timings.HBlankStart = SNES_HBLANK_START_HC;
 		Timings.IRQPendCount = 0;
 		GFX.ReducedSpriteFlicker = false;
-		SA1.WaitAddress = 0;
-		SA1Extra.WaitByteAddress1 = NULL;
-		SA1Extra.WaitByteAddress2 = NULL;
 		Settings.SRAMInitialValue = 0x60;
 	}
 
 	fixDB = OpenFileAtROMPath("chimerasnes2fixes.ini");
+
+	if (!fixDB)
+		fixDB = OpenSystemFile("chimerasnes2fixes.ini");
 
 	if (!fixDB)
 		fixDB = OpenAssetFile("chimerasnes2fixes.ini");

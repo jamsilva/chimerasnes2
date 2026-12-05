@@ -270,8 +270,8 @@ typedef struct
 
 		struct
 		{
-			BITS(2,  BaseLength); // At most 3
-			BITS(4,  LZLength);   // At most 12
+			BITS(2,  BaseLength); /* At most 3 */
+			BITS(4,  LZLength);   /* At most 12 */
 			uint8_t  Bitmap[8];
 			uint8_t  Bitplane[8];
 			uint8_t  CodeLengths[8];

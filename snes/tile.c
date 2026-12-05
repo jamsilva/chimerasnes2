@@ -9,24 +9,30 @@
 
 #define TILE_PREAMBLE_VARS()      \
 	const uint16_t* ScreenColors; \
-	uint32_t  l;                  \
-	uint8_t*  pCache;             \
-	uint32_t  TileNumber;         \
-	uint32_t  TileAddr
+	uint32_t l;                   \
+	uint8_t* pCache;              \
+	uint8_t BufferedTile;         \
+	uint32_t TileNumber;          \
+	uint32_t TileAddr
 
 #define TILE_PREAMBLE_CODE()                                             \
 	TileAddr = BG.TileAddress + ((Tile & 0x3ff) << BG.TileShift);        \
 	                                                                     \
-	if ((Tile & 0x1ff) >= 256)                                           \
+	if (Tile & 0x100)                                                    \
 		TileAddr += BG.NameSelect;                                       \
 	                                                                     \
 	TileAddr &= 0xffff;                                                  \
-	pCache = &BG.Buffer[(TileNumber = (TileAddr >> BG.TileShift)) << 6]; \
+	TileNumber = TileAddr >> BG.TileShift;                               \
+	pCache = &BG.Buffer[TileNumber << 6];                                \
+	BufferedTile = BG.Buffered[TileNumber];                              \
 	                                                                     \
-	if (!BG.Buffered[TileNumber])                                        \
-		BG.Buffered[TileNumber] = ConvertTile(pCache, TileAddr);         \
+	if (unlikely(!BufferedTile))                                         \
+	{                                                                    \
+		BufferedTile = ConvertTile(pCache, TileAddr);                    \
+		BG.Buffered[TileNumber] = BufferedTile;                          \
+	}                                                                    \
 	                                                                     \
-	if (BG.Buffered[TileNumber] == BLANK_TILE)                           \
+	if (BufferedTile == BLANK_TILE)                                      \
 		return;                                                          \
 	                                                                     \
 	if (BG.DirectColorMode)                                              \
@@ -539,7 +545,10 @@ static always_inline void DrawTile16Row(
 	const uint8_t* bp, uint16_t* Screen, uint8_t* Depth,
 	const uint16_t* ScreenColors, uint8_t z1, uint8_t z2, const uint8_t z2Pair[2], bool hFlip)
 {
-	if (!*(const uint64_t*) bp)
+	uint64_t bp64;
+	Copy64(&bp64, bp);
+
+	if (!bp64)
 		return;
 
 	for (uint8_t N = 0; N < 8; N += 2)
@@ -787,15 +796,48 @@ static always_inline void DrawTile16BlendRow(
 	const uint16_t* ScreenColors, uint8_t z1, uint8_t z2,
 	uint16_t fixedColor, ptrdiff_t delta, uint8_t blendMode, bool hFlip)
 {
-	if (!*(const uint64_t*) bp)
+	uint64_t bp64;
+	Copy64(&bp64, bp);
+
+	if (!bp64)
 		return;
 
 	const uint8_t z2Pair[2] = { z2, z2 };
-	uint64_t sub64;
-	memcpy(&sub64, SubDepth, sizeof(sub64));
+	uint64_t sub64, d64;
+	Copy64(&sub64, SubDepth);
+	Copy64(&d64, Depth);
 
 	if (sub64 == 0) /* Fast path 1: No subscreen pixels in this 8-pixel span */
 	{
+		if (d64 == 0) /* Fast sub-path: Z-Buffer is completely empty */
+		{
+			for (uint8_t N = 0; N < 8; N += 2)
+			{
+				uint8_t p0 = bp[hFlip ? (7 - N) : N];
+				uint8_t p1 = bp[hFlip ? (6 - N) : (N + 1)];
+
+				if (p0 && p1)
+				{
+					const uint16_t pair[2] = { ScreenColors[p0], ScreenColors[p1] };
+					Copy32(Screen + N, pair);
+					Copy16(Depth + N, z2Pair);
+				}
+				else if (p0)
+				{
+					Screen[N] = ScreenColors[p0];
+					Depth[N]  = z2;
+				}
+				else if (p1)
+				{
+					Screen[N + 1] = ScreenColors[p1];
+					Depth[N + 1]  = z2;
+				}
+			}
+
+			return;
+		}
+
+
 		for (uint8_t N = 0; N < 8; N++)
 		{
 			uint8_t Pixel = bp[hFlip ? (7 - N) : N];
@@ -812,6 +854,39 @@ static always_inline void DrawTile16BlendRow(
 
 	if ((((sub64 | 0x8080808080808080ULL) - 0x0202020202020202ULL) & 0x8080808080808080ULL) == 0x8080808080808080ULL) /* Fast path 2: All 8 pixels blend against subscreen (SubDepth[N] >= 2) */
 	{
+		if (d64 == 0) /* Fast sub-path: Z-Buffer is completely empty */
+		{
+			for (uint8_t N = 0; N < 8; N += 2)
+			{
+				uint8_t p0 = bp[hFlip ? (7 - N) : N];
+				uint8_t p1 = bp[hFlip ? (6 - N) : (N + 1)];
+
+				if (p0 && p1)
+				{
+					const uint16_t srcArr[2] = { ScreenColors[p0], ScreenColors[p1] };
+					uint32_t src, dst, res;
+					Copy32(&src, srcArr);
+					Copy32(&dst, Screen + delta + N);
+					res = BlendPairPixels(src, dst, blendMode);
+					Copy32(Screen + N, &res);
+					Copy16(Depth + N, z2Pair);
+				}
+				else if (p0)
+				{
+					Screen[N] = BlendSinglePixel(ScreenColors[p0], Screen[delta + N], blendMode);
+					Depth[N]  = z2;
+				}
+				else if (p1)
+				{
+					Screen[N + 1] = BlendSinglePixel(ScreenColors[p1], Screen[delta + N + 1], blendMode);
+					Depth[N + 1]  = z2;
+				}
+			}
+
+			return;
+		}
+
+
 		for (uint8_t N = 0; N < 8; N += 2)
 		{
 			uint8_t p0 = bp[hFlip ? (7 - N) : N];

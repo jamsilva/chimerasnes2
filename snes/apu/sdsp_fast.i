@@ -105,8 +105,18 @@ void sdsp_fast_run(int16_t clock_count)
 
 		do
 		{
-			int32_t brr_header = ram[v->brr_addr];
+			int32_t env = v->env;
 			int32_t kon_delay = v->kon_delay;
+
+			if (!env && !kon_delay && v->env_mode == SDSP_ENV_RELEASE && !(sdsp_state.kon & vbit))
+			{
+				pmon_input = 0;
+				v_regs[SDSP_V_ENVX] = 0;
+				v_regs[SDSP_V_OUTX] = 0;
+				goto skip_brr;
+			}
+
+			int32_t brr_header = ram[v->brr_addr];
 			int32_t pitch = Read16u(v_regs + SDSP_V_PITCHL) & 0x3fff;
 
 			if (sdsp_state.regs[SDSP_R_PMON] & vbit) /* Pitch */
@@ -124,14 +134,13 @@ void sdsp_fast_run(int16_t clock_count)
 					brr_header = 0; /* header is ignored on this sample */
 				}
 
-				v->env = 0; /* Envelope is never run during KON */
+				env = v->env = 0; /* Envelope is never run during KON */
 				v->hidden_env = 0;
 				v->interp_pos = (kon_delay & 3 ? 0x4000 : 0); /* Disable BRR decoding until last three samples */
 				pitch = 0; /* Pitch is never added during KON */
 			}
 
 			/* Gaussian interpolation */
-			int32_t env = v->env;
 			int32_t output = 0;
 			v_regs[SDSP_V_ENVX] = (uint8_t) (env >> 4);
 

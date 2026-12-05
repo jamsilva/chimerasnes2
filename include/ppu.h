@@ -45,7 +45,7 @@ typedef struct
 	BIT(          OBJChanged);
 	BIT(          FinishedFrame);
 	BIT(          RenderThisFrame);
-	BITS(3,       DeferredCGCount); // At most 4
+	BITS(3,       DeferredCGCount); /* At most 4 */
 	uint8_t       DeferredRegisterWrite[0x33];
 	uint8_t       DeferredCGADD[4];
 	uint16_t      RenderedScreenWidth;

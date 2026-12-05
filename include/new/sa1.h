@@ -8,17 +8,19 @@ typedef struct
 {
 	BIT(     CumulativeOverflow);
 	BIT(     Executing);
+	BIT(     HasRAMRead);
 	BIT(     UseVirtualBitmapFormat2);
 	BIT(     Waiting);
-	BITS(3,  InCharDMA);
-	uint8_t  VariableBitPos;
+	BITS(3,  InCharDMA);      /* At most 7 */
+	BITS(2,  LastReadIdx);    /* At most 3 */
+	BITS(4,  VariableBitPos); /* At most 15 */
 	int16_t  Op1;
 	int16_t  Op2;
 	int32_t  ArithmeticOp;
 	int64_t  CumulativeSum;
 	uint8_t* BWRAM;
-	uint8_t* WaitByteAddress1;
-	uint8_t* WaitByteAddress2;
+	uint8_t* WaitByteAddress[4];
+	uint8_t* LastReadAddr[4];
 	uint8_t* Map[MEMMAP_NUM_BLOCKS];
 } SSA1Extra;
 

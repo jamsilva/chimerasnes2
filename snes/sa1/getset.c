@@ -229,6 +229,7 @@ void SA1Set(uint8_t byte, uint16_t address)
 				{
 					Memory->FillRAM[0x220b] &= ~0x80;
 					SA1SetIRQSource(OTHER_CPU_IRQ_SOURCE);
+					SA1.WaitCounter = 0;
 					SA1Extra.Executing = !SA1Extra.Waiting && !!SA1MainLoop;
 				}
 			}
@@ -238,7 +239,11 @@ void SA1Set(uint8_t byte, uint16_t address)
 				Memory->FillRAM[0x2301] |= 0x10;
 
 				if (Memory->FillRAM[0x220a] & 0x10)
+				{
 					Memory->FillRAM[0x220b] &= ~0x10;
+					SA1.WaitCounter = 0;
+					SA1Extra.Executing = !SA1Extra.Waiting && !!SA1MainLoop;
+				}
 			}
 
 			Memory->FillRAM[address] = byte;
@@ -477,12 +482,32 @@ void SA1Set(uint8_t byte, uint16_t address)
 	}
 }
 
+static inline void SA1RecordRAMRead(uint8_t* ptr)
+{
+	SA1Extra.HasRAMRead = true;
+
+	if (ptr == SA1Extra.LastReadAddr[0] || ptr == SA1Extra.LastReadAddr[1] ||
+		ptr == SA1Extra.LastReadAddr[2] || ptr == SA1Extra.LastReadAddr[3])
+		return;
+
+	SA1Extra.LastReadAddr[SA1Extra.LastReadIdx] = ptr;
+	SA1Extra.LastReadIdx++;
+}
+
 uint8_t SA1GetByte(uint32_t address)
 {
-	uint8_t* getAddress = SA1Extra.Map[(address & 0xffffff) >> MEMMAP_SHIFT];
+	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	uint8_t* getAddress = SA1Extra.Map[block];
 
 	if (getAddress >= (uint8_t*) MAP_LAST)
-		return getAddress[address & 0xffff];
+	{
+		uint8_t* ptr = getAddress + (address & 0xffff);
+
+		if (unlikely(Memory->BlockMapType[block] != MAP_TYPE_ROM))
+			SA1RecordRAMRead(ptr);
+
+		return *ptr;
+	}
 
 	switch ((intptr_t) getAddress)
 	{
@@ -491,9 +516,17 @@ uint8_t SA1GetByte(uint32_t address)
 		case MAP_LOROM_SRAM:
 		case MAP_HIROM_SRAM:
 		case MAP_SA1RAM:
-			return Memory->SRAM[address & 0x3ffff];
+		{
+			uint8_t* ptr = Memory->SRAM + (address & 0x3ffff);
+			SA1RecordRAMRead(ptr);
+			return *ptr;
+		}
 		case MAP_BWRAM:
-			return SA1Extra.BWRAM[address & 0x1fff];
+		{
+			uint8_t* ptr = SA1Extra.BWRAM + (address & 0x1fff);
+			SA1RecordRAMRead(ptr);
+			return *ptr;
+		}
 		case MAP_BWRAM_BITMAP:
 			address -= 0x600000;
 
@@ -515,11 +548,18 @@ uint8_t SA1GetByte(uint32_t address)
 
 static uint16_t SA1GetWordAligned(uint32_t address)
 {
-	uint8_t* getAddress = SA1Extra.Map[(address & 0xffffff) >> MEMMAP_SHIFT];
+	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	uint8_t* getAddress = SA1Extra.Map[block];
 	uint16_t word;
 
 	if (likely(getAddress >= (uint8_t*) MAP_LAST))
 	{
+		if (unlikely(Memory->BlockMapType[block] != MAP_TYPE_ROM))
+		{
+			SA1RecordRAMRead(getAddress + (address & 0xffff));
+			SA1RecordRAMRead(getAddress + ((address + 1) & 0xffff));
+		}
+
 		word = Read16u(getAddress + (address & 0xffff));
 		SA1.OpenBus = (uint8_t) (word >> 8);
 		return word;
@@ -530,10 +570,14 @@ static uint16_t SA1GetWordAligned(uint32_t address)
 		case MAP_LOROM_SRAM:
 		case MAP_HIROM_SRAM:
 		case MAP_SA1RAM:
+			SA1RecordRAMRead(Memory->SRAM + (address & 0x3ffff));
+			SA1RecordRAMRead(Memory->SRAM + ((address + 1) & 0x3ffff));
 			word = Read16u(Memory->SRAM + (address & 0x3ffff));
 			SA1.OpenBus = (uint8_t) (word >> 8);
 			return word;
 		case MAP_BWRAM:
+			SA1RecordRAMRead(SA1Extra.BWRAM + (address & 0x1fff));
+			SA1RecordRAMRead(SA1Extra.BWRAM + ((address + 1) & 0x1fff));
 			word = Read16u(SA1Extra.BWRAM + (address & 0x1fff));
 			SA1.OpenBus = (uint8_t) (word >> 8);
 			return word;
@@ -584,11 +628,10 @@ uint16_t SA1GetWordPage(uint32_t address)
 
 void SA1SetByte(uint8_t byte, uint32_t address)
 {
-	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
-	uint8_t* setAddress;
-	CPU.WaitAddress = 0;
-	CPU.WaitCounter = 1;
-	setAddress = SA1Extra.Map[block];
+	int32_t block = (address & 0xffffff) >> MEMMAP_SHIFT;
+	uint8_t* setAddress = SA1Extra.Map[block];
+	SA1.WaitAddress = 0;
+	SA1.WaitCounter = 0;
 
 	switch ((intptr_t) setAddress)
 	{
@@ -598,11 +641,17 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 		case MAP_LOROM_SRAM:
 		case MAP_HIROM_SRAM:
 		case MAP_SA1RAM:
-			Memory->SRAM[address & 0x3ffff] = byte;
+		{
+			uint8_t* ptr = Memory->SRAM + (address & 0x3ffff);
+			*ptr = byte;
 			return;
+		}
 		case MAP_BWRAM:
-			SA1Extra.BWRAM[address & 0x1fff] = byte;
+		{
+			uint8_t* ptr = SA1Extra.BWRAM + (address & 0x1fff);
+			*ptr = byte;
 			return;
+		}
 		case MAP_BWRAM_BITMAP:
 			address -= 0x600000;
 
@@ -638,10 +687,12 @@ void SA1SetByte(uint8_t byte, uint32_t address)
 
 			return;
 		default:
-			if (setAddress < (uint8_t*) MAP_LAST || Memory->BlockMapType[block] == MAP_TYPE_ROM)
-				return;
+			if (setAddress >= (uint8_t*) MAP_LAST)
+			{
+				uint8_t* ptr = setAddress + (address & 0xffff);
+				*ptr = byte;
+			}
 
-			setAddress[address & 0xffff] = byte;
 			return;
 	}
 }
@@ -655,9 +706,10 @@ static void SA1SetWordAligned(uint16_t word, uint32_t address)
 	{
 		if (Memory->BlockMapType[block] != MAP_TYPE_ROM)
 		{
+			uint8_t* addr = setAddress + (address & 0xffff);
 			CPU.WaitAddress = 0;
-			CPU.WaitCounter = 1;
-			Write16u(setAddress + (address & 0xffff), word);
+			CPU.WaitCounter = 0;
+			Write16u(addr, word);
 		}
 
 		return;
