@@ -143,101 +143,107 @@ static always_inline void divmod_constant(uint32_t num, uint8_t mul, uint64_t mu
 #define BIT_AT(index)               (((uint64_t) 1) << (index))
 #define ASSIGN_BIT(var, cond, bits) ((var) = ((var) & ~(bits)) | (-(!!(cond)) & (bits)))
 
-#define ABS_DECL(bits)                                         \
+#define ABS_DECL(bits)                                                \
 	static always_inline uint##bits##_t Abs##bits##s(int##bits##_t v) \
-	{                                                          \
-		return (uint##bits##_t) (v < 0 ? -v : v);              \
+	{                                                                 \
+		return (uint##bits##_t) (v < 0 ? -v : v);                     \
 	}
 
-#define SIGN_DECL(bits)                                        \
+#define SIGN_DECL(bits)                                               \
 	static always_inline int##bits##_t Sign##bits##s(int##bits##_t v) \
-	{                                                          \
-		return (int##bits##_t) (v < 0 ? -1 : 1);               \
+	{                                                                 \
+		return (int##bits##_t) (v < 0 ? -1 : 1);                      \
 	}
 
-#define MAX_DECL(bits, suffix, prefix)                                                                      \
+#define MAX_DECL(bits, suffix, prefix)                                                                             \
 	static always_inline prefix##int##bits##_t Max##bits##suffix(prefix##int##bits##_t a, prefix##int##bits##_t b) \
-	{                                                                                                       \
-		return a > b ? a : b;                                                                               \
+	{                                                                                                              \
+		return a > b ? a : b;                                                                                      \
 	}
 
-#define MIN_DECL(bits, suffix, prefix)                                                                      \
+#define MIN_DECL(bits, suffix, prefix)                                                                             \
 	static always_inline prefix##int##bits##_t Min##bits##suffix(prefix##int##bits##_t a, prefix##int##bits##_t b) \
-	{                                                                                                       \
-		return a < b ? a : b;                                                                               \
+	{                                                                                                              \
+		return a < b ? a : b;                                                                                      \
 	}
 
-#define SHIFT_LEFT_DECL(bits, castBits)                                            \
+#define SHIFT_LEFT_DECL(bits, castBits)                                                   \
 	static always_inline int##bits##_t ShiftLeft##bits##s(int##bits##_t v, uint8_t shift) \
-	{                                                                              \
-		return (int##bits##_t) (((uint##castBits##_t) v) << shift);                \
+	{                                                                                     \
+		return (int##bits##_t) (((uint##castBits##_t) v) << shift);                       \
 	}
 
-#define SHIFT_RIGHT_DECL(bits)                                                      \
+#define SHIFT_RIGHT_DECL(bits)                                                             \
 	static always_inline int##bits##_t ShiftRight##bits##s(int##bits##_t v, uint8_t shift) \
-	{                                                                               \
-		return v >> shift;                                                          \
+	{                                                                                      \
+		return v >> shift;                                                                 \
 	}
 
-#define SWAP_DECL(bits, tbits)                                     \
+#define SWAP_DECL(bits, tbits)                                            \
 	static always_inline uint##tbits##_t Swap##bits##u(uint##tbits##_t v) \
-	{                                                              \
-		return SWAP##tbits(v << (tbits - bits));                   \
-	}
-
-#define BINARY_LOG_DECL(bits)                                  \
-	static always_inline uint8_t BinaryLog##bits##u(uint##bits##_t v) \
-	{                                                          \
-		BINARY_LOG(v);                                         \
-	}
-
-#define SNES_DECL(bits, tbits)                                     \
-	static always_inline uint##tbits##_t SNES##bits##u(uint##tbits##_t v) \
-	{                                                              \
-		return SNES(bits, v);                                      \
-	}
-
-#define SNES_SWAPPED_DECL(bits, tbits)                                    \
-	static always_inline uint##tbits##_t SNESSwapped##bits##u(uint##tbits##_t v) \
 	{                                                                     \
-		return SNES_SWAPPED(bits, v);                                     \
+		return SWAP##tbits(v << (tbits - bits));                          \
 	}
 
-#define CLAMP_DECL(bits, tbits, bottom, top)                    \
+#define BINARY_LOG_DECL(bits)                                         \
+	static always_inline uint8_t BinaryLog##bits##u(uint##bits##_t v) \
+	{                                                                 \
+		BINARY_LOG(v);                                                \
+	}
+
+#define SNES_DECL(bits, tbits)                                            \
+	static always_inline uint##tbits##_t SNES##bits##u(uint##tbits##_t v) \
+	{                                                                     \
+		return SNES(bits, v);                                             \
+	}
+
+#define SNES_SWAPPED_DECL(bits, tbits)                                           \
+	static always_inline uint##tbits##_t SNESSwapped##bits##u(uint##tbits##_t v) \
+	{                                                                            \
+		return SNES_SWAPPED(bits, v);                                            \
+	}
+
+#define CLAMP_DECL(bits, tbits, bottom, top)                           \
 	static always_inline int##tbits##_t Clamp##bits##s(int32_t v)      \
-	{                                                           \
-		return (int##tbits##_t) Min32s(top, Max32s(bottom, v)); \
+	{                                                                  \
+		return (int##tbits##_t) Min32s(top, Max32s(bottom, v));        \
 	}
 
-#define READ_DECL(bits, tbits, suffix)                                   \
+#define COPY_DECL(bits)                                            \
+	static always_inline void Copy##bits(void* mem, const void* v) \
+	{                                                              \
+		memcpy(mem, v, (bits) >> 3);                               \
+	}
+
+#define READ_DECL(bits, tbits, suffix)                                          \
 	static always_inline uint##tbits##_t Read##suffix##bits##u(const void* mem) \
-	{                                                                    \
-		uint##tbits##_t v;                                               \
-		memcpy(&v, mem, bits >> 3);                                      \
-		return SNES##suffix##bits##u(v);                                 \
-	}                                                                    \
-	                                                                     \
+	{                                                                           \
+		uint##tbits##_t v;                                                      \
+		Copy##bits(&v, mem);                                                    \
+		return SNES##suffix##bits##u(v);                                        \
+	}                                                                           \
+	                                                                            \
 	static always_inline int##tbits##_t Read##suffix##bits##s(const void* mem)  \
-	{                                                                    \
-		return (int##tbits##_t) Read##suffix##bits##u(mem);              \
+	{                                                                           \
+		return (int##tbits##_t) Read##suffix##bits##u(mem);                     \
 	}
 
-#define WRITE_DECL(bits, tbits, suffix)                                     \
+#define WRITE_DECL(bits, tbits, suffix)                                            \
 	static always_inline void Write##suffix##bits##u(void* mem, uint##tbits##_t v) \
-	{                                                                       \
-		v = SNES##suffix##bits##u(v);                                       \
-		memcpy(mem, &v, bits >> 3);                                         \
-	}                                                                       \
-	                                                                        \
+	{                                                                              \
+		v = SNES##suffix##bits##u(v);                                              \
+		Copy##bits(mem, &v);                                                       \
+	}                                                                              \
+	                                                                               \
 	static always_inline void Write##suffix##bits##s(void* mem, int##tbits##_t v)  \
-	{                                                                       \
-		Write##suffix##bits##u(mem, (uint##tbits##_t) v);                   \
+	{                                                                              \
+		Write##suffix##bits##u(mem, (uint##tbits##_t) v);                          \
 	}
 
-#define SIGN_EXTEND_DECL(bits, suffix, prefix)                \
+#define SIGN_EXTEND_DECL(bits, suffix, prefix)                       \
 	static always_inline int32_t SignExtend##bits##suffix(int32_t v) \
-	{                                                         \
-		return (int32_t) ((prefix##int##bits##_t) v);         \
+	{                                                                \
+		return (int32_t) ((prefix##int##bits##_t) v);                \
 	}
 
 ABS_DECL(          8)
@@ -279,6 +285,10 @@ SNES_SWAPPED_DECL(32, 32)
 CLAMP_DECL(        8,  8,     -128,     127)
 CLAMP_DECL(       16, 16,   -32768,   32767)
 CLAMP_DECL(       24, 32, -8388608, 8388607)
+COPY_DECL(        16)
+COPY_DECL(        24)
+COPY_DECL(        32)
+COPY_DECL(        64)
 READ_DECL(        16, 16,)
 READ_DECL(        16, 16, Swapped)
 READ_DECL(        24, 32,)

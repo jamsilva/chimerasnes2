@@ -128,14 +128,31 @@ void GraphicsDeinit      (void);
 
 static always_inline uint16_t COLOR_ADD(uint16_t C1, uint16_t C2)
 {
-	static const uint32_t RB_MASK = 0xF81F;
-	static const uint32_t G_MASK  = 0x07C0;
+	static const uint32_t RB_MASK = 0xf81f;
+	static const uint32_t G_MASK = 0x07c0;
 	const uint32_t rb = (C1 & RB_MASK) + (C2 & RB_MASK);
-	const uint32_t g  = (C1 & G_MASK)  + (C2 & G_MASK);
+	const uint32_t g = (C1 & G_MASK)  + (C2 & G_MASK);
 	const uint32_t carries = (rb & 0x10020) | (g & 0x00800);
 	const uint32_t saturate = carries - (carries >> 5);
 	const uint16_t retval = (uint16_t) ((rb & RB_MASK) | (g & G_MASK) | saturate);
 	return retval | ((retval & 0x0400) >> 5);
+}
+
+static always_inline uint32_t COLOR_ADD_PAIR(uint32_t C1, uint32_t C2)
+{
+	uint32_t b = (C1 & 0x001f001fu) + (C2 & 0x001f001fu);
+	uint32_t g = (C1 & 0x07e007e0u) + (C2 & 0x07e007e0u);
+	uint32_t r = ((C1 >> 11) & 0x001f001fu) + ((C2 >> 11) & 0x001f001fu);
+	b |= ((b & 0x00200020u) - ((b & 0x00200020u) >> 5));
+	g |= ((g & 0x08000800u) - ((g & 0x08000800u) >> 6));
+	r |= ((r & 0x00200020u) - ((r & 0x00200020u) >> 5));
+	return ((r & 0x001f001fu) << 11) | (g & 0x07e007e0u) | (b & 0x001f001fu);
+}
+
+static always_inline uint32_t COLOR_ADD1_2_PAIR(uint32_t C1, uint32_t C2)
+{
+	const uint32_t mask_hi = RGB_HI_BITS_MASK | (RGB_HI_BITS_MASK << 16);
+	return (((C1 ^ C2) >> 1) & ~mask_hi) + (C1 & C2);
 }
 
 static always_inline uint16_t COLOR_ADD1_2(uint16_t C1, uint16_t C2)
@@ -145,51 +162,33 @@ static always_inline uint16_t COLOR_ADD1_2(uint16_t C1, uint16_t C2)
 	                    (C1 & C2 & RGB_LOW_BITS_MASK));
 }
 
-static always_inline uint32_t COLOR_ADD_PAIR(uint32_t C1, uint32_t C2)
-{
-	const uint32_t mask_hi = RGB_HI_BITS_MASK | (RGB_HI_BITS_MASK << 16);
-	const uint32_t mask_lo = ~mask_hi;
-	uint32_t x = (C1 & mask_lo) + (C2 & mask_lo);
-	uint32_t y = (C1 & mask_hi) + (C2 & mask_hi);
-	uint32_t carry = ((C1 & C2) | ((C1 ^ C2) & x)) & mask_hi;
-	uint32_t sat = ((carry >> 4) * 0x1f) | (carry & (GREEN_HI_BIT_MASK | (GREEN_HI_BIT_MASK << 16)));
-	return ((x ^ y) & mask_hi) | (x & mask_lo) | sat;
-}
-
-static always_inline uint32_t COLOR_ADD1_2_PAIR(uint32_t C1, uint32_t C2)
-{
-	const uint32_t mask_hi = RGB_HI_BITS_MASK | (RGB_HI_BITS_MASK << 16);
-	return (((C1 ^ C2) >> 1) & ~mask_hi) + (C1 & C2);
-}
-
 static always_inline uint16_t COLOR_SUB(uint16_t C1, uint16_t C2)
 {
-	const int32_t diff     = (int32_t) C1 - (int32_t) C2 + 0x10820;
+	const int32_t diff = (int32_t) C1 - (int32_t) C2 + 0x10820;
 	const int32_t low_bits = (C1 ^ C2) & 0x10820;
-	const int32_t borrows  = (diff - low_bits) & 0x10820;
-	const int32_t modulo   = diff - borrows;
-	const int32_t clamp    = borrows - (borrows >> 5);
+	const int32_t borrows = (diff - low_bits) & 0x10820;
+	const int32_t modulo = diff - borrows;
+	const int32_t clamp = borrows - (borrows >> 5);
 	return (uint16_t) (modulo & clamp);
 }
 
 static always_inline uint16_t COLOR_SUB1_2(uint16_t C1, uint16_t C2)
 {
-	return (COLOR_SUB(C1, C2) & 0xF79E) >> 1;
+	return (COLOR_SUB(C1, C2) & 0xf79e) >> 1;
 }
 
 static always_inline uint32_t COLOR_SUB_PAIR(uint32_t C1, uint32_t C2)
 {
-	const uint32_t mask_hi = RGB_HI_BITS_MASK | (RGB_HI_BITS_MASK << 16);
-	const uint32_t mask_lo = ~mask_hi;
-	uint32_t diff_lo = (C1 | mask_hi) - (C2 & mask_lo);
-	uint32_t borrow = ((~C1 & C2) | ((~(C1 ^ C2)) & ~diff_lo)) & mask_hi;
-	uint32_t val = diff_lo ^ ((C1 ^ C2 ^ mask_hi) & mask_hi);
-	uint32_t sat = ((borrow >> 4) * 0x1f) | ((borrow >> 5) & (GREEN_LOW_BIT_MASK | (GREEN_LOW_BIT_MASK << 16)));
-	return val & ~sat;
+	uint32_t b = ((C1 & 0x001f001fu) | 0x00200020u) - (C2 & 0x001f001fu);
+	uint32_t g = ((C1 & 0x07e007e0u) | 0x08000800u) - (C2 & 0x07e007e0u);
+	uint32_t r = (((C1 >> 11) & 0x001f001fu) | 0x00200020u) - ((C2 >> 11) & 0x001f001fu);
+	b &= ((b & 0x00200020u) - ((b & 0x00200020u) >> 5));
+	g &= ((g & 0x08000800u) - ((g & 0x08000800u) >> 6));
+	r &= ((r & 0x00200020u) - ((r & 0x00200020u) >> 5));
+	return (r << 11) | g | b;
 }
 
 static always_inline uint32_t COLOR_SUB1_2_PAIR(uint32_t C1, uint32_t C2)
 {
-	const uint32_t mask_hi = RGB_HI_BITS_MASK | (RGB_HI_BITS_MASK << 16);
-	return (COLOR_SUB_PAIR(C1, C2) >> 1) & ~mask_hi;
+	return (COLOR_SUB_PAIR(C1, C2) & 0xf79ef79eu) >> 1;
 }

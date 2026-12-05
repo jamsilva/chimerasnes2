@@ -361,7 +361,7 @@ static always_inline void Write4Pixels16(int32_t Offset, const uint8_t* Pixels, 
 	uint8_t* Depth = GFX.DB + Offset;
 	const uint8_t z1 = GFX.Z1;
 	const uint8_t z2 = GFX.Z2;
-	const uint16_t z2Pair = (uint16_t) z2 | ((uint16_t) z2 << 8);
+	const uint8_t z2Pair[2] = { z2, z2 };
 
 	for (uint8_t N = 0; N < 4; N += 2)
 	{
@@ -372,9 +372,9 @@ static always_inline void Write4Pixels16(int32_t Offset, const uint8_t* Pixels, 
 
 		if (draw0 && draw1)
 		{
-			uint32_t pair = (uint32_t) ScreenColors[p0] | ((uint32_t) ScreenColors[p1] << 16);
-			Write32u(Screen + N, pair);
-			Write16u(Depth + N, z2Pair);
+			const uint16_t pair[2] = { ScreenColors[p0], ScreenColors[p1] };
+			Copy32(Screen + N, pair);
+			Copy16(Depth + N, z2Pair);
 		}
 		else
 		{
@@ -450,7 +450,7 @@ static void WRITE_4PIXELS16x2(int32_t Offset, const uint8_t* Pixels, const uint1
 	uint8_t* Depth = GFX.DB + Offset;
 	const uint8_t z1 = GFX.Z1;
 	const uint8_t z2 = GFX.Z2;
-	uint16_t zPair = (uint16_t) z2 * 0x0101u;
+	const uint8_t zPair[2] = { z2, z2 };
 
 	for (N = 0; N < 4; N++)
 	{
@@ -459,9 +459,9 @@ static void WRITE_4PIXELS16x2(int32_t Offset, const uint8_t* Pixels, const uint1
 		if (z1 <= Depth[N * 2] || !Pixel)
 			continue;
 
-		uint32_t pair = (uint32_t) ScreenColors[Pixel] * 0x00010001u;
-		Write32u(Screen + N * 2, pair);
-		Write16u(Depth + N * 2, zPair);
+		const uint16_t pair[2] = { ScreenColors[Pixel], ScreenColors[Pixel] };
+		Copy32(Screen + N * 2, pair);
+		Copy16(Depth + N * 2, zPair);
 	}
 }
 
@@ -472,7 +472,7 @@ static void WRITE_4PIXELS16_FLIPPEDx2(int32_t Offset, const uint8_t* Pixels, con
 	uint8_t* Depth = GFX.DB + Offset;
 	const uint8_t z1 = GFX.Z1;
 	const uint8_t z2 = GFX.Z2;
-	uint16_t zPair = (uint16_t) z2 * 0x0101u;
+	const uint8_t zPair[2] = { z2, z2 };
 
 	for (N = 0; N < 4; N++)
 	{
@@ -481,9 +481,9 @@ static void WRITE_4PIXELS16_FLIPPEDx2(int32_t Offset, const uint8_t* Pixels, con
 		if (z1 <= Depth[N * 2] || !Pixel)
 			continue;
 
-		uint32_t pair = (uint32_t) ScreenColors[Pixel] * 0x00010001u;
-		Write32u(Screen + N * 2, pair);
-		Write16u(Depth + N * 2, zPair);
+		const uint16_t pair[2] = { ScreenColors[Pixel], ScreenColors[Pixel] };
+		Copy32(Screen + N * 2, pair);
+		Copy16(Depth + N * 2, zPair);
 	}
 }
 
@@ -494,7 +494,7 @@ static void WRITE_4PIXELS16x2x2(int32_t Offset, const uint8_t* Pixels, const uin
 	uint8_t* Depth = GFX.DB + Offset;
 	const uint8_t z1 = GFX.Z1;
 	const uint8_t z2 = GFX.Z2;
-	uint16_t zPair = (uint16_t) z2 * 0x0101u;
+	const uint8_t zPair[2] = { z2, z2 };
 
 	for (N = 0; N < 4; N++)
 	{
@@ -503,11 +503,11 @@ static void WRITE_4PIXELS16x2x2(int32_t Offset, const uint8_t* Pixels, const uin
 		if (z1 <= Depth[N * 2] || !Pixel)
 			continue;
 
-		uint32_t pair = (uint32_t) ScreenColors[Pixel] * 0x00010001u;
-		Write32u(Screen + N * 2, pair);
-		Write16u(Depth + N * 2, zPair);
-		Write32u(Screen + (GFX.RealPPL >> 1) + N * 2, pair);
-		Write16u(Depth + (GFX.RealPPL >> 1) + N * 2, zPair);
+		const uint16_t pair[2] = { ScreenColors[Pixel], ScreenColors[Pixel] };
+		Copy32(Screen + N * 2, pair);
+		Copy16(Depth + N * 2, zPair);
+		Copy32(Screen + (GFX.RealPPL >> 1) + N * 2, pair);
+		Copy16(Depth + (GFX.RealPPL >> 1) + N * 2, zPair);
 	}
 }
 
@@ -518,7 +518,7 @@ static void WRITE_4PIXELS16_FLIPPEDx2x2(int32_t Offset, const uint8_t* Pixels, c
 	uint8_t* Depth = GFX.DB + Offset;
 	const uint8_t z1 = GFX.Z1;
 	const uint8_t z2 = GFX.Z2;
-	uint16_t zPair = (uint16_t) z2 * 0x0101u;
+	const uint8_t zPair[2] = { z2, z2 };
 
 	for (N = 0; N < 4; N++)
 	{
@@ -527,17 +527,17 @@ static void WRITE_4PIXELS16_FLIPPEDx2x2(int32_t Offset, const uint8_t* Pixels, c
 		if (z1 <= Depth[N * 2] || !Pixel)
 			continue;
 
-		uint32_t pair = (uint32_t) ScreenColors[Pixel] * 0x00010001u;
-		Write32u(Screen + N * 2, pair);
-		Write16u(Depth + N * 2, zPair);
-		Write32u(Screen + (GFX.RealPPL >> 1) + N * 2, pair);
-		Write16u(Depth + (GFX.RealPPL >> 1) + N * 2, zPair);
+		const uint16_t pair[2] = { ScreenColors[Pixel], ScreenColors[Pixel] };
+		Copy32(Screen + N * 2, pair);
+		Copy16(Depth + N * 2, zPair);
+		Copy32(Screen + (GFX.RealPPL >> 1) + N * 2, pair);
+		Copy16(Depth + (GFX.RealPPL >> 1) + N * 2, zPair);
 	}
 }
 
 static always_inline void DrawTile16Row(
 	const uint8_t* bp, uint16_t* Screen, uint8_t* Depth,
-	const uint16_t* ScreenColors, uint8_t z1, uint8_t z2, uint16_t z2Pair, bool hFlip)
+	const uint16_t* ScreenColors, uint8_t z1, uint8_t z2, const uint8_t z2Pair[2], bool hFlip)
 {
 	if (!*(const uint64_t*) bp)
 		return;
@@ -551,9 +551,9 @@ static always_inline void DrawTile16Row(
 
 		if (draw0 && draw1)
 		{
-			uint32_t pair = (uint32_t) ScreenColors[p0] | ((uint32_t) ScreenColors[p1] << 16);
-			Write32u(Screen + N, pair);
-			Write16u(Depth + N, z2Pair);
+			const uint16_t pair[2] = { ScreenColors[p0], ScreenColors[p1] };
+			Copy32(Screen + N, pair);
+			Copy16(Depth + N, z2Pair);
 		}
 		else
 		{
@@ -579,7 +579,7 @@ void DrawTile16(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t Line
 	const uint8_t* bp;
 	const uint8_t z1 = GFX.Z1;
 	const uint8_t z2 = GFX.Z2;
-	const uint16_t z2Pair = (uint16_t) z2 | ((uint16_t) z2 << 8);
+	const uint8_t z2Pair[2] = { z2, z2 };
 	const uint32_t ppl = GFX.PPL;
 	const bool hFlip = !!(Tile & H_FLIP);
 	const int32_t step = (Tile & V_FLIP) ? -8 : 8;
@@ -714,6 +714,7 @@ static always_inline void Write4Pixels16Blend(int32_t Offset, const uint8_t* Pix
 	const uint8_t z2 = GFX.Z2;
 	const uint16_t fixedColor = (uint16_t) GFX.FixedColor;
 	const ptrdiff_t delta = GFX.Delta;
+	const uint8_t z2Pair[2] = { z2, z2 };
 
 	for (uint8_t N = 0; N < 4; N += 2)
 	{
@@ -724,10 +725,13 @@ static always_inline void Write4Pixels16Blend(int32_t Offset, const uint8_t* Pix
 
 		if (draw0 && draw1 && SubDepth[N] >= 2 && SubDepth[N + 1] >= 2)
 		{
-			uint32_t src = (uint32_t) ScreenColors[p0] | ((uint32_t) ScreenColors[p1] << 16);
-			uint32_t dst = Read32u(Screen + delta + N);
-			Write32u(Screen + N, BlendPairPixels(src, dst, blendMode));
-			Depth[N] = Depth[N + 1] = z2;
+			const uint16_t srcArr[2] = { ScreenColors[p0], ScreenColors[p1] };
+			uint32_t src, dst, res;
+			Copy32(&src, srcArr);
+			Copy32(&dst, Screen + delta + N);
+			res = BlendPairPixels(src, dst, blendMode);
+			Copy32(Screen + N, &res);
+			Copy16(Depth + N, z2Pair);
 			continue;
 		}
 
@@ -786,6 +790,7 @@ static always_inline void DrawTile16BlendRow(
 	if (!*(const uint64_t*) bp)
 		return;
 
+	const uint8_t z2Pair[2] = { z2, z2 };
 	uint64_t sub64;
 	memcpy(&sub64, SubDepth, sizeof(sub64));
 
@@ -805,7 +810,7 @@ static always_inline void DrawTile16BlendRow(
 		return;
 	}
 
-	if (!((((sub64 | 0x8080808080808080ULL) - 0x0202020202020202ULL) & ~sub64) & 0x8080808080808080ULL)) /* Fast path 2: All 8 pixels blend against subscreen (SubDepth[N] >= 2) */
+	if ((((sub64 | 0x8080808080808080ULL) - 0x0202020202020202ULL) & 0x8080808080808080ULL) == 0x8080808080808080ULL) /* Fast path 2: All 8 pixels blend against subscreen (SubDepth[N] >= 2) */
 	{
 		for (uint8_t N = 0; N < 8; N += 2)
 		{
@@ -816,10 +821,13 @@ static always_inline void DrawTile16BlendRow(
 
 			if (draw0 && draw1)
 			{
-				uint32_t src = (uint32_t) ScreenColors[p0] | ((uint32_t) ScreenColors[p1] << 16);
-				uint32_t dst = Read32u(Screen + delta + N);
-				Write32u(Screen + N, BlendPairPixels(src, dst, blendMode));
-				Depth[N] = Depth[N + 1] = z2;
+				const uint16_t srcArr[2] = { ScreenColors[p0], ScreenColors[p1] };
+				uint32_t src, dst, res;
+				Copy32(&src, srcArr);
+				Copy32(&dst, Screen + delta + N);
+				res = BlendPairPixels(src, dst, blendMode);
+				Copy32(Screen + N, &res);
+				Copy16(Depth + N, z2Pair);
 			}
 			else
 			{
@@ -842,7 +850,9 @@ static always_inline void DrawTile16BlendRow(
 
 	if (sub64 == 0x0101010101010101ULL) /* Fast path 3: All 8 pixels blend against FixedColor (SubDepth[N] == 1) */
 	{
-		const uint32_t fixedPair = (uint32_t) fixedColor | ((uint32_t) fixedColor << 16);
+		const uint16_t fixedArr[2] = { fixedColor, fixedColor };
+		uint32_t fixedPair;
+		Copy32(&fixedPair, fixedArr);
 		const uint8_t fixedMode = (blendMode <= TILE_BLEND_ADD1_2) ? TILE_BLEND_ADD : TILE_BLEND_SUB;
 
 		for (uint8_t N = 0; N < 8; N += 2)
@@ -854,9 +864,12 @@ static always_inline void DrawTile16BlendRow(
 
 			if (draw0 && draw1)
 			{
-				uint32_t src = (uint32_t) ScreenColors[p0] | ((uint32_t) ScreenColors[p1] << 16);
-				Write32u(Screen + N, BlendPairPixels(src, fixedPair, fixedMode));
-				Depth[N] = Depth[N + 1] = z2;
+				const uint16_t srcArr[2] = { ScreenColors[p0], ScreenColors[p1] };
+				uint32_t src, res;
+				Copy32(&src, srcArr);
+				res = BlendPairPixels(src, fixedPair, fixedMode);
+				Copy32(Screen + N, &res);
+				Copy16(Depth + N, z2Pair);
 			}
 			else
 			{
@@ -1013,7 +1026,10 @@ static always_inline void Write4Pixels16FixedBlend(int32_t Offset, const uint8_t
 	const uint8_t z1 = GFX.Z1;
 	const uint8_t z2 = GFX.Z2;
 	const uint16_t fixedColor = (uint16_t) GFX.FixedColor;
-	const uint32_t fixedPair = (uint32_t) fixedColor | ((uint32_t) fixedColor << 16);
+	const uint16_t fixedArr[2] = { fixedColor, fixedColor };
+	uint32_t fixedPair;
+	Copy32(&fixedPair, fixedArr);
+	const uint8_t z2Pair[2] = { z2, z2 };
 
 	for (uint8_t N = 0; N < 4; N += 2)
 	{
@@ -1024,9 +1040,12 @@ static always_inline void Write4Pixels16FixedBlend(int32_t Offset, const uint8_t
 
 		if (draw0 && draw1 && SubDepth[N] == 1 && SubDepth[N + 1] == 1)
 		{
-			uint32_t src = (uint32_t) ScreenColors[p0] | ((uint32_t) ScreenColors[p1] << 16);
-			Write32u(Screen + N, isSub ? COLOR_SUB1_2_PAIR(src, fixedPair) : COLOR_ADD1_2_PAIR(src, fixedPair));
-			Depth[N] = Depth[N + 1] = z2;
+			const uint16_t srcArr[2] = { ScreenColors[p0], ScreenColors[p1] };
+			uint32_t src, res;
+			Copy32(&src, srcArr);
+			res = isSub ? COLOR_SUB1_2_PAIR(src, fixedPair) : COLOR_ADD1_2_PAIR(src, fixedPair);
+			Copy32(Screen + N, &res);
+			Copy16(Depth + N, z2Pair);
 			continue;
 		}
 
@@ -1118,10 +1137,10 @@ static always_inline void RenderLargePixel16(
 		return;
 
 	const uint16_t color = ScreenColors[pixIdx];
-	const uint32_t colorPair = (uint32_t) color | ((uint32_t) color << 16);
+	const uint16_t colorPair[2] = { color, color };
 	const uint8_t z1 = GFX.Z1;
 	const uint8_t z2 = GFX.Z2;
-	const uint16_t z2Pair = (uint16_t) z2 | ((uint16_t) z2 << 8);
+	const uint8_t z2Pair[2] = { z2, z2 };
 	const uint32_t ppl = GFX.PPL;
 	const ptrdiff_t depthDelta = GFX.DepthDelta;
 	const ptrdiff_t delta = GFX.Delta;
@@ -1138,13 +1157,22 @@ static always_inline void RenderLargePixel16(
 			{
 				if (z1 > Depth[x] && z1 > Depth[x + 1])
 				{
-					Write32u(sp + x, colorPair);
-					Write16u(Depth + x, z2Pair);
+					Copy32(sp + x, colorPair);
+					Copy16(Depth + x, z2Pair);
 				}
 				else
 				{
-					if (z1 > Depth[x])     { sp[x]     = color; Depth[x]     = z2; }
-					if (z1 > Depth[x + 1]) { sp[x + 1] = color; Depth[x + 1] = z2; }
+					if (z1 > Depth[x])
+					{
+						sp[x] = color;
+						Depth[x] = z2;
+					}
+
+					if (z1 > Depth[x + 1])
+					{
+						sp[x + 1] = color;
+						Depth[x + 1] = z2;
+					}
 				}
 
 				x += 2;

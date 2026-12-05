@@ -1855,13 +1855,17 @@ static always_inline uint32_t BlendMode7Pair(
 	uint8_t d0, uint8_t d1,
 	ptrdiff_t delta, uint16_t fixedColor)
 {
+	const uint16_t srcArr[2] = { c0, c1 };
+	uint32_t src;
+	Copy32(&src, srcArr);
+
 	if (blendMode == M7_BLEND_NONE)
-		return (uint32_t) c0 | ((uint32_t) c1 << 16);
+		return src;
 
 	if (d0 >= 2 && d1 >= 2)
 	{
-		uint32_t src = (uint32_t) c0 | ((uint32_t) c1 << 16);
-		uint32_t dst = Read32u(p + delta);
+		uint32_t dst;
+		Copy32(&dst, p + delta);
 
 		switch (blendMode)
 		{
@@ -1876,9 +1880,13 @@ static always_inline uint32_t BlendMode7Pair(
 		}
 	}
 
-	uint16_t r0 = BlendMode7Pixel(blendMode, p,     c0, d0, delta, fixedColor);
-	uint16_t r1 = BlendMode7Pixel(blendMode, p + 1, c1, d1, delta, fixedColor);
-	return (uint32_t) r0 | ((uint32_t) r1 << 16);
+	const uint16_t resArr[2] = {
+		BlendMode7Pixel(blendMode, p,     c0, d0, delta, fixedColor),
+		BlendMode7Pixel(blendMode, p + 1, c1, d1, delta, fixedColor)
+	};
+	uint32_t res;
+	Copy32(&res, resArr);
+	return res;
 }
 
 static always_inline void RenderMode7Span(
@@ -1929,9 +1937,9 @@ static always_inline void RenderMode7Span(
 				uint32_t pair = BlendMode7Pair(
 					blendMode, p, ScreenColors[b0], ScreenColors[b1],
 					d[depthDelta], d[depthDelta + 1], delta, fixedColor);
-				uint16_t zPair = (uint16_t) z0 | ((uint16_t) z1 << 8);
-				Write32u(p, pair);
-				Write16u(d, zPair);
+				const uint8_t zPair[2] = { z0, z1 };
+				Copy32(p, &pair);
+				Copy16(d, zPair);
 			}
 			else
 			{
@@ -2268,7 +2276,7 @@ static void RenderScreen(uint8_t* screen, bool sub, bool force_no_add, uint8_t D
 
 static always_inline void FillBackdropSpan(
 	uint16_t* p, const uint8_t* d, const uint8_t* e,
-	uint16_t back, uint32_t backPair)
+	uint16_t back, const uint16_t backPair[2])
 {
 	while (d < e && ((uintptr_t) d & 3))
 	{
@@ -2289,8 +2297,8 @@ static always_inline void FillBackdropSpan(
 
 		if (z == 0)
 		{
-			Write32u(p32, backPair);
-			Write32u(p32 + 1, backPair);
+			Copy32(p32, backPair);
+			Copy32(p32 + 1, backPair);
 		}
 		else if (((z - 0x01010101U) & ~z & 0x80808080U) != 0)
 		{
@@ -2385,7 +2393,10 @@ void UpdateScreen(void)
 				uint16_t* q = (uint16_t*) p + 255;
 
 				for (x = 255; x >= 0; x--, p--, q -= 2)
-					Write32u(q, (uint32_t) p[0] * 0x00010001u);
+				{
+					const uint16_t pair[2] = { p[0], p[0] };
+					Copy32(q, pair);
+				}
 			}
 
 			IPPU.DoubleWidthPixels = true;
@@ -2517,15 +2528,16 @@ void UpdateScreen(void)
 				{
 					uint32_t z = *(const uint32_t*) d;
 
-					if (((((z | 0x80808080U) - 0x02020202U) & ~z) & 0x80808080U) == 0) /* Fast path 1: All 4 pixels have SubZBuffer > 1 (subscreen active) */
+					if ((((z | 0x80808080U) - 0x02020202U) & 0x80808080U) == 0x80808080U) /* Fast path 1: All 4 pixels have SubZBuffer > 1 (subscreen active) */
 					{
-						Write32u(p, Read32u(p + delta));
-						Write32u(p + 2, Read32u(p + delta + 2));
+						Copy32(p, p + delta);
+						Copy32(p + 2, p + delta + 2);
 					}
 					else if ((((z | 0x80808080U) - 0x02020202U) & 0x80808080U) == 0) /* Fast path 2: All 4 pixels have SubZBuffer <= 1 (fixed color or empty) */
 					{
-						Write32u(p, BLACK);
-						Write32u(p + 2, BLACK);
+						const uint16_t blackPair[2] = { BLACK, BLACK };
+						Copy32(p, blackPair);
+						Copy32(p + 2, blackPair);
 					}
 					else /* Mixed span */
 					{
@@ -2752,7 +2764,7 @@ void UpdateScreen(void)
 						uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + Left;
 						const uint8_t* d = GFX.ZBuffer + y * GFX.ZPitch + Left;
 						const uint8_t* e = GFX.ZBuffer + y * GFX.ZPitch + Right;
-						uint32_t backPair = (uint32_t) (uint16_t) back * 0x00010001u;
+						const uint16_t backPair[2] = { (uint16_t) back, (uint16_t) back };
 						FillBackdropSpan(p, d, e, (uint16_t) back, backPair);
 					}
 				}
@@ -2764,7 +2776,7 @@ void UpdateScreen(void)
 					uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL);
 					const uint8_t* d = GFX.ZBuffer + y * GFX.ZPitch;
 					const uint8_t* e = d + 256 * x2;
-					uint32_t backPair = (uint32_t) (uint16_t) back * 0x00010001u;
+					const uint16_t backPair[2] = { (uint16_t) back, (uint16_t) back };
 					FillBackdropSpan(p, d, e, (uint16_t) back, backPair);
 				}
 			}
@@ -2838,7 +2850,10 @@ void UpdateScreen(void)
 			int32_t x;
 
 			for (x = 255; x >= 0; x--, p--, q -= 2)
-				Write32u(q, (uint32_t) p[0] * 0x00010001u);
+			{
+				const uint16_t pair[2] = { p[0], p[0] };
+				Copy32(q, pair);
+			}
 		}
 	}
 
