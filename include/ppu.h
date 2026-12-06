@@ -45,17 +45,13 @@ typedef struct
 	BIT(          OBJChanged);
 	BIT(          FinishedFrame);
 	BIT(          RenderThisFrame);
-	BITS(3,       DeferredCGCount); /* At most 4 */
-	uint8_t       DeferredRegisterWrite[0x33];
-	uint8_t       DeferredCGADD[4];
+	BIT(          HasDeferredFixedColor);
 	uint16_t      RenderedScreenWidth;
 	uint16_t      RenderedScreenHeight;
 	uint16_t      CurrentLine;
 	uint16_t      PreviousLine;
 	uint16_t      DeferredFixedColor;
-	uint16_t      DeferredCGDATA[4];
 	uint16_t      ScreenColors[256];
-	BIT_ARRAY(64, DeferredRegisterDirty);
 	uint8_t*      XB;
 	uint8_t*      TileCache[3];
 	uint8_t*      TileCached[3];
@@ -168,7 +164,7 @@ extern InternalPPU IPPU;
 
 void    SetPPU                    (uint8_t, uint16_t);
 uint8_t GetPPU                    (uint16_t);
-void    ApplyDeferredRegs         (void);
+void    ApplyDeferredFixedColor   (void);
 void    CPUSet                    (uint8_t, uint16_t);
 uint8_t CPUGet                    (uint16_t);
 void    UpdateHVTimerPosition     (void);
@@ -182,8 +178,7 @@ void    TryGunLatch               (bool force);
 
 static inline void InitDeferredRegs(void)
 {
-	IPPU.DeferredRegisterDirty = 0;
-	IPPU.DeferredCGCount = 0;
+	IPPU.HasDeferredFixedColor = false;
 	IPPU.DeferredFixedColor = 0;
 }
 
@@ -366,8 +361,11 @@ static inline void Register2122(uint8_t Byte)
 
 	uint16_t newColor = ((Byte & 0x7f) << 8) | PPU.CGSavedByte;
 
-	if (BlankCheck())
+	if (newColor != PPU.CGDATA[PPU.CGADD])
 	{
+		if (!BlankCheck())
+			FlushRedraw();
+
 		PPU.CGDATA[PPU.CGADD] = newColor;
 		IPPU.ColorsChanged = true;
 		IPPU.ScreenColors[PPU.CGADD] = (uint16_t) BUILD_PIXEL(
@@ -375,22 +373,7 @@ static inline void Register2122(uint8_t Byte)
 			IPPU.XB[(newColor >> 5)  & 0x1f],
 			IPPU.XB[(newColor >> 10) & 0x1f]
 		);
-		PPU.CGADD++;
-		return;
 	}
-
-	if (newColor != PPU.CGDATA[PPU.CGADD])
-	{
-		if (IPPU.DeferredCGCount == 4)
-			ApplyDeferredRegs();
-
-		uint8_t idx = IPPU.DeferredCGCount++;
-		IPPU.DeferredCGADD[idx]  = PPU.CGADD;
-		IPPU.DeferredCGDATA[idx] = newColor;
-		IPPU.DeferredRegisterDirty |= BIT_AT(0x22);
-	}
-	else if (IPPU.DeferredRegisterDirty & BIT_AT(0x22))
-		ApplyDeferredRegs();
 
 	PPU.CGADD++;
 }

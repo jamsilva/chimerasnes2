@@ -61,7 +61,7 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 			}
 
 			SA1.Registers.PCw++;
-			LOCAL_CONCAT(DISPATCH_OPCODE_, TAB)(SA1Op);
+			CONCAT(SA1Dispatch, TAB)(SA1Op);
 		}
 		else
 		{

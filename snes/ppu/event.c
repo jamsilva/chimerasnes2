@@ -1,4 +1,5 @@
 #include "new/apu.h"
+#include "new/cpu.h"
 #include "new/ppu.h"
 
 #include "fxemu.h"
@@ -13,20 +14,52 @@ static inline void Reschedule(void)
 	switch (CPUExtra.WhichEvent >> IRQ_BIT)
 	{
 		case HC_IRQ_1_3_EVENT >> IRQ_BIT:
-			next = HC_HDMA_START_EVENT;
-			hpos = Timings.HDMAStart;
+			if (unlikely(Memory->FillRAM[0x420c]))
+			{
+				next = HC_HDMA_START_EVENT;
+				hpos = Timings.HDMAStart;
+			}
+			else
+			{
+				next = HC_HCOUNTER_MAX_EVENT;
+				hpos = Timings.HMax;
+			}
+
 			break;
 		case HC_IRQ_3_5_EVENT >> IRQ_BIT:
 			next = HC_HCOUNTER_MAX_EVENT;
 			hpos = Timings.HMax;
 			break;
 		case HC_IRQ_5_7_EVENT >> IRQ_BIT:
-			next = HC_HDMA_INIT_EVENT;
-			hpos = SNES_HDMA_INIT_HC;
+			if (unlikely(CPUExtra.VCounter == 0))
+			{
+				next = HC_HDMA_INIT_EVENT;
+				hpos = SNES_HDMA_INIT_HC;
+			}
+			else if (CPUExtra.VCounter >= FIRST_VISIBLE_LINE && CPUExtra.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE)
+			{
+				next = HC_RENDER_EVENT;
+				hpos = SNES_RENDER_START_HC;
+			}
+			else
+			{
+				next = HC_WRAM_REFRESH_EVENT;
+				hpos = Timings.WRAMRefreshPos;
+			}
+
 			break;
 		case HC_IRQ_7_9_EVENT >> IRQ_BIT:
-			next = HC_RENDER_EVENT;
-			hpos = SNES_RENDER_START_HC;
+			if (CPUExtra.VCounter >= FIRST_VISIBLE_LINE && CPUExtra.VCounter < PPU.ScreenHeight + FIRST_VISIBLE_LINE)
+			{
+				next = HC_RENDER_EVENT;
+				hpos = SNES_RENDER_START_HC;
+			}
+			else
+			{
+				next = HC_WRAM_REFRESH_EVENT;
+				hpos = Timings.WRAMRefreshPos;
+			}
+
 			break;
 		case HC_IRQ_9_A_EVENT >> IRQ_BIT:
 			next = HC_WRAM_REFRESH_EVENT;
@@ -44,7 +77,7 @@ static inline void Reschedule(void)
 		next = (next == HC_HBLANK_START_EVENT) ? HC_IRQ_A_1_EVENT : (next - 1);
 	}
 
-	CPUExtra.NextEvent = hpos;
+	CPUExtra.NextEvent  = hpos;
 	CPUExtra.WhichEvent = next;
 }
 

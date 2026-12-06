@@ -69,7 +69,7 @@ static bool CONCAT(CONCAT(CPUMainLoop, TAB), SUFFIX)(void)
 				}
 
 				CPU.Registers.PCw++;
-				LOCAL_CONCAT(DISPATCH_OPCODE_, TAB)(CPUOp);
+				CONCAT(CPUDispatch, TAB)(CPUOp);
 			}
 			else
 			{

@@ -26,7 +26,7 @@ void CONCAT(DoHEventProcessing, SUFFIX)(void)
 			CPUExtra.VCounter++;
 
 			if (CPUExtra.VCounter <= PPU.ScreenHeight + FIRST_VISIBLE_LINE)
-				ApplyDeferredRegs();
+				ApplyDeferredFixedColor();
 
 			if (CPUExtra.VCounter == FIRST_VISIBLE_LINE)
 			{
