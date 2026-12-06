@@ -94,7 +94,9 @@ void sdsp_set_mode(bool accurate)
 {
 	sdsp_state.is_accurate = accurate;
 
-	if (!accurate)
+	if (accurate)
+		sdsp_accurate_soft_reset();
+	else
 		sdsp_fast_mute_voices(0);
 }
 
@@ -108,7 +110,7 @@ void sdsp_soft_reset_common(void)
 	sdsp_state.regs[SDSP_R_KOFF] = 0;
 
 	if (sdsp_state.is_accurate)
-		sdsp_state.accurate.counter = 0;
+		sdsp_accurate_soft_reset();
 	else
 		sdsp_fast_init_counters();
 }
@@ -123,23 +125,13 @@ void sdsp_load(void)
 		sdsp_voice_t* v = sdsp_state.voices + i;
 		v->brr_offset = 1;
 
-		if (sdsp_state.is_accurate)
-		{
-			v->accurate.vbit = BIT_AT(i);
-			v->accurate_regs = sdsp_state.regs + i * 0x10;
-		}
-		else
+		if (!sdsp_state.is_accurate)
 			v->fast_buf_pos = v->buf;
 	}
 
 	sdsp_state.new_kon = sdsp_state.regs[SDSP_R_KON];
 
-	if (sdsp_state.is_accurate)
-	{
-		sdsp_state.accurate.t_dir = sdsp_state.regs[SDSP_R_DIR];
-		sdsp_state.accurate.t_esa = sdsp_state.regs[SDSP_R_ESA];
-	}
-	else
+	if (!sdsp_state.is_accurate)
 		sdsp_fast_mute_voices(sdsp_state.fast.mute_mask);
 
 	sdsp_soft_reset_common();

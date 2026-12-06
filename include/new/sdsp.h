@@ -73,23 +73,46 @@ typedef struct
 	int16_t  hidden_env;                 /* used by GAIN mode 7, very obscure quirk. */
 	int16_t  buf[SDSP_BRR_BUF_SIZE * 2]; /* decoded samples (twice the size to simplify wrap handling). */
 
-	struct
+	union
 	{
-		BITS(5, buf_pos);                   /* place in buffer where next samples will be decoded, at most SDSP_BRR_BUF_SIZE * 2 - 1. */
-		uint8_t t_envx_out;
-		uint8_t vbit;                       /* bitmask for voice: 0x01 for voice 0, 0x02 for voice 1, etc. */
-	} accurate;
+		struct
+		{
+			uint8_t  b_hdr;              /* Block Header for current block */
+			uint8_t  m_flg;              /* Mixing flags */
+			uint8_t  e_mode;             /* Current envelope mode */
+			uint8_t  e_ridx;             /* Index in RateTab (0-31) */
+			int8_t   s_idx;              /* Current sample index in s_buf */
+			uint8_t  end_samples;        /* Remaining samples before silencing non-looped end block */
+			uint16_t b_cur;              /* Current BRR block address */
+			uint16_t b_start;            /* Start BRR block address */
+			int32_t  e_adj;              /* Envelope adjustment step */
+			int32_t  e_dest;             /* Envelope destination */
+			int32_t  e_val;              /* Current envelope value */
+			uint32_t e_dec;              /* Envelope fractional accumulator */
+			uint32_t e_rate;             /* Rate of envelope adjustment */
+			int32_t  s_p1;               /* Last sample decompressed (prev1) */
+			int32_t  s_p2;               /* Second to last sample (prev2) */
+			int32_t  m_chn_l;            /* Channel volume L */
+			int32_t  m_chn_r;            /* Channel volume R */
+			int32_t  m_out;              /* Last sample output before channel volume */
+			uint32_t m_dec;              /* Pitch fractional accumulator */
+			uint32_t m_org_p;            /* Original pitch from DSP registers */
+			uint32_t m_org_rate;         /* Pitch rate before modulation */
+			uint32_t m_rate;             /* Pitch rate after modulation */
+			int16_t  s_buf[32];          /* 2 x 16 decompressed samples */
+		} accurate;
 
-	struct
-	{
-		int32_t enabled;
-		int32_t volume[2];                  /* copy of volume from DSP registers, with surround disabled. */
-	} fast;
+		struct
+		{
+			int32_t enabled;
+			int32_t volume[2];           /* copy of volume from DSP registers, with surround disabled. */
+		} fast;
+	};
 
 	union
 	{
-		uint8_t* accurate_regs; /* pointer to voice's DSP registers. */
-		int16_t* fast_buf_pos; /* place in buffer where next samples will be decoded. */
+		uint8_t* accurate_regs;          /* pointer to voice's DSP registers. */
+		int16_t* fast_buf_pos;           /* place in buffer where next samples will be decoded. */
 	};
 } sdsp_voice_t;
 
@@ -113,29 +136,18 @@ typedef struct
 	{
 		struct
 		{
-			uint8_t  endx_buf;
-			uint8_t  envx_buf;
-			uint8_t  outx_buf;
-			uint8_t  t_pmon;
-			uint8_t  t_non;
-			uint8_t  t_eon;
-			uint8_t  t_dir;
-			uint8_t  t_adsr0;
-			uint8_t  t_brr_header;
-			uint8_t  t_brr_byte;
-			uint8_t  t_srcn;
-			uint8_t  t_esa;
-			uint8_t  t_echo_enabled;
-			uint8_t  t_looped;
-			uint16_t t_brr_next_addr;
-			uint16_t t_dir_addr;
-			uint16_t t_pitch;
-			uint16_t t_echo_ptr;
-			int16_t  counter;
-			int16_t  t_output;
-			int16_t  t_echo_in[2];
-			int16_t  t_echo_out[2];
-			int16_t  t_main_out[2];
+			uint8_t voice_kon;
+			uint8_t voice_koff;
+			uint8_t fir_cur;
+			uint8_t dis_echo;
+			int16_t n_dec;
+			int16_t n_rate;
+			int32_t vol_main_l;
+			int32_t vol_main_r;
+			int32_t vol_echo_l;
+			int32_t vol_echo_r;
+			int32_t echo_fb;
+			int16_t loop[16];
 		} accurate;
 
 		struct

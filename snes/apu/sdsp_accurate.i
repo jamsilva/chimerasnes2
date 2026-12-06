@@ -1,759 +1,783 @@
-static inline int32_t sdsp_accurate_interpolate(const sdsp_voice_t* v)
+enum
 {
-	int32_t offset, slow_gaussian, out;
-	const int16_t* fwd;
-	const int16_t* rev;
-	const int16_t* in;
+	E_SHIFT = 4,
 
-	/* Make pointers into gaussian based on fractional position between samples */
-	in = &v->buf[(v->interp_pos >> 12) + v->accurate.buf_pos];
-	slow_gaussian = (sdsp_state.regs[SDSP_R_PMON] >> 1) | sdsp_state.regs[SDSP_R_NON];
-	offset = (uint32_t) (v->interp_pos >> 3) & 0x1fe;
-	fwd = sdsp_interleaved_gauss + offset;
-	rev = sdsp_interleaved_gauss + 510 - offset; /* mirror left half of gaussian */
+	E_TYPE = 0x01,
+	E_DIR  = 0x02,
+	E_DEST = 0x04,
+	E_ADSR = 0x08,
+	E_IDLE = 0x80,
 
-	if (likely(!(slow_gaussian & v->accurate.vbit))) /* 99%; Faster approximation when exact sample value isn't necessary for pitch mod */
+	E_DEC    = 0x00,
+	E_EXP    = 0x01,
+	E_INC    = 0x02,
+	E_BENT   = 0x06,
+	E_REL    = 0x08,
+	E_SUST   = 0x09,
+	E_ATT    = 0x0A,
+	E_DECAY  = 0x0D,
+	E_DIRECT = 0x87,
+
+	A_GAIN  = (1 << E_SHIFT),
+	A_LIN   = ((128 * A_GAIN) / 64),
+	A_KOF   = ((128 * A_GAIN) / 256),
+	A_BENT  = ((128 * A_GAIN) / 256),
+	A_NOATT = (64 * A_GAIN),
+	A_EXP   = 0,
+
+	D_MAX    = ((128 * A_GAIN) - 1),
+	D_ATTACK = ((128 * A_GAIN) - 1),
+	D_BENT   = ((128 * A_GAIN * 3) / 4),
+	D_EXP    = ((128 * A_GAIN) / 8),
+	D_MIN    = 0,
+
+	MFLG_KOFF = 0x02,
+	MFLG_OFF  = 0x04,
+	MFLG_END  = 0x08,
+	MFLG_SSRC = 0x10
+};
+
+static const int32_t sdsp_accurate_brr_tab[256] =
+{0,    0,    1,    1,    2,     2,     3,     3,     -4,     -4,     -3,     -3,    -2,    -2,    -1,    -1,
+ 0,    1,    2,    3,    4,     5,     6,     7,     -8,     -7,     -6,     -5,    -4,    -3,    -2,    -1,
+ 0,    2,    4,    6,    8,    10,    12,    14,    -16,    -14,    -12,    -10,    -8,    -6,    -4,    -2,
+ 0,    4,    8,   12,   16,    20,    24,    28,    -32,    -28,    -24,    -20,   -16,   -12,    -8,    -4,
+ 0,    8,   16,   24,   32,    40,    48,    56,    -64,    -56,    -48,    -40,   -32,   -24,   -16,    -8,
+ 0,   16,   32,   48,   64,    80,    96,   112,   -128,   -112,    -96,    -80,   -64,   -48,   -32,   -16,
+ 0,   32,   64,   96,  128,   160,   192,   224,   -256,   -224,   -192,   -160,  -128,   -96,   -64,   -32,
+ 0,   64,  128,  192,  256,   320,   384,   448,   -512,   -448,   -384,   -320,  -256,  -192,  -128,   -64,
+ 0,  128,  256,  384,  512,   640,   768,   896,  -1024,   -896,   -768,   -640,  -512,  -384,  -256,  -128,
+ 0,  256,  512,  768, 1024,  1280,  1536,  1792,  -2048,  -1792,  -1536,  -1280, -1024,  -768,  -512,  -256,
+ 0,  512, 1024, 1536, 2048,  2560,  3072,  3584,  -4096,  -3584,  -3072,  -2560, -2048, -1536, -1024,  -512,
+ 0, 1024, 2048, 3072, 4096,  5120,  6144,  7168,  -8192,  -7168,  -6144,  -5120, -4096, -3072, -2048, -1024,
+ 0, 2048, 4096, 6144, 8192, 10240, 12288, 14336, -16384, -14336, -12288, -10240, -8192, -6144, -4096, -2048,
+ 0,    0,    0,    0,    0,     0,     0,     0,  -2048,  -2048,  -2048,  -2048, -2048, -2048, -2048, -2048,
+ 0,    0,    0,    0,    0,     0,     0,     0,  -2048,  -2048,  -2048,  -2048, -2048, -2048, -2048, -2048,
+ 0,    0,    0,    0,    0,     0,     0,     0,  -2048,  -2048,  -2048,  -2048, -2048, -2048, -2048, -2048};
+
+static const uint32_t sdsp_accurate_rate_tab[32] =
+{0x00000, 0x00020, 0x0002a, 0x00033, 0x00040, 0x00055, 0x00066, 0x00080,
+ 0x000aa, 0x000cc, 0x00100, 0x00155, 0x00199, 0x00200, 0x002aa, 0x00333,
+ 0x00400, 0x00555, 0x00666, 0x00800, 0x00aaa, 0x00ccc, 0x01000, 0x01555,
+ 0x01999, 0x02000, 0x02aaa, 0x03333, 0x04000, 0x05555, 0x08000, 0x10000};
+
+static const uint32_t sdsp_accurate_freq_tab[32] =
+{0,   2048, 1536, 1280, 1024, 768, 640, 512,
+ 384, 320,  256,  192,  160,  128, 96,  80,
+ 64,  48,   40,   32,   24,   20,  16,  12,
+ 10,  8,    6,    5,    4,    3,   2,   1};
+
+static const uint16_t sdsp_accurate_noise_rate_tab[32] =
+{0x0000, 0x000F, 0x0014, 0x0018, 0x001E, 0x0028, 0x0030, 0x003C,
+ 0x0050, 0x0060, 0x0078, 0x00A0, 0x00C0, 0x00F0, 0x0140, 0x0180,
+ 0x01E0, 0x0280, 0x0300, 0x03C0, 0x0500, 0x0600, 0x0780, 0x0A00,
+ 0x0C00, 0x0F00, 0x1400, 0x1800, 0x1E00, 0x2800, 0x3C00, 0x7800};
+
+static inline uint16_t sdsp_accurate_src_addr(int32_t i)
+{
+	uint16_t ptr = (uint16_t) ((sdsp_state.regs[SDSP_R_DIR] << 8) + (sdsp_state.regs[(i << 4) + SDSP_V_SRCN] << 2));
+	return Read16u(sdsp_state.ram + ptr);
+}
+
+static inline uint16_t sdsp_accurate_src_loop(int32_t i)
+{
+	uint16_t ptr = (uint16_t) ((sdsp_state.regs[SDSP_R_DIR] << 8) + (sdsp_state.regs[(i << 4) + SDSP_V_SRCN] << 2) + 2);
+	return Read16u(sdsp_state.ram + ptr);
+}
+
+static inline int32_t sdsp_accurate_filter(int32_t f, int32_t p1, int32_t p2)
+{
+	switch (f)
 	{
-		return (fwd[0] * in[0] +
-		        fwd[1] * in[1] +
-		        rev[1] * in[2] +
-		        rev[0] * in[3]) >> 11;
+		case 1:
+			return ((p1 >> 1) + ((-p1) >> 5));
+		case 2:
+			return (p1 - (p2 >> 1) + (p2 >> 5) + ((p1 * -3) >> 6));
+		case 3:
+			return (p1 - (p2 >> 1) + ((p1 * -13) >> 7) + (((p2 >> 1) * 3) >> 4));
+		default:
+			return 0;
+	}
+}
+
+static void sdsp_accurate_unpack_brr(uint8_t blk_hdr, uint16_t* addr, int16_t* out_buf, int32_t* smp1, int32_t* smp2)
+{
+	int32_t i;
+	uint16_t src = (uint16_t) (*addr + 1);
+	const int32_t* brr_row = sdsp_accurate_brr_tab + (blk_hdr & 0xf0);
+	int32_t f = (blk_hdr & 0x0c) >> 2;
+	*addr = (uint16_t) (*addr + 9);
+
+	for (i = 0; i < 8; i++)
+	{
+		uint8_t byte = sdsp_state.ram[(uint16_t) (src + i)];
+		*smp2 = brr_row[byte >> 4] + sdsp_accurate_filter(f, *smp1, *smp2);
+		*smp2 = (int16_t) (Clamp16s(*smp2) << 1);
+		out_buf[0] = (int16_t) *smp2;
+		*smp1 = brr_row[byte & 0x0f] + sdsp_accurate_filter(f, *smp2, *smp1);
+		*smp1 = (int16_t) (Clamp16s(*smp1) << 1);
+		out_buf[1] = (int16_t) *smp1;
+		out_buf += 2;
+	}
+}
+
+static inline void sdsp_accurate_silence(int32_t ch)
+{
+	sdsp_voice_t* v = sdsp_state.voices + ch;
+	v->accurate.e_mode = E_DIRECT;
+	v->accurate.e_ridx = 0;
+	v->accurate.e_rate = 0;
+	v->accurate.e_adj = A_EXP;
+	v->accurate.e_val = v->accurate.e_dest = D_MIN;
+	v->accurate.m_flg = (v->accurate.m_flg | MFLG_OFF) & MFLG_OFF;
+	v->accurate.end_samples = 0;
+}
+
+static inline void sdsp_accurate_start_src(int32_t ch)
+{
+	sdsp_voice_t* v = sdsp_state.voices + ch;
+	memset(v->accurate.s_buf + 0x10, 0, sizeof(int16_t) * 16);
+	v->accurate.b_cur = v->accurate.b_start;
+	v->accurate.s_idx = -9;
+	v->accurate.s_p1 = 0;
+	v->accurate.s_p2 = 0;
+	v->accurate.end_samples = 0;
+	v->accurate.m_flg &= ~MFLG_END;
+}
+
+static inline void sdsp_accurate_update_src(int32_t ch, bool first_block)
+{
+	sdsp_voice_t* v = sdsp_state.voices + ch;
+	int32_t vbit = 1 << ch;
+
+	if (!first_block)
+	{
+		if (v->accurate.b_hdr & 1)
+		{
+			if (v->accurate.b_hdr & 2)
+				sdsp_state.regs[SDSP_R_ENDX] |= vbit;
+
+			v->accurate.b_cur = sdsp_accurate_src_loop(ch);
+		}
+	}
+	else
+		v->accurate.b_cur = sdsp_accurate_src_addr(ch);
+
+	v->accurate.b_hdr = sdsp_state.ram[v->accurate.b_cur];
+
+	if ((v->accurate.b_hdr & 1) && !(v->accurate.b_hdr & 2))
+	{
+		sdsp_state.regs[SDSP_R_ENDX] |= vbit;
+		v->accurate.m_flg |= MFLG_END;
+		sdsp_accurate_silence(ch);
 	}
 
-	out  = (fwd[0] * in[0]) >> 11;
-	out += (fwd[1] * in[1]) >> 11;
-	out += (rev[1] * in[2]) >> 11;
-	out  = (int16_t) out;
-	out += (rev[0] * in[3]) >> 11;
-	return Clamp16s(out);
+	if (v->accurate.m_flg & MFLG_OFF)
+		v->accurate.b_cur = (uint16_t) (v->accurate.b_cur + 9);
+	else
+		sdsp_accurate_unpack_brr(v->accurate.b_hdr, &v->accurate.b_cur, v->accurate.s_buf + (v->accurate.s_idx & 0x10), &v->accurate.s_p1, &v->accurate.s_p2);
 }
 
-/* Counters */
-
-static inline void sdsp_accurate_run_counters(void)
+static inline void sdsp_accurate_chg_sus(int32_t i)
 {
-	if (--sdsp_state.accurate.counter < 0)
-		sdsp_state.accurate.counter = SDSP_COUNTER_RANGE - 1;
-}
+	sdsp_voice_t* v = sdsp_state.voices + i;
+	uint8_t adsr2 = sdsp_state.regs[(i << 4) + SDSP_V_ADSR1];
+	v->accurate.e_ridx = adsr2 & 0x1f;
 
-static inline uint16_t sdsp_accurate_read_counter(uint8_t rate)
-{
-	static const uint16_t sdsp_accurate_counter_rates[] =
-	{SDSP_COUNTER_RANGE + 1, 2048, 1536, 1280, 1024, 768, 640, 512,
-	                    384,  320,  256,  192,  160, 128,  96,  80,
-	                     64,   48,   40,   32,   24,  20,  16,  12,
-	                     10,    8,    6,    5,    4,   3,   2,   1};
-
-
-	static const uint16_t sdsp_accurate_counter_offsets[] =
-	{1,   0, 1040,
-	 536, 0, 1040,
-	 536, 0, 1040,
-	 536, 0, 1040,
-	 536, 0, 1040,
-	 536, 0, 1040,
-	 536, 0, 1040,
-	 536, 0, 1040,
-	 536, 0, 1040,
-	 536, 0, 1040,
-	 0,   0};
-
-	static const uint32_t sdsp_accurate_counter_muls[] =
-	{0x0002221eu, 0x00200001u, 0x002aaaabu, 0x00333334u, 0x00400001u, 0x00555556u, 0x00666667u, 0x00800001u,
-	 0x00AAAAAbu, 0x00cccccdu, 0x01000001u, 0x01555556u, 0x0199999au, 0x02000001u, 0x02aaaaabu, 0x03333334u,
-	 0x04000001u, 0x05555556u, 0x06666667u, 0x08000001u, 0x0aaaaaabu, 0x0ccccccdu, 0x10000001u, 0x15555556u,
-	 0x1999999au, 0x20000001u, 0x2aaaaaabu, 0x33333334u, 0x40000001u, 0x55555556u, 0x80000001u, 0x00000000u};
-
-	if (rate == 31)
-		return 0;
-
-	uint32_t value = sdsp_state.accurate.counter + sdsp_accurate_counter_offsets[rate];
-	uint32_t divisor = sdsp_accurate_counter_rates[rate];
-	uint32_t quotient = (uint32_t) (((uint64_t) value * sdsp_accurate_counter_muls[rate]) >> 32);
-	return (uint16_t) (value - quotient * divisor);
-}
-
-/* Envelope */
-
-static inline void sdsp_accurate_run_envelope(sdsp_voice_t* v)
-{
-	uint8_t rate;
-	uint8_t env_data;
-	int16_t env = v->env;
-
-	if (v->env_mode == SDSP_ENV_RELEASE) /* 60% */
+	if (sdsp_accurate_rate_tab[v->accurate.e_ridx] == 0 || v->accurate.e_val <= D_MIN)
 	{
-		if (env > 0)
-		{
-			env -= 0x8;
-			v->env = (env < 0) ? 0 : env;
-		}
+		v->accurate.e_mode = E_IDLE | E_SUST;
+		v->accurate.e_dec = 0;
+	}
+	else
+		v->accurate.e_mode = E_SUST;
 
+	v->accurate.e_rate = sdsp_accurate_rate_tab[v->accurate.e_ridx];
+	v->accurate.e_adj = A_EXP;
+	v->accurate.e_dest = D_MIN;
+}
+
+static inline void sdsp_accurate_chg_dec(int32_t i)
+{
+	sdsp_voice_t* v = sdsp_state.voices + i;
+	uint8_t adsr1 = sdsp_state.regs[(i << 4) + SDSP_V_ADSR0];
+	uint8_t adsr2 = sdsp_state.regs[(i << 4) + SDSP_V_ADSR1];
+	uint8_t sl = adsr2 >> 5;
+	int32_t dest = (int32_t) (sl + 1) * D_EXP;
+
+	if (sl == 7 || v->accurate.e_val <= dest)
+	{
+		sdsp_accurate_chg_sus(i);
 		return;
 	}
 
-	env_data = v->accurate_regs[SDSP_V_ADSR1];
+	v->accurate.e_ridx = ((adsr1 & 0x70) >> 3) + 0x10;
+	v->accurate.e_rate = sdsp_accurate_rate_tab[v->accurate.e_ridx];
+	v->accurate.e_adj = A_EXP;
+	v->accurate.e_dest = dest;
+	v->accurate.e_mode = E_DECAY;
+}
 
-	if (likely(sdsp_state.accurate.t_adsr0 & 0x80)) /* 99% ADSR */
+static inline void sdsp_accurate_chg_att(int32_t i)
+{
+	sdsp_voice_t* v = sdsp_state.voices + i;
+	uint8_t ar = sdsp_state.regs[(i << 4) + SDSP_V_ADSR0] & 0x0f;
+
+	if (v->accurate.e_val >= D_ATTACK)
 	{
-		if (likely(v->env_mode >= SDSP_ENV_DECAY)) /* 99% */
-		{
-			env--;
-			env -= env >> 8;
-			rate = env_data & 0x1f;
-
-			if (unlikely(v->env_mode == SDSP_ENV_DECAY)) /* 1% */
-				rate = ((sdsp_state.accurate.t_adsr0 >> 3) & 0x0e) + 0x10;
-		}
-		else /* SDSP_ENV_ATTACK */
-		{
-			rate = (sdsp_state.accurate.t_adsr0 & 0x0f) * 2 + 1;
-			env += (rate < 31) ? 0x20 : 0x400;
-		}
+		sdsp_accurate_chg_dec(i);
+		return;
 	}
-	else /* GAIN */
+
+	v->accurate.e_ridx = (ar << 1) + 1;
+	v->accurate.e_rate = sdsp_accurate_rate_tab[v->accurate.e_ridx];
+	v->accurate.e_adj = (ar == 0x0f) ? A_NOATT : A_LIN;
+	v->accurate.e_dest = D_ATTACK;
+	v->accurate.e_mode = E_ATT;
+}
+
+static inline void sdsp_accurate_chg_adsr(int32_t i)
+{
+	switch (sdsp_state.voices[i].accurate.e_mode)
 	{
-		uint8_t mode;
-		env_data = v->accurate_regs[SDSP_V_GAIN];
-		mode = env_data >> 5;
+		case E_ATT:
+			sdsp_accurate_chg_att(i);
+			break;
+		case E_DECAY:
+			sdsp_accurate_chg_dec(i);
+			break;
+		case E_SUST:
+		case (E_IDLE | E_SUST):
+			if (sdsp_state.voices[i].accurate.e_val > D_MIN)
+				sdsp_accurate_chg_sus(i);
 
-		if (mode < 4) /* direct */
-		{
-			env = env_data * 0x10;
-			rate = 31;
-		}
-		else
-		{
-			rate = env_data & 0x1f;
+			break;
+	}
+}
 
-			if (mode == 4) /* 4: linear decrease */
+static inline void sdsp_accurate_chg_gain(int32_t i)
+{
+	sdsp_voice_t* v = sdsp_state.voices + i;
+	uint8_t gain = sdsp_state.regs[(i << 4) + SDSP_V_GAIN];
+
+	if (!(gain & 0x80))
+	{
+		v->accurate.e_mode = E_DIRECT;
+		v->accurate.e_ridx = 0;
+		v->accurate.e_rate = 0;
+		v->accurate.e_adj = A_EXP;
+		v->accurate.e_val = v->accurate.e_dest = (int32_t) (gain & 0x7f) * A_GAIN;
+		return;
+	}
+
+	v->accurate.e_ridx = gain & 0x1f;
+	v->accurate.e_rate = sdsp_accurate_rate_tab[v->accurate.e_ridx];
+
+	switch (gain & 0x60)
+	{
+		case 0x00:
+			v->accurate.e_mode = (v->accurate.e_rate == 0 || v->accurate.e_val <= D_MIN) ? (E_IDLE | E_DEC) : E_DEC;
+
+			if (v->accurate.e_mode & E_IDLE)
+				v->accurate.e_dec = 0;
+
+			v->accurate.e_adj = A_LIN;
+			v->accurate.e_dest = D_MIN;
+			break;
+		case 0x20:
+			v->accurate.e_mode = (v->accurate.e_rate == 0 || v->accurate.e_val <= D_MIN) ? (E_IDLE | E_EXP) : E_EXP;
+
+			if (v->accurate.e_mode & E_IDLE)
+				v->accurate.e_dec = 0;
+
+			v->accurate.e_adj = A_EXP;
+			v->accurate.e_dest = D_MIN;
+			break;
+		case 0x40:
+			v->accurate.e_mode = (v->accurate.e_rate == 0 || v->accurate.e_val >= D_ATTACK) ? (E_IDLE | E_INC) : E_INC;
+
+			if (v->accurate.e_mode & E_IDLE)
+				v->accurate.e_dec = 0;
+
+			v->accurate.e_adj = A_LIN;
+			v->accurate.e_dest = D_ATTACK;
+			break;
+		case 0x60:
+			v->accurate.e_mode = (v->accurate.e_rate == 0 || v->accurate.e_val >= D_ATTACK) ? (E_IDLE | E_BENT) : E_BENT;
+
+			if (v->accurate.e_mode & E_IDLE)
+				v->accurate.e_dec = 0;
+
+			if (v->accurate.e_val < D_BENT)
 			{
-				env -= 0x20;
+				v->accurate.e_adj = A_LIN;
+				v->accurate.e_dest = D_BENT;
 			}
-			else if (mode < 6) /* 5: exponential decrease */
+			else
 			{
-				env--;
-				env -= env >> 8;
+				v->accurate.e_adj = A_BENT;
+				v->accurate.e_dest = D_ATTACK;
 			}
-			else /* 6,7: linear increase */
-			{
-				env += 0x20;
 
-				if (mode > 6 && (uint16_t) v->hidden_env >= 0x600) /* 7: two-slope linear increase */
-					env += 0x8 - 0x20;
-			}
-		}
+			break;
 	}
-
-	if ((env >> 8) == (env_data >> 5) && v->env_mode == SDSP_ENV_DECAY) /* Sustain level */
-		v->env_mode = SDSP_ENV_SUSTAIN;
-
-	v->hidden_env = env;
-
-	if ((uint16_t) env > 0x7ff) /* unsigned cast because linear decrease going negative also triggers this */
-	{
-		env = (env < 0 ? 0 : 0x7ff);
-
-		if (v->env_mode == SDSP_ENV_ATTACK)
-			v->env_mode = SDSP_ENV_DECAY;
-	}
-
-	if (!sdsp_accurate_read_counter(rate))
-		v->env = env; /* nothing else is controlled by the counter */
 }
 
-/* BRR Decoding */
-
-static inline void sdsp_accurate_decode_brr(sdsp_voice_t* v)
+static inline void sdsp_accurate_update_env(int32_t i)
 {
-	const int32_t header = sdsp_state.accurate.t_brr_header;
-	const int32_t shift = header >> 4;
-	const int32_t filter = header & 0x0c;
-	const bool invalid_shift = (shift >= 0xd);
-	const int16_t* end;
-	int32_t nybbles = (sdsp_state.accurate.t_brr_byte << 8) + sdsp_state.ram[(v->brr_addr + v->brr_offset + 1) & 0xffff]; /* Arrange the four input nybbles in 0xABCD order for easy decoding */
-	int16_t* pos = &v->buf[v->accurate.buf_pos];
-	v->accurate.buf_pos += 4;
+	sdsp_voice_t* v = sdsp_state.voices + i;
 
-	if (v->accurate.buf_pos >= SDSP_BRR_BUF_SIZE) /* Write to next four samples in circular buffer */
-		v->accurate.buf_pos = 0;
-
-	for (end = pos + 4; pos < end; pos++, nybbles = ShiftLeft32s(nybbles, 4)) /* Decode four samples */
+	if (v->accurate.e_mode & E_TYPE)
 	{
-		const int16_t p1 = pos[SDSP_BRR_BUF_SIZE - 1];
-		const int16_t p2 = pos[SDSP_BRR_BUF_SIZE - 2] >> 1;
-		int32_t s = ShiftRight32s(SignExtend16s(nybbles), 12); /* Extract nybble and sign-extend */
-		s = ShiftRight32s(ShiftLeft32s(s, shift), 1); /* Shift sample based on header */
-
-		if (unlikely(invalid_shift)) /* handle invalid range */
-			s = ShiftLeft32s(ShiftRight32s(s, 25), 11); /* same as: s = (s < 0 ? -0x800 : 0) */
-
-		if (filter >= 8) /* Apply IIR filter (8 is the most commonly used) */
+		if (v->accurate.e_val > v->accurate.e_dest)
 		{
-			s += p1;
-			s -= p2;
+			v->accurate.e_val--;
+			v->accurate.e_val -= v->accurate.e_val >> 8;
 
-			if (filter == 8) /* s += p1 * 0.953125 - p2 * 0.46875 */
-			{
-				s +=  p2 >> 4;
-				s += (p1 * -3) >> 6;
-			}
-			else /* s += p1 * 0.8984375 - p2 * 0.40625 */
-			{
-				s += (p1 * -13) >> 7;
-				s += (p2 *  3)  >> 4;
-			}
+			if (v->accurate.e_val > v->accurate.e_dest)
+				return;
+
+			v->accurate.e_val = v->accurate.e_dest;
 		}
-		else if (filter) /* s += p1 * 0.46875 */
+	}
+	else if (v->accurate.e_mode & E_DIR)
+	{
+		if (v->accurate.e_val < v->accurate.e_dest)
 		{
-			s +=   p1  >> 1;
-			s += (-p1) >> 5;
+			v->accurate.e_val += v->accurate.e_adj;
+
+			if (v->accurate.e_val < v->accurate.e_dest)
+				return;
+
+			v->accurate.e_val = v->accurate.e_dest;
 		}
-
-		pos[SDSP_BRR_BUF_SIZE] = pos[0] = ShiftLeft16s(Clamp16s(s), 1); /* Adjust and write sample; second copy simplifies wrap-around */
-	}
-}
-
-/* Misc */
-
-static inline void sdsp_accurate_misc_27(void)
-{
-	sdsp_state.accurate.t_pmon = sdsp_state.regs[SDSP_R_PMON] & 0xfe; /* voice 0 doesn't support PMON */
-}
-
-static inline void sdsp_accurate_misc_28(void)
-{
-	sdsp_state.accurate.t_non = sdsp_state.regs[SDSP_R_NON];
-	sdsp_state.accurate.t_eon = sdsp_state.regs[SDSP_R_EON];
-	sdsp_state.accurate.t_dir = sdsp_state.regs[SDSP_R_DIR];
-}
-
-static inline void sdsp_accurate_misc_29(bool* every_other_sample)
-{
-	bool next = !(*every_other_sample);
-
-	if (next)
-		sdsp_state.new_kon &= ~sdsp_state.kon; /* clears KON 63 clocks after it was last read */
-
-	*every_other_sample = next;
-}
-
-static inline void sdsp_accurate_misc_30(bool every_other_sample)
-{
-	if (every_other_sample)
-	{
-		sdsp_state.kon = sdsp_state.new_kon;
-		sdsp_state.t_koff = sdsp_state.regs[SDSP_R_KOFF];
-	}
-
-	sdsp_accurate_run_counters();
-
-	if (!sdsp_accurate_read_counter(sdsp_state.regs[SDSP_R_FLG] & 0x1f)) /* Noise */
-	{
-		int32_t feedback = (sdsp_state.noise << 13) ^ (sdsp_state.noise << 14);
-		sdsp_state.noise = (feedback & 0x4000) ^ (sdsp_state.noise >> 1);
-	}
-}
-
-/* Voices */
-
-static inline void sdsp_accurate_voice_v1(const sdsp_voice_t* v)
-{
-	sdsp_state.accurate.t_dir_addr = (sdsp_state.accurate.t_dir << 8) + (sdsp_state.accurate.t_srcn << 2);
-	sdsp_state.accurate.t_srcn = v->accurate_regs[SDSP_V_SRCN];
-}
-
-static inline void sdsp_accurate_voice_v2(const sdsp_voice_t* v)
-{
-	const uint8_t* entry = sdsp_state.ram + sdsp_state.accurate.t_dir_addr; /* Read sample pointer (ignored if not needed) */
-
-	if (!v->kon_delay)
-		entry += 2;
-
-	sdsp_state.accurate.t_brr_next_addr = Read16u(entry);
-	sdsp_state.accurate.t_adsr0 = v->accurate_regs[SDSP_V_ADSR0];
-	sdsp_state.accurate.t_pitch = v->accurate_regs[SDSP_V_PITCHL]; /* Read pitch, spread over two clocks */
-}
-
-static inline void sdsp_accurate_voice_v3a(const sdsp_voice_t* v)
-{
-	sdsp_state.accurate.t_pitch += (v->accurate_regs[SDSP_V_PITCHH] & 0x3f) << 8;
-}
-
-static inline void sdsp_accurate_voice_v3b(const sdsp_voice_t* v) /* Read BRR header and byte */
-{
-	sdsp_state.accurate.t_brr_byte = sdsp_state.ram[(v->brr_addr + v->brr_offset) & 0xffff];
-	sdsp_state.accurate.t_brr_header = sdsp_state.ram[v->brr_addr]; /* brr_addr doesn't need masking */
-}
-
-static noinline void sdsp_accurate_voice_v3c(sdsp_voice_t* v, bool every_other_sample)
-{
-	if (sdsp_state.accurate.t_pmon & v->accurate.vbit) /* Pitch modulation using previous voice's output */
-		sdsp_state.accurate.t_pitch += ((sdsp_state.accurate.t_output >> 5) * sdsp_state.accurate.t_pitch) >> 10;
-
-	if (v->kon_delay)
-	{
-		if (v->kon_delay == 5) /* Get ready to start BRR decoding on next sample */
-		{
-			v->brr_addr = sdsp_state.accurate.t_brr_next_addr;
-			v->brr_offset = 1;
-			v->accurate.buf_pos = 0;
-			sdsp_state.accurate.t_brr_header = 0; /* header is ignored on this sample */
-		}
-
-		v->env = 0; /* Envelope is never run during KON */
-		v->hidden_env = 0;
-		v->interp_pos = 0;
-
-		if (--v->kon_delay & 3) /* Disable BRR decoding until last three samples */
-			v->interp_pos = 0x4000;
-
-		sdsp_state.accurate.t_pitch = 0; /* Pitch is never added during KON */
-	}
-
-	if (v->env == 0 && !(sdsp_state.accurate.t_pmon & (v->accurate.vbit << 1)))
-	{
-		sdsp_state.accurate.t_output = 0;
-		v->accurate.t_envx_out = 0;
 	}
 	else
 	{
-		int32_t sample = (sdsp_state.accurate.t_non & v->accurate.vbit)
-			? (int16_t) (sdsp_state.noise << 1)
-			: sdsp_accurate_interpolate(v);
-		sdsp_state.accurate.t_output = (sample * v->env) >> 11;
-		v->accurate.t_envx_out = (uint8_t) (v->env >> 4);
-	}
-
-	if (sdsp_state.regs[SDSP_R_FLG] & 0x80 || (sdsp_state.accurate.t_brr_header & 3) == 1) /* Immediate silence due to end of sample or soft sdsp_reset */
-	{
-		v->env_mode = SDSP_ENV_RELEASE;
-		v->env = 0;
-	}
-
-	uint8_t kon_mask = (uint8_t) (-(int8_t) every_other_sample);
-
-	if (unlikely((sdsp_state.t_koff & kon_mask) & v->accurate.vbit)) /* KOFF */
-		v->env_mode = SDSP_ENV_RELEASE;
-
-	if (unlikely((sdsp_state.kon & kon_mask) & v->accurate.vbit)) /* KON */
-	{
-		v->kon_delay = 5;
-		v->env_mode = SDSP_ENV_ATTACK;
-	}
-
-	if (!v->kon_delay) /* Run envelope for next sample */
-		sdsp_accurate_run_envelope(v);
-}
-
-static inline void sdsp_accurate_voice_output(const sdsp_voice_t* const v, uint8_t ch)
-{
-	int32_t amp = (sdsp_state.accurate.t_output * (int8_t) v->accurate_regs[SDSP_V_VOLL + ch]) >> 7; /* Apply left/right volume */
-	sdsp_state.accurate.t_main_out[ch] = Clamp16s(sdsp_state.accurate.t_main_out[ch] + amp); /* Add to output total */
-
-	if (sdsp_state.accurate.t_eon & v->accurate.vbit) /* Optionally add to echo total */
-		sdsp_state.accurate.t_echo_out[ch] = Clamp16s(sdsp_state.accurate.t_echo_out[ch] + amp);
-}
-
-static noinline void sdsp_accurate_voice_v4(sdsp_voice_t* v)
-{
-	sdsp_state.accurate.t_looped = 0;
-
-	if (v->interp_pos >= 0x4000) /* Decode BRR */
-	{
-		sdsp_accurate_decode_brr(v);
-		v->brr_offset += 2;
-
-		if (v->brr_offset >= SDSP_BRR_BLOCK_SIZE) /* Start decoding next BRR block */
+		if (v->accurate.e_val > v->accurate.e_dest)
 		{
-			v->brr_addr = (v->brr_addr + SDSP_BRR_BLOCK_SIZE) & 0xffff;
+			v->accurate.e_val = (v->accurate.e_val >= v->accurate.e_adj) ? (v->accurate.e_val - v->accurate.e_adj) : v->accurate.e_dest;
 
-			if (sdsp_state.accurate.t_brr_header & 1)
-			{
-				v->brr_addr = sdsp_state.accurate.t_brr_next_addr;
-				sdsp_state.accurate.t_looped = v->accurate.vbit;
-			}
+			if (v->accurate.e_val > v->accurate.e_dest)
+				return;
+		}
 
-			v->brr_offset = 1;
+		if (v->accurate.e_mode == E_REL)
+		{
+			v->accurate.m_flg |= MFLG_OFF;
+			v->accurate.m_flg &= ~MFLG_KOFF;
 		}
 	}
 
-	v->interp_pos = (v->interp_pos & 0x3fff) + sdsp_state.accurate.t_pitch; /* Apply pitch */
-
-	if (v->interp_pos > 0x7fff) /* Keep from getting too far ahead (when using pitch modulation) */
-		v->interp_pos = 0x7fff;
-
-	sdsp_accurate_voice_output(v, 0); /* Output left */
-}
-
-static inline void sdsp_accurate_voice_v5(const sdsp_voice_t* v)
-{
-	uint8_t endx_buf;
-	sdsp_accurate_voice_output(v, 1); /* Output right */
-	endx_buf = sdsp_state.regs[SDSP_R_ENDX] | sdsp_state.accurate.t_looped; /* ENDX, OUTX, and ENVX won't update if you wrote to them 1-2 clocks earlier */
-
-	if (v->kon_delay == 5) /* Clear bit in ENDX if KON just began */
-		endx_buf &= ~v->accurate.vbit;
-
-	sdsp_state.accurate.endx_buf = endx_buf;
-}
-
-static inline void sdsp_accurate_voice_v6(void)
-{
-	sdsp_state.accurate.outx_buf = (uint8_t) (sdsp_state.accurate.t_output >> 8);
-}
-
-static inline void sdsp_accurate_voice_v7(const sdsp_voice_t* v)
-{
-	sdsp_state.regs[SDSP_R_ENDX] = sdsp_state.accurate.endx_buf; /* Update ENDX */
-	sdsp_state.accurate.envx_buf = v->accurate.t_envx_out;
-}
-
-static inline void sdsp_accurate_voice_v8(const sdsp_voice_t* v)
-{
-	v->accurate_regs[SDSP_V_OUTX] = sdsp_state.accurate.outx_buf; /* Update OUTX */
-}
-
-static inline void sdsp_accurate_voice_v9(const sdsp_voice_t* v)
-{
-	v->accurate_regs[SDSP_V_ENVX] = sdsp_state.accurate.envx_buf; /* Update ENVX */
-}
-
-static inline void sdsp_accurate_voice_v3(sdsp_voice_t* v, bool every_other_sample) /* Most voices do all these in one clock, so make a handy composite */
-{
-	sdsp_accurate_voice_v3a(v);
-	sdsp_accurate_voice_v3b(v);
-	sdsp_accurate_voice_v3c(v, every_other_sample);
-}
-
-/* Common combinations of voice steps on different voices. This greatly reduces
- * code size and allows everything to be inlined in these functions. */
-static noinline void sdsp_accurate_voice_v7_v4_v1(sdsp_voice_t* v)
-{
-	sdsp_accurate_voice_v7(v);
-	sdsp_accurate_voice_v1(v + 3);
-	sdsp_accurate_voice_v4(v + 1);
-}
-
-static noinline void sdsp_accurate_voice_v8_v5_v2(const sdsp_voice_t* v)
-{
-	sdsp_accurate_voice_v8(v);
-	sdsp_accurate_voice_v5(v + 1);
-	sdsp_accurate_voice_v2(v + 2);
-}
-
-static noinline void sdsp_accurate_voice_v9_v6_v3(sdsp_voice_t* v, bool every_other_sample)
-{
-	sdsp_accurate_voice_v9(v);
-	sdsp_accurate_voice_v6();
-	sdsp_accurate_voice_v3(v + 2, every_other_sample);
-}
-
-/* Echo */
-
-static inline uint8_t* sdsp_accurate_echo_ptr(uint8_t ch) /* Current echo buffer pointer for left/right channel */
-{
-	return sdsp_state.echo_ram + sdsp_state.accurate.t_echo_ptr + (ch << 1);
-}
-
-static inline int16_t sdsp_accurate_calc_fir(uint8_t i, uint8_t ch) /* Calculate FIR point for left/right channel */
-{
-	return (sdsp_state.echo_hist_pos[i + 1][ch] * (int8_t) sdsp_state.regs[SDSP_R_FIR + i * 0x10]) >> 6;
-}
-
-static inline void sdsp_accurate_echo_read(uint8_t ch)
-{
-	int16_t s = Read16s(sdsp_accurate_echo_ptr(ch));
-	sdsp_state.echo_hist_pos[0][ch] = sdsp_state.echo_hist_pos[8][ch] = s >> 1; /* second copy simplifies wrap-around handling */
-}
-
-static inline void sdsp_accurate_echo_22(void)
-{
-	int16_t l, r;
-
-	if (++sdsp_state.echo_hist_pos >= sdsp_state.echo_hist + SDSP_ECHO_HIST_SIZE) /* History */
-		sdsp_state.echo_hist_pos = sdsp_state.echo_hist;
-
-	sdsp_state.accurate.t_echo_ptr = ((sdsp_state.accurate.t_esa << 8) + sdsp_state.echo_offset) & 0xffff;
-	sdsp_accurate_echo_read(0);
-
-	/* FIR (using l and r temporaries below helps compiler optimize) */
-	l = sdsp_accurate_calc_fir(0, 0);
-	r = sdsp_accurate_calc_fir(0, 1);
-	sdsp_state.accurate.t_echo_in[0] = l;
-	sdsp_state.accurate.t_echo_in[1] = r;
-}
-
-static inline void sdsp_accurate_echo_23(void)
-{
-	int32_t l = sdsp_accurate_calc_fir(1, 0) + sdsp_accurate_calc_fir(2, 0);
-	int32_t r = sdsp_accurate_calc_fir(1, 1) + sdsp_accurate_calc_fir(2, 1);
-	sdsp_state.accurate.t_echo_in[0] += l;
-	sdsp_state.accurate.t_echo_in[1] += r;
-	sdsp_accurate_echo_read(1);
-}
-
-static inline void sdsp_accurate_echo_24(void)
-{
-	int32_t l = sdsp_accurate_calc_fir(3, 0) + sdsp_accurate_calc_fir(4, 0) + sdsp_accurate_calc_fir(5, 0);
-	int32_t r = sdsp_accurate_calc_fir(3, 1) + sdsp_accurate_calc_fir(4, 1) + sdsp_accurate_calc_fir(5, 1);
-	sdsp_state.accurate.t_echo_in[0] += l;
-	sdsp_state.accurate.t_echo_in[1] += r;
-}
-
-static inline void sdsp_accurate_echo_25(void)
-{
-	int32_t l = (int16_t) (sdsp_state.accurate.t_echo_in[0] + sdsp_accurate_calc_fir(6, 0));
-	int32_t r = (int16_t) (sdsp_state.accurate.t_echo_in[1] + sdsp_accurate_calc_fir(6, 1));
-	l += (int16_t) sdsp_accurate_calc_fir(7, 0);
-	r += (int16_t) sdsp_accurate_calc_fir(7, 1);
-	sdsp_state.accurate.t_echo_in[0] = Clamp16s(l);
-	sdsp_state.accurate.t_echo_in[1] = Clamp16s(r);
-}
-
-static inline int16_t sdsp_accurate_echo_output(uint8_t ch)
-{
-	return Clamp16s(((sdsp_state.accurate.t_main_out[ch] * (int8_t) sdsp_state.regs[SDSP_R_MVOLL + ch * 0x10]) >> 7) +
-	      (int16_t) ((sdsp_state.accurate.t_echo_in[ch]  * (int8_t) sdsp_state.regs[SDSP_R_EVOLL + ch * 0x10]) >> 7));
-}
-
-static inline void sdsp_accurate_echo_26(void)
-{
-	int32_t l, r;
-	sdsp_state.accurate.t_main_out[0] = sdsp_accurate_echo_output(0); /* Left output volumes (save sample for next clock so we can output both together) */
-
-	/* Echo feedback */
-	l = sdsp_state.accurate.t_echo_out[0] + (int16_t) ((sdsp_state.accurate.t_echo_in[0] * (int8_t) sdsp_state.regs[SDSP_R_EFB]) >> 7);
-	r = sdsp_state.accurate.t_echo_out[1] + (int16_t) ((sdsp_state.accurate.t_echo_in[1] * (int8_t) sdsp_state.regs[SDSP_R_EFB]) >> 7);
-	sdsp_state.accurate.t_echo_out[0] = Clamp16s(l);
-	sdsp_state.accurate.t_echo_out[1] = Clamp16s(r);
-}
-
-static inline void sdsp_accurate_echo_27(void)
-{
-	int16_t l, r; /* Output */
-
-	/* TODO: global muting isn't this simple (turns DAC on and off
-	 * or something, causing small ~37-sample pulse when first muted) */
-	if (sdsp_state.regs[SDSP_R_FLG] & 0x40)
+	if (v->accurate.e_mode & E_ADSR)
 	{
-		l = 0;
-		r = 0;
+		if (v->accurate.e_mode == E_ATT && v->accurate.e_val >= v->accurate.e_dest)
+		{
+			sdsp_accurate_chg_dec(i);
+			return;
+		}
+
+		if (v->accurate.e_mode == E_DECAY && v->accurate.e_val <= v->accurate.e_dest)
+		{
+			sdsp_accurate_chg_sus(i);
+			return;
+		}
 	}
-	else
+	else if ((v->accurate.e_mode & E_DEST) && v->accurate.e_dest == D_BENT)
 	{
-		l = sdsp_state.accurate.t_main_out[0];
-		r = sdsp_accurate_echo_output(1);
+		v->accurate.e_adj = A_BENT;
+		v->accurate.e_dest = D_ATTACK;
+		return;
 	}
 
-	sdsp_state.accurate.t_main_out[0] = 0;
-	sdsp_state.accurate.t_main_out[1] = 0;
-	sdsp_write_samples(l, r); /* Output sample to DAC */
+	v->accurate.e_mode |= E_IDLE;
+	v->accurate.e_val = v->accurate.e_dest;
+	v->accurate.e_dec = 0;
 }
 
-static inline void sdsp_accurate_echo_28(void)
+static void sdsp_accurate_soft_reset(void)
 {
-	sdsp_state.accurate.t_echo_enabled = sdsp_state.regs[SDSP_R_FLG];
+	int32_t i;
+
+	for (i = 0; i < SDSP_VOICE_COUNT; i++)
+	{
+		sdsp_voice_t* v = sdsp_state.voices + i;
+		v->accurate.m_flg = MFLG_OFF;
+		v->accurate.b_start = sdsp_accurate_src_addr(i);
+		v->accurate.b_cur = v->accurate.b_start;
+		v->accurate.b_hdr = sdsp_state.ram[v->accurate.b_cur];
+		sdsp_accurate_silence(i);
+		v->accurate.e_dec = 0;
+		memset(v->accurate.s_buf, 0, sizeof(v->accurate.s_buf));
+		v->accurate.s_idx = 0;
+		v->accurate.s_p1 = v->accurate.s_p2 = 0;
+		v->accurate.m_chn_l = (int8_t) sdsp_state.regs[(i << 4) + SDSP_V_VOLL];
+		v->accurate.m_chn_r = (int8_t) sdsp_state.regs[(i << 4) + SDSP_V_VOLR];
+		v->accurate.m_dec = 0;
+		v->accurate.m_out = 0;
+		v->accurate.m_org_p = Read16u(sdsp_state.regs + (i << 4) + SDSP_V_PITCHL) & 0x3fff;
+		v->accurate.m_org_rate = v->accurate.m_rate = (uint32_t) v->accurate.m_org_p << 4;
+	}
+
+	sdsp_state.accurate.vol_main_l = (int8_t) sdsp_state.regs[SDSP_R_MVOLL];
+	sdsp_state.accurate.vol_main_r = (int8_t) sdsp_state.regs[SDSP_R_MVOLR];
+	sdsp_state.accurate.vol_echo_l = (int8_t) sdsp_state.regs[SDSP_R_EVOLL];
+	sdsp_state.accurate.vol_echo_r = (int8_t) sdsp_state.regs[SDSP_R_EVOLR];
+	sdsp_state.accurate.echo_fb    = (int8_t) sdsp_state.regs[SDSP_R_EFB];
+	sdsp_state.accurate.dis_echo   = sdsp_state.regs[SDSP_R_FLG] & 0x20;
+	sdsp_state.accurate.n_dec      = 0;
+	sdsp_state.accurate.n_rate     = sdsp_accurate_noise_rate_tab[sdsp_state.regs[SDSP_R_FLG] & 0x1f];
+	sdsp_state.accurate.fir_cur    = 0;
+	sdsp_state.accurate.voice_kon  = 0;
+	memset(sdsp_state.accurate.loop, 0, sizeof(sdsp_state.accurate.loop));
 }
 
-static inline void sdsp_accurate_echo_write(uint8_t ch)
+void sdsp_accurate_write(uint16_t addr, uint8_t data)
 {
-	if (!(sdsp_state.accurate.t_echo_enabled & 0x20))
-		Write16u(sdsp_accurate_echo_ptr(ch), sdsp_state.accurate.t_echo_out[ch]);
+	int32_t i = (addr & 0x70) >> 4;
+	uint8_t low = addr & 0x0f;
+	sdsp_state.regs[addr] = data;
 
-	sdsp_state.accurate.t_echo_out[ch] = 0;
+	if (low <= SDSP_V_GAIN)
+	{
+		sdsp_voice_t* v = sdsp_state.voices + i;
+
+		switch (low)
+		{
+			case SDSP_V_VOLL:
+				v->accurate.m_chn_l = (int8_t) data;
+				break;
+			case SDSP_V_VOLR:
+				v->accurate.m_chn_r = (int8_t) data;
+				break;
+			case SDSP_V_PITCHL:
+			case SDSP_V_PITCHH:
+				v->accurate.m_org_p = Read16u(sdsp_state.regs + (i << 4) + SDSP_V_PITCHL) & 0x3fff;
+				v->accurate.m_org_rate = (uint32_t) v->accurate.m_org_p << 4;
+				break;
+			case SDSP_V_ADSR0:
+				if (!(v->accurate.m_flg & (MFLG_OFF | MFLG_KOFF)))
+				{
+					if (data & 0x80)
+						sdsp_accurate_chg_adsr(i);
+					else
+						sdsp_accurate_chg_gain(i);
+				}
+
+				break;
+			case SDSP_V_ADSR1:
+				if (!(v->accurate.m_flg & (MFLG_OFF | MFLG_KOFF)) && (sdsp_state.regs[(i << 4) + SDSP_V_ADSR0] & 0x80))
+					sdsp_accurate_chg_adsr(i);
+
+				break;
+			case SDSP_V_GAIN:
+				if (!(v->accurate.m_flg & (MFLG_OFF | MFLG_KOFF)) && !(sdsp_state.regs[(i << 4) + SDSP_V_ADSR0] & 0x80))
+					sdsp_accurate_chg_gain(i);
+
+				break;
+		}
+		return;
+	}
+
+	if (low != 0x0c)
+		return;
+
+	switch (addr)
+	{
+		case SDSP_R_MVOLL:
+			sdsp_state.accurate.vol_main_l = (int8_t) data;
+			break;
+		case SDSP_R_MVOLR:
+			sdsp_state.accurate.vol_main_r = (int8_t) data;
+			break;
+		case SDSP_R_EVOLL:
+			sdsp_state.accurate.vol_echo_l = (int8_t) data;
+			break;
+		case SDSP_R_EVOLR:
+			sdsp_state.accurate.vol_echo_r = (int8_t) data;
+			break;
+		case SDSP_R_KON:
+			sdsp_state.new_kon = data;
+			sdsp_state.accurate.voice_kon = data;
+			break;
+		case SDSP_R_KOFF:
+		{
+			sdsp_state.accurate.voice_koff = data;
+			break;
+		}
+		case SDSP_R_FLG:
+			sdsp_state.accurate.dis_echo = data & 0x20;
+			sdsp_state.accurate.n_rate = sdsp_accurate_noise_rate_tab[data & 0x1f];
+			break;
+		case SDSP_R_ENDX:
+			sdsp_state.regs[SDSP_R_ENDX] = 0;
+			break;
+	}
 }
-
-static inline void sdsp_accurate_echo_29(void)
-{
-	sdsp_state.accurate.t_esa = sdsp_state.regs[SDSP_R_ESA];
-
-	if (!sdsp_state.echo_offset)
-		sdsp_state.echo_length = (sdsp_state.regs[SDSP_R_EDL] & 0x0f) * 0x800;
-
-	sdsp_state.echo_offset += 4;
-
-	if (sdsp_state.echo_offset >= sdsp_state.echo_length)
-		sdsp_state.echo_offset = 0;
-
-	sdsp_accurate_echo_write(0); /* Write left echo */
-	sdsp_state.accurate.t_echo_enabled = sdsp_state.regs[SDSP_R_FLG];
-}
-
-static inline void sdsp_accurate_echo_30(void)
-{
-	sdsp_accurate_echo_write(1); /* Write right echo */
-}
-
-/* Timing */
 
 void sdsp_accurate_run(int16_t clock_count)
 {
-	uint8_t phase = sdsp_state.phase;
-	bool every_other_sample = sdsp_state.every_other_sample;
-	sdsp_state.phase = (phase + clock_count) & 31;
+	int32_t new_phase = sdsp_state.phase + clock_count;
+	int32_t count = new_phase >> 5;
+	sdsp_state.phase = new_phase & 31;
 
-	if (unlikely(clock_count <= 0))
+	if (!count)
 		return;
 
-	if (likely(phase == 0))
+	uint8_t* echo_ram = sdsp_state.echo_ram;
+	int32_t mvoll = sdsp_state.accurate.vol_main_l;
+	int32_t mvolr = sdsp_state.accurate.vol_main_r;
+	int32_t evoll = sdsp_state.accurate.vol_echo_l;
+	int32_t evolr = sdsp_state.accurate.vol_echo_r;
+	int32_t echo_fb = (int8_t) sdsp_state.regs[SDSP_R_EFB];
+	const uint8_t pmon = sdsp_state.regs[SDSP_R_PMON];
+	const uint8_t non  = sdsp_state.regs[SDSP_R_NON];
+	const uint8_t eon  = sdsp_state.regs[SDSP_R_EON];
+	const uint8_t flg  = sdsp_state.regs[SDSP_R_FLG];
+	bool every_other_sample = sdsp_state.every_other_sample;
+
+	if (mvoll * mvolr < SDSP_SURROUND_THRESHOLD)
+		mvoll = -mvoll;
+
+	do
 	{
-		while (clock_count >= 32)
+		int32_t mix_l = 0, mix_r = 0;
+		int32_t echo_l = 0, echo_r = 0;
+		int32_t ch;
+		every_other_sample = !every_other_sample;
+
+		if (every_other_sample)
 		{
-		p0:
-			sdsp_accurate_voice_v5(sdsp_state.voices);
-			sdsp_accurate_voice_v2(sdsp_state.voices + 1);
-		p1:
-			sdsp_accurate_voice_v6();
-			sdsp_accurate_voice_v3(sdsp_state.voices + 1, every_other_sample);
-		p2:
-			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices);
-		p3:
-			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices);
-		p4:
-			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices, every_other_sample);
-		p5:
-			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 1);
-		p6:
-			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 1);
-		p7:
-			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 1, every_other_sample);
-		p8:
-			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 2);
-		p9:
-			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 2);
-		p10:
-			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 2, every_other_sample);
-		p11:
-			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 3);
-		p12:
-			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 3);
-		p13:
-			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 3, every_other_sample);
-		p14:
-			sdsp_accurate_voice_v7_v4_v1(sdsp_state.voices + 4);
-		p15:
-			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 4);
-		p16:
-			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 4, every_other_sample);
-		p17:
-			sdsp_accurate_voice_v1(sdsp_state.voices);
-			sdsp_accurate_voice_v7(sdsp_state.voices + 5);
-			sdsp_accurate_voice_v4(sdsp_state.voices + 6);
-		p18:
-			sdsp_accurate_voice_v8_v5_v2(sdsp_state.voices + 5);
-		p19:
-			sdsp_accurate_voice_v9_v6_v3(sdsp_state.voices + 5, every_other_sample);
-		p20:
-			sdsp_accurate_voice_v1(sdsp_state.voices + 1);
-			sdsp_accurate_voice_v7(sdsp_state.voices + 6);
-			sdsp_accurate_voice_v4(sdsp_state.voices + 7);
-		p21:
-			sdsp_accurate_voice_v8(sdsp_state.voices + 6);
-			sdsp_accurate_voice_v5(sdsp_state.voices + 7);
-			sdsp_accurate_voice_v2(sdsp_state.voices);
-		p22:
-			sdsp_accurate_voice_v3a(sdsp_state.voices);
-			sdsp_accurate_voice_v9(sdsp_state.voices + 6);
-			sdsp_accurate_voice_v6();
-			sdsp_accurate_echo_22();
-		p23:
-			sdsp_accurate_voice_v7(sdsp_state.voices + 7);
-			sdsp_accurate_echo_23();
-		p24:
-			sdsp_accurate_voice_v8(sdsp_state.voices + 7);
-			sdsp_accurate_echo_24();
-		p25:
-			sdsp_accurate_voice_v3b(sdsp_state.voices);
-			sdsp_accurate_voice_v9(sdsp_state.voices + 7);
-			sdsp_accurate_echo_25();
-		p26:
-			sdsp_accurate_echo_26();
-		p27:
-			sdsp_accurate_misc_27();
-			sdsp_accurate_echo_27();
-		p28:
-			sdsp_accurate_misc_28();
-			sdsp_accurate_echo_28();
-		p29:
-			sdsp_accurate_misc_29(&every_other_sample);
-			sdsp_accurate_echo_29();
-		p30:
-			sdsp_accurate_misc_30(every_other_sample);
-			sdsp_accurate_voice_v3c(sdsp_state.voices, every_other_sample);
-			sdsp_accurate_echo_30();
-		p31:
-			sdsp_accurate_voice_v4(sdsp_state.voices);
-			sdsp_accurate_voice_v1(sdsp_state.voices + 2);
-			clock_count -= 32;
+			uint8_t kon  = sdsp_state.accurate.voice_kon;
+			uint8_t koff = sdsp_state.accurate.voice_koff;
+
+			for (ch = 0; ch < SDSP_VOICE_COUNT; ch++)
+			{
+				sdsp_voice_t* v = sdsp_state.voices + ch;
+				int32_t vbit = 1 << ch;
+
+				if (flg & 0x80)
+					if (!(v->accurate.m_flg & MFLG_OFF))
+						sdsp_accurate_silence(ch);
+
+				if (koff & vbit)
+				{
+					if (!(v->accurate.m_flg & (MFLG_OFF | MFLG_KOFF)))
+					{
+						v->accurate.e_ridx = 0x1f;
+						v->accurate.e_rate = sdsp_accurate_rate_tab[0x1f];
+						v->accurate.e_adj  = A_KOF;
+						v->accurate.e_dest = D_MIN;
+						v->accurate.e_mode = E_REL;
+						v->accurate.m_flg |= MFLG_KOFF;
+					}
+				}
+
+				if (!(kon & vbit))
+					continue;
+
+				v->accurate.m_chn_l    = (int8_t) sdsp_state.regs[(ch << 4) + SDSP_V_VOLL];
+				v->accurate.m_chn_r    = (int8_t) sdsp_state.regs[(ch << 4) + SDSP_V_VOLR];
+				v->accurate.m_org_p    = Read16u(sdsp_state.regs + (ch << 4) + SDSP_V_PITCHL) & 0x3fff;
+				v->accurate.m_org_rate = (uint32_t) v->accurate.m_org_p << 4;
+
+				if ((v->accurate.m_flg & (MFLG_OFF | MFLG_END)) || (v->accurate.e_mode & E_IDLE))
+					v->accurate.e_dec = 0;
+
+				v->accurate.e_val = 0;
+
+				if (sdsp_state.regs[(ch << 4) + SDSP_V_ADSR0] & 0x80)
+					sdsp_accurate_chg_att(ch);
+				else
+					sdsp_accurate_chg_gain(ch);
+
+				v->accurate.b_start = sdsp_accurate_src_addr(ch);
+				v->accurate.m_flg  &= ~(MFLG_KOFF | MFLG_OFF);
+				v->accurate.m_dec   = 0;
+				sdsp_accurate_start_src(ch);
+			}
+
+			sdsp_state.regs[SDSP_R_ENDX] &= ~kon;
+			sdsp_state.accurate.voice_kon = 0;
 		}
 
-		if (likely(clock_count == 0))
-			goto done;
-	}
+		/* Noise */
+		sdsp_state.accurate.n_dec += sdsp_state.accurate.n_rate;
 
-	clock_count = 32;
+		if (sdsp_state.accurate.n_dec >= 0x7800)
+		{
+			int32_t feedback = (sdsp_state.noise << 13) ^ (sdsp_state.noise << 14);
+			sdsp_state.accurate.n_dec -= 0x7800;
+			sdsp_state.noise = (feedback & 0x4000) ^ (sdsp_state.noise >> 1);
+		}
 
-	switch (phase)
-	{
-		case 0:  goto p0;
-		case 1:  goto p1;
-		case 2:  goto p2;
-		case 3:  goto p3;
-		case 4:  goto p4;
-		case 5:  goto p5;
-		case 6:  goto p6;
-		case 7:  goto p7;
-		case 8:  goto p8;
-		case 9:  goto p9;
-		case 10: goto p10;
-		case 11: goto p11;
-		case 12: goto p12;
-		case 13: goto p13;
-		case 14: goto p14;
-		case 15: goto p15;
-		case 16: goto p16;
-		case 17: goto p17;
-		case 18: goto p18;
-		case 19: goto p19;
-		case 20: goto p20;
-		case 21: goto p21;
-		case 22: goto p22;
-		case 23: goto p23;
-		case 24: goto p24;
-		case 25: goto p25;
-		case 26: goto p26;
-		case 27: goto p27;
-		case 28: goto p28;
-		case 29: goto p29;
-		case 30: goto p30;
-		case 31: goto p31;
-		default: unreachable();
-	}
+		for (ch = 0; ch < SDSP_VOICE_COUNT; ch++)
+		{
+			sdsp_voice_t* v = sdsp_state.voices + ch;
+			uint8_t* v_regs = sdsp_state.regs + (ch << 4);
+			int32_t vbit = 1 << ch;
+			int32_t e_val;
+			int32_t cur_sample = 0;
 
-done:
+			if (!(v->accurate.m_flg & MFLG_END))
+			{
+				if ((pmon & ~non & ~1) & vbit)
+				{
+					int32_t t = ((sdsp_state.voices[ch - 1].accurate.m_out + 32768) * v->accurate.m_org_p) >> 15;
+
+					if (t > 0x3fff)
+						t = 0x3fff;
+					else if (t < 0)
+						t = 0;
+
+					v->accurate.m_rate = (uint32_t) t << 4;
+				}
+				else
+					v->accurate.m_rate = v->accurate.m_org_rate;
+
+				int8_t sc = (int8_t) ((v->accurate.m_dec += v->accurate.m_rate) >> 16);
+				int8_t next_idx = v->accurate.s_idx + sc;
+				v->accurate.m_dec &= 0xffff;
+
+				if (next_idx < 0)
+					v->accurate.s_idx = next_idx;
+				else
+				{
+					bool first_block = (v->accurate.s_idx < 0);
+					uint8_t prev_idx = (uint8_t) v->accurate.s_idx;
+					next_idx &= 0x1f;
+
+					if (first_block || ((prev_idx ^ (uint8_t) next_idx) & 0x10))
+					{
+						v->accurate.s_idx = next_idx;
+						sdsp_accurate_update_src(ch, first_block);
+					}
+					else
+						v->accurate.s_idx = next_idx;
+				}
+
+				if (!(v->accurate.m_flg & MFLG_END) && v->accurate.s_idx >= 0)
+				{
+					e_val = v->accurate.e_val;
+
+					if (e_val > D_ATTACK)
+						e_val = D_ATTACK;
+					else if (e_val < D_MIN)
+						e_val = D_MIN;
+
+					if (non & vbit)
+						cur_sample = (((int32_t) ((int16_t) (sdsp_state.noise << 1)) * e_val) >> (E_SHIFT + 7)) & ~1;
+					else if (v->accurate.m_rate == 0x10000 && v->accurate.m_dec == 0)
+						cur_sample = ((int32_t) v->accurate.s_buf[(v->accurate.s_idx - 2) & 0x1f] * e_val) >> (E_SHIFT + 6);
+					else
+					{
+						uint32_t k = (v->accurate.m_dec >> 8) << 1;
+						uint32_t rk = (255 << 1) - k;
+						int32_t raw = (
+							(((int32_t) v->accurate.s_buf[(v->accurate.s_idx - 3) & 0x1f] * sdsp_interleaved_gauss[k])      >> 12) +
+							(((int32_t) v->accurate.s_buf[(v->accurate.s_idx - 2) & 0x1f] * sdsp_interleaved_gauss[k + 1])  >> 12) +
+							(((int32_t) v->accurate.s_buf[(v->accurate.s_idx - 1) & 0x1f] * sdsp_interleaved_gauss[rk + 1]) >> 12) +
+							(((int32_t) v->accurate.s_buf[v->accurate.s_idx]              * sdsp_interleaved_gauss[rk])     >> 12));
+						cur_sample = ((raw * e_val) >> (E_SHIFT + 6)) & ~1;
+					}
+				}
+			}
+
+			v->accurate.m_out = cur_sample;
+
+			if (!(v->accurate.m_flg & MFLG_OFF))
+			{
+				if (cur_sample != 0)
+				{
+					int32_t sl = (cur_sample * v->accurate.m_chn_l) >> 7;
+					int32_t sr = (cur_sample * v->accurate.m_chn_r) >> 7;
+					mix_l += sl;
+					mix_r += sr;
+
+					if (eon & vbit)
+					{
+						echo_l += sl;
+						echo_r += sr;
+					}
+				}
+
+				if (!(v->accurate.e_mode & E_IDLE))
+				{
+					uint32_t steps;
+					v->accurate.e_dec += v->accurate.e_rate;
+					steps = v->accurate.e_dec >> 16;
+					v->accurate.e_dec &= 0xffff;
+
+					for (; steps; steps--)
+					{
+						sdsp_accurate_update_env(ch);
+
+						if (v->accurate.e_mode & E_IDLE)
+							break;
+					}
+				}
+			}
+			else
+				v->accurate.m_out = 0;
+
+			e_val = v->accurate.e_val >> E_SHIFT;
+
+			if (unlikely((uint32_t) e_val > 0x7f))
+				e_val = (e_val < 0) ? 0 : 0x7f;
+
+			v_regs[SDSP_V_ENVX] = (uint8_t) e_val;
+			v_regs[SDSP_V_OUTX] = (uint8_t) (v->accurate.m_out >> 8);
+		}
+
+		int32_t echo_offset = sdsp_state.echo_offset;
+		uint8_t* echo_ptr = &echo_ram[(sdsp_state.regs[SDSP_R_ESA] * 0x100 + echo_offset) & 0xffff];
+		uint8_t fir_cur = sdsp_state.accurate.fir_cur;
+		uint8_t fi = fir_cur;
+		int32_t fl = 0, fr = 0, tap;
+		int32_t out_l, out_r;
+
+		if (!echo_offset)
+			sdsp_state.echo_length = (sdsp_state.regs[SDSP_R_EDL] & 0x0f) * 0x800;
+
+		echo_offset += 4;
+
+		if (echo_offset >= sdsp_state.echo_length)
+			echo_offset = 0;
+
+		sdsp_state.echo_offset = echo_offset;
+		sdsp_state.accurate.loop[fir_cur + 0] = Read16s(echo_ptr) >> 1;
+		sdsp_state.accurate.loop[fir_cur + 1] = Read16s(echo_ptr + 2) >> 1;
+
+		for (tap = 0; tap < 8; tap++)
+		{
+			int8_t coeff = (int8_t) sdsp_state.regs[SDSP_R_FIR + (tap << 4)];
+			fl += (sdsp_state.accurate.loop[fi + 0] * coeff) >> 6;
+			fr += (sdsp_state.accurate.loop[fi + 1] * coeff) >> 6;
+			fi = (fi - 2) & 14;
+		}
+
+		sdsp_state.accurate.fir_cur = (fir_cur + 2) & 14;
+
+		if (!(flg & 0x20))
+		{
+			Write16u(echo_ptr,     Clamp16s(echo_l + ((fl * echo_fb) >> 7)));
+			Write16u(echo_ptr + 2, Clamp16s(echo_r + ((fr * echo_fb) >> 7)));
+		}
+
+		if (flg & 0x40)
+		{
+			out_l = 0;
+			out_r = 0;
+		}
+		else
+		{
+			out_l = Clamp16s(((mix_l * mvoll) >> 7) + ((fl * evoll) >> 7));
+			out_r = Clamp16s(((mix_r * mvolr) >> 7) + ((fr * evolr) >> 7));
+		}
+
+		sdsp_write_samples((int16_t) out_l, (int16_t) out_r);
+	} while (--count);
+
 	sdsp_state.every_other_sample = every_other_sample;
 }
 
-void sdsp_accurate_write(uint16_t addr, uint8_t data) /* Writes DSP registers. For accuracy, you must first call sdsp_accurate_run() to catch the DSP up to present. */
-{
-	sdsp_state.regs[addr] = data;
-
-	switch (addr & 0x0f)
-	{
-		case SDSP_V_ENVX:
-			sdsp_state.accurate.envx_buf = data;
-			break;
-		case SDSP_V_OUTX:
-			sdsp_state.accurate.outx_buf = data;
-			break;
-		case 0x0C:
-			if (addr == SDSP_R_KON)
-				sdsp_state.new_kon = data;
-
-			if (addr == SDSP_R_ENDX) /* always cleared, regardless of data written */
-				sdsp_state.accurate.endx_buf = sdsp_state.regs[SDSP_R_ENDX] = 0;
-
-			break;
-	}
-}

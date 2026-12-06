@@ -466,6 +466,42 @@ static inline void ssmp_cbranch(uint16_t* pc, const uint8_t* ram, ssmp_rel_time_
 		ssmp_cpu_write(nz, uaddr, rel_time);               \
 		continue;
 
+static inline void ssmp_check_idle(uint16_t opcode_pc, uint16_t target_pc, ssmp_rel_time_t* rel_time, uint16_t* idle_pc, uint8_t* idle_hits, bool* idle_polled)
+{
+	if (!*idle_polled || target_pc > opcode_pc)
+	{
+		*idle_polled = false;
+		*idle_hits = 0;
+		return;
+	}
+
+	if (opcode_pc == *idle_pc)
+	{
+		if (++(*idle_hits) >= 2)
+		{
+			ssmp_rel_time_t wake = 0;
+
+			for (int32_t ti = 0; ti < SSMP_TIMER_COUNT; ti++)
+			{
+				if (ssmp_state.timers[ti].enabled && ssmp_state.timers[ti].next_time < wake)
+					wake = ssmp_state.timers[ti].next_time;
+			}
+
+			if (wake > *rel_time)
+				*rel_time = wake;
+
+			*idle_hits = 0;
+		}
+	}
+	else
+	{
+		*idle_pc = opcode_pc;
+		*idle_hits = 1;
+	}
+
+	*idle_polled = false;
+}
+
 uint8_t* ssmp_run_until(ssmp_time_t end_time)
 {
 	uint8_t* ram = ssmp_state.ram;
@@ -477,6 +513,9 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 	uint8_t  opcode;
 	int32_t  psw, c, nz, dp, i, temp, addr;
 	uint32_t data, utemp, uaddr;
+	uint16_t idle_pc = 0xffff;
+	uint8_t  idle_hits = 0;
+	bool     idle_polled = false;
 	ssmp_rel_time_t rel_time = ssmp_state.ssmp_time - end_time;
 	ssmp_state.ssmp_time  = end_time;
 	ssmp_state.sdsp_time += rel_time;
@@ -487,6 +526,7 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 
 	do /* Main loop */
 	{
+		uint16_t opcode_pc = pc;
 		opcode = ram[pc];
 
 		if (ssmp_state.allow_time_overflow && rel_time >= 0)
@@ -507,9 +547,11 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			/* Common instructions */
 			case 0xF0: /* BEQ; 89% taken */
 				ssmp_branch(&pc, data, &rel_time, likely(!(uint8_t) nz));
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0xD0: /* BNE */
 				ssmp_branch(&pc, data, &rel_time,  (uint8_t) nz);
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0x3F: /* CALL */
 				addr = pc + 2;
@@ -522,6 +564,7 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			case 0xE4: /* MOV a,dp; 80% from timer */
 				++pc;
 				a = nz = ssmp_cpu_read_timer(ram, rel_time, dp + data);
+				idle_polled = true;
 				continue;
 			case 0xFA: /* MOV dp,dp */
 				temp = (int32_t) ssmp_cpu_read_timer(ram, rel_time - 2, dp + data);
@@ -531,6 +574,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 				temp = ram[pc + 1];
 				i = dp + temp;
 				pc += 2;
+				idle_polled = false;
+				idle_hits = 0;
 				ram[i] = (uint8_t) data;
 				i -= 0xF0;
 
@@ -546,6 +591,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			case 0xC4: /* MOV dp,a */
 				i = dp + data;
 				++pc;
+				idle_polled = false;
+				idle_hits = 0;
 				ram[i] = (uint8_t) a;
 				i -= 0xF0;
 
@@ -577,6 +624,7 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			case 0xF8: /* MOV X,dp */
 				x = nz = ssmp_cpu_read_timer(ram, rel_time, dp + data);
 				pc++;
+				idle_polled = true;
 				continue;
 			case 0xE9: /* MOV X,abs */
 				data = read_prog16(ram, pc++);
@@ -593,11 +641,13 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			case 0xEB: /* MOV Y,dp; 70% from timer */
 				pc++;
 				y = nz = ssmp_cpu_read_timer(ram, rel_time, dp + data);
+				idle_polled = true;
 				continue;
 			case 0xEC: /* MOV Y,abs */
 				temp = read_prog16(ram, pc);
 				pc += 2;
 				y = nz = ssmp_cpu_read_timer(ram, rel_time, temp);
+				idle_polled = true;
 				continue;
 			case 0x8D: /* MOV Y,imm */
 				y = data;
@@ -607,6 +657,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			/* 2. 8-bit Data Transmission Commands. Group 2 */
 			ADDR_MODES(0xC8, CASE_SELF, WITHOUT_DP) /* MOV addr,A */
 				ssmp_cpu_write(a, data, rel_time);
+				idle_polled = false;
+				idle_hits = 0;
 				pc++;
 				continue;
 			case 0xCC: /* MOV abs,Y */
@@ -616,6 +668,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 				temp = x;
 			mov_abs_temp:
 				ssmp_cpu_write(temp, read_prog16(ram, pc), rel_time);
+				idle_polled = false;
+				idle_hits = 0;
 				pc += 2;
 				continue;
 			case 0xD9: /* MOV dp+Y,X */
@@ -623,6 +677,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 				fallthrough();
 			case 0xD8: /* MOV dp,X */
 				ssmp_cpu_write(x, data + dp, rel_time);
+				idle_polled = false;
+				idle_hits = 0;
 				pc++;
 				continue;
 			case 0xDB: /* MOV dp+X,Y */
@@ -630,6 +686,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 				fallthrough();
 			case 0xCB: /* MOV dp,Y */
 				ssmp_cpu_write(y, data + dp, rel_time);
+				idle_polled = false;
+				idle_hits = 0;
 				pc++;
 				continue;
 			/* 3. 8-bit Data Transmission Commands. Group 3 */
@@ -657,6 +715,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 				continue;
 			case 0xAF: /* MOV (X)+,A */
 				ssmp_cpu_write(a + SSMP_NO_READ_BEFORE_WRITE, dp + x, rel_time);
+				idle_polled = false;
+				idle_hits = 0;
 				x = (uint8_t) (x + 1);
 				continue;
 			/* 5. 8-bit Logic Operation Commands */
@@ -890,6 +950,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			case 0xDA: /* MOVW dp,YA */
 				ssmp_cpu_write(a, dp + data, rel_time - 1);
 				ssmp_cpu_write(y + SSMP_NO_READ_BEFORE_WRITE, dp + (uint8_t) (data + 1), rel_time);
+				idle_polled = false;
+				idle_hits = 0;
 				pc++;
 				continue;
 			/* 9. 16-bit Operation Commands */
@@ -1011,21 +1073,27 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 				continue;
 			case 0x30: /* BMI */
 				ssmp_branch(&pc, data, &rel_time,   nz & NZ_NEG_MASK);
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0x10: /* BPL */
 				ssmp_branch(&pc, data, &rel_time, !(nz & NZ_NEG_MASK));
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0xB0: /* BCS */
 				ssmp_branch(&pc, data, &rel_time,   c & 0x100);
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0x90: /* BCC */
 				ssmp_branch(&pc, data, &rel_time, !(c & 0x100));
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0x70: /* BVS */
 				ssmp_branch(&pc, data, &rel_time,   psw & V40);
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0x50: /* BVC */
 				ssmp_branch(&pc, data, &rel_time, !(psw & V40));
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0x03: /* BBS dp.bit,rel */
 			case 0x23:
@@ -1036,6 +1104,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			case 0xC3:
 			case 0xE3:
 				ssmp_cbranch(&pc, ram, &rel_time, ssmp_cpu_read(dp + data, rel_time - 4) >> (opcode >> 5) & 1);
+				idle_polled = true;
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0x13: /* BBC dp.bit,rel */
 			case 0x33:
@@ -1046,6 +1116,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			case 0xD3:
 			case 0xF3:
 				ssmp_cbranch(&pc, ram, &rel_time, !(ssmp_cpu_read(dp + data, rel_time - 4) >> (opcode >> 5) & 1));
+				idle_polled = true;
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0xDE: /* CBNE dp+X,rel */
 				data = (uint8_t) (data + x);
@@ -1053,6 +1125,8 @@ uint8_t* ssmp_run_until(ssmp_time_t end_time)
 			case 0x2E: /* CBNE dp,rel; 61% from timer */
 				temp = (int32_t) ssmp_cpu_read_timer(ram, rel_time - 4, dp + data);
 				ssmp_cbranch(&pc, ram, &rel_time, temp != a);
+				idle_polled = true;
+				ssmp_check_idle(opcode_pc, pc, &rel_time, &idle_pc, &idle_hits, &idle_polled);
 				continue;
 			case 0x6E: /* DBNZ dp,rel */
 				utemp = ssmp_cpu_read(dp + data, rel_time - 4) - 1;
@@ -1351,7 +1425,7 @@ void ssmp_end_frame(ssmp_time_t end_time)
 	if (end_time > ssmp_state.ssmp_time)
 		ssmp_run_until(end_time);
 
-	ssmp_state.ssmp_time     -= end_time;
+	ssmp_state.ssmp_time -= end_time;
 	ssmp_state.extra_clocks += end_time;
 
 	for (int32_t i = 0; i < SSMP_TIMER_COUNT; i++) /* Catch timers up to CPU */
