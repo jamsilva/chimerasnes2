@@ -4,8 +4,17 @@
 #include "gfx.h"
 #include "tile.h"
 
-#define RIGHT_BYTES_EXCEPT(Count) SNES32u(0xFFFFFFFFU << ((Count) * 8))
-#define LEFT_BYTES(Count)         SNES32u(BIT_AT((Count) * 8) - 1)
+static uint8_t (*ConvertTile)(uint8_t*, uint32_t);
+
+static inline uint32_t RightBytesExcept(uint32_t count)
+{
+	return SNES32u(0xFFFFFFFFU << (count * 8));
+}
+
+static inline uint32_t LeftBytes(uint32_t count)
+{
+	return SNES32u(BIT_AT(count * 8) - 1);
+}
 
 #define TILE_PREAMBLE_VARS()      \
 	const uint16_t* ScreenColors; \
@@ -83,7 +92,7 @@
 			                                                             \
 			break;                                                       \
 		default:                                                         \
-			break;                                                       \
+			unreachable();                                               \
 	}
 
 #define TILE_CLIP_PREAMBLE_VARS() \
@@ -95,14 +104,14 @@
 	d2 = (StartPixel + Width <= 4 ? 0x00000000 : 0xFFFFFFFF);                          \
 	                                                                                   \
 	if (StartPixel > 4)                                        /* . . . . | . ? ? ? */ \
-		d2 = RIGHT_BYTES_EXCEPT(StartPixel - 4);                                       \
+		d2 = RightBytesExcept(StartPixel - 4);                                         \
 	else if (StartPixel > 0 && StartPixel < 4)                 /* . ? ? ? | ? ? ? ? */ \
-		d1 = RIGHT_BYTES_EXCEPT(StartPixel);                                           \
+		d1 = RightBytesExcept(StartPixel);                                             \
 	                                                                                   \
 	if (StartPixel + Width < 4)                                /* ? ? ? . | . . . . */ \
-		d1 &= LEFT_BYTES(StartPixel + Width);                                          \
+		d1 &= LeftBytes(StartPixel + Width);                                           \
 	else if (StartPixel + Width > 4 && StartPixel + Width < 8) /* ? ? ? ? | ? ? ? . */ \
-		d2 &= LEFT_BYTES(StartPixel + Width - 4);
+		d2 &= LeftBytes(StartPixel + Width - 4);
 
 #define RENDER_CLIPPED_TILE_VARS() \
 	uint32_t dd
@@ -170,7 +179,7 @@
 			                                                                     \
 			break;                                                               \
 		default:                                                                 \
-			break;                                                               \
+			unreachable();                                                       \
 	}
 
 #define RENDER_TILE_LARGE(PIXEL, FUNCTION)                                        \
@@ -225,7 +234,7 @@
 			                                                                      \
 			break;                                                                \
 		default:                                                                  \
-			break;                                                                \
+			unreachable();                                                        \
 	}
 
 #define RENDER_TILE_LARGE_HALFWIDTH(PIXEL, FUNCTION)                              \
@@ -280,7 +289,7 @@
 			                                                                      \
 			break;                                                                \
 		default:                                                                  \
-			break;                                                                \
+			unreachable();                                                        \
 	}
 
 static const uint32_t odd_table[4][16] =
@@ -300,8 +309,6 @@ static const uint32_t odd_table[4][16] =
   ENDIAN_CONST(0x00004000), ENDIAN_CONST(0x40004000), ENDIAN_CONST(0x00404000), ENDIAN_CONST(0x40404000),
   ENDIAN_CONST(0x00000040), ENDIAN_CONST(0x40000040), ENDIAN_CONST(0x00400040), ENDIAN_CONST(0x40400040),
   ENDIAN_CONST(0x00004040), ENDIAN_CONST(0x40004040), ENDIAN_CONST(0x00404040), ENDIAN_CONST(0x40404040)}};
-
-uint8_t (*ConvertTile)(uint8_t*, uint32_t);
 
 static uint8_t ConvertTile8bpp(uint8_t* pCache, uint32_t TileAddr)
 {
@@ -467,9 +474,9 @@ void SelectConvertTile(void)
 
 static inline void WRITE_4PIXELS16(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint8_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t*  Depth  = GFX.DB + Offset;
+	uint8_t* Depth = GFX.DB + Offset;
 
 	for (N = 0; N < 4; N++)
 	{

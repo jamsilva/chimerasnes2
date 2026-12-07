@@ -16,15 +16,7 @@ static const int8_t ssmp_reg_times[] =
  11, 12,   9,  10,   5,   9, 10, 10, 16, 15, 14, 14, -2,  -4, 14, 24,
  14, 15,  12,  13,   8,  12, 13, 13, 19, 18, 14, 14, -2, -36, 14, 24,
  17, 18,  15,  16,  11,  15, 16, 16, 22, 21, 14, 14, 28,  -3, 14, 25,
- 20, 21,  18,  19,  14,  18, 19, 19, 25, 24, 14, 14, 14,  29, 14, 25,
- 29, 29,  29,  29,  29,  29, 29, 29, 29, 29, 29, 29, 29,  29, 29, 29,
- 29, 29,  29,  29,  29,  29, 29, 29, 29, 29, 29, 29, 29,  29, 29, 29,
- 29, 29,  29,  29,  29,  29, 29, 29, 29, 29, 29, 29, 29,  29, 29, 29,
- 29, 29,  29,  29,  29,  29, 29, 29, 29, 29, 29, 29, 29,  29, 29, 29,
- 29, 29,  29,  29,  29,  29, 29, 29, 29, 29, 29, 29, 29,  29, 29, 29,
- 29, 29,  29,  29,  29,  29, 29, 29, 29, 29, 29, 29, 29,  29, 29, 29,
- 29, 29,  29,  29,  29,  29, 29, 29, 29, 29, 29, 29, 29,  29, 29, 29,
- 29, 29,  29,  29,  29,  29, 29, 29, 29, 29, 29, 29, 29,  29, 29, 29};
+ 20, 21,  18,  19,  14,  18, 19, 19, 25, 24, 14, 14, 14,  29, 14, 25};
 
 static const uint8_t ssmp_apu_rom[] =
 {0xCD, 0xEF, 0xBD, 0xE8, 0x00, 0xC6, 0x1D, 0xD0,
@@ -119,18 +111,25 @@ static inline bool ssmp_run_dsp(ssmp_rel_time_t time, int8_t offset)
 	return true;
 }
 
+static inline int8_t ssmp_time_offset(uint8_t index)
+{
+	return (index < 128) ? ssmp_reg_times[index] : 29;
+}
+
 static inline int32_t ssmp_sdsp_read(ssmp_rel_time_t time)
 {
-	ssmp_run_dsp(time, ssmp_reg_times[ssmp_state.regs[REGS_OUT][SSMP_R_DSPADDR] & 0x7F]);
-	return sdsp_read(ssmp_state.regs[REGS_OUT][SSMP_R_DSPADDR] & 0x7F);
+	uint8_t addr = ssmp_state.regs[REGS_OUT][SSMP_R_DSPADDR] & 0x7F;
+	ssmp_run_dsp(time, ssmp_time_offset(addr));
+	return sdsp_read(addr);
 }
 
 static inline void ssmp_sdsp_write(int32_t data, ssmp_rel_time_t time)
 {
-	ssmp_run_dsp(time, ssmp_reg_times[ssmp_state.regs[REGS_OUT][SSMP_R_DSPADDR]]);
+	uint8_t addr = ssmp_state.regs[REGS_OUT][SSMP_R_DSPADDR];
+	ssmp_run_dsp(time, ssmp_time_offset(addr));
 
-	if (ssmp_state.regs[REGS_OUT][SSMP_R_DSPADDR] <= 0x7F)
-		sdsp_write(ssmp_state.regs[REGS_OUT][SSMP_R_DSPADDR], data);
+	if (addr <= 0x7F)
+		sdsp_write(addr, data);
 }
 
 /* Read/write handlers are divided into multiple functions to keep rarely-used functionality

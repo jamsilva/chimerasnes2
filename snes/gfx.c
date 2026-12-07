@@ -442,14 +442,15 @@ void SetupOBJ(void)
 		uint8_t Y;
 		int32_t line, i, j;
 		uint8_t LineOBJ[SNES_HEIGHT_EXTENDED];
+		const int32_t maxTiles = GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_TILES;
 		memset(LineOBJ, 0, sizeof(LineOBJ));
 
 		for (i = 0; i < SNES_HEIGHT_EXTENDED; i++)
 		{
 			GFX.OBJLines[i].RTOFlags = 0;
-			GFX.OBJLines[i].Tiles = (GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_TILES);
+			GFX.OBJLines[i].Tiles = maxTiles;
 
-			for (j = 0; j < (GFX.ReducedSpriteFlicker ? NUM_SPRITE_HACK : NUM_SPRITE_OBJS); j++)
+			for (j = 0; j < maxTiles; j++)
 				GFX.OBJLines[i].OBJ[j].Sprite = -1;
 		}
 
@@ -865,7 +866,7 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 		uint32_t ClipCount, HPos, PixWidth;
 		uint32_t VOffset = LineData[Y].BG[bg].VOffset;
 		uint32_t HOffset = LineData[Y].BG[bg].HOffset;
-		uint32_t quotient = QDIVL(uint32_t, Y, PPU.Mosaic);
+		uint32_t quotient = QDIV(uint32_t, Y, PPU.Mosaic);
 		uint32_t MosaicOffset = Y - quotient * PPU.Mosaic;
 
 		for (Lines = 1; Lines < PPU.Mosaic - MosaicOffset; Lines++)
@@ -913,7 +914,7 @@ static void DrawBackgroundMosaic(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8
 				Left = GFX.CurrentClip->Left[clip][bg] << m5;
 				Right = GFX.CurrentClip->Right[clip][bg] << m5;
 				divisor = PPU.Mosaic << m5;
-				quotient = QDIVL(uint32_t, Left, divisor);
+				quotient = QDIV(uint32_t, Left, divisor);
 				r = Left - quotient * divisor;
 				HPos = HOffset + Left;
 				PixWidth = (PPU.Mosaic << m5) - r;
