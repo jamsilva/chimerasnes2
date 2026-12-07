@@ -133,7 +133,7 @@ size_t PPUSaveSize(void)
 
 void PPUSave(uint8_t** buffer)
 {
-	ApplyDeferredFixedColor();
+	ApplyDeferredRegs();
 	SaveToBuffer(buffer, &PPU, sizeof(PPU));
 }
 

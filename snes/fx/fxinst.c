@@ -2,17 +2,17 @@
 #include "fxinst.h"
 #include "fxemu.h"
 
-static always_inline int32_t FXIsZero(uint16_t s)
+static inline int32_t FXIsZero(uint16_t s)
 {
 	return !!s;
 }
 
-static always_inline bool FXSignOf(uint16_t s)
+static inline bool FXSignOf(uint16_t s)
 {
 	return !!(s & 0x8000);
 }
 
-static always_inline bool FXOverflowed(int32_t s)
+static inline bool FXOverflowed(int32_t s)
 {
 	return !!s;
 }
@@ -400,8 +400,8 @@ void FXRun(uint32_t nInstructions) /* GSU execution */
 						}
 
 						uint8_t* a = last_y_base + FX.X[x >> 3];
-						uint8_t v = 128 >> (x & 7);
-						uint16_t clearMask = ~(((uint16_t) v << 8) | v);
+						uint8_t bitMask = 128 >> (x & 7);
+						uint16_t clearMask = ~(((uint16_t) bitMask << 8) | bitMask);
 						Write16u(a + 0x00, (Read16u(a + 0x00) & clearMask) | (bitplaneMaskLo[c] << (7 - (x & 7))));
 						Write16u(a + 0x10, (Read16u(a + 0x10) & clearMask) | (bitplaneMaskHi[c] << (7 - (x & 7))));
 					}

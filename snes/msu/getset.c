@@ -94,7 +94,7 @@ static noinline bool StreamRefill(MSU1Stream* s, uint32_t offset)
 	return offset < s->bufStart + s->bufLen;
 }
 
-static always_inline uint8_t StreamReadU8(MSU1Stream* s, uint32_t offset)
+static inline uint8_t StreamReadU8(MSU1Stream* s, uint32_t offset)
 {
 	if (!StreamRefill(s, offset))
 		return 0;
@@ -102,7 +102,7 @@ static always_inline uint8_t StreamReadU8(MSU1Stream* s, uint32_t offset)
 	return s->buf[offset - s->bufStart];
 }
 
-static always_inline bool FetchNextStereoSample(int16_t* outL, int16_t* outR)
+static inline bool FetchNextStereoSample(int16_t* outL, int16_t* outR)
 {
 	if (!audioStream.file)
 		return false;

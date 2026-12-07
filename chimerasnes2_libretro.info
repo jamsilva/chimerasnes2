@@ -32,7 +32,7 @@ is_experimental = "false"
 achievements = "true"
 
 # BIOS / Firmware
-firmware_count = 3
+firmware_count = 2
 firmware0_desc = "BS-X.bin (Satellaview BIOS)"
 firmware0_path = "BS-X.bin"
 firmware0_opt = "true"

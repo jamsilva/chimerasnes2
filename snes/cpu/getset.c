@@ -654,10 +654,7 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 
 			setAddress += address & 0xffff;
 
-			if ((Settings.Chip == SA_1) &&
-			    (setAddress == SA1Extra.WaitByteAddress[0] || setAddress == SA1Extra.WaitByteAddress[1] ||
-			     setAddress == SA1Extra.WaitByteAddress[2] || setAddress == SA1Extra.WaitByteAddress[3]))
-
+			if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
 			{
 				SA1Extra.Executing = !!SA1MainLoop;
 				SA1.WaitCounter = 0;
@@ -774,9 +771,7 @@ static void CPUSetWordAligned(uint16_t word, uint32_t address)
 
 		setAddress += address & 0xffff;
 
-		if ((Settings.Chip == SA_1) &&
-		    (setAddress == SA1Extra.WaitByteAddress[0] || setAddress == SA1Extra.WaitByteAddress[1] ||
-		     setAddress == SA1Extra.WaitByteAddress[2] || setAddress == SA1Extra.WaitByteAddress[3]))
+		if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
 		{
 			SA1Extra.Executing = !!SA1MainLoop;
 			SA1.WaitCounter = 0;

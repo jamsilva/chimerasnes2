@@ -619,6 +619,14 @@ void sdsp_accurate_run(int16_t clock_count)
 			int32_t e_val;
 			int32_t cur_sample = 0;
 
+			if ((v->accurate.m_flg & (MFLG_OFF | MFLG_END)) == (MFLG_OFF | MFLG_END))
+			{
+				v->accurate.m_out = 0;
+				v_regs[SDSP_V_ENVX] = 0;
+				v_regs[SDSP_V_OUTX] = 0;
+				continue;
+			}
+
 			if (!(v->accurate.m_flg & MFLG_END))
 			{
 				if ((pmon & ~non & ~1) & vbit)
@@ -748,13 +756,16 @@ void sdsp_accurate_run(int16_t clock_count)
 		sdsp_state.accurate.loop[fir_cur + 0] = Read16s(echo_ptr) >> 1;
 		sdsp_state.accurate.loop[fir_cur + 1] = Read16s(echo_ptr + 2) >> 1;
 
-		for (tap = 0; tap < 8; tap++)
+		if (!(flg & 0x20) || evoll != 0 || evolr != 0)
 		{
-			int8_t coeff = (int8_t) sdsp_state.regs[SDSP_R_FIR + (tap << 4)];
-			fl += (sdsp_state.accurate.loop[fi + 0] * coeff) >> 6;
-			fr += (sdsp_state.accurate.loop[fi + 1] * coeff) >> 6;
-			fi = (fi - 2) & 14;
-		}
+			for (tap = 0; tap < 8; tap++)
+			{
+				int8_t coeff = (int8_t) sdsp_state.regs[SDSP_R_FIR + (tap << 4)];
+				fl += (sdsp_state.accurate.loop[fi + 0] * coeff) >> 6;
+				fr += (sdsp_state.accurate.loop[fi + 1] * coeff) >> 6;
+				fi = (fi - 2) & 14;
+			}
+ 		}
 
 		sdsp_state.accurate.fir_cur = (fir_cur + 2) & 14;
 
