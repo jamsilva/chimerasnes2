@@ -33,9 +33,9 @@ void StateInit(void)
 
 void StateDeinit(void)
 {
-	DeinitMemory();
-	GraphicsDeinit();
 	APUDeinit();
+	GraphicsDeinit();
+	DeinitMemory();
 	DeinitSPC7110();
 	MSU1Deinit();
 }

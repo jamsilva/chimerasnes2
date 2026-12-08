@@ -195,9 +195,9 @@ void retro_init(void)
 	bool achievements = true;
 	enum retro_pixel_format rgb565 = RETRO_PIXEL_FORMAT_RGB565;
 	IPPU.RenderThisFrame = true;
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS,         &achievements);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,                 &rgb565);
-	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO,      (void*)  controller_info);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS,    &achievements);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,            &rgb565);
+	EnvironmentCall(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO, (void*)  controller_info);
 	Settings.JoypadSupportsBitmask = !!EnvironmentCall(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL);
 	SetCoreOptions();
 	StateInit();

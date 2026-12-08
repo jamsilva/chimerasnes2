@@ -12,13 +12,13 @@ typedef struct retro_core_option_value CoreOptionsValue;
 
 typedef struct
 {
-    const char* key;
-    const char* desc;
-    const char* info;
-    const char* categoryKey;
-    const char* defaultValue;
-    const CoreOptionsValue* values;
-    size_t valuesSize;
+	const char* key;
+	const char* desc;
+	const char* info;
+	const char* categoryKey;
+	const char* defaultValue;
+	const CoreOptionsValue* values;
+	size_t valuesSize;
 } CompactOptionDefinition;
 
 /* Submenu/Category Definitions */
@@ -93,20 +93,20 @@ static const CompactOptionDefinition bsxBIOSOption =
  sizeof(bsxBIOSValues)};
 
 static const CoreOptionsValue fxOverclockValues[] =
-{{ "A",  "5 MHz (Underclock)" },
- { "B",  "6 MHz (Underclock)" },
- { "C",  "7 MHz (Underclock)" },
- { "D",  "8 MHz (Underclock)" },
- { "E",  "9 MHz (Underclock)" },
- { "F",  "10 MHz (SNES clock, Default)" },
- { "G",  "11 MHz (Overclock)" },
- { "H",  "12 MHz (Overclock)" },
- { "I",  "13 MHz (Overclock)" },
- { "J",  "14 MHz (Overclock)" },
- { "K",  "15 MHz (Overclock)" },
- { "L",  "20 MHz (Overclock)" },
- { "M",  "30 MHz (Overclock)" },
- { "N",  "40 MHz (Overclock)" }};
+{{ "A",  "5 MHz (Faster - Heavy Underclock)" },
+ { "B",  "6 MHz (Faster - Underclock)" },
+ { "C",  "7 MHz (Faster - Underclock)" },
+ { "D",  "8 MHz (Faster - Light Underclock)" },
+ { "E",  "9 MHz (Faster - Light Underclock)" },
+ { "F",  "10 MHz (SNES Default)" },
+ { "G",  "11 MHz (Smoother - Light Overclock)" },
+ { "H",  "12 MHz (Smoother - Light Overclock)" },
+ { "I",  "13 MHz (Smoother - Overclock)" },
+ { "J",  "14 MHz (Smoother - Overclock)" },
+ { "K",  "15 MHz (Smoother - Overclock)" },
+ { "L",  "20 MHz (Smoother - Heavy Overclock)" },
+ { "M",  "30 MHz (Smoother - Heavy Overclock)" },
+ { "N",  "40 MHz (Smoother - Max Overclock)" }};
 
 static const uint8_t fxClockCycles[] =
 { 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20, 30, 40 };
@@ -114,7 +114,7 @@ static const uint8_t fxClockCycles[] =
 static const CompactOptionDefinition fxOverclockOption =
 {"chisnes2_overclock_superfx",
  "SuperFX Overclock",
- "Overclock or underclock the SuperFX chip. This may improve the framerate and playability of games that use SuperFX.",
+ "Adjust the SuperFX chip clock. 'Faster' (underclock) lowers CPU load to improve emulation speed and audio on handhelds like the PS Vita. 'Smoother' (overclock) boosts internal 3D game framerates on fast devices.",
  "hacks",
  "F",
  fxOverclockValues,
@@ -126,7 +126,7 @@ static const CoreOptionsValue reduceFlickerValues[] =
 
 static const CompactOptionDefinition reduceFlickerOption =
 {"chisnes2_reduce_sprite_flicker",
- "Reduce Flickering (Unsafe)",
+ "Reduce Flickering (can break some games)",
  "Increases number of sprites that can be drawn simultaneously on screen. Reduces flickering in games.",
  "hacks",
  "A",

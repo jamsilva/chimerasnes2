@@ -329,6 +329,7 @@ static inline int32_t SignExtend24s(int32_t v)
 #undef SNES_DECL
 #undef SNES_SWAPPED_DECL
 #undef CLAMP_DECL
+#undef COPY_DECL
 #undef READ_DECL
 #undef WRITE_DECL
 #undef SIGN_EXTEND_DECL
