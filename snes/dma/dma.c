@@ -8,6 +8,7 @@
 #include "getset.h"
 
 #include "new/config.h"
+#include "new/msu1.h"
 #include "new/ppu.h"
 #include "new/sa1.h"
 
@@ -17,7 +18,7 @@ enum
 };
 
 static const int32_t HDMAModeByteCounts[8] = {1, 2, 2, 4, 4, 4, 2, 4};
-static uint8_t SDD1DecodeBuffer[0x10000];
+static uint8_t DecodeBuffer[0x10000];
 uint8_t* HDMAMemPointers[8];
 
 SDMA DMA[8];
@@ -208,6 +209,7 @@ bool DoDMA(uint8_t channel)
 	uint8_t* inSDD1DMA = NULL;
 	uint8_t* spc7110DMA = NULL;
 	bool inSA1DMA = false;
+	bool inMSU1DMA = false;
 	uint8_t b = 0;
 	uint16_t (*next)(uint8_t*);
 	CPUExtra.InDMA = true;
@@ -274,10 +276,10 @@ bool DoDMA(uint8_t channel)
 			if (in_ptr)
 			{
 				in_ptr += d->AAddress;
-				SDD1_decompress(SDD1DecodeBuffer, in_ptr, d->DMACountOrHDMAIndirectAddress);
+				SDD1_decompress(DecodeBuffer, in_ptr, d->DMACountOrHDMAIndirectAddress);
 			}
 
-			inSDD1DMA = SDD1DecodeBuffer;
+			inSDD1DMA = DecodeBuffer;
 		}
 
 		Memory->FillRAM[0x4801] = 0;
@@ -368,6 +370,14 @@ bool DoDMA(uint8_t channel)
 		}
 	}
 
+	if (Settings.MSU && d->AAddressFixed && d->AAddress == 0x2001 && !(d->ABank & 0x40))
+	{
+		MSU1ReadDataBlock(DecodeBuffer, count);
+		inMSU1DMA = true;
+		inc = 1;
+	}
+
+
 	/* Do Transfer */
 	CPUAddCycles(SLOW_ONE_CYCLE); /* 8 cycles per channel */
 	SelectNext(&next, d->TransferMode);
@@ -387,9 +397,9 @@ bool DoDMA(uint8_t channel)
 			p = 0;
 			count = rem;
 		}
-		else if (inSDD1DMA)
+		else if (inSDD1DMA || inMSU1DMA)
 		{
-			base = inSDD1DMA;
+			base = DecodeBuffer;
 			p = 0;
 			count = rem;
 		}
@@ -411,7 +421,7 @@ bool DoDMA(uint8_t channel)
 		 {&Register2118Linear, &Register2119Linear}};
 
 		registerCalls = RegisterFuncs[!PPU.VMA.FullGraphicCount];
-		inWRAM_DMA = ((!inSA1DMA && !inSDD1DMA && !spc7110DMA) && (d->ABank == 0x7e || d->ABank == 0x7f || (!(d->ABank & 0x40) && d->AAddress < 0x2000)));
+		inWRAM_DMA = ((!inSA1DMA && !inSDD1DMA && !inMSU1DMA && !spc7110DMA) && (d->ABank == 0x7e || d->ABank == 0x7f || (!(d->ABank & 0x40) && d->AAddress < 0x2000)));
 
 		while (true)
 		{
@@ -519,7 +529,7 @@ bool DoDMA(uint8_t channel)
 
 			base = GetBasePointer((d->ABank << 16) + d->AAddress);
 			count = MEMMAP_BLOCK_SIZE;
-			inWRAM_DMA = ((!inSA1DMA && !inSDD1DMA && !spc7110DMA) && (d->ABank == 0x7e || d->ABank == 0x7f || (!(d->ABank & 0x40) && d->AAddress < 0x2000)));
+			inWRAM_DMA = ((!inSA1DMA && !inSDD1DMA && !inMSU1DMA && !spc7110DMA) && (d->ABank == 0x7e || d->ABank == 0x7f || (!(d->ABank & 0x40) && d->AAddress < 0x2000)));
 		}
 	}
 	else /* PPU -> CPU */
@@ -550,6 +560,9 @@ bool DoDMA(uint8_t channel)
 
 	if ((Settings.Chip & SPC7110) == SPC7110 && spc7110DMA) /* Release the memory used in SPC7110 DMA */
 		free(spc7110DMA);
+
+	if (inMSU1DMA)
+		d->AAddress = 0x2001;
 
 	CPUExtra.InDMA = false;
 	CPUExtra.InDMAorHDMA = false;

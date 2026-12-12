@@ -364,3 +364,35 @@ void MSU1MixSamples(int16_t* buffer, size_t sampleCount)
 	}
 }
 
+void MSU1ReadDataBlock(uint8_t* dst, uint32_t len)
+{
+	if (unlikely(MSU1.status & MSU1_FLAG_DATA_BUSY) || !dataStream.file)
+	{
+		memset(dst, 0, len);
+		return;
+	}
+
+	while (len > 0)
+	{
+		if (!StreamRefill(&dataStream, MSU1.dataPos))
+		{
+			memset(dst, 0, len);
+			MSU1.dataPos += len;
+			return;
+		}
+
+		uint32_t rel   = MSU1.dataPos - dataStream.bufStart;
+		uint32_t avail = dataStream.bufLen - rel;
+		uint32_t chunk = (len < avail) ? len : avail;
+
+		memcpy(dst, dataStream.buf + rel, chunk);
+		dst          += chunk;
+		MSU1.dataPos += chunk;
+		len          -= chunk;
+	}
+}
+
+void MSU1SeekData(uint32_t offset)
+{
+	StreamRefill(&dataStream, offset);
+}

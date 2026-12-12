@@ -40,13 +40,15 @@ typedef struct
 
 extern SMSU1 MSU1;
 
-bool    MSU1Init      (void);
-void    MSU1Deinit    (void);
-void    MSU1Reset     (void);
-uint8_t MSU1GetByte   (uint16_t addr);
-void    MSU1SetByte   (uint8_t byte, uint16_t addr);
-bool    MSU1OpenTrack (uint16_t track, uint32_t startSample);
-void    MSU1MixSamples(int16_t* buffer, size_t sampleCount);
-size_t  MSU1SaveSize  (void);
-void    MSU1Save      (uint8_t** ptr);
-void    MSU1Load      (const uint8_t** ptr);
+bool    MSU1Init         (void);
+void    MSU1Deinit       (void);
+void    MSU1Reset        (void);
+uint8_t MSU1GetByte      (uint16_t addr);
+void    MSU1SetByte      (uint8_t byte, uint16_t addr);
+bool    MSU1OpenTrack    (uint16_t track, uint32_t startSample);
+void    MSU1MixSamples   (int16_t* buffer, size_t sampleCount);
+void    MSU1ReadDataBlock(uint8_t* dst, uint32_t len);
+void    MSU1SeekData     (uint32_t offset);
+size_t  MSU1SaveSize     (void);
+void    MSU1Save         (uint8_t** ptr);
+void    MSU1Load         (const uint8_t** ptr);

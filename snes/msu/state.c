@@ -22,7 +22,9 @@ void MSU1Load(const uint8_t** buffer)
 	uint32_t savedLoop   = saved.loopPos;
 	uint32_t savedPhase  = saved.audioPhase;
 
+	MSU1Reset();
 	MSU1 = saved;
+	MSU1SeekData(MSU1.dataPos);
 
 	if (MSU1.currentTrack != 0xffff)
 	{
