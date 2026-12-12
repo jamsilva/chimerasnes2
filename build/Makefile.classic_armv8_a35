@@ -1,0 +1,22 @@
+# Odroid Go Advance
+TARGET      := $(TARGET_NAME)_libretro.so
+CC           = arm-linux-gnueabihf-gcc$(EXE_EXT)
+AR           = arm-linux-gnueabihf-ar$(EXE_EXT)
+fpic        := -fPIC
+SHARED      := -DARM -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+CFLAGS      += -falign-functions=1 -falign-jumps=1 -falign-loops=1 -fno-unroll-loops \
+               -marm -mcpu=cortex-a35 -mfpu=neon-fp-armv8 -mfloat-abi=hard
+CPPFLAGS    += $(CFLAGS)
+ASFLAGS     += $(CFLAGS)
+HAVE_NEON    = 1
+ARCH         = arm
+BUILTIN_GPU  = neon
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= classic_armv8_a35
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

@@ -1,0 +1,21 @@
+# tvOS
+EXT    ?= dylib
+TARGET := $(TARGET_NAME)_libretro_tvos.$(EXT)
+fpic   := -fPIC
+SHARED := -dynamiclib
+
+ifeq ($(IOSSDK),)
+    IOSSDK := $(shell xcodebuild -version -sdk appletvos Path)
+endif
+
+CFLAGS += -DIOS
+CC      = cc -arch arm64 -isysroot $(IOSSDK)
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= tvos-arm64
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

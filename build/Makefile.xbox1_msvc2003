@@ -1,0 +1,19 @@
+# Windows MSVC 2003 Xbox 1
+TARGET         := $(TARGET_NAME)_libretro_xdk1.lib
+CC              = CL.exe
+LD              = lib.exe
+export INCLUDE := $(XDK)\xbox\include
+export LIB     := $(XDK)\xbox\lib
+PATH           := $(call unixcygpath,$(XDK)/xbox/bin/vc71):$(PATH)
+PSS_STYLE      := 2
+CFLAGS         += -D_XBOX -D_XBOX1
+STATIC_LINKING  = 1
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= xbox1_msvc2003
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

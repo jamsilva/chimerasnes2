@@ -1,0 +1,16 @@
+# Xbox 360
+EXT             = a
+TARGET         := $(TARGET_NAME)_libretro_xenon360.$(EXT)
+CC              = xenon-gcc$(EXE_EXT)
+AR              = xenon-ar$(EXE_EXT)
+CFLAGS         += -D__LIBXENON__ -m32 -D__ppc__
+STATIC_LINKING  = 1
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= xenon
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

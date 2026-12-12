@@ -1,0 +1,19 @@
+# CTR (3DS)
+EXT             = a
+TARGET         := $(TARGET_NAME)_libretro_$(platform).$(EXT)
+CC              = $(DEVKITARM)/bin/arm-none-eabi-gcc$(EXE_EXT)
+AR              = $(DEVKITARM)/bin/arm-none-eabi-ar$(EXE_EXT)
+CFLAGS         += -DARM -DARM11 -D_3DS
+CFLAGS         += -march=armv6k -mtune=mpcore -mfloat-abi=hard
+CFLAGS         += -Wall -mword-relocations
+CFLAGS         += -D_3DS
+STATIC_LINKING  = 1
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= ctr
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

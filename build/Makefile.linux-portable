@@ -1,0 +1,21 @@
+# Platform: linux-portable (definitions only; entrypoint is root Makefile)
+
+TARGET_PLATFORM = linux-portable
+
+OBJEXT = .o
+SOEXT  = .so
+LIBEXT = .a
+STATIC_LINKING = 0
+platform       = linux-portable
+PLATDEFS       = 
+PLATCFLAGS     = -fPIC -nostdlib
+PLATLDFLAGS    = -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= linux-portable
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

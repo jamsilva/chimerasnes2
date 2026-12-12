@@ -1,0 +1,19 @@
+# ODROIDN2
+TARGET    := $(TARGET_NAME)_libretro.so
+CC         = aarch64-linux-gnu-gcc$(EXE_EXT)
+AR         = aarch64-linux-gnu-ar$(EXE_EXT)
+fpic      := -fPIC
+SHARED    := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+ARCH       = arm64
+CFLAGS    += -DARM -funsafe-math-optimizations
+CFLAGS    += -march=armv8-a+crc -mcpu=cortex-a73 -mtune=cortex-a73.cortex-a53
+HAVE_NEON  = 1
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= CortexA73_G12B
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

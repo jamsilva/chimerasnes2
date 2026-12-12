@@ -199,9 +199,18 @@ void FXExecute(bool setOneLineDone)
 		return;
 
 	if (!(Memory->FillRAM[0x3000 + GSU_SFR] & FLG_G) || (Memory->FillRAM[0x3000 + GSU_SCMR] & 0x18) != 0x18)
+	{
+		FX.LineCounter = 0;
+		return;
+	}
+
+	FX.LineCounter++;
+
+	if (!setOneLineDone && !CPU.WaitAddress && FX.LineCounter < 4)
 		return;
 
-	nInstructions =(Memory->FillRAM[0x3000 + GSU_CLSR] & 1) ? (FX.SpeedPerLine << 1) : FX.SpeedPerLine;
+	nInstructions = ((Memory->FillRAM[0x3000 + GSU_CLSR] & 1) ? (FX.SpeedPerLine << 1) : FX.SpeedPerLine) * FX.LineCounter;
+	FX.LineCounter = 0;
 	FXEmulate(nInstructions);
 	status = Read16u(Memory->FillRAM + 0x3000 + GSU_SFR);
 

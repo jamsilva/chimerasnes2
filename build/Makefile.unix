@@ -1,0 +1,24 @@
+# Platform: unix (definitions only; entrypoint is root Makefile)
+
+TARGET_PLATFORM = unix
+
+OBJEXT = .o
+SOEXT  = .so
+LIBEXT = _unix.a
+STATIC_LINKING = 0
+platform       = unix
+PLATDEFS       = 
+PLATCFLAGS     = -fPIC
+PLATLDFLAGS    = -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+LTO ?= -flto
+CFLAGS += $(LTO)
+LDFLAGS += $(LTO)
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= unix
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

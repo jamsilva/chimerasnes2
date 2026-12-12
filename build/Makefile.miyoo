@@ -1,0 +1,17 @@
+# MIYOO
+TARGET := $(TARGET_NAME)_libretro.so
+CC      = /opt/miyoo/usr/bin/arm-linux-gcc
+AR      = /opt/miyoo/usr/bin/arm-linux-ar
+fpic   := -fPIC -nostdlib
+SHARED := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+CFLAGS += -march=armv5te -mtune=arm926ej-s
+CFLAGS += -fno-unroll-loops -DARM
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= miyoo
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

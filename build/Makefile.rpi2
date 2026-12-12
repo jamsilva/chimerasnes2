@@ -1,0 +1,18 @@
+# Raspberry Pi 2
+TARGET    := $(TARGET_NAME)_libretro.so
+CC         = arm-linux-gnueabihf-gcc$(EXE_EXT)
+AR         = arm-linux-gnueabihf-ar$(EXE_EXT)
+fpic      := -fPIC
+SHARED    := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+CFLAGS    += -DARM
+CFLAGS    += -marm -mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard -funsafe-math-optimizations
+HAVE_NEON  = 1
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= rpi2
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

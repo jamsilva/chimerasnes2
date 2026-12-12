@@ -1,0 +1,28 @@
+# NESC, SNESC, C64 mini
+TARGET      := $(TARGET_NAME)_libretro.so
+CC           = arm-linux-gnueabihf-gcc$(EXE_EXT)
+AR           = arm-linux-gnueabihf-ar$(EXE_EXT)
+fpic        := -fPIC
+SHARED      := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+CFLAGS      += -DARM -falign-functions=1 -falign-jumps=1 -falign-loops=1 -fno-unroll-loops \
+               -marm -mtune=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard
+CPPFLAGS    += $(CFLAGS)
+ASFLAGS     += $(CFLAGS)
+HAVE_NEON    = 1
+ARCH         = arm
+BUILTIN_GPU  = neon
+
+ifeq ($(shell echo `$(CC) -dumpversion` "< 4.9" | bc -l), 1)
+    CFLAGS += -march=armv7-a
+else
+    CFLAGS += -march=armv7ve
+endif
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= classic_armv7_a7
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

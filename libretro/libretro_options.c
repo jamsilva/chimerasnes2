@@ -24,14 +24,12 @@ typedef struct
 /* Submenu/Category Definitions */
 
 static const struct retro_core_option_v2_category categories[] =
-{
-	{ "hacks",     "Emulation Hacks",       "Configure processor overclocking and emulation accuracy parameters." },
-	{ "gun_scope", "Super Scope Crosshair", "Configure crosshair styling and coloring for the Super Scope." },
-	{ "gun_just1", "Justifier 1 Crosshair", "Configure crosshair styling and coloring for the primary Justifier." },
-	{ "gun_just2", "Justifier 2 Crosshair", "Configure crosshair styling and coloring for the secondary Justifier." },
-	{ "gun_macsr", "MACS Rifle Crosshair",  "Configure crosshair styling and coloring for the MACS Rifle." },
-	{ NULL, NULL, NULL }
-};
+{{ "hacks",     "Emulation Hacks",       "Configure processor overclocking and emulation accuracy parameters." },
+ { "gun_scope", "Super Scope Crosshair", "Configure crosshair styling and coloring for the Super Scope." },
+ { "gun_just1", "Justifier 1 Crosshair", "Configure crosshair styling and coloring for the primary Justifier." },
+ { "gun_just2", "Justifier 2 Crosshair", "Configure crosshair styling and coloring for the secondary Justifier." },
+ { "gun_macsr", "MACS Rifle Crosshair",  "Configure crosshair styling and coloring for the MACS Rifle." },
+ { NULL, NULL, NULL }};
 
 /* Core Option Definitions */
 
@@ -43,9 +41,9 @@ static const CoreOptionsValue frameskipValues[] =
 static const CompactOptionDefinition frameskipOption =
 {"chisnes2_frameskip",
  "Frameskip",
- "Skip frames to avoid audio buffer under-run (crackling). Improves performance at the expense of visual smoothness. 'Auto' skips frames when advised by the frontend. 'Manual' utilises the 'Frameskip Threshold (%)' setting.",
+ "Skip frames to avoid audio buffer under-run (crackling). May improve performance at the expense of visual smoothness. 'Auto' skips frames when advised by the frontend. 'Manual' utilises the 'Frameskip Threshold (%)' setting.",
  NULL,
- "B",
+ "A",
  frameskipValues,
  sizeof(frameskipValues)};
 

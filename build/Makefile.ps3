@@ -1,0 +1,20 @@
+# Lightweight PS3 Homebrew SDK
+EXT             = a
+TARGET         := $(TARGET_NAME)_libretro_$(platform).$(EXT)
+CC              = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)gcc$(EXE_EXT)
+AR              = $(PS3DEV)/ppu/bin/ppu-$(COMMONLV)ar$(EXE_EXT)
+CFLAGS         += -D__ppc__ -DMSB_FIRST -D__PS3__
+STATIC_LINKING  = 1
+
+ifeq ($(platform), psl1ght)
+    CFLAGS += -D__PSL1GHT__
+endif
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= ps3
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

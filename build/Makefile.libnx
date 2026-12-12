@@ -1,0 +1,20 @@
+# Nintendo Switch (libnx)
+include $(DEVKITPRO)/libnx/switch_rules
+EXT             = a
+TARGET         := $(TARGET_NAME)_libretro_$(platform).$(EXT)
+DEFINES        := -DSWITCH=1 -U__linux__ -U__linux -DRARCH_INTERNAL
+CFLAGS         := $(DEFINES) -g -O3 -fPIE -I$(LIBNX)/include/ -ftls-model=local-exec \
+                  -Wl,--allow-multiple-definition -specs=$(LIBNX)/switch.specs
+CFLAGS         += $(INCDIRS)
+CFLAGS         += $(INCLUDE)  -D__SWITCH__ -DARM -march=armv8-a -mtune=cortex-a57 -mtp=soft
+CFLAGS         += -std=gnu11
+STATIC_LINKING  = 1
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= libnx
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

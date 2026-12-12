@@ -1,0 +1,38 @@
+# ARM
+EXT    ?= so
+TARGET := $(TARGET_NAME)_libretro.$(EXT)
+fpic   := -fPIC
+SHARED := -shared -Wl,--no-undefined
+CC     ?= gcc
+CFLAGS += -marm -DARM
+
+ifneq (,$(findstring cortexa8,$(platform)))
+    CFLAGS  += -mcpu=cortex-a8
+    ASFLAGS += -mcpu=cortex-a8
+else ifneq (,$(findstring cortexa9,$(platform)))
+    CFLAGS  += -mcpu=cortex-a9
+    ASFLAGS += -mcpu=cortex-a9
+endif
+
+ifneq (,$(findstring neon,$(platform)))
+    CFLAGS    += -mfpu=neon
+    ASFLAGS   += -mfpu=neon
+    HAVE_NEON  = 1
+endif
+
+ifneq (,$(findstring softfloat,$(platform)))
+    CFLAGS  += -mfloat-abi=softfp
+    ASFLAGS += -mfloat-abi=softfp
+else ifneq (,$(findstring hardfloat,$(platform)))
+    CFLAGS  += -mfloat-abi=hard
+    ASFLAGS += -mfloat-abi=hard
+endif
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= armv
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

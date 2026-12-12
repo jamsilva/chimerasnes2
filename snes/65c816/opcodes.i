@@ -3112,90 +3112,34 @@ SCPU                    NAME;
 CONCAT(S, NAMED(Extra)) NAMED(Extra);
 
 /* Opcode Table Definitions */
-#define DISPATCH_OPCODE_GEN(O00, O01, O02, O03, O04, O05, O06, O07, O08, O09, O0A, O0B, O0C, O0D, O0E, O0F,                             \
-                            O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O1A, O1B, O1C, O1D, O1E, O1F,                             \
-                            O20, O21, O22, O23, O24, O25, O26, O27, O28, O29, O2A, O2B, O2C, O2D, O2E, O2F,                             \
-                            O30, O31, O32, O33, O34, O35, O36, O37, O38, O39, O3A, O3B, O3C, O3D, O3E, O3F,                             \
-                            O40, O41, O42, O43, O44, O45, O46, O47, O48, O49, O4A, O4B, O4C, O4D, O4E, O4F,                             \
-                            O50, O51, O52, O53, O54, O55, O56, O57, O58, O59, O5A, O5B, O5C, O5D, O5E, O5F,                             \
-                            O60, O61, O62, O63, O64, O65, O66, O67, O68, O69, O6A, O6B, O6C, O6D, O6E, O6F,                             \
-                            O70, O71, O72, O73, O74, O75, O76, O77, O78, O79, O7A, O7B, O7C, O7D, O7E, O7F,                             \
-                            O80, O81, O82, O83, O84, O85, O86, O87, O88, O89, O8A, O8B, O8C, O8D, O8E, O8F,                             \
-                            O90, O91, O92, O93, O94, O95, O96, O97, O98, O99, O9A, O9B, O9C, O9D, O9E, O9F,                             \
-                            OA0, OA1, OA2, OA3, OA4, OA5, OA6, OA7, OA8, OA9, OAA, OAB, OAC, OAD, OAE, OAF,                             \
-                            OB0, OB1, OB2, OB3, OB4, OB5, OB6, OB7, OB8, OB9, OBA, OBB, OBC, OBD, OBE, OBF,                             \
-                            OC0, OC1, OC2, OC3, OC4, OC5, OC6, OC7, OC8, OC9, OCA, OCB, OCC, OCD, OCE, OCF,                             \
-                            OD0, OD1, OD2, OD3, OD4, OD5, OD6, OD7, OD8, OD9, ODA, ODB, ODC, ODD, ODE, ODF,                             \
-                            OE0, OE1, OE2, OE3, OE4, OE5, OE6, OE7, OE8, OE9, OEA, OEB, OEC, OED, OEE, OEF,                             \
-                            OF0, OF1, OF2, OF3, OF4, OF5, OF6, OF7, OF8, OF9, OFA, OFB, OFC, OFD, OFE, OFF)                             \
-	switch (op)                                                                                                                         \
-	{                                                                                                                                   \
-		case 0x00: NAMED(O00)(); break; case 0x01: NAMED(O01)(); break; case 0x02: NAMED(O02)(); break; case 0x03: NAMED(O03)(); break; \
-		case 0x04: NAMED(O04)(); break; case 0x05: NAMED(O05)(); break; case 0x06: NAMED(O06)(); break; case 0x07: NAMED(O07)(); break; \
-		case 0x08: NAMED(O08)(); break; case 0x09: NAMED(O09)(); break; case 0x0a: NAMED(O0A)(); break; case 0x0b: NAMED(O0B)(); break; \
-		case 0x0c: NAMED(O0C)(); break; case 0x0d: NAMED(O0D)(); break; case 0x0e: NAMED(O0E)(); break; case 0x0f: NAMED(O0F)(); break; \
-		case 0x10: NAMED(O10)(); break; case 0x11: NAMED(O11)(); break; case 0x12: NAMED(O12)(); break; case 0x13: NAMED(O13)(); break; \
-		case 0x14: NAMED(O14)(); break; case 0x15: NAMED(O15)(); break; case 0x16: NAMED(O16)(); break; case 0x17: NAMED(O17)(); break; \
-		case 0x18: NAMED(O18)(); break; case 0x19: NAMED(O19)(); break; case 0x1a: NAMED(O1A)(); break; case 0x1b: NAMED(O1B)(); break; \
-		case 0x1c: NAMED(O1C)(); break; case 0x1d: NAMED(O1D)(); break; case 0x1e: NAMED(O1E)(); break; case 0x1f: NAMED(O1F)(); break; \
-		case 0x20: NAMED(O20)(); break; case 0x21: NAMED(O21)(); break; case 0x22: NAMED(O22)(); break; case 0x23: NAMED(O23)(); break; \
-		case 0x24: NAMED(O24)(); break; case 0x25: NAMED(O25)(); break; case 0x26: NAMED(O26)(); break; case 0x27: NAMED(O27)(); break; \
-		case 0x28: NAMED(O28)(); break; case 0x29: NAMED(O29)(); break; case 0x2a: NAMED(O2A)(); break; case 0x2b: NAMED(O2B)(); break; \
-		case 0x2c: NAMED(O2C)(); break; case 0x2d: NAMED(O2D)(); break; case 0x2e: NAMED(O2E)(); break; case 0x2f: NAMED(O2F)(); break; \
-		case 0x30: NAMED(O30)(); break; case 0x31: NAMED(O31)(); break; case 0x32: NAMED(O32)(); break; case 0x33: NAMED(O33)(); break; \
-		case 0x34: NAMED(O34)(); break; case 0x35: NAMED(O35)(); break; case 0x36: NAMED(O36)(); break; case 0x37: NAMED(O37)(); break; \
-		case 0x38: NAMED(O38)(); break; case 0x39: NAMED(O39)(); break; case 0x3a: NAMED(O3A)(); break; case 0x3b: NAMED(O3B)(); break; \
-		case 0x3c: NAMED(O3C)(); break; case 0x3d: NAMED(O3D)(); break; case 0x3e: NAMED(O3E)(); break; case 0x3f: NAMED(O3F)(); break; \
-		case 0x40: NAMED(O40)(); break; case 0x41: NAMED(O41)(); break; case 0x42: NAMED(O42)(); break; case 0x43: NAMED(O43)(); break; \
-		case 0x44: NAMED(O44)(); break; case 0x45: NAMED(O45)(); break; case 0x46: NAMED(O46)(); break; case 0x47: NAMED(O47)(); break; \
-		case 0x48: NAMED(O48)(); break; case 0x49: NAMED(O49)(); break; case 0x4a: NAMED(O4A)(); break; case 0x4b: NAMED(O4B)(); break; \
-		case 0x4c: NAMED(O4C)(); break; case 0x4d: NAMED(O4D)(); break; case 0x4e: NAMED(O4E)(); break; case 0x4f: NAMED(O4F)(); break; \
-		case 0x50: NAMED(O50)(); break; case 0x51: NAMED(O51)(); break; case 0x52: NAMED(O52)(); break; case 0x53: NAMED(O53)(); break; \
-		case 0x54: NAMED(O54)(); break; case 0x55: NAMED(O55)(); break; case 0x56: NAMED(O56)(); break; case 0x57: NAMED(O57)(); break; \
-		case 0x58: NAMED(O58)(); break; case 0x59: NAMED(O59)(); break; case 0x5a: NAMED(O5A)(); break; case 0x5b: NAMED(O5B)(); break; \
-		case 0x5c: NAMED(O5C)(); break; case 0x5d: NAMED(O5D)(); break; case 0x5e: NAMED(O5E)(); break; case 0x5f: NAMED(O5F)(); break; \
-		case 0x60: NAMED(O60)(); break; case 0x61: NAMED(O61)(); break; case 0x62: NAMED(O62)(); break; case 0x63: NAMED(O63)(); break; \
-		case 0x64: NAMED(O64)(); break; case 0x65: NAMED(O65)(); break; case 0x66: NAMED(O66)(); break; case 0x67: NAMED(O67)(); break; \
-		case 0x68: NAMED(O68)(); break; case 0x69: NAMED(O69)(); break; case 0x6a: NAMED(O6A)(); break; case 0x6b: NAMED(O6B)(); break; \
-		case 0x6c: NAMED(O6C)(); break; case 0x6d: NAMED(O6D)(); break; case 0x6e: NAMED(O6E)(); break; case 0x6f: NAMED(O6F)(); break; \
-		case 0x70: NAMED(O70)(); break; case 0x71: NAMED(O71)(); break; case 0x72: NAMED(O72)(); break; case 0x73: NAMED(O73)(); break; \
-		case 0x74: NAMED(O74)(); break; case 0x75: NAMED(O75)(); break; case 0x76: NAMED(O76)(); break; case 0x77: NAMED(O77)(); break; \
-		case 0x78: NAMED(O78)(); break; case 0x79: NAMED(O79)(); break; case 0x7a: NAMED(O7A)(); break; case 0x7b: NAMED(O7B)(); break; \
-		case 0x7c: NAMED(O7C)(); break; case 0x7d: NAMED(O7D)(); break; case 0x7e: NAMED(O7E)(); break; case 0x7f: NAMED(O7F)(); break; \
-		case 0x80: NAMED(O80)(); break; case 0x81: NAMED(O81)(); break; case 0x82: NAMED(O82)(); break; case 0x83: NAMED(O83)(); break; \
-		case 0x84: NAMED(O84)(); break; case 0x85: NAMED(O85)(); break; case 0x86: NAMED(O86)(); break; case 0x87: NAMED(O87)(); break; \
-		case 0x88: NAMED(O88)(); break; case 0x89: NAMED(O89)(); break; case 0x8a: NAMED(O8A)(); break; case 0x8b: NAMED(O8B)(); break; \
-		case 0x8c: NAMED(O8C)(); break; case 0x8d: NAMED(O8D)(); break; case 0x8e: NAMED(O8E)(); break; case 0x8f: NAMED(O8F)(); break; \
-		case 0x90: NAMED(O90)(); break; case 0x91: NAMED(O91)(); break; case 0x92: NAMED(O92)(); break; case 0x93: NAMED(O93)(); break; \
-		case 0x94: NAMED(O94)(); break; case 0x95: NAMED(O95)(); break; case 0x96: NAMED(O96)(); break; case 0x97: NAMED(O97)(); break; \
-		case 0x98: NAMED(O98)(); break; case 0x99: NAMED(O99)(); break; case 0x9a: NAMED(O9A)(); break; case 0x9b: NAMED(O9B)(); break; \
-		case 0x9c: NAMED(O9C)(); break; case 0x9d: NAMED(O9D)(); break; case 0x9e: NAMED(O9E)(); break; case 0x9f: NAMED(O9F)(); break; \
-		case 0xa0: NAMED(OA0)(); break; case 0xa1: NAMED(OA1)(); break; case 0xa2: NAMED(OA2)(); break; case 0xa3: NAMED(OA3)(); break; \
-		case 0xa4: NAMED(OA4)(); break; case 0xa5: NAMED(OA5)(); break; case 0xa6: NAMED(OA6)(); break; case 0xa7: NAMED(OA7)(); break; \
-		case 0xa8: NAMED(OA8)(); break; case 0xa9: NAMED(OA9)(); break; case 0xaa: NAMED(OAA)(); break; case 0xab: NAMED(OAB)(); break; \
-		case 0xac: NAMED(OAC)(); break; case 0xad: NAMED(OAD)(); break; case 0xae: NAMED(OAE)(); break; case 0xaf: NAMED(OAF)(); break; \
-		case 0xb0: NAMED(OB0)(); break; case 0xb1: NAMED(OB1)(); break; case 0xb2: NAMED(OB2)(); break; case 0xb3: NAMED(OB3)(); break; \
-		case 0xb4: NAMED(OB4)(); break; case 0xb5: NAMED(OB5)(); break; case 0xb6: NAMED(OB6)(); break; case 0xb7: NAMED(OB7)(); break; \
-		case 0xb8: NAMED(OB8)(); break; case 0xb9: NAMED(OB9)(); break; case 0xba: NAMED(OBA)(); break; case 0xbb: NAMED(OBB)(); break; \
-		case 0xbc: NAMED(OBC)(); break; case 0xbd: NAMED(OBD)(); break; case 0xbe: NAMED(OBE)(); break; case 0xbf: NAMED(OBF)(); break; \
-		case 0xc0: NAMED(OC0)(); break; case 0xc1: NAMED(OC1)(); break; case 0xc2: NAMED(OC2)(); break; case 0xc3: NAMED(OC3)(); break; \
-		case 0xc4: NAMED(OC4)(); break; case 0xc5: NAMED(OC5)(); break; case 0xc6: NAMED(OC6)(); break; case 0xc7: NAMED(OC7)(); break; \
-		case 0xc8: NAMED(OC8)(); break; case 0xc9: NAMED(OC9)(); break; case 0xca: NAMED(OCA)(); break; case 0xcb: NAMED(OCB)(); break; \
-		case 0xcc: NAMED(OCC)(); break; case 0xcd: NAMED(OCD)(); break; case 0xce: NAMED(OCE)(); break; case 0xcf: NAMED(OCF)(); break; \
-		case 0xd0: NAMED(OD0)(); break; case 0xd1: NAMED(OD1)(); break; case 0xd2: NAMED(OD2)(); break; case 0xd3: NAMED(OD3)(); break; \
-		case 0xd4: NAMED(OD4)(); break; case 0xd5: NAMED(OD5)(); break; case 0xd6: NAMED(OD6)(); break; case 0xd7: NAMED(OD7)(); break; \
-		case 0xd8: NAMED(OD8)(); break; case 0xd9: NAMED(OD9)(); break; case 0xda: NAMED(ODA)(); break; case 0xdb: NAMED(ODB)(); break; \
-		case 0xdc: NAMED(ODC)(); break; case 0xdd: NAMED(ODD)(); break; case 0xde: NAMED(ODE)(); break; case 0xdf: NAMED(ODF)(); break; \
-		case 0xe0: NAMED(OE0)(); break; case 0xe1: NAMED(OE1)(); break; case 0xe2: NAMED(OE2)(); break; case 0xe3: NAMED(OE3)(); break; \
-		case 0xe4: NAMED(OE4)(); break; case 0xe5: NAMED(OE5)(); break; case 0xe6: NAMED(OE6)(); break; case 0xe7: NAMED(OE7)(); break; \
-		case 0xe8: NAMED(OE8)(); break; case 0xe9: NAMED(OE9)(); break; case 0xea: NAMED(OEA)(); break; case 0xeb: NAMED(OEB)(); break; \
-		case 0xec: NAMED(OEC)(); break; case 0xed: NAMED(OED)(); break; case 0xee: NAMED(OEE)(); break; case 0xef: NAMED(OEF)(); break; \
-		case 0xf0: NAMED(OF0)(); break; case 0xf1: NAMED(OF1)(); break; case 0xf2: NAMED(OF2)(); break; case 0xf3: NAMED(OF3)(); break; \
-		case 0xf4: NAMED(OF4)(); break; case 0xf5: NAMED(OF5)(); break; case 0xf6: NAMED(OF6)(); break; case 0xf7: NAMED(OF7)(); break; \
-		case 0xf8: NAMED(OF8)(); break; case 0xf9: NAMED(OF9)(); break; case 0xfa: NAMED(OFA)(); break; case 0xfb: NAMED(OFB)(); break; \
-		case 0xfc: NAMED(OFC)(); break; case 0xfd: NAMED(OFD)(); break; case 0xfe: NAMED(OFE)(); break; case 0xff: NAMED(OFF)(); break; \
-		default: break;                                                                                                                 \
-	}
+#define DISPATCH_OPCODE_GEN(O00, O01, O02, O03, O04, O05, O06, O07, O08, O09, O0A, O0B, O0C, O0D, O0E, O0F, O10, O11, O12, O13, O14, O15, O16, O17, O18, O19, O1A, O1B, O1C, O1D, O1E, O1F,             \
+                            O20, O21, O22, O23, O24, O25, O26, O27, O28, O29, O2A, O2B, O2C, O2D, O2E, O2F, O30, O31, O32, O33, O34, O35, O36, O37, O38, O39, O3A, O3B, O3C, O3D, O3E, O3F,             \
+                            O40, O41, O42, O43, O44, O45, O46, O47, O48, O49, O4A, O4B, O4C, O4D, O4E, O4F, O50, O51, O52, O53, O54, O55, O56, O57, O58, O59, O5A, O5B, O5C, O5D, O5E, O5F,             \
+                            O60, O61, O62, O63, O64, O65, O66, O67, O68, O69, O6A, O6B, O6C, O6D, O6E, O6F, O70, O71, O72, O73, O74, O75, O76, O77, O78, O79, O7A, O7B, O7C, O7D, O7E, O7F,             \
+                            O80, O81, O82, O83, O84, O85, O86, O87, O88, O89, O8A, O8B, O8C, O8D, O8E, O8F, O90, O91, O92, O93, O94, O95, O96, O97, O98, O99, O9A, O9B, O9C, O9D, O9E, O9F,             \
+                            OA0, OA1, OA2, OA3, OA4, OA5, OA6, OA7, OA8, OA9, OAA, OAB, OAC, OAD, OAE, OAF, OB0, OB1, OB2, OB3, OB4, OB5, OB6, OB7, OB8, OB9, OBA, OBB, OBC, OBD, OBE, OBF,             \
+                            OC0, OC1, OC2, OC3, OC4, OC5, OC6, OC7, OC8, OC9, OCA, OCB, OCC, OCD, OCE, OCF, OD0, OD1, OD2, OD3, OD4, OD5, OD6, OD7, OD8, OD9, ODA, ODB, ODC, ODD, ODE, ODF,             \
+                            OE0, OE1, OE2, OE3, OE4, OE5, OE6, OE7, OE8, OE9, OEA, OEB, OEC, OED, OEE, OEF, OF0, OF1, OF2, OF3, OF4, OF5, OF6, OF7, OF8, OF9, OFA, OFB, OFC, OFD, OFE, OFF)             \
+	static void (*const table[256])(void) = {                                                                                                                                                           \
+		NAMED(O00), NAMED(O01), NAMED(O02), NAMED(O03), NAMED(O04), NAMED(O05), NAMED(O06), NAMED(O07), NAMED(O08), NAMED(O09), NAMED(O0A), NAMED(O0B), NAMED(O0C), NAMED(O0D), NAMED(O0E), NAMED(O0F), \
+		NAMED(O10), NAMED(O11), NAMED(O12), NAMED(O13), NAMED(O14), NAMED(O15), NAMED(O16), NAMED(O17), NAMED(O18), NAMED(O19), NAMED(O1A), NAMED(O1B), NAMED(O1C), NAMED(O1D), NAMED(O1E), NAMED(O1F), \
+		NAMED(O20), NAMED(O21), NAMED(O22), NAMED(O23), NAMED(O24), NAMED(O25), NAMED(O26), NAMED(O27), NAMED(O28), NAMED(O29), NAMED(O2A), NAMED(O2B), NAMED(O2C), NAMED(O2D), NAMED(O2E), NAMED(O2F), \
+		NAMED(O30), NAMED(O31), NAMED(O32), NAMED(O33), NAMED(O34), NAMED(O35), NAMED(O36), NAMED(O37), NAMED(O38), NAMED(O39), NAMED(O3A), NAMED(O3B), NAMED(O3C), NAMED(O3D), NAMED(O3E), NAMED(O3F), \
+		NAMED(O40), NAMED(O41), NAMED(O42), NAMED(O43), NAMED(O44), NAMED(O45), NAMED(O46), NAMED(O47), NAMED(O48), NAMED(O49), NAMED(O4A), NAMED(O4B), NAMED(O4C), NAMED(O4D), NAMED(O4E), NAMED(O4F), \
+		NAMED(O50), NAMED(O51), NAMED(O52), NAMED(O53), NAMED(O54), NAMED(O55), NAMED(O56), NAMED(O57), NAMED(O58), NAMED(O59), NAMED(O5A), NAMED(O5B), NAMED(O5C), NAMED(O5D), NAMED(O5E), NAMED(O5F), \
+		NAMED(O60), NAMED(O61), NAMED(O62), NAMED(O63), NAMED(O64), NAMED(O65), NAMED(O66), NAMED(O67), NAMED(O68), NAMED(O69), NAMED(O6A), NAMED(O6B), NAMED(O6C), NAMED(O6D), NAMED(O6E), NAMED(O6F), \
+		NAMED(O70), NAMED(O71), NAMED(O72), NAMED(O73), NAMED(O74), NAMED(O75), NAMED(O76), NAMED(O77), NAMED(O78), NAMED(O79), NAMED(O7A), NAMED(O7B), NAMED(O7C), NAMED(O7D), NAMED(O7E), NAMED(O7F), \
+		NAMED(O80), NAMED(O81), NAMED(O82), NAMED(O83), NAMED(O84), NAMED(O85), NAMED(O86), NAMED(O87), NAMED(O88), NAMED(O89), NAMED(O8A), NAMED(O8B), NAMED(O8C), NAMED(O8D), NAMED(O8E), NAMED(O8F), \
+		NAMED(O90), NAMED(O91), NAMED(O92), NAMED(O93), NAMED(O94), NAMED(O95), NAMED(O96), NAMED(O97), NAMED(O98), NAMED(O99), NAMED(O9A), NAMED(O9B), NAMED(O9C), NAMED(O9D), NAMED(O9E), NAMED(O9F), \
+		NAMED(OA0), NAMED(OA1), NAMED(OA2), NAMED(OA3), NAMED(OA4), NAMED(OA5), NAMED(OA6), NAMED(OA7), NAMED(OA8), NAMED(OA9), NAMED(OAA), NAMED(OAB), NAMED(OAC), NAMED(OAD), NAMED(OAE), NAMED(OAF), \
+		NAMED(OB0), NAMED(OB1), NAMED(OB2), NAMED(OB3), NAMED(OB4), NAMED(OB5), NAMED(OB6), NAMED(OB7), NAMED(OB8), NAMED(OB9), NAMED(OBA), NAMED(OBB), NAMED(OBC), NAMED(OBD), NAMED(OBE), NAMED(OBF), \
+		NAMED(OC0), NAMED(OC1), NAMED(OC2), NAMED(OC3), NAMED(OC4), NAMED(OC5), NAMED(OC6), NAMED(OC7), NAMED(OC8), NAMED(OC9), NAMED(OCA), NAMED(OCB), NAMED(OCC), NAMED(OCD), NAMED(OCE), NAMED(OCF), \
+		NAMED(OD0), NAMED(OD1), NAMED(OD2), NAMED(OD3), NAMED(OD4), NAMED(OD5), NAMED(OD6), NAMED(OD7), NAMED(OD8), NAMED(OD9), NAMED(ODA), NAMED(ODB), NAMED(ODC), NAMED(ODD), NAMED(ODE), NAMED(ODF), \
+		NAMED(OE0), NAMED(OE1), NAMED(OE2), NAMED(OE3), NAMED(OE4), NAMED(OE5), NAMED(OE6), NAMED(OE7), NAMED(OE8), NAMED(OE9), NAMED(OEA), NAMED(OEB), NAMED(OEC), NAMED(OED), NAMED(OEE), NAMED(OEF), \
+		NAMED(OF0), NAMED(OF1), NAMED(OF2), NAMED(OF3), NAMED(OF4), NAMED(OF5), NAMED(OF6), NAMED(OF7), NAMED(OF8), NAMED(OF9), NAMED(OFA), NAMED(OFB), NAMED(OFC), NAMED(OFD), NAMED(OFE), NAMED(OFF)  \
+	};                                                                                                                                                                                                  \
+	                                                                                                                                                                                                    \
+	table[op]();
 
 #define DEFINE_DISPATCH_FUNCS()                                                           \
 static noinline void NAMED(DispatchE1)(uint8_t op)                                        \

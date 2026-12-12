@@ -1,0 +1,27 @@
+##############
+# PlayStation Vita (arm-vita-eabi, VitaSDK)
+
+TARGET_PLATFORM = vita
+
+CC  = $(VITASDK)/bin/arm-vita-eabi-gcc
+AS  = $(VITASDK)/bin/arm-vita-eabi-as
+AR  = $(VITASDK)/bin/arm-vita-eabi-ar
+
+OBJEXT = _vita.o
+SOEXT  = _vita.so
+LIBEXT = _vita.a
+STATIC_LINKING = 1
+platform       = vita
+PLATDEFS       = -DARM -DVITA
+# Cortex-A9 / NEON tuning. Avoid global loop unrolling to keep I-cache pressure low.
+PLATCFLAGS     = -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard -ftree-vectorize -ffast-math -fsingle-precision-constant -fomit-frame-pointer -fno-stack-protector -fstrict-aliasing -fno-unwind-tables -fno-asynchronous-unwind-tables -fdata-sections -ffunction-sections
+PLATLDFLAGS    = -shared -lm -mthumb -mcpu=cortex-a9 -mfloat-abi=hard -Wl,--gc-sections
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= vita
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

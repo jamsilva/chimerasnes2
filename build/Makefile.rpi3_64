@@ -1,0 +1,18 @@
+# Raspberry Pi 3 (64-bit)
+TARGET    := $(TARGET_NAME)_libretro.so
+CC         = aarch64-linux-gnu-gcc$(EXE_EXT)
+AR         = aarch64-linux-gnu-ar$(EXE_EXT)
+fpic      := -fPIC
+SHARED    := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+CFLAGS    += -DARM
+CFLAGS    += -mcpu=cortex-a53 -mtune=cortex-a53 -funsafe-math-optimizations
+HAVE_NEON  = 1
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= rpi3_64
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

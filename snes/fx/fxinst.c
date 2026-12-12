@@ -21,17 +21,19 @@ static void FXPlot2Bit(uint16_t* r)
 {
 	uint8_t x = (uint8_t) r[1];
 	uint8_t y = (uint8_t) r[2];
+	uint8_t colorReg = FX.ColorReg;
+	uint8_t plotOption = FX.PlotOptionReg;
 	uint8_t* a;
 	uint8_t v, c;
 	r[1]++;
 
-	if (!((FX.PlotOptionReg & 0x01) | (FX.ColorReg & 0x0f)))
+	if (!((plotOption & 0x01) | (colorReg & 0x0f)))
 		return;
 
-	if (FX.PlotOptionReg & 0x02)
-		c = (x ^ y) & 1 ? (FX.ColorReg >> 4) : FX.ColorReg;
+	if (plotOption & 0x02)
+		c = (x ^ y) & 1 ? (colorReg >> 4) : colorReg;
 	else
-		c = FX.ColorReg;
+		c = colorReg;
 
 	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
@@ -43,29 +45,30 @@ static void FXPlot8Bit(uint16_t* r)
 {
 	uint8_t x = (uint8_t) r[1];
 	uint8_t y = (uint8_t) r[2];
+	uint8_t colorReg = FX.ColorReg;
+	uint8_t plotOption = FX.PlotOptionReg;
 	uint8_t* a;
-	uint8_t v, c;
+	uint8_t v;
 	r[1]++;
-	c = FX.ColorReg;
 
-	if (!(FX.PlotOptionReg & 0x10))
+	if (!(plotOption & 0x10))
 	{
-		if (!(FX.PlotOptionReg & 0x01) && (!c || ((FX.PlotOptionReg & 0x08) && !(c & 0xf))))
+		if (!(plotOption & 0x01) && (!colorReg || ((plotOption & 0x08) && !(colorReg & 0xf))))
 			return;
 	}
-	else if (!(FX.PlotOptionReg & 0x01) && !c)
+	else if (!(plotOption & 0x01) && !colorReg)
 		return;
 
 	a = FX.ScreenColumns[y >> 3] + FX.X[x >> 3] + ((y & 7) << 1);
 	v = 128 >> (x & 7);
-	ASSIGN_BIT(a[0x00], c & 0x01, v);
-	ASSIGN_BIT(a[0x01], c & 0x02, v);
-	ASSIGN_BIT(a[0x10], c & 0x04, v);
-	ASSIGN_BIT(a[0x11], c & 0x08, v);
-	ASSIGN_BIT(a[0x20], c & 0x10, v);
-	ASSIGN_BIT(a[0x21], c & 0x20, v);
-	ASSIGN_BIT(a[0x30], c & 0x40, v);
-	ASSIGN_BIT(a[0x31], c & 0x80, v);
+	ASSIGN_BIT(a[0x00], colorReg & 0x01, v);
+	ASSIGN_BIT(a[0x01], colorReg & 0x02, v);
+	ASSIGN_BIT(a[0x10], colorReg & 0x04, v);
+	ASSIGN_BIT(a[0x11], colorReg & 0x08, v);
+	ASSIGN_BIT(a[0x20], colorReg & 0x10, v);
+	ASSIGN_BIT(a[0x21], colorReg & 0x20, v);
+	ASSIGN_BIT(a[0x30], colorReg & 0x40, v);
+	ASSIGN_BIT(a[0x31], colorReg & 0x80, v);
 }
 
 static void FXRpix2Bit(uint16_t* r, uint8_t d_reg, uint8_t* rom_buffer)
@@ -158,20 +161,16 @@ static void FXRpix8Bit(uint16_t* r, uint8_t d_reg, uint8_t* rom_buffer, int32_t*
 void FXRun(uint32_t nInstructions) /* GSU execution */
 {
 	static const uint16_t bitplaneMaskLo[16] =
-	{
-		0x0000, 0x0001, 0x0100, 0x0101,
-		0x0000, 0x0001, 0x0100, 0x0101,
-		0x0000, 0x0001, 0x0100, 0x0101,
-		0x0000, 0x0001, 0x0100, 0x0101
-	};
+	{0x0000, 0x0001, 0x0100, 0x0101,
+	 0x0000, 0x0001, 0x0100, 0x0101,
+	 0x0000, 0x0001, 0x0100, 0x0101,
+	 0x0000, 0x0001, 0x0100, 0x0101};
 
 	static const uint16_t bitplaneMaskHi[16] =
-	{
-		0x0000, 0x0000, 0x0000, 0x0000,
-		0x0001, 0x0001, 0x0001, 0x0001,
-		0x0100, 0x0100, 0x0100, 0x0100,
-		0x0101, 0x0101, 0x0101, 0x0101
-	};
+	{0x0000, 0x0000, 0x0000, 0x0000,
+	 0x0001, 0x0001, 0x0001, 0x0001,
+	 0x0100, 0x0100, 0x0100, 0x0100,
+	 0x0101, 0x0101, 0x0101, 0x0101};
 
 	if (!(FX.StatusReg & FLG_G) || nInstructions == 0)
 		return;
@@ -193,6 +192,8 @@ void FXRun(uint32_t nInstructions) /* GSU execution */
 	int32_t last_y = -1;
 	uint8_t* last_y_base = NULL;
 	uint16_t s, v;
+	uint8_t colorReg = FX.ColorReg;
+	uint8_t plotOption = FX.PlotOptionReg;
 
 	while (nInstructions-- > 0)
 	{
@@ -207,6 +208,8 @@ void FXRun(uint32_t nInstructions) /* GSU execution */
 				if (!(FX.RegMemory[GSU_CFGR] & 0x80))
 					FX.StatusReg |= FLG_IRQ;
 
+				plotOption = 0;
+				FX.ColorReg = colorReg;
 				FX.PlotOptionReg = 0;
 				FX.Pipe = 1;
 				FX.DReg = 0;
@@ -385,12 +388,12 @@ void FXRun(uint32_t nInstructions) /* GSU execution */
 						CLEAR_FLAGS();
 						r[1]++;
 
-						if (!((FX.PlotOptionReg & 0x01) | (FX.ColorReg & 0x0f)))
+						if (!((plotOption & 0x01) | (colorReg & 0x0f)))
 							break;
 
-						uint8_t c = (FX.PlotOptionReg & 0x02)
-							? (((x ^ y) & 1) ? (FX.ColorReg >> 4) : FX.ColorReg)
-							: FX.ColorReg;
+						uint8_t c = (plotOption & 0x02)
+							? (((x ^ y) & 1) ? (colorReg >> 4) : colorReg)
+							: colorReg;
 						c &= 0x0f;
 
 						if (y != last_y)
@@ -409,6 +412,8 @@ void FXRun(uint32_t nInstructions) /* GSU execution */
 					{
 						r[15]++;
 						CLEAR_FLAGS();
+						FX.ColorReg = colorReg;
+						FX.PlotOptionReg = plotOption;
 
 						if (FX.Mode == 0)
 							FXPlot2Bit(r);
@@ -444,22 +449,20 @@ void FXRun(uint32_t nInstructions) /* GSU execution */
 				{
 					uint8_t c = (uint8_t) r[s_reg];
 
-					if (FX.PlotOptionReg & 0x04)
+					if (plotOption & 0x04)
 						c = (c & 0xf0) | (c >> 4);
 
-					if (FX.PlotOptionReg & 0x08)
-					{
-						FX.ColorReg &= 0xf0;
-						FX.ColorReg |= c & 0x0f;
-					}
+					if (plotOption & 0x08)
+						colorReg = (colorReg & 0xf0) | (c & 0x0f);
 					else
-						FX.ColorReg = c;
+						colorReg = c;
 				}
 				else /* cmode */
 				{
-					FX.PlotOptionReg = (uint8_t) r[s_reg];
+					plotOption = (uint8_t) r[s_reg];
+					FX.PlotOptionReg = plotOption;
 
-					if (FX.PlotOptionReg & 0x10)
+					if (plotOption & 0x10)
 						FX.ScreenHeight = 256;
 					else
 						FX.ScreenHeight = FX.ScreenRealHeight;
@@ -780,16 +783,13 @@ void FXRun(uint32_t nInstructions) /* GSU execution */
 				{
 					uint8_t c = rom_buffer;
 
-					if (FX.PlotOptionReg & 0x04)
+					if (plotOption & 0x04)
 						c = (c & 0xf0) | (c >> 4);
 
-					if (FX.PlotOptionReg & 0x08)
-					{
-						FX.ColorReg &= 0xf0;
-						FX.ColorReg |= c & 0x0f;
-					}
+					if (plotOption & 0x08)
+						colorReg = (colorReg & 0xf0) | (c & 0x0f);
 					else
-						FX.ColorReg = c;
+						colorReg = c;
 				}
 				else if (alt == 2) /* ALT2 - ramb */
 				{
@@ -905,4 +905,6 @@ exit_loop:
 	FX.Overflow = overflow;
 	FX.Sign = sign;
 	FX.Zero = zero;
+	FX.ColorReg = colorReg;
+	FX.PlotOptionReg = plotOption;
 }

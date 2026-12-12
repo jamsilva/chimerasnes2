@@ -84,17 +84,21 @@ static bool StrReallocCpy(char** p, const char* s)
 	char* t;
 	size_t len;
 
-	if (s)
-	{
-		len = strlen(s) + 1;
-		t = realloc(*p, len);
-	}
-
-	if (!s || !t)
+	if (!s)
 	{
 		free(*p);
 		*p = NULL;
-		return !s;
+		return true;
+	}
+
+	len = strlen(s) + 1;
+	t = realloc(*p, len);
+
+	if (!t)
+	{
+		free(*p);
+		*p = NULL;
+		return false;
 	}
 
 	*p = t;
@@ -210,6 +214,8 @@ void retro_deinit(void)
 	StrReallocCpy(&AssetDir,       NULL);
 	StrReallocCpy(&SystemDir,      NULL);
 	StrReallocCpy(&ROMPathStorage, NULL);
+	ROMDir          = NULL;
+	ROMFile         = NULL;
 	FrameskipType   = FRAMESKIP_DISABLED;
 	FrameskipThresh = 33;
 	AudioBuffActive = false;

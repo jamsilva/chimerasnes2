@@ -27,6 +27,7 @@ typedef struct
 	BIT(      ReducedSpriteFlicker);
 	uint8_t   Z1;        /* Depth for comparison */
 	uint8_t   Z2;        /* Depth to save */
+	uint8_t   ZBase;     /* Epoch base for ZBuffer (0, 64, 128, 192) */
 	uint8_t   OBJVisibleTiles[128];
 	uint8_t   OBJWidths[128];
 	uint8_t   r212c;

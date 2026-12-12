@@ -1,96 +1,26 @@
-##############
-# Works on hosts Linux
-#
-
 #########################
-# Check the host platform
-
-HOST_PLATFORM = linux
-ifeq ($(shell uname -a),)
-  HOST_PLATFORM = windows
-else ifneq ($(findstring MINGW,$(shell uname -a)),)
-  HOST_PLATFORM = windows
-else ifneq ($(findstring Darwin,$(shell uname -a)),)
-  HOST_PLATFORM = darwin
-else ifneq ($(findstring win,$(shell uname -a)),)
-  HOST_PLATFORM = windows
-endif
-
-#########################
-# Set the target platform
+# Platform setup (standalone split makefile: make -f build/Makefile.linux-portable_x86_64)
 
 TARGET_PLATFORM = linux-portable_x86_64
 
-#################
-# Toolchain setup
-
 CC  = gcc
-CXX = g++
 AS  = as
 AR  = ar
 
-############
-# Extensions
-
-OBJEXT = .linux-portable_x86_64.o
-SOEXT  = .linux-portable_x86_64.so
-LIBEXT = .linux-portable_x86_64.a
-
-################
-# Platform setup
-
+OBJEXT = _linux-portable_x86_64.o
+SOEXT  = _linux-portable_x86_64.so
+LIBEXT = _linux-portable_x86_64.a
 STATIC_LINKING = 0
 platform       = unix
-PLATDEFS       =
+PLATDEFS       = 
 PLATCFLAGS     = -m64 -fpic -fstrict-aliasing
-PLATCXXFLAGS   = -m64 -fpic -fstrict-aliasing
-PLATLDFLAGS    = -m64 -shared -lm -Wl,-version-script=$(LIBRETRO_COMM_DIR)/link.T
-PLATLDXFLAGS   = -m64 -shared -lm -Wl,-version-script=$(LIBRETRO_COMM_DIR)/link.T
+PLATLDFLAGS    = -m64 -shared -lm -Wl,-version-script=$(BUILD_DIR)/link.T
 
-################
-# libretro setup
-
-RETRODEFS     = -D__LIBRETRO__
-RETROCFLAGS   =
-RETROCXXFLAGS =
-RETROLDFLAGS  =
-RETROLDXFLAGS =
-
-#################
-# Final variables
-
-DEFINES  = $(PLATDEFS) $(RETRODEFS)
-CFLAGS   = $(PLATCFLAGS) $(RETROCFLAGS) $(DEFINES) $(INCLUDES)
-CXXFLAGS = $(PLATCXXFLAGS) $(RETROCXXFLAGS) $(DEFINES) $(INCLUDES)
-LDFLAGS  = $(PLATLDFLAGS) $(RETROLDFLAGS)
-LDXFLAGS = $(PLATLDXFLAGS) $(RETROLDXFLAGS)
-
-########
-# Tuning
-
-ifneq ($(DEBUG),)
-  CFLAGS   += -O0 -g
-  CXXFLAGS += -O0 -g
-else
-  CFLAGS   += -O3 -DNDEBUG
-  CXXFLAGS += -O3 -DNDEBUG
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= linux-portable_x86_64
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
 endif
-
-ifneq ($(LOG_PERFORMANCE),)
-  CFLAGS   += -DLOG_PERFORMANCE
-  CXXFLAGS += -DLOG_PERFORMANCE
-endif
-
-####################################
-# Variable setup for Makefile.common
-
-CORE_DIR  ?= ..
-BUILD_DIR ?= .
-INCLUDES   =
-
-include $(ROOT_DIR)/Makefile.common
-
-###############
-# Include rules
-
-include $(BUILD_DIR)/Makefile.rules

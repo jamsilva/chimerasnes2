@@ -1,0 +1,17 @@
+# QNX
+EXT    ?= so
+TARGET := $(TARGET_NAME)_libretro_qnx.$(EXT)
+fpic   := -fPIC
+SHARED := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+CC      = qcc -Vgcc_ntoarmv7le
+AR      = qcc -Vgcc_ntoarmv7le
+CFLAGS += -D__BLACKBERRY_QNX__
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= qnx
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

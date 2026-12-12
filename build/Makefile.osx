@@ -1,0 +1,33 @@
+# OS X
+EXT    ?= dylib
+TARGET := $(TARGET_NAME)_libretro.$(EXT)
+fpic   := -fPIC
+
+ifeq ($(arch),ppc)
+    CFLAGS += -D__ppc__ -DMSB_FIRST -DHAVE_NO_LANGEXTRA
+endif
+
+OSXVER            = $(shell sw_vers -productVersion | cut -d. -f 2)
+OSX_LT_MAVERICKS  = `(( $(OSXVER) <= 9)) && echo "YES"`
+
+ifeq ($(OSX_LT_MAVERICKS),YES)
+    fpic += -mmacosx-version-min=10.1
+endif
+
+SHARED := -dynamiclib
+
+ifeq ($(CROSS_COMPILE),1)
+    TARGET_RULE  = -target $(LIBRETRO_APPLE_PLATFORM) -isysroot $(LIBRETRO_APPLE_ISYSROOT)
+    CFLAGS      += $(TARGET_RULE)
+    CPPFLAGS    += $(TARGET_RULE)
+    LDFLAGS     += $(TARGET_RULE)
+endif
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= osx
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

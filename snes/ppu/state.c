@@ -118,12 +118,18 @@ void PPUReset(bool full)
 	memset(Memory->FillRAM + 0x1000, 0, 0x1000);
 	Memory->FillRAM[0x4201] = Memory->FillRAM[0x4213] = 0xff;
 	Memory->FillRAM[0x2126] = Memory->FillRAM[0x2128] = 1;
-	zbuf_size = GFX.ZPitch * EXT_HEIGHT;
-	memset(GFX.ZBuffer,    0, zbuf_size);
-	memset(GFX.SubZBuffer, 0, zbuf_size);
 
 	if (full)
+	{
 		PPU.M7byte = 0;
+		zbuf_size = (EXT_PITCH >> 1) * EXT_HEIGHT;
+	}
+	else
+		zbuf_size = GFX.ZPitch * EXT_HEIGHT;
+
+	memset(GFX.ZBuffer,    0, zbuf_size);
+	memset(GFX.SubZBuffer, 0, zbuf_size);
+	GFX.ZBase = 0;
 }
 
 size_t PPUSaveSize(void)

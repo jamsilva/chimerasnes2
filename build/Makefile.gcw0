@@ -1,0 +1,17 @@
+# GCW0
+TARGET := $(TARGET_NAME)_libretro.so
+CC      = /opt/gcw0-toolchain/usr/bin/mipsel-linux-gcc
+AR      = /opt/gcw0-toolchain/usr/bin/mipsel-linux-ar
+fpic   := -fPIC -nostdlib
+SHARED := -shared -Wl,--version-script=$(BUILD_DIR)/link.T -Wl,--no-undefined
+CFLAGS += $(PTHREAD_FLAGS)
+CFLAGS += -march=mips32 -mtune=mips32r2 -mhard-float
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= gcw0
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

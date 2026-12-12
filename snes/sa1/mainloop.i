@@ -45,7 +45,9 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 	if (unlikely(!SA1Extra.Executing))
 		return;
 
-	for (; i < 3; i++)
+	uint8_t limit = (i == 0 && CPU.WaitAddress != 0) ? 24 : 6;
+
+	for (; i < limit; i++)
 	{
 		SA1.PBPCAtOpcodeStart = SA1.Registers.PBPC;
 
@@ -79,7 +81,7 @@ static void CONCAT(SA1MainLoop, TAB)(uint8_t i)
 		{
 			SA1.ModeChanged = false;
 
-			if (i < 2 && SA1Extra.Executing)
+			if (i + 1 < limit && SA1Extra.Executing)
 				SA1MainLoop(i + 1);
 
 			return;

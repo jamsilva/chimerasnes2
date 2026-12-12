@@ -2,35 +2,10 @@
 # Works on hosts Linux
 # apt-get install mingw-w64
 
-##########################
-# Checks the host platform
-
-HOST_PLATFORM = linux
-ifeq ($(shell uname -a),)
-  HOST_PLATFORM = windows
-else ifneq ($(findstring MINGW,$(shell uname -a)),)
-  HOST_PLATFORM = windows
-else ifneq ($(findstring Darwin,$(shell uname -a)),)
-  HOST_PLATFORM = darwin
-else ifneq ($(findstring win,$(shell uname -a)),)
-  HOST_PLATFORM = windows
-endif
-
-
-####################################
-# Variable setup for Makefile.common
-
-CORE_DIR  ?= ..
-BUILD_DIR ?= .
-INCLUDES   = 
-
-include $(ROOT_DIR)/Makefile.common
-
 #################
 # Toolchain setup
 
 CC  = cl.exe
-CXX = cl.exe
 
 PATH := $(shell IFS=$$'\n'; cygpath "$(VS140COMNTOOLS)../../VC/bin/amd64"):$(PATH)
 PATH := $(PATH):$(shell IFS=$$'\n'; cygpath "$(VS140COMNTOOLS)../IDE")
@@ -56,7 +31,6 @@ export LIB := $(LIB);$(VCINSTALLDIR)LIB\amd64;$(VCINSTALLDIR)ATLMFC\LIB\amd64;$(
 
 OBJEXT = .obj
 SOEXT  = .dll
-
 ################
 # Platform setup
 
@@ -65,54 +39,13 @@ platform       = win
 PLATDEFS       = 
 PLATCFLAGS     = -DWIN32 -D_WINDOWS -D_USRDLL -D_CRT_SECURE_NO_WARNINGS -DFRONTEND_SUPPORTS_RGB565 -DGIT_VERSION=\"$(GIT_VERSION)\"
 PLATCFLAGS    += -DCORRECT_VRAM_READS
-PLATCXXFLAGS   = $(PLATCFLAGS)
 #PLATLDFLAGS   = -shared -lm
-#PLATLDXFLAGS   = -shared -lm
 
-################
-# libretro setup
-
-RETRODEFS     = -D__LIBRETRO__
-RETROCFLAGS   =
-RETROCXXFLAGS =
-RETROLDFLAGS  =
-RETROLDXFLAGS =
-
-#################
-# Final variables
-
-DEFINES  = $(PLATDEFS) $(COREDEFINES) $(RETRODEFS)
-CFLAGS   = $(PLATCFLAGS) $(RETROCFLAGS) $(DEFINES) $(INCLUDES)
-CXXFLAGS = $(PLATCXXFLAGS) $(RETROCXXFLAGS) $(DEFINES) $(INCLUDES)
-LDFLAGS  = $(PLATLDFLAGS) $(RETROLDFLAGS)
-LDXFLAGS = $(PLATLDXFLAGS) $(RETROLDXFLAGS)
-
-########
-# Tuning
-
-ifeq ($(DEBUG),1)
-  CFLAGS     += -MTd
-  CXXFLAGS   += -MTd
-  CFLAGS     += -Od -Zi -D_DEBUG
-  CXXFLAGS   += -Od -Zi -D_DEBUG
-  LDFLAGS    += -DEBUG -DLL
-else
-  CFLAGS     += -MT
-  CXXFLAGS   += -MT
-  CFLAGS     += -O2 -DNDEBUG
-  CXXFLAGS   += -O2 -DNDEBUG
-  LDFLAGS    += -DLL
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= windows_msvc2015_x64
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
 endif
-
-ifneq ($(LOG_PERFORMANCE),)
-  CFLAGS   += -DLOG_PERFORMANCE
-  CXXFLAGS += -DLOG_PERFORMANCE
-endif
-
-###############
-# Include rules
-
-include $(BUILD_DIR)/Makefile.rules
-
-print-%:
-	@echo '$*=$($*)'

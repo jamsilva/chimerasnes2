@@ -21,6 +21,15 @@ enum
 	NUM_SPRITE_HACK = 127
 };
 
+enum
+{
+	M7_OPAQUE = 0,
+	M7_ADD,
+	M7_ADD1_2,
+	M7_SUB,
+	M7_SUB1_2
+};
+
 void ComputeClipWindows(void);
 
 static const uint8_t BitShifts[8][4] =
@@ -186,10 +195,10 @@ bool GraphicsInit(void)
 		return false;
 	}
 
-	GFX.Pitch = EXT_PITCH;
-	GFX.RealPPL = GFX.Pitch;
-	GFX.ZPitch = GFX.Pitch;
-	GFX.ZPitch >>= 1;
+	GFX.RealPPL = SNES_WIDTH << 1;
+	GFX.Pitch = GFX.RealPPL;
+	GFX.ZPitch = SNES_WIDTH;
+	GFX.ZBase = 0;
 	GFX.Delta = (GFX.SubScreen - GFX.Screen) >> 1;
 	GFX.DepthDelta = GFX.SubZBuffer - GFX.ZBuffer;
 	IPPU.OBJChanged = true;
@@ -240,6 +249,8 @@ void StartScreenRefresh(void)
 	{
 		IPPU.RenderedScreenWidth = SNES_WIDTH << 1;
 		IPPU.DoubleWidthPixels = true;
+		GFX.RealPPL = MAX_SNES_WIDTH << 1;
+		GFX.ZPitch  = MAX_SNES_WIDTH;
 
 		if (IPPU.Interlace)
 		{
@@ -263,10 +274,11 @@ void StartScreenRefresh(void)
 		IPPU.RenderedScreenHeight = PPU.ScreenHeight;
 		IPPU.DoubleWidthPixels = false;
 		IPPU.DoubleHeightPixels = false;
+		GFX.RealPPL = SNES_WIDTH << 1;
+		GFX.ZPitch  = SNES_WIDTH;
 		GFX.Pitch = GFX.RealPPL;
-		GFX.PPL = GFX.PPLx2 >> 1;
-		GFX.ZPitch = GFX.RealPPL;
-		GFX.ZPitch >>= 1;
+		GFX.PPL = GFX.Pitch >> 1;
+		GFX.PPLx2 = GFX.Pitch;
 	}
 
 	PPU.RecomputeClipWindows = true;
@@ -1802,7 +1814,7 @@ static void DrawBackground(uint32_t BGMode, uint32_t bg, uint8_t Z1, uint8_t Z2)
 	}
 }
 
-static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (*func)(const uint16_t*, uint16_t, uint8_t))
+static inline void RenderMode7Background(uint8_t* screen, int32_t bg, int mode)
 {
 	uint32_t clip;
 	int32_t aa, cc;
@@ -1905,7 +1917,29 @@ static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (
 					if (GFX.Z1 <= *d || !b)
 						continue;
 
-					*p = func(p, ScreenColors[b], d[GFX.DepthDelta]);
+					uint16_t color = ScreenColors[b];
+
+					if (mode != M7_OPAQUE)
+					{
+						uint8_t sub_d = d[GFX.DepthDelta];
+
+						if (sub_d == 1)
+						{
+							color = (mode == M7_ADD || mode == M7_ADD1_2) ? COLOR_ADD(color, GFX.FixedColor) : COLOR_SUB(color, GFX.FixedColor);
+						}
+						else if (sub_d != 0)
+						{
+							switch (mode)
+							{
+								case M7_ADD:    color = COLOR_ADD   (color, p[GFX.Delta]); break;
+								case M7_ADD1_2: color = COLOR_ADD1_2(color, p[GFX.Delta]); break;
+								case M7_SUB:    color = COLOR_SUB   (color, p[GFX.Delta]); break;
+								case M7_SUB1_2: color = COLOR_SUB1_2(color, p[GFX.Delta]); break;
+							}
+						}
+					}
+
+					*p = color;
 					*d = GFX.Z1;
 				}
 
@@ -1938,83 +1972,58 @@ static inline void RenderMode7Background(uint8_t* screen, int32_t bg, uint16_t (
 				if (GFX.Z1 <= *d || !b)
 					continue;
 
-				*p = func(p, ScreenColors[b], d[GFX.DepthDelta]);
+				uint16_t color = ScreenColors[b];
+
+				if (mode != M7_OPAQUE)
+				{
+					uint8_t sub_d = d[GFX.DepthDelta];
+
+					if (sub_d == 1)
+					{
+						color = (mode == M7_ADD || mode == M7_ADD1_2) ? COLOR_ADD(color, GFX.FixedColor) : COLOR_SUB(color, GFX.FixedColor);
+					}
+					else if (sub_d != 0)
+					{
+						switch (mode)
+						{
+							case M7_ADD:    color = COLOR_ADD   (color, p[GFX.Delta]); break;
+							case M7_ADD1_2: color = COLOR_ADD1_2(color, p[GFX.Delta]); break;
+							case M7_SUB:    color = COLOR_SUB   (color, p[GFX.Delta]); break;
+							case M7_SUB1_2: color = COLOR_SUB1_2(color, p[GFX.Delta]); break;
+						}
+					}
+				}
+
+				*p = color;
 				*d = GFX.Z1;
 			}
 		}
 	}
 }
 
-static inline uint16_t DrawBGMode7Background16CB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	(void) p;
-	(void) depth;
-	return color;
-}
-
 static void DrawBGMode7Background16(uint8_t* screen, int32_t bg)
 {
-	RenderMode7Background(screen, bg, DrawBGMode7Background16CB);
-}
-
-static inline uint16_t DrawBGMode7Background16AddCB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	if (depth == 0)
-		return color;
-	else if (depth == 1)
-		return COLOR_ADD(color, GFX.FixedColor);
-	else
-		return COLOR_ADD(color, p[GFX.Delta]);
+	RenderMode7Background(screen, bg, M7_OPAQUE);
 }
 
 static void DrawBGMode7Background16Add(uint8_t* screen, int32_t bg)
 {
-	RenderMode7Background(screen, bg, DrawBGMode7Background16AddCB);
-}
-
-static inline uint16_t DrawBGMode7Background16Add1_2CB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	if (depth == 0)
-		return color;
-	else if (depth == 1)
-		return COLOR_ADD(color, GFX.FixedColor);
-	else
-		return COLOR_ADD1_2(color, p[GFX.Delta]);
+	RenderMode7Background(screen, bg, M7_ADD);
 }
 
 static void DrawBGMode7Background16Add1_2(uint8_t* screen, int32_t bg)
 {
-	RenderMode7Background(screen, bg, DrawBGMode7Background16Add1_2CB);
-}
-
-static inline uint16_t DrawBGMode7Background16SubCB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	if (depth == 0)
-		return color;
-	else if (depth == 1)
-		return COLOR_SUB(color, GFX.FixedColor);
-	else
-		return COLOR_SUB(color, p[GFX.Delta]);
+	RenderMode7Background(screen, bg, M7_ADD1_2);
 }
 
 static void DrawBGMode7Background16Sub(uint8_t* screen, int32_t bg)
 {
-	RenderMode7Background(screen, bg, DrawBGMode7Background16SubCB);
-}
-
-static inline uint16_t DrawBGMode7Background16Sub1_2CB(const uint16_t* p, uint16_t color, uint8_t depth)
-{
-	if (depth == 0)
-		return color;
-	else if (depth == 1)
-		return COLOR_SUB(color, GFX.FixedColor);
-	else
-		return COLOR_SUB1_2(color, p[GFX.Delta]);
+	RenderMode7Background(screen, bg, M7_SUB);
 }
 
 static void DrawBGMode7Background16Sub1_2(uint8_t* screen, int32_t bg)
 {
-	RenderMode7Background(screen, bg, DrawBGMode7Background16Sub1_2CB);
+	RenderMode7Background(screen, bg, M7_SUB1_2);
 }
 
 static void RenderScreen(uint8_t* screen, bool sub, bool force_no_add, uint8_t D)
@@ -2205,41 +2214,53 @@ void UpdateScreen(void)
 			endy = GFX.EndY * 2 + 1;
 		}
 
-		if ((PPU.BGMode == 5 || PPU.BGMode == 6) && !IPPU.DoubleWidthPixels) /* The game has switched from lo-res to hi-res mode part way down the screen. Scale any existing lo-res pixels on screen */
+		if ((PPU.BGMode == 5 || PPU.BGMode == 6) && !IPPU.DoubleWidthPixels)
 		{
-			uint32_t y;
+			int32_t y;
+			uint32_t oldRealPPL = GFX.RealPPL;
+			uint32_t oldZPitch  = GFX.ZPitch;
+			GFX.RealPPL = MAX_SNES_WIDTH << 1;
+			GFX.ZPitch  = MAX_SNES_WIDTH;
+			GFX.Pitch   = IPPU.DoubleHeightPixels ? (GFX.RealPPL * 2) : GFX.RealPPL;
+			GFX.PPL     = GFX.Pitch >> 1;
+			GFX.PPLx2   = GFX.RealPPL;
 
-			for (y = 0; y < starty; y++)
+			for (y = (int32_t) starty - 1; y >= 0; y--)
 			{
 				int32_t x;
-				uint16_t* p = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + 255;
-				uint16_t* q = (uint16_t*) p + 255;
+				const uint16_t* p = (const uint16_t*) (GFX.Screen + y * oldRealPPL) + 255;
+				uint16_t* q = (uint16_t*) (GFX.Screen + y * GFX.RealPPL) + 510;
 
 				for (x = 255; x >= 0; x--, p--, q -= 2)
 					q[0] = q[1] = p[0];
+
+				memmove(GFX.ZBuffer + y * GFX.ZPitch, GFX.ZBuffer + y * oldZPitch, oldZPitch);
 			}
 
 			IPPU.DoubleWidthPixels = true;
 		}
 
-		if (IPPU.Interlace && !IPPU.DoubleHeightPixels) /* BJ: And we have to change the height if Interlace gets set, too. */
+		if (IPPU.Interlace && !IPPU.DoubleHeightPixels)
 		{
 			int32_t y;
+			uint32_t oldRealPPL = GFX.RealPPL;
+			uint32_t oldZPitch  = GFX.ZPitch;
 			starty = GFX.StartY * 2;
 			endy = GFX.EndY * 2 + 1;
 			IPPU.RenderedScreenHeight = PPU.ScreenHeight << 1;
 			IPPU.DoubleHeightPixels = true;
-			GFX.Pitch = GFX.RealPPL * 2;
-			GFX.PPL = GFX.RealPPL;
-			GFX.PPLx2 = GFX.RealPPL;
+			GFX.RealPPL = MAX_SNES_WIDTH << 1;
+			GFX.ZPitch  = MAX_SNES_WIDTH;
+			GFX.Pitch   = GFX.RealPPL * 2;
+			GFX.PPL     = GFX.RealPPL;
+			GFX.PPLx2   = GFX.RealPPL;
 
-			/* The game has switched from non-interlaced to interlaced mode part way down the screen. Scale everything. */
 			for (y = (int32_t) GFX.StartY - 1; y >= 0; y--)
 			{
-				/* memmove converted: Same malloc, different addresses, and identical addresses at line 0 [Neb] */
-				memcpy(GFX.Screen + y * 2 * GFX.RealPPL, GFX.Screen + y * GFX.RealPPL, GFX.RealPPL);
-				/* memmove converted: Same malloc, different addresses [Neb] */
-				memcpy(GFX.Screen + (y * 2 + 1) * GFX.RealPPL, GFX.Screen + y * GFX.RealPPL, GFX.RealPPL);
+				memcpy(GFX.Screen + (y * 2 + 1) * GFX.RealPPL, GFX.Screen + y * oldRealPPL, oldRealPPL);
+				memcpy(GFX.Screen + (y * 2 + 0) * GFX.RealPPL, GFX.Screen + y * oldRealPPL, oldRealPPL);
+				memmove(GFX.ZBuffer + (y * 2 + 1) * GFX.ZPitch, GFX.ZBuffer + y * oldZPitch, oldZPitch);
+				memmove(GFX.ZBuffer + (y * 2 + 0) * GFX.ZPitch, GFX.ZBuffer + y * oldZPitch, oldZPitch);
 			}
 		}
 	}
@@ -2255,6 +2276,8 @@ void UpdateScreen(void)
 	if (!PPU.ForcedBlanking && AddOrSubOnAnything() && (GFX.r2130 & 0x30) != 0x30 && !((GFX.r2130 & 0x30) == 0x10 && GFX.Clip[1].Count[5] == 0))
 	{
 		ClipData* pClip;
+		size_t lineCount = endy - starty + 1;
+		size_t zBytes = lineCount * GFX.ZPitch;
 		GFX.FixedColor = BUILD_PIXEL(IPPU.XB[PPU.FixedColorRed], IPPU.XB[PPU.FixedColorGreen], IPPU.XB[PPU.FixedColorBlue]);
 
 		/* Clear the z-buffer, marking areas 'covered' by the fixed color as depth 1. */
@@ -2263,21 +2286,14 @@ void UpdateScreen(void)
 		if (pClip->Count[5]) /* Color window enabled. */
 		{
 			uint32_t y, c;
+			memset(GFX.SubZBuffer + starty * GFX.ZPitch, 0, zBytes);
+			memset(GFX.ZBuffer    + starty * GFX.ZPitch, 0, zBytes);
+
+			if (GFX.Clip[0].Count[5])
+				memset(GFX.SubScreen + starty * GFX.RealPPL, 0, lineCount * GFX.RealPPL);
 
 			for (y = starty; y <= endy; y++)
 			{
-				memset(GFX.SubZBuffer + y * GFX.ZPitch, 0, IPPU.RenderedScreenWidth);
-				memset(GFX.ZBuffer + y * GFX.ZPitch, 0, IPPU.RenderedScreenWidth);
-
-				if (GFX.Clip[0].Count[5])
-				{
-					uint32_t* p = (uint32_t*) (GFX.SubScreen + y * GFX.RealPPL);
-					const uint32_t* q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
-
-					while (p < q)
-						*p++ = BLACK;
-				}
-
 				for (c = 0; c < pClip->Count[5]; c++)
 				{
 					const uint16_t* q;
@@ -2304,23 +2320,14 @@ void UpdateScreen(void)
 		}
 		else
 		{
-			uint32_t y, b;
+			memset(GFX.ZBuffer    + starty * GFX.ZPitch, 0, zBytes);
+			memset(GFX.SubZBuffer + starty * GFX.ZPitch, 1, zBytes);
 
-			for (y = starty; y <= endy; y++)
+			if (GFX.Clip[0].Count[5])
 			{
-				const uint32_t* q;
-				uint32_t* p;
-				memset(GFX.ZBuffer + y * GFX.ZPitch, 0, IPPU.RenderedScreenWidth);
-				memset(GFX.SubZBuffer + y * GFX.ZPitch, 1, IPPU.RenderedScreenWidth);
-
-				if (!GFX.Clip[0].Count[5])
-					continue;
-
-				/* Blast, have to clear the sub-screen to the fixed-color because there is a color window in effect clipping
-				 * the main screen that will allow the sub-screen 'underneath' to show through. */
-				b = GFX.FixedColor | (GFX.FixedColor << 16);
-				p = (uint32_t*) (GFX.SubScreen + y * GFX.RealPPL);
-				q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
+				uint32_t b = GFX.FixedColor | (GFX.FixedColor << 16);
+				uint32_t* p = (uint32_t*) (GFX.SubScreen + starty * GFX.RealPPL);
+				const uint32_t* q = (const uint32_t*) (GFX.SubScreen + (endy + 1) * GFX.RealPPL);
 
 				while (p < q)
 					*p++ = b;
@@ -2579,58 +2586,86 @@ void UpdateScreen(void)
 	}
 	else /* 16bit and transparency but currently no transparency effects in operation. */
 	{
-		uint32_t y, back = IPPU.ScreenColors[0] | ((uint32_t) IPPU.ScreenColors[0] << 16);
+		uint32_t back = IPPU.ScreenColors[0] | ((uint32_t) IPPU.ScreenColors[0] << 16);
 
 		if (PPU.ForcedBlanking)
 			back = BLACK;
 
-		if (GFX.Clip[0].Count[5] && back != BLACK)
+		if (!PPU.ForcedBlanking && (!GFX.Clip[0].Count[5] || back == BLACK))
 		{
-			for (y = starty; y <= endy; y++)
+			GFX.ZBase = (uint8_t) (GFX.ZBase + 64);
+
+			if (GFX.ZBase == 0)
+				memset(GFX.ZBuffer, 0, GFX.ZPitch * IPPU.RenderedScreenHeight);
+
+			GFX.DB = GFX.ZBuffer;
+			uint32_t origStart = GFX.StartY;
+			uint32_t origEnd   = GFX.EndY;
+
+			for (uint32_t bandStart = origStart; bandStart <= origEnd; bandStart += 16)
 			{
-				uint32_t c;
-				uint32_t* p = (uint32_t*) (GFX.Screen + y * GFX.RealPPL);
-				const uint32_t* q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
+				uint32_t bandEnd = bandStart + 15;
 
-				while (p < q)
-					*p++ = BLACK;
+				if (bandEnd > origEnd)
+					bandEnd = origEnd;
 
-				for (c = 0; c < GFX.Clip[0].Count[5]; c++)
+				uint32_t s0 = IPPU.DoubleHeightPixels ? (bandStart * 2)     : bandStart;
+				uint32_t s1 = IPPU.DoubleHeightPixels ? (bandEnd   * 2 + 1) : bandEnd;
+				size_t bandBytes = (s1 - s0 + 1) * GFX.RealPPL;
+
+				if (back == BLACK)
+					memset(GFX.Screen + s0 * GFX.RealPPL, 0, bandBytes);
+				else
 				{
-					uint16_t* p16;
-					const uint16_t* q16;
+					uint32_t* p = (uint32_t*) (GFX.Screen + s0 * GFX.RealPPL);
+					const uint32_t* q = (const uint32_t*) (GFX.Screen + (s1 + 1) * GFX.RealPPL);
 
-					if (GFX.Clip[0].Right[c][5] <= GFX.Clip[0].Left[c][5])
-						continue;
-
-					p16 = (uint16_t*) (GFX.Screen + y * GFX.RealPPL);
-					q16 = p16 + GFX.Clip[0].Right[c][5] * x2;
-					p16 += GFX.Clip[0].Left[c][5] * x2;
-
-					while (p16 < q16)
-						*p16++ = (uint16_t) back;
+					while (p < q)
+						*p++ = back;
 				}
+
+				GFX.StartY = bandStart;
+				GFX.EndY   = bandEnd;
+				RenderScreen(GFX.Screen, false, true, SUB_SCREEN_DEPTH + GFX.ZBase);
 			}
+
+			GFX.StartY = origStart;
+			GFX.EndY   = origEnd;
 		}
 		else
 		{
-			for (y = starty; y <= endy; y++)
+			size_t lineCount = endy - starty + 1;
+			memset(GFX.Screen + starty * GFX.RealPPL, 0, lineCount * GFX.RealPPL);
+
+			if (GFX.Clip[0].Count[5] && back != BLACK)
 			{
-				uint32_t* p = (uint32_t*) (GFX.Screen + y * GFX.RealPPL);
-				const uint32_t* q = (uint32_t*) ((uint16_t*) p + IPPU.RenderedScreenWidth);
+				for (uint32_t y = starty; y <= endy; y++)
+				{
+					for (uint32_t c = 0; c < GFX.Clip[0].Count[5]; c++)
+					{
+						if (GFX.Clip[0].Right[c][5] <= GFX.Clip[0].Left[c][5])
+							continue;
 
-				while (p < q)
-					*p++ = back;
+						uint16_t* p16 = (uint16_t*) (GFX.Screen + y * GFX.RealPPL);
+						const uint16_t* q16 = p16 + GFX.Clip[0].Right[c][5] * x2;
+						p16 += GFX.Clip[0].Left[c][5] * x2;
+
+						while (p16 < q16)
+							*p16++ = (uint16_t) back;
+					}
+				}
 			}
-		}
 
-		if (!PPU.ForcedBlanking)
-		{
-			for (y = starty; y <= endy; y++)
-				memset(GFX.ZBuffer + y * GFX.ZPitch, 0, IPPU.RenderedScreenWidth);
+			if (!PPU.ForcedBlanking)
+			{
+				GFX.ZBase = (uint8_t) (GFX.ZBase + 64);
 
-			GFX.DB = GFX.ZBuffer;
-			RenderScreen(GFX.Screen, false, true, SUB_SCREEN_DEPTH);
+				if (GFX.ZBase == 0)
+					memset(GFX.ZBuffer, 0, GFX.ZPitch * IPPU.RenderedScreenHeight);
+
+				GFX.DB = GFX.ZBuffer;
+				RenderScreen(GFX.Screen, false, true, SUB_SCREEN_DEPTH + GFX.ZBase);
+			}
 		}
 	}
 

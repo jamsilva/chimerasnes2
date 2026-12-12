@@ -154,43 +154,44 @@ typedef void (*SOpcode)(void);
 
 typedef struct
 {
-	BIT(           OneLineDone);
-	BIT(           CacheActive);
-	BIT(           Carry);                 /* a value of 1 or 0 */
-	BIT(           Overflow);              /* (v >= 0x8000 || v < -0x8000) */
-	BIT(           Sign);                  /* v & 0x8000 */
-	BIT(           Zero);                  /* v == 0 */
-	BIT(           SCBRDirty);             /* if SCBR is written, our cached screen pointers need updating */
-	BITS(2,        Mode);                  /* Color depth/mode */
-	BITS(2,        PrevMode);              /* Previous depth */
-	BITS(2,        RAMBankReg);            /* Ram bank index register */
-	BITS(4,        DReg);                  /* Current destination register index (0-15) */
-	BITS(4,        SReg);                  /* Current source register index (0-15) */
-	uint8_t        ROMBuffer;              /* Current byte read by R14 */
-	uint8_t        Pipe;                   /* Instruction set pipe */
-	uint8_t        ColorReg;               /* Internal color register */
-	uint8_t        PlotOptionReg;          /* Plot option register */
-	uint16_t       StatusReg;              /* Status register */
-	uint16_t       ProgramBankReg;         /* Program bank index register */
-	uint16_t       ROMBankReg;             /* ROM bank index register */
-	uint16_t       CacheBaseReg;           /* Cache base address register */
-	uint16_t       LastRAMAddress;         /* Last RAM address accessed */
-	uint16_t       ScreenHeight;           /* 128, 160, 192 or 256 (could be overriden by cmode) */
-	uint16_t       ScreenRealHeight;       /* 128, 160, 192 or 256 */
-	uint16_t       PrevScreenHeight;
-	uint16_t       ScreenSize;
-	uint16_t       SpeedPerLine;
-	uint16_t       NumROMBanks;            /* Number of 32kb-banks in Cart-ROM */
-	uint16_t       R[16];                  /* 16 Generic registers */
-	uint16_t       X[32];
-	uint8_t*       RegMemory;              /* 768 bytes located in the memory at address 0x3000 */
-	uint8_t*       ScreenBase;
-	uint8_t*       RAMBank;                /* Pointer to current RAM-bank */
-	uint8_t*       ROMBank;                /* Pointer to current ROM-bank */
-	uint8_t*       ProgramBank;            /* Pointer to current program ROM-bank */
-	uint8_t*       RAMBanks[FX_RAM_BANKS]; /* Ram bank table (max 256kb) */
-	uint8_t*       ScreenColumns[32];      /* Pointer to each of the 32 screen columns */
-	uint8_t*       ROMBanks[256];          /* ROM bank table */
+	BIT(     OneLineDone);
+	BIT(     CacheActive);
+	BIT(     Carry);                 /* a value of 1 or 0 */
+	BIT(     Overflow);              /* (v >= 0x8000 || v < -0x8000) */
+	BIT(     Sign);                  /* v & 0x8000 */
+	BIT(     Zero);                  /* v == 0 */
+	BIT(     SCBRDirty);             /* if SCBR is written, our cached screen pointers need updating */
+	BITS(2,  Mode);                  /* Color depth/mode */
+	BITS(2,  PrevMode);              /* Previous depth */
+	BITS(2,  RAMBankReg);            /* Ram bank index register */
+	BITS(4,  DReg);                  /* Current destination register index (0-15) */
+	BITS(4,  SReg);                  /* Current source register index (0-15) */
+	uint8_t  ROMBuffer;              /* Current byte read by R14 */
+	uint8_t  Pipe;                   /* Instruction set pipe */
+	uint8_t  ColorReg;               /* Internal color register */
+	uint8_t  PlotOptionReg;          /* Plot option register */
+	uint8_t  LineCounter;
+	uint16_t StatusReg;              /* Status register */
+	uint16_t ProgramBankReg;         /* Program bank index register */
+	uint16_t ROMBankReg;             /* ROM bank index register */
+	uint16_t CacheBaseReg;           /* Cache base address register */
+	uint16_t LastRAMAddress;         /* Last RAM address accessed */
+	uint16_t ScreenHeight;           /* 128, 160, 192 or 256 (could be overriden by cmode) */
+	uint16_t ScreenRealHeight;       /* 128, 160, 192 or 256 */
+	uint16_t PrevScreenHeight;
+	uint16_t ScreenSize;
+	uint16_t SpeedPerLine;
+	uint16_t NumROMBanks;            /* Number of 32kb-banks in Cart-ROM */
+	uint16_t R[16];                  /* 16 Generic registers */
+	uint16_t X[32];
+	uint8_t* RegMemory;              /* 768 bytes located in the memory at address 0x3000 */
+	uint8_t* ScreenBase;
+	uint8_t* RAMBank;                /* Pointer to current RAM-bank */
+	uint8_t* ROMBank;                /* Pointer to current ROM-bank */
+	uint8_t* ProgramBank;            /* Pointer to current program ROM-bank */
+	uint8_t* RAMBanks[FX_RAM_BANKS]; /* Ram bank table (max 256kb) */
+	uint8_t* ScreenColumns[32];      /* Pointer to each of the 32 screen columns */
+	uint8_t* ROMBanks[256];          /* ROM bank table */
 } SFX;
 
 extern SFX FX;

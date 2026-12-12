@@ -1,0 +1,35 @@
+# iOS
+EXT    ?= dylib
+TARGET := $(TARGET_NAME)_libretro_ios.$(EXT)
+fpic   := -fPIC
+SHARED := -dynamiclib
+
+ifeq ($(IOSSDK),)
+    IOSSDK := $(shell xcodebuild -version -sdk iphoneos Path)
+endif
+
+ifeq ($(platform),ios-arm64)
+    CC = cc -arch arm64 -isysroot $(IOSSDK)
+else
+    CC = cc -arch armv7 -isysroot $(IOSSDK)
+endif
+
+LD      = armv7-apple-darwin11-ld
+CFLAGS += -DIOS
+
+ifeq ($(platform),$(filter $(platform),ios9 ios-arm64))
+    CC     += -miphoneos-version-min=8.0
+    CFLAGS += -miphoneos-version-min=8.0
+else
+    CC     += -miphoneos-version-min=5.0
+    CFLAGS += -miphoneos-version-min=5.0
+endif
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= ios
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif

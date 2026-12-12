@@ -1,0 +1,17 @@
+# Nintendo Game Cube
+EXT             = a
+TARGET         := $(TARGET_NAME)_libretro_$(platform).$(EXT)
+CC              = $(DEVKITPPC)/bin/powerpc-eabi-gcc$(EXE_EXT)
+AR              = $(DEVKITPPC)/bin/powerpc-eabi-ar$(EXE_EXT)
+CFLAGS         += -DGEKKO -DHW_DOL -mrvl -mcpu=750 -meabi -mhard-float -D__ppc__ -DMSB_FIRST
+CFLAGS         += -U__INT32_TYPE__ -U __UINT32_TYPE__ -D__INT32_TYPE__=int
+STATIC_LINKING  = 1
+
+# Standalone entrypoint (when invoked as: make -f build/Makefile.<platform>)
+ifeq ($(ROOT_DIR),)
+ROOT_DIR  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
+BUILD_DIR := $(ROOT_DIR)/build
+platform  ?= ngc
+PLATFORM_MAKEFILE_LOADED := 1
+include $(ROOT_DIR)/Makefile
+endif
