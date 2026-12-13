@@ -12,6 +12,7 @@
 
 #undef unreachable
 #undef fallthrough
+#undef alignment
 #undef noinline
 #undef likely
 #undef unlikely
@@ -36,6 +37,7 @@
 #if defined(_MSC_VER) && !defined(__clang__)
 	#define unreachable() __assume(false)
 	#define noinline      __declspec(noinline)
+	#define alignment(n)  __declspec(align(n))
 	#define likely(x)     (!!(x))
 	#define unlikely(x)   (!!(x))
 
@@ -61,6 +63,7 @@
 #else
 	#define unreachable() __builtin_unreachable()
 	#define noinline      __attribute__((noinline))
+	#define alignment(n)  __attribute__((aligned(n)))
 	#define likely(x)     __builtin_expect(!!(x), 1)
 	#define unlikely(x)   __builtin_expect(!!(x), 0)
 

@@ -103,14 +103,14 @@ static inline int32_t sdsp_accurate_filter(int32_t f, int32_t p1, int32_t p2)
 static void sdsp_accurate_unpack_brr(uint8_t blk_hdr, uint16_t* addr, int16_t* out_buf, int32_t* smp1, int32_t* smp2)
 {
 	int32_t i;
-	uint16_t src = (uint16_t) (*addr + 1);
+	uint32_t src = *addr + 1;
 	const int32_t* brr_row = sdsp_accurate_brr_tab + (blk_hdr & 0xf0);
 	int32_t f = (blk_hdr & 0x0c) >> 2;
 	*addr = (uint16_t) (*addr + 9);
 
 	for (i = 0; i < 8; i++)
 	{
-		uint8_t byte = sdsp_state.ram[(uint16_t) (src + i)];
+		uint8_t byte = sdsp_state.ram[(src + i) & 0xffff];
 		*smp2 = brr_row[byte >> 4] + sdsp_accurate_filter(f, *smp1, *smp2);
 		*smp2 = (int16_t) (Clamp16s(*smp2) << 1);
 		out_buf[0] = (int16_t) *smp2;
@@ -740,7 +740,7 @@ void sdsp_accurate_run(int16_t clock_count)
 		int32_t echo_offset = sdsp_state.echo_offset;
 		uint8_t* echo_ptr = &echo_ram[(sdsp_state.regs[SDSP_R_ESA] * 0x100 + echo_offset) & 0xffff];
 		uint8_t fir_cur = sdsp_state.accurate.fir_cur;
-		uint8_t fi = fir_cur;
+		uint32_t fi = fir_cur;
 		int32_t fl = 0, fr = 0, tap;
 		int32_t out_l, out_r;
 

@@ -62,27 +62,27 @@ enum
 
 typedef struct
 {
-	BIT(     LoROM);
-	BITS(2,  ExtendedFormat);
-	char     ROMId[SAFE_ROM_ID_LEN];
-	char     ROMName[SAFE_ROM_NAME_LEN];
-	uint8_t  SRAMSize;
-	uint8_t  ROMRegion;
-	uint8_t  ROMSize;
-	uint8_t  ROMSpeed;
-	uint8_t  ROMType;
-	uint8_t  BlockMapType[MEMMAP_NUM_BLOCKS];
-	uint8_t  RAM[RAM_SIZE];
-	uint8_t  SRAM[SRAM_SIZE];
-	uint8_t  VRAM[VRAM_SIZE];
-	uint8_t  FillRAM[FILLRAM_SIZE + MAX_ROM_SIZE + 0x200];
-	uint16_t CompanyId;
-	uint32_t CalculatedSize;
-	uint32_t SRAMMask;
-	uint32_t CRC32;
-	uint8_t* BWRAM;
-	uint8_t* ROM;
-	uint8_t* Map[MEMMAP_NUM_BLOCKS];
+	BIT(                 LoROM);
+	BITS(2,              ExtendedFormat);
+	char                 ROMId[SAFE_ROM_ID_LEN];
+	char                 ROMName[SAFE_ROM_NAME_LEN];
+	uint8_t              SRAMSize;
+	uint8_t              ROMRegion;
+	uint8_t              ROMSize;
+	uint8_t              ROMSpeed;
+	uint8_t              ROMType;
+	uint8_t              BlockMapType[MEMMAP_NUM_BLOCKS];
+	alignment(4) uint8_t RAM[RAM_SIZE];
+	alignment(4) uint8_t SRAM[SRAM_SIZE];
+	alignment(4) uint8_t VRAM[VRAM_SIZE];
+	alignment(4) uint8_t FillRAM[FILLRAM_SIZE + MAX_ROM_SIZE + 0x200];
+	uint16_t             CompanyId;
+	uint32_t             CalculatedSize;
+	uint32_t             SRAMMask;
+	uint32_t             CRC32;
+	uint8_t*             BWRAM;
+	uint8_t*             ROM;
+	uint8_t*             Map[MEMMAP_NUM_BLOCKS];
 } CMemory;
 
 extern CMemory* Memory;

@@ -66,7 +66,7 @@ void sdsp_fast_run(int16_t clock_count)
 	int32_t mvolr = (int8_t) sdsp_state.regs[SDSP_R_MVOLR];
 	int32_t evoll = (int8_t) sdsp_state.regs[SDSP_R_EVOLL];
 	int32_t evolr = (int8_t) sdsp_state.regs[SDSP_R_EVOLR];
-	uint16_t old_pos, interp_pos;
+	uint32_t old_pos, interp_pos;
 	bool every_other_sample = sdsp_state.every_other_sample;
 
 	if (mvoll * mvolr < SDSP_SURROUND_THRESHOLD)

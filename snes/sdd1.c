@@ -20,9 +20,9 @@ static struct
 
 void SetSDD1MemoryMap(uint32_t bank, uint32_t value)
 {
-	uint16_t c, i;
+	uint32_t c, i;
 	bank = 0xc00 + bank * 0x100;
-	value = value * 1024 * 1024;
+	value = map_mirror(Memory->CalculatedSize, value * 1024 * 1024);
 
 	for (c = 0; c < 0x100; c += 16)
 	{

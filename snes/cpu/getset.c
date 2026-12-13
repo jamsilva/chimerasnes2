@@ -381,71 +381,84 @@ uint8_t CPUGetByte(uint32_t address)
 	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8_t* getAddress = Memory->Map[block];
 
+	if (getAddress >= (uint8_t *) MAP_LAST)
+	{
+		if (Memory->BlockMapType[block] == MAP_TYPE_RAM)
+			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
+
+		byte = getAddress[address & 0xffff];
+		AddCyclesInMemAccess(address);
+		return byte;
+	}
+
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_CPU:
 			byte = CPUGet(address & 0xffff);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
 				return CPU.OpenBus;
 
 			byte = GetPPU(address & 0xffff);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_LOROM_SRAM:
 		case MAP_SA1RAM:
 			byte = Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask];
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_HIROM_SRAM:
 		case MAP_RONLY_SRAM:
 			byte = Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask];
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_BWRAM:
 			byte = Memory->BWRAM[(address & 0x7fff) - 0x6000];
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_DSP:
 			byte = DSPGet(address & 0xffff);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_SPC7110_ROM:
 			byte = GetSPC7110Byte(address);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_SPC7110_DRAM:
 			byte = GetSPC7110(0x4800);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_CX4:
 			byte = Cx4Get(address & 0xffff);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_OBC_RAM:
 			byte = OBC1Get(address & 0xffff);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_SETA_DSP:
 			byte = SETAGet(address);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_BSX:
 			byte = GetBSX(address);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_XBAND:
 			byte = XBANDGet(address);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		case MAP_BOOTLEG:
 			byte = BootlegGet(address);
-			break;
+			AddCyclesInMemAccess(address);
+			return byte;
 		default:
-			if (getAddress < (uint8_t*) MAP_LAST)
-			{
-				byte = CPU.OpenBus;
-				break;
-			}
-
-			if (Memory->BlockMapType[block] == MAP_TYPE_RAM)
-				CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
-
-			byte = getAddress[address & 0xffff];
-			break;
+			byte = CPU.OpenBus;
+			AddCyclesInMemAccess(address);
+			return byte;
 	}
-
-	AddCyclesInMemAccess(address);
-	return byte;
 }
 
 static uint16_t CPUGetWordAligned(uint32_t address)
@@ -454,12 +467,23 @@ static uint16_t CPUGetWordAligned(uint32_t address)
 	int32_t  block = (address & 0xffffff) >> MEMMAP_SHIFT;
 	uint8_t* getAddress = Memory->Map[block];
 
+	if (getAddress >= (uint8_t *) MAP_LAST)
+	{
+		if (Memory->BlockMapType[block] == MAP_TYPE_RAM)
+			CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
+
+		word = Read16u(getAddress + (address & 0xffff));
+		AddCyclesX2InMemAccess(address);
+		return word;
+	}
+
 	switch ((intptr_t) getAddress)
 	{
 		case MAP_CPU:
 			word  = CPUGet(address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= CPUGet((address + 1) & 0xffff) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA)
@@ -469,88 +493,91 @@ static uint16_t CPUGetWordAligned(uint32_t address)
 			}
 
 			word  = GetPPU(address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= GetPPU((address + 1) & 0xffff) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_LOROM_SRAM:
 		case MAP_SA1RAM:
 			if (Memory->SRAMMask >= MEMMAP_MASK)
 				word = Read16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask));
-		else
-			word = Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] | (Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] << 8);
+			else
+				word = Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] | (Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] << 8);
 
-		break;
+			AddCyclesX2InMemAccess(address);
+			return word;
 		case MAP_HIROM_SRAM:
 		case MAP_RONLY_SRAM:
 			if (Memory->SRAMMask >= MEMMAP_MASK)
 				word = Read16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask));
-		else
-			word = Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] | (Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] << 8);
+			else
+				word = Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] | (Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] << 8);
 
-		break;
+			AddCyclesX2InMemAccess(address);
+			return word;
 		case MAP_BWRAM:
 			word = Read16u(Memory->BWRAM + (address & 0x7fff) - 0x6000);
-			break;
+			AddCyclesX2InMemAccess(address);
+			return word;
 		case MAP_DSP:
 			word  = DSPGet(address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= DSPGet((address + 1) & 0xffff) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_SPC7110_ROM:
 			word  = GetSPC7110Byte(address);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= GetSPC7110Byte(address + 1) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_SPC7110_DRAM:
 			word  = GetSPC7110(0x4800);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= GetSPC7110(0x4800) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_CX4:
 			word  = Cx4Get(address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= Cx4Get((address + 1) & 0xffff) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_OBC_RAM:
 			word  = OBC1Get(address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= OBC1Get((address + 1) & 0xffff) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_SETA_DSP:
 			word  = SETAGet(address);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= SETAGet(address + 1) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_BSX:
 			word  = GetBSX(address);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= GetBSX(address + 1) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_XBAND:
 			word  = XBANDGet(address);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= XBANDGet(address + 1) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		case MAP_BOOTLEG:
 			word  = BootlegGet(address);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			word |= BootlegGet(address + 1) << 8;
+			AddCyclesInMemAccess(address);
 			return word;
 		default:
-			if (getAddress < (uint8_t*) MAP_LAST)
-			{
-				word = CPU.OpenBus | (CPU.OpenBus << 8);
-				break;
-			}
-
-			if (Memory->BlockMapType[block] == MAP_TYPE_RAM)
-				CPU.WaitAddress = CPU.PBPCAtOpcodeStart;
-
-		word = Read16u(getAddress + (address & 0xffff));
+			word = CPU.OpenBus | (CPU.OpenBus << 8);
+			AddCyclesX2InMemAccess(address);
+			return word;
 	}
-
-	AddCyclesX2InMemAccess(address);
-	return word;
 }
 
 uint16_t CPUGetWordNone(uint32_t address)
@@ -599,59 +626,10 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 	CPU.WaitAddress = 0;
 	setAddress = Memory->Map[block];
 
-	switch ((intptr_t) setAddress)
+	if (setAddress >= (uint8_t *) MAP_LAST)
 	{
-		case MAP_CPU:
-			CPUSet(byte, address & 0xffff);
-			break;
-		case MAP_PPU:
-			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
-				return;
-
-			SetPPU(byte, address & 0xffff);
-			break;
-		case MAP_LOROM_SRAM:
-			if (Memory->SRAMMask)
-				Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = byte;
-
-			break;
-		case MAP_HIROM_SRAM:
-			if (Memory->SRAMMask)
-				Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] = byte;
-
-			break;
-		case MAP_BWRAM:
-			Memory->BWRAM[(address & 0x7fff) - 0x6000] = byte;
-			break;
-		case MAP_SA1RAM:
-			Memory->SRAM[address & 0xffff] = byte;
-			SA1Extra.Executing = !SA1Extra.Waiting;
-			break;
-		case MAP_DSP:
-			DSPSet(byte, address & 0xffff);
-			break;
-		case MAP_CX4:
-			Cx4Set(byte, address & 0xffff);
-			break;
-		case MAP_OBC_RAM:
-			OBC1Set(byte, address & 0xffff);
-			break;
-		case MAP_SETA_DSP:
-			SETASet(byte, address);
-			break;
-		case MAP_BSX:
-			SetBSX(byte, address);
-			break;
-		case MAP_XBAND:
-			XBANDSet(byte, address);
-			break;
-		case MAP_BOOTLEG:
-			BootlegSet(byte, address);
-			break;
-		default:
-			if (setAddress < (uint8_t*) MAP_LAST || Memory->BlockMapType[block] == MAP_TYPE_ROM)
-				break;
-
+		if (Memory->BlockMapType[block] != MAP_TYPE_ROM)
+		{
 			setAddress += address & 0xffff;
 
 			if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
@@ -661,11 +639,78 @@ void CPUSetByte(uint8_t byte, uint32_t address)
 			}
 
 			*setAddress = byte;
-			break;
+		}
+
+		AddCyclesInMemAccess(address);
+		return;
 	}
 
-	AddCyclesInMemAccess(address);
-	return;
+	switch ((intptr_t) setAddress)
+	{
+		case MAP_CPU:
+			CPUSet(byte, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_PPU:
+			if (CPUExtra.InDMAorHDMA && (address & 0xff00) == 0x2100)
+				return;
+
+			SetPPU(byte, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_LOROM_SRAM:
+			if (Memory->SRAMMask)
+				Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = byte;
+
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_HIROM_SRAM:
+			if (Memory->SRAMMask)
+				Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] = byte;
+
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_BWRAM:
+			Memory->BWRAM[(address & 0x7fff) - 0x6000] = byte;
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_SA1RAM:
+			Memory->SRAM[address & 0xffff] = byte;
+			SA1Extra.Executing = !SA1Extra.Waiting;
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_DSP:
+			DSPSet(byte, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_CX4:
+			Cx4Set(byte, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_OBC_RAM:
+			OBC1Set(byte, address & 0xffff);
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_SETA_DSP:
+			SETASet(byte, address);
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_BSX:
+			SetBSX(byte, address);
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_XBAND:
+			XBANDSet(byte, address);
+			AddCyclesInMemAccess(address);
+			return;
+		case MAP_BOOTLEG:
+			BootlegSet(byte, address);
+			AddCyclesInMemAccess(address);
+			return;
+		default:
+			AddCyclesInMemAccess(address);
+			return;
+	}
 }
 
 static void CPUSetWordAligned(uint16_t word, uint32_t address)
@@ -674,12 +719,32 @@ static void CPUSetWordAligned(uint16_t word, uint32_t address)
 	uint8_t* setAddress = Memory->Map[block];
 	CPU.WaitAddress = 0;
 
+	if (setAddress >= (uint8_t *) MAP_LAST)
+	{
+		if (Memory->BlockMapType[block] != MAP_TYPE_ROM)
+		{
+			setAddress += address & 0xffff;
+
+			if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
+			{
+				SA1Extra.Executing = !!SA1MainLoop;
+				SA1.WaitCounter = 0;
+			}
+
+			Write16u(setAddress, word);
+		}
+
+		AddCyclesX2InMemAccess(address);
+		return;
+	}
+
 	switch ((intptr_t) setAddress)
 	{
 		case MAP_CPU:
 			CPUSet((uint8_t) word, address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			CPUSet(word >> 8, (address + 1) & 0xffff);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_PPU:
 			if (CPUExtra.InDMAorHDMA)
@@ -694,94 +759,93 @@ static void CPUSetWordAligned(uint16_t word, uint32_t address)
 			}
 
 			SetPPU((uint8_t) word, address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			SetPPU(word >> 8, (address + 1) & 0xffff);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_LOROM_SRAM:
-			if (!Memory->SRAMMask)
-				break;
+			if (Memory->SRAMMask)
+			{
+				if (Memory->SRAMMask < MEMMAP_MASK)
+				{
+					Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = (uint8_t) word;
+					Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] = word >> 8;
+				}
+				else
+					Write16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask), word);
+			}
 
-		if (Memory->SRAMMask < MEMMAP_MASK)
-		{
-			Memory->SRAM[(((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask] = (uint8_t) word;
-			Memory->SRAM[((((address + 1) & 0xff0000) >> 1) | ((address + 1) & 0x7fff)) & Memory->SRAMMask] = word >> 8;
-		}
-		else
-			Write16u(Memory->SRAM + ((((address & 0xff0000) >> 1) | (address & 0x7fff)) & Memory->SRAMMask), word);
-
-		break;
+			AddCyclesX2InMemAccess(address);
+			return;
 		case MAP_HIROM_SRAM:
-			if (!Memory->SRAMMask)
-				break;
+			if (Memory->SRAMMask)
+			{
+				if (Memory->SRAMMask < MEMMAP_MASK)
+				{
+					Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] = (uint8_t) word;
+					Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] = word >> 8;
+				}
+				else
+					Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask), word);
+			}
 
-		if (Memory->SRAMMask < MEMMAP_MASK)
-		{
-			Memory->SRAM[((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask] = (uint8_t) word;
-			Memory->SRAM[(((address + 1) & 0x7fff) - 0x6000 + (((address + 1) & 0x1f0000) >> 3)) & Memory->SRAMMask] = word >> 8;
-		}
-		else
-			Write16u(Memory->SRAM + (((address & 0x7fff) - 0x6000 + ((address & 0x1f0000) >> 3)) & Memory->SRAMMask), word);
-
-		break;
+			AddCyclesX2InMemAccess(address);
+			return;
 		case MAP_BWRAM:
 			Write16u(Memory->BWRAM + (address & 0x7fff) - 0x6000, word);
-			break;
+			AddCyclesX2InMemAccess(address);
+			return;
 		case MAP_SA1RAM:
 			Write16u(Memory->SRAM + (address & 0xffff), word);
 			SA1Extra.Executing = !SA1Extra.Waiting;
-			break;
+			AddCyclesX2InMemAccess(address);
+			return;
 		case MAP_DSP:
 			DSPSet((uint8_t) word, address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			DSPSet(word >> 8, (address + 1) & 0xffff);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_CX4:
 			Cx4Set((uint8_t) word, address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			Cx4Set(word >> 8, (address + 1) & 0xffff);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_OBC_RAM:
 			OBC1Set((uint8_t) word, address & 0xffff);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			OBC1Set(word >> 8, (address + 1) & 0xffff);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_SETA_DSP:
 			SETASet((uint8_t) word, address);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			SETASet(word >> 8, address + 1);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_BSX:
 			SetBSX((uint8_t) word, address);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			SetBSX(word >> 8, address + 1);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_XBAND:
 			XBANDSet((uint8_t) word, address);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			XBANDSet((uint8_t) (word >> 8), address + 1);
+			AddCyclesInMemAccess(address);
 			return;
 		case MAP_BOOTLEG:
 			BootlegSet((uint8_t) word, address);
-			AddCyclesX2InMemAccess(address);
+			AddCyclesInMemAccess(address);
 			BootlegSet((uint8_t) (word >> 8), address + 1);
+			AddCyclesInMemAccess(address);
 			return;
 		default:
-			if (setAddress < (uint8_t*) MAP_LAST || Memory->BlockMapType[block] == MAP_TYPE_ROM)
-				break;
-
-		setAddress += address & 0xffff;
-
-		if ((Settings.Chip == SA_1) && (setAddress == SA1Extra.WaitByteAddress1 || setAddress == SA1Extra.WaitByteAddress2))
-		{
-			SA1Extra.Executing = !!SA1MainLoop;
-			SA1.WaitCounter = 0;
-		}
-
-		Write16u(setAddress, word);
-		break;
+			AddCyclesX2InMemAccess(address);
+			return;
 	}
-
-	AddCyclesX2InMemAccess(address);
 }
 
 void CPUSetWordNone(uint16_t word, uint32_t address)

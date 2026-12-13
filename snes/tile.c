@@ -314,7 +314,7 @@ static uint8_t ConvertTile8bpp(uint8_t* pCache, uint32_t TileAddr)
 {
 	uint8_t*  tp = Memory->VRAM + TileAddr;
 	uint32_t* p  = (uint32_t*) pCache;
-	uint8_t   line;
+	uint32_t  line;
 	uint32_t  non_zero = 0;
 
 	for (line = 8; line != 0; line--, tp += 2)
@@ -382,7 +382,7 @@ static uint8_t ConvertTile4bpp(uint8_t* pCache, uint32_t TileAddr)
 {
 	uint8_t*  tp = Memory->VRAM + TileAddr;
 	uint32_t* p  = (uint32_t*) pCache;
-	uint8_t   line;
+	uint32_t  line;
 	uint32_t  non_zero = 0;
 
 	for (line = 8; line != 0; line--, tp += 2)
@@ -426,7 +426,7 @@ static uint8_t ConvertTile2bpp(uint8_t* pCache, uint32_t TileAddr)
 {
 	uint8_t*  tp = Memory->VRAM + TileAddr;
 	uint32_t* p  = (uint32_t*) pCache;
-	uint8_t   line;
+	uint32_t  line;
 	uint32_t  non_zero = 0;
 
 	for (line = 8; line != 0; line--, tp += 2)
@@ -474,7 +474,7 @@ void SelectConvertTile(void)
 
 static inline void WRITE_4PIXELS16(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t N;
+	uint32_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t* Depth = GFX.DB + Offset;
 
@@ -492,7 +492,7 @@ static inline void WRITE_4PIXELS16(int32_t Offset, const uint8_t* Pixels, const 
 
 static inline void WRITE_4PIXELS16_FLIPPED(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint32_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
@@ -510,7 +510,7 @@ static inline void WRITE_4PIXELS16_FLIPPED(int32_t Offset, const uint8_t* Pixels
 
 static inline void WRITE_4PIXELS16_HALFWIDTH(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint32_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
@@ -528,7 +528,7 @@ static inline void WRITE_4PIXELS16_HALFWIDTH(int32_t Offset, const uint8_t* Pixe
 
 static inline void WRITE_4PIXELS16_FLIPPED_HALFWIDTH(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint32_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
@@ -546,7 +546,7 @@ static inline void WRITE_4PIXELS16_FLIPPED_HALFWIDTH(int32_t Offset, const uint8
 
 static inline void WRITE_4PIXELS16x2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint32_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
@@ -564,7 +564,7 @@ static inline void WRITE_4PIXELS16x2(int32_t Offset, const uint8_t* Pixels, cons
 
 static inline void WRITE_4PIXELS16_FLIPPEDx2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint32_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
@@ -582,7 +582,7 @@ static inline void WRITE_4PIXELS16_FLIPPEDx2(int32_t Offset, const uint8_t* Pixe
 
 static inline void WRITE_4PIXELS16x2x2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint32_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
@@ -600,7 +600,7 @@ static inline void WRITE_4PIXELS16x2x2(int32_t Offset, const uint8_t* Pixels, co
 
 static inline void WRITE_4PIXELS16_FLIPPEDx2x2(int32_t Offset, const uint8_t* Pixels, const uint16_t* ScreenColors)
 {
-	uint8_t   N;
+	uint32_t N;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t*  Depth  = GFX.DB + Offset;
 
@@ -721,7 +721,7 @@ static inline void WRITE_4PIXELS16_ADD(int32_t Offset, const uint8_t* Pixels, co
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -752,7 +752,7 @@ static inline void WRITE_4PIXELS16_FLIPPED_ADD(int32_t Offset, const uint8_t* Pi
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -783,7 +783,7 @@ static inline void WRITE_4PIXELS16_ADD1_2(int32_t Offset, const uint8_t* Pixels,
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -814,7 +814,7 @@ static inline void WRITE_4PIXELS16_FLIPPED_ADD1_2(int32_t Offset, const uint8_t*
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -845,7 +845,7 @@ static inline void WRITE_4PIXELS16_SUB(int32_t Offset, const uint8_t* Pixels, co
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -876,7 +876,7 @@ static inline void WRITE_4PIXELS16_FLIPPED_SUB(int32_t Offset, const uint8_t* Pi
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -907,7 +907,7 @@ static inline void WRITE_4PIXELS16_SUB1_2(int32_t Offset, const uint8_t* Pixels,
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -938,7 +938,7 @@ static inline void WRITE_4PIXELS16_FLIPPED_SUB1_2(int32_t Offset, const uint8_t*
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -970,7 +970,8 @@ void DrawTile16Add(uint32_t Tile, int32_t Offset, uint32_t StartLine, uint32_t L
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
 	uint8_t* bp;
-	uint8_t N, Pixel;
+	uint8_t Pixel;
+	uint32_t N;
 	TILE_PREAMBLE_VARS();
 	TILE_PREAMBLE_CODE();
 
@@ -1174,7 +1175,7 @@ static inline void WRITE_4PIXELS16_ADDF1_2(int32_t Offset, const uint8_t* Pixels
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -1197,7 +1198,7 @@ static inline void WRITE_4PIXELS16_FLIPPED_ADDF1_2(int32_t Offset, const uint8_t
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -1220,7 +1221,7 @@ static inline void WRITE_4PIXELS16_SUBF1_2(int32_t Offset, const uint8_t* Pixels
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
@@ -1243,7 +1244,7 @@ static inline void WRITE_4PIXELS16_FLIPPED_SUBF1_2(int32_t Offset, const uint8_t
 	const uint8_t* SubDepth = GFX.SubZBuffer + Offset;
 	uint8_t* Depth = GFX.ZBuffer + Offset;
 	uint16_t* Screen = (uint16_t*) GFX.S + Offset;
-	uint8_t N;
+	uint32_t N;
 
 	for (N = 0; N < 4; N++)
 	{
