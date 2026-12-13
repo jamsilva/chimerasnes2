@@ -14,8 +14,8 @@
   * Decentralized, per-module serialization (`*/state.c`) replacing the legacy monolithic snapshot reflection tables.
 * **Hybrid Audio & Video Pipeline:**
   * **Dual-Mode S-DSP & Blargg S-SMP:** Combines Blargg's S-SMP and standalone fast DSP (`sdsp_fast`) for ultra-low CPU overhead with a C port of `uosnes`'s `snesapu` accurate DSP (`sdsp_accurate`), toggled automatically per game via `chimerasnes2fixes.ini` (`APUAccurateDSP=1`).
-  * **Cache-Friendly Pure-C Renderer:** Built on a streamlined Snes9x 1.43-derived scanline renderer with SWAR 32-bit/64-bit pixel blending, Mode 7 rendering, and branch-friendly hot loops tuned to fit within 32 KB L1 caches.
-  * Supports frontend-driven frameskip (`RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE`), allowing frontends such as **Emu4Vita++** and **RetroArch** to manage video frame dropping natively without core-side audio latency overhead.
+  * **Cache-Friendly Pure-C Renderer:** Built on a streamlined Snes9x 1.43-derived scanline renderer with optimized pixel blending, Mode 7 rendering, and branch-friendly hot loops tuned to fit within 32 KB L1 caches.
+  * Supports frontend-driven frameskip (`RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE`), allowing frontends such as **Emu4Vita** and **RetroArch** to manage video frame dropping natively without core-side audio latency overhead.
   * Full support for SNES enhancement chips (including **SA-1**, **SuperFX**, **MSU-1** data & CD-quality audio streaming, **DSP-1/2/3/4**, **CX4**, **S-DD1**, **SPC7110**, **OBC1**, **S-RTC**, **ST-010/ST-011**, **BS-X**, **XBAND**, and bootleg mappers), peripherals (Gamepad, Multitap, Mouse, Super Scope, Justifier, MACS Rifle), and RetroAchievements.
 * **User-Editable Game Overrides (`chimerasnes2fixes.ini`):**
   * Externalizes per-game timing, speedhacks, accuracy toggles, and ROM patches into a human-readable INI file matched by **Game ID**, **Internal ROM Name**, or **CRC32** (using O(1) hand-crafted key dispatch) rather than hardcoding workarounds in C.
@@ -23,11 +23,21 @@
 
 ---
 
+## Download & Installation (PS Vita)
+
+Pre-compiled standalone VPK builds bundled with **Emu4Vita** are available on the [Emu4Vita Releases](https://github.com/jamsilva/emu4vita/releases) page.
+
+1. Download the latest `ChimeraSNES2.vpk` and transfer it to your PS Vita via VitaShell.
+2. Install the VPK and place your SNES ROMs (`.sfc`, `.smc`, `.zip`, `.7z`) anywhere on `ux0:` or `uma0:`.
+3. *(Optional)* Place custom [`chimerasnes2fixes.ini`](https://raw.githubusercontent.com/jamsilva/chimerasnes2/refs/heads/master/chimerasnes2fixes.ini) overrides alongside your ROMs or in the app's `assets` or `system` folder.
+
+---
+
 ## Core Options
 
 | Option | Key | Default | Description |
 | :--- | :--- | :--- | :--- |
-| **Frameskip** | `chisnes2_frameskip` | `Auto` | Skips frames to prevent audio buffer underruns (`Disabled`, `Auto`, `Manual`). |
+| **Frameskip** | `chisnes2_frameskip` | `Manual` | Skips frames to prevent audio buffer underruns (`Disabled`, `Auto`, `Manual`). |
 | **Frameskip Threshold (%)** | `chisnes2_frameskip_threshold` | `33%` | Audio buffer occupancy threshold (`15%`–`60%`) below which frames are dropped in `Manual` mode. |
 | **Load the BSX BIOS** | `chisnes2_bsx_bios` | `Skip` | Choose whether to boot directly into BS-X games (`Skip`) or load the BS-X BIOS if present in `system`. |
 | **SuperFX Overclock** | `chisnes2_overclock_superfx` | `10 MHz` | Adjusts the SuperFX (GSU) chip clock (`5 MHz` to `40 MHz`): **Faster** (underclock) lowers CPU load to improve emulation framerate on handhelds like the PS Vita; **Smoother** (overclock) boosts internal 3D framerates on fast devices. |
